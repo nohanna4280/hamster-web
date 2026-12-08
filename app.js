@@ -85,13 +85,63 @@ function scale2x(g) {
   }
   return out;
 }
+/* 햄스터 전용: 실사풍 서 있는 체형(머리색→하얀 배 그라데이션, 분홍 손발) + 픽셀 귀여움(반짝이 눈, 볼터치) */
+function hamGrid(sleep, S_) {
+  const W = 32, H = 35, cx = 16, g = Array.from({ length: H }, () => Array(W).fill("."));
+  const inE = (x, y, ex, ey, rx, ry) => ((x + .5 - ex) / rx) ** 2 + ((y + .5 - ey) / ry) ** 2 <= 1;
+  const set = (x, y, c) => { if (g[y] && g[y][x] !== undefined && g[y][x] !== ".") g[y][x] = c; };
+  const head = (x, y) => inE(x, y, cx, 12.5, 11.2, 9.4);
+  const body = (x, y) => inE(x, y, cx, 24, 10.8, 9.6);
+  const ear = (x, y) => inE(x, y, 7.2, 5, 3.3, 3.3) || inE(x, y, 24.8, 5, 3.3, 3.3);
+  const hand = (x, y) => inE(x, y, 4.4, 22, 2.3, 1.7) || inE(x, y, 27.6, 22, 2.3, 1.7);
+  const foot = (x, y) => inE(x, y, 11.5, 33.4, 2.6, 1.3) || inE(x, y, 20.5, 33.4, 2.6, 1.3);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!(head(x, y) || body(x, y) || ear(x, y) || hand(x, y) || foot(x, y))) continue;
+    const dith = (x + y) % 2 === 0, side = Math.abs(x + .5 - cx);
+    let c;
+    if ((hand(x, y) && !body(x, y)) || (foot(x, y) && y >= 33)) c = "f";
+    else if (ear(x, y) && !head(x, y)) c = inE(x, y, 7.2, 5.4, 1.8, 1.8) || inE(x, y, 24.8, 5.4, 1.8, 1.8) ? "e" : "b";
+    else if (inE(x, y, cx, 15.2, 4.6, 3)) c = "w";                       // 주둥이
+    else if (inE(x, y, cx, 27.2, 7.8, 7.2)) c = "w";                     // 하얀 배
+    else if (inE(x, y, cx, 26.8, 9.6, 8.8)) c = dith ? "M" : "w";        // 배 가장자리 그라데이션
+    else if (inE(x, y, cx, 19, 5.6, 2.8)) c = dith ? "w" : "M";          // 가슴
+    else c = "b";
+    g[y][x] = c;
+  }
+  if (S_.stripe) for (let y = 3; y <= 14; y++) for (const x of [15, 16]) if (g[y][x] === "b") g[y][x] = "K";
+  if (S_.band) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)        // 판다: 까만 귀 + 양옆 무늬
+    if ((g[y][x] === "b" || g[y][x] === "M") && (y <= 8 && (x <= 10 || x >= 21) || inE(x, y, 6, 22, 3, 5) || inE(x, y, 26, 22, 3, 5))) g[y][x] = "K";
+  // 외곽선
+  const isIn = (x, y) => g[y] && g[y][x] && g[y][x] !== ".";
+  const edge = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
+    if (isIn(x, y) && (!isIn(x - 1, y) || !isIn(x + 1, y) || !isIn(x, y - 1) || !isIn(x, y + 1))) edge.push([x, y]);
+  edge.forEach(([x, y]) => g[y][x] = "o");
+  // 볼터치 (살짝)
+  for (const [px, py] of [[8, 15], [9, 15], [22, 15], [23, 15]]) set(px, py, "p");
+  // 눈: 3x4 동글 눈 + 반짝이
+  for (const ex of [10, 19]) {
+    if (sleep) { [[0, 12], [1, 13], [2, 12]].forEach(([dx, y]) => set(ex + dx, y, "k")); continue; }
+    for (let y = 10; y <= 13; y++) for (let x = ex; x <= ex + 2; x++) set(x, y, "k");
+    set(ex, 10, "b"); set(ex + 2, 10, "b");                              // 위 모서리 둥글게
+    set(ex, 11, "h"); set(ex + 2, 13, "H");
+  }
+  // 분홍 코 + 작은 입
+  set(15, 14, "n"); set(16, 14, "n");
+  [[14, 15], [17, 15], [15, 16], [16, 16]].forEach(([x, y]) => set(x, y, "m"));
+  // 배 앞에 살짝 모은 손가락 표시
+  
+  return g;
+}
 const SOFT = new Set(["b", "w", "q", "s", "f", "e", "p"]);
 const sprCache = {};
 function spr(k, sleep) {
   const key = k + (sleep ? 1 : 0);
   if (sprCache[key]) return sprCache[key];
   const S_ = sp(k), pal = { ...BASE, ...S_.pal };
-  let g = S_.spr.map(r => [...r]);
+  const isHam = S_.cat === "ham";
+  let g = isHam ? hamGrid(sleep, S_) : S_.spr.map(r => [...r]);
+  if (!isHam) {
   if (sleep) g = g.map((row, y) => row.map((c, x) => c !== "k" ? c : (g[y + 1]?.[x] === "k" ? (row[x - 1] || "b") : "o"))); // 감은 눈
   g = scale2x(g);
   /* --- 32x28 디테일: ω 입, 작은 코, 앞발, 등 줄무늬 --- */
@@ -113,15 +163,18 @@ function spr(k, sleep) {
   }
   if (S_.stripe) for (let y = 4; y <= 11; y++) { if (g[y][15] === "b") g[y][15] = "K"; if (g[y][16] === "b") g[y][16] = "K"; }
   if (S_.band) for (let y = 4; y <= 7; y++) for (let x = 0; x < 32; x++) if (g[y][x] === "b") g[y][x] = "K";
+  }
   const H = g.length, W = g[0].length, at = (x, y) => (g[y] && g[y][x]) || ".";
   const out = ch => ch === "." || ch === "o";
-  pal.m = dark(pal.o, .25); pal.F = dark(pal.f, .25); pal.K = S_.band ? "#34302e" : dark(pal.b, .35);
+  pal.m = isHam ? "#8a4a4a" : dark(pal.o, .25); pal.M = mix(pal.b, pal.w, .5); if (isHam) { pal.n = "#f08a9b"; pal.f = "#f7b6bf"; pal.e = "#f3a7b3"; } pal.F = dark(pal.f, .25); pal.K = S_.band ? "#34302e" : dark(pal.b, .35);
   let x0 = W, x1 = 0, y0 = H, y1 = 0;
   g.forEach((row, y) => row.forEach((c, x) => { if (c !== ".") { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }));
   const vol = (x, y) => { const u = (x - x0) / (x1 - x0 || 1), v = (y - y0) / (y1 - y0 || 1); return (u - .38) ** 2 + (v - .3) ** 2; };
   const cols = g.map((row, y) => row.map((c, x) => {
     if (c === ".") return null;
     let col = pal[c] || pal.b;
+    if (c === "h" || c === "H") return c === "h" ? "#ffffff" : "#d9e6ff";
+    if (c === "k" && isHam) return "#2b1d1f";
     if (c === "k") {                                   // 눈: 왼쪽 위 반짝 + 오른쪽 아래 반사광
       if (at(x - 1, y) !== "k" && at(x, y - 1) !== "k") return "#ffffff";
       if (at(x + 1, y) !== "k" && at(x, y + 1) !== "k" && at(x - 1, y) === "k") return "#6b5560";
@@ -135,16 +188,16 @@ function spr(k, sleep) {
       if (at(x, y - 1) === ".") return lite(col, .55);
       if ((x * 2 + y) % 5 === 0) return dark(col, .3);
     }
-    if (!SOFT.has(c) && c !== "K") return col;
-    const d = vol(x, y), wk = c === "w" || c === "s" ? .5 : 1;      // 둥근 공처럼 4단 명암
-    if (d < .025 && c !== "w") col = lite(col, .18);
+    if (!SOFT.has(c) && c !== "K" && c !== "M") return col;
+    const d = vol(x, y), wk = (c === "w" || c === "s" ? .5 : 1) * (isHam ? .5 : 1);   // 둥근 명암
+    if (d < .025 && c !== "w" && !isHam) col = lite(col, .18);
     else if (d > .3) col = dark(col, .2 * wk);
     else if (d > .18) col = dark(col, .1 * wk);
     const shadow = out(at(x + 1, y + 1)) || out(at(x, y + 2)) || out(at(x + 2, y));
     const light = out(at(x - 1, y - 1)) || out(at(x - 1, y)) && out(at(x, y - 1));
     if (shadow) col = dark(col, c === "w" || c === "s" ? .12 : .2);
     else if (light && y < H * .6) col = lite(col, c === "w" ? .35 : .3);
-    else if (c === "b" && (x * 7 + y * 13) % 19 === 0) col = dark(col, .08);   // 털결
+    else if (!isHam && c === "b" && (x * 7 + y * 13) % 19 === 0) col = dark(col, .08);   // 털결
     if (y > H * .72 && c !== "f") col = dark(col, .06);                       // 아래쪽은 살짝 어둡게
     if (c === "b" && at(x, y + 1) === "w") col = dark(col, .07);              // 배와 만나는 경계
     return col;
