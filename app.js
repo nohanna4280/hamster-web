@@ -2,7 +2,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, collection, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import * as CFG from "./firebase-config.js";
-const firebaseConfig = CFG.firebaseConfig;
+// 모바일 로그인 오류(missing initial state) 해결:
+// 배포 사이트에서는 authDomain 을 내 사이트 주소로 → vercel.json 이 /__/auth/ 요청을 firebaseapp.com 으로 넘겨줌
+const firebaseConfig = { ...CFG.firebaseConfig };
+if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) firebaseConfig.authDomain = location.host;
 const DEV_EMAILS = (CFG.devEmails || []).map(e => String(e).toLowerCase());
 
 const fbApp = initializeApp(firebaseConfig);
