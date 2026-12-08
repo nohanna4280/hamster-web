@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -38,6 +38,12 @@ const SPR_SUGAR = [
   "obbbbwwwwwwbbbbo", "obbbwwwwwwwwbbbo", "obbbwwwwwwwwbbbo", ".obbbwwwwwwbbbo.",
   "..oobbbbbbbboo..", "...of......fo..."
 ];
+const SPR_GUINEA = [
+  "....oooooooo....", "..oobbbbsssboo..", ".oebbbbbssssbeo.", ".obbbbbbsssssbo.",
+  "obbkbbbbsssskbbo", "obbkbbbbsssskbbo", "obbbbbbwwssssbbo", "obppbbwnnwssppbo",
+  "obbbbwwwwwwsbbbo", "obbbwwwwwwwwbbbo", "obbbwwwwwwwwbbbo", ".obbbwwwwwwbbbo.",
+  "..oobbbbbbbboo..", "...of......fo..."
+];
 const BASE = { e: "#f6a5a5", k: "#1d1d1d", p: "#ff9e9e", n: "#e5707a", f: "#f4b6a8" };
 
 const SPECIES = {
@@ -46,6 +52,8 @@ const SPECIES = {
   choco:    { cat: "ham", n: "초코 햄스터",     short: "초코",     ds: "먹는 걸 제일 좋아해",       spr: SPR_HAM, pal: { b: "#8a5a3c", w: "#e0b892", o: "#3e2414" } },
   panda:    { cat: "ham", n: "판다 햄스터",     short: "판다",     ds: "흑백 귀가 매력 포인트",     spr: SPR_HAM, pal: { b: "#f8f5ef", w: "#ffffff", o: "#2a2a2a", e: "#2a2a2a" } },
   pudding:  { cat: "ham", n: "푸딩 햄스터",     short: "푸딩",     ds: "노랗고 말랑한 느림보",       spr: SPR_HAM, pal: { b: "#f4cf78", w: "#fff4d8", o: "#9a7330" } },
+  guinea:   { cat: "odd", n: "기니피그",        short: "기니피그", ds: "꾸잉꾸잉 수다쟁이 먹보",    spr: SPR_GUINEA, food: "🥕", game: "run", noWheel: true,
+              pal: { b: "#b9773f", w: "#f7efe4", o: "#4b2c18", s: "#ffffff", e: "#8a5530", n: "#c45a50" } },
   frog:     { cat: "odd", n: "청개구리",        short: "개구리",   ds: "촉촉한 물가를 좋아해",       spr: SPR_FROG, food: "🦗", game: "hop", terra: true,
               pal: { b: "#7ccf6b", w: "#eaf7cf", o: "#2f5d2a", s: "#56a64a", n: "#2f5d2a", f: "#68bb59" } },
   hedgehog: { cat: "odd", n: "고슴도치",        short: "고슴도치", ds: "가시는 있지만 마음은 말랑", spr: SPR_HEDGE, food: "🐛",
@@ -123,7 +131,7 @@ const SCENES = [
   { who: "센터 직원", text: "어서 와요. 여기 아이들은 다 새 가족을 기다리고 있어요.",
     svg: () => `<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges"><rect width="160" height="90" fill="#fff1e4"/><rect x="104" y="12" width="40" height="30" fill="#9fd8ff"/><rect x="123" y="12" width="2" height="30" fill="#c98a6b"/><rect x="104" y="26" width="40" height="2" fill="#c98a6b"/><rect x="52" y="22" width="26" height="24" rx="10" fill="#5a3a2c"/><rect x="56" y="26" width="18" height="18" fill="#ffd9b8"/><rect x="60" y="33" width="2" height="2" fill="#2a1d18"/><rect x="68" y="33" width="2" height="2" fill="#2a1d18"/><rect x="58" y="37" width="3" height="2" fill="#ffaaa0"/><rect x="69" y="37" width="3" height="2" fill="#ffaaa0"/><rect x="63" y="39" width="4" height="1" fill="#c45a50"/><rect x="48" y="46" width="34" height="24" fill="#7fc6b6"/><rect x="58" y="46" width="14" height="5" fill="#fff"/><rect x="20" y="58" width="120" height="32" fill="#c98a6b"/><rect x="20" y="58" width="120" height="4" fill="#e2b77a"/><rect x="96" y="48" width="22" height="12" fill="#e8b98a"/><rect x="99" y="51" width="16" height="7" fill="#3b2a24"/><g class="eyes"><rect x="103" y="53" width="2" height="2" fill="#fff"/><rect x="109" y="53" width="2" height="2" fill="#fff"/></g></svg>` },
   { who: "센터 직원", text: "한 아이를 골라서, 평생 친구가 되어 줄래요?",
-    svg: () => `<div style="position:absolute;inset:0;background:#fff1e4;display:flex;align-items:flex-end;justify-content:center;gap:clamp(8px,3vw,28px);padding-bottom:8%">${["golden", "frog", "hedgehog", "sugar", "panda"].map((k, i) =>
+    svg: () => `<div style="position:absolute;inset:0;background:#fff1e4;display:flex;align-items:flex-end;justify-content:center;gap:clamp(8px,3vw,28px);padding-bottom:8%">${["golden", "guinea", "frog", "hedgehog", "sugar"].map((k, i) =>
       `<div style="width:clamp(56px,13vw,120px);animation:bob ${1.2 + i * .15}s ease-in-out infinite">${spr(k)}</div>`).join("")}</div>` }
 ];
 let pIdx = 0, typing = null;
@@ -238,10 +246,11 @@ function render() {
   $("hamFlip").innerHTML = spr(S.breed, S.sleeping);
   $("ham").classList.toggle("sleep", S.sleeping);
   $("cage").classList.toggle("terra", !!v.terra);
+  $("cage").classList.toggle("nowheel", !!v.noWheel);
   $("bowl").classList.toggle("empty", S.hunger < 30);
   $("dirt").style.opacity = S.clean < 60 ? ((60 - S.clean) / 60).toFixed(2) : 0;
   $("feedTxt").textContent = `${food} 밥주기`;
-  $("gameTxt").textContent = v.game === "hop" ? "🐸 점프 연습 미니게임" : "🎡 쳇바퀴 미니게임";
+  $("gameTxt").textContent = { hop: "🐸 점프 연습 미니게임", run: "🥕 당근 달리기 미니게임" }[v.game] || "🎡 쳇바퀴 미니게임";
   $("sleepTxt").textContent = S.sleeping ? "☀️ 깨우기" : "🌙 재우기";
   ["aFeed", "aClean", "aPet", "aGame"].forEach(id => $(id).disabled = S.sleeping);
   $("log").innerHTML = (S.log || []).map(l => `<li><time>${hhmm(l.t)}</time><span>${esc(l.m)}</span></li>`).join("") || `<li><span class="small">아직 기록이 없어</span></li>`;
@@ -323,11 +332,11 @@ $("aSleep").addEventListener("click", () => {
 let mg = null;
 $("aGame").addEventListener("click", () => {
   if (S.energy < 20) { toast("기운이 없어… 재우고 오자 🌙"); return; }
-  const hop = sp(S.breed).game === "hop";
+  const gm = sp(S.breed).game, hop = gm === "hop" || gm === "run";
   walking = false;
   if (!hop) { $("ham").style.left = "9%"; $("wheel").classList.add("spin"); }
-  $("mgTitle").textContent = hop ? "개굴개굴 점프!" : "쳇바퀴 굴려!";
-  $("mgBtn").textContent = hop ? "점프!" : "연타!";
+  $("mgTitle").textContent = { hop: "개굴개굴 점프!", run: "당근까지 달려! 🥕" }[gm] || "쳇바퀴 굴려!";
+  $("mgBtn").textContent = { hop: "점프!", run: "달려!" }[gm] || "연타!";
   $("mgStage").innerHTML = hop
     ? `<span class="art" id="mgArt">${spr(S.breed)}</span>`
     : `<span class="wh"><svg viewBox="0 0 40 44" shape-rendering="crispEdges"><g class="rot" style="transform-origin:50% 45%;animation:spin .5s linear infinite"><circle cx="20" cy="20" r="17" fill="none" stroke="#7fc6b6" stroke-width="4"/><path d="M20 3V37M3 20H37" stroke="#a9ddd1" stroke-width="1.5"/></g><rect x="18" y="37" width="4" height="7" fill="#9b8f96"/></svg><span class="art">${spr(S.breed)}</span></span>`;
@@ -399,13 +408,55 @@ function startGame() {
   setInterval(() => save(), 300000);
 }
 
-/* ===== 부팅: 익명 로그인 → 내 아이 불러오기 ===== */
-const bootTimer = setTimeout(() => { if (!uid) $("status").textContent = "연결이 느려… 새로고침해줘"; }, 10000);
+/* =========================================================
+   부팅: 구글 로그인 → 내 아이 불러오기
+   ========================================================= */
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: "select_account" });
+$("loginArt").innerHTML = ["golden", "guinea", "frog", "hedgehog", "sugar"].map(k => `<span>${spr(k)}</span>`).join("");
+
+const AUTH_ERR = {
+  "auth/unauthorized-domain": "이 주소가 Firebase 승인된 도메인에 없어. 콘솔에서 추가해줘",
+  "auth/operation-not-allowed": "Firebase 콘솔에서 Google 로그인을 켜줘",
+  "auth/network-request-failed": "인터넷 연결을 확인해줘"
+};
+$("googleBtn").addEventListener("click", async () => {
+  $("googleBtn").disabled = true; $("loginErr").textContent = "";
+  try { await signInWithPopup(auth, provider); }
+  catch (e) {
+    if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") {
+      await signInWithRedirect(auth, provider).catch(err => { $("loginErr").textContent = "로그인 실패: " + err.code; });
+      return;
+    }
+    if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request")
+      $("loginErr").textContent = AUTH_ERR[e.code] || "로그인 실패: " + e.code;
+    console.error(e);
+  }
+  $("googleBtn").disabled = false;
+});
+getRedirectResult(auth).catch(e => { $("loginErr").textContent = AUTH_ERR[e.code] || "로그인 실패: " + e.code; });
+
+$("logoutBtn").addEventListener("click", async () => {
+  if (S) await flush();
+  await signOut(auth);
+  location.reload();
+});
+
+const bootTimer = setTimeout(() => { $("status").textContent = "연결이 느려… 새로고침해줘"; }, 10000);
 onAuthStateChanged(auth, async user => {
-  if (!user || uid) return;
   clearTimeout(bootTimer);
+  if (!user) {
+    $("status").textContent = "로그인하면 친구들과 랭킹으로 겨룰 수 있어";
+    $("login").hidden = false;
+    return;
+  }
+  if (uid) return;
   uid = user.uid;
   ref = doc(db, "hamsters", uid);
+  $("login").hidden = true;
+  $("userName").textContent = (user.displayName || "나").slice(0, 10);
+  $("userChip").hidden = false;
+  if (!$("ownerIn").value) $("ownerIn").value = (user.displayName || "").slice(0, 10);
   $("status").textContent = "랭킹 연결됨 · 친구들과 실시간으로 겨루는 중";
   onSnapshot(collection(db, "hamsters"),
     q => { rows = q.docs.map(d => ({ id: d.id, d: d.data() })); drawRank(); },
@@ -421,8 +472,4 @@ onAuthStateChanged(auth, async user => {
     console.error(e);
     $("status").textContent = "불러오기 실패 (Firestore 규칙/설정 확인)";
   }
-});
-signInAnonymously(auth).catch(e => {
-  console.error(e);
-  $("status").textContent = "로그인 실패 (익명 로그인 켰는지 확인)";
 });

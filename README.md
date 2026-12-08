@@ -1,34 +1,24 @@
-# 햄찌 키우기 v2 🐹🐸🦔
+# 햄찌 키우기 v3 🐹
 
 친구들이랑 랭킹으로 겨루는 픽셀 작은 동물 키우기 (HTML/CSS/JS + Firebase, Vercel 배포)
 
-## v2 변경점
-- 첫 입장 시 **프롤로그** (비 오는 퇴근길 → 작은친구 입양센터 → 직원 대사, 타자 효과, 건너뛰기)
-- 펫샵 → **입양**으로 문구 변경
-- 동물 카테고리: 🐹 햄스터 5종 / ✨ 특이한 동물 (개구리, 고슴도치, 날다람쥐)
-- 개구리는 테라리움(연못·이끼 바닥) + 점프 미니게임, 동물별 간식(🦗🐛🌰)
-- 입양 시 랜덤 **성격** (먹보/잠꾸러기/애교쟁이/깔끔쟁이/운동광) → 능력치에 영향
-- UI: 창문(낮/밤), 선반·액자, 터널·건초, 이름표, 더러움·빈 밥그릇 표시, 오늘의 기록, 시계/일차 HUD
-- 랭킹: 시상대 TOP3 + 전체/햄스터/특이한 동물 필터
+## v3 변경점
+- 익명 로그인 → **구글 로그인** (폰/PC 어디서든 같은 아이), 헤더에 내 이름 + 로그아웃
+- 입양할 때 닉네임 칸에 구글 이름 자동 입력 (수정 가능)
+- **기니피그** 추가 (간식 🥕, 쳇바퀴 대신 당근 달리기 미니게임)
+- 카테고리 이름: 특이한 동물 → **🐾 다른 동물** (기니피그·개구리·고슴도치·날다람쥐)
 
-## 파일
-```
-index.html / style.css / app.js
-firebase-config.js   ← Firebase 설정값 채우기
-firestore.rules      ← Firestore 규칙 탭에 붙여넣기
-```
-
-## 설정
-1. Firebase 프로젝트 → Authentication **익명 로그인** 켜기
-2. Firestore 만들고 `firestore.rules` 게시
-3. 웹 앱 config → `firebase-config.js`
-4. 승인된 도메인에 `xxx.vercel.app` 추가
+## Firebase 설정
+1. Authentication → 로그인 방법 → **Google** 사용 설정 (지원 이메일 선택). 익명은 꺼도 됨
+2. Authentication → 설정 → 승인된 도메인에 `xxx.vercel.app` 추가 (localhost는 기본 포함)
+3. Firestore 만들고 `firestore.rules` 게시
+4. 웹 앱 config → `firebase-config.js`
 5. GitHub push → Vercel Import (Framework: Other)
 
-로컬 테스트는 VS Code Live Server 또는 `npx serve .`
-프롤로그 다시 보려면 개발자도구 > Application > Local Storage 에서 `seenPrologue` 삭제
+비용: Spark(무료) 요금제에서 구글 로그인은 월 활성 사용자 5만 명까지 무료.
 
 ## 데이터 `hamsters/{uid}`
-owner, name, breed(golden/jungle/choco/panda/pudding/frog/hedgehog/sugar), trait,
+owner, name, breed(golden/jungle/choco/panda/pudding/guinea/frog/hedgehog/sugar), trait,
 hunger, happy, clean, energy, seeds, exp, born, last, lastDaily, sleeping, log[]
-v1 데이터도 그대로 호환됨 (trait/log 없으면 비워서 표시)
+
+※ 익명 로그인 때 만든 아이는 uid가 달라서 안 이어짐 (Firestore에서 지워도 됨)
