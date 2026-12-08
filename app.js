@@ -1,7 +1,9 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js";
+import * as CFG from "./firebase-config.js";
+const firebaseConfig = CFG.firebaseConfig;
+const DEV_EMAILS = (CFG.devEmails || []).map(e => String(e).toLowerCase());
 
 const fbApp = initializeApp(firebaseConfig);
 const auth = getAuth(fbApp);
@@ -327,7 +329,7 @@ function showScene(i) {
 }
 function endPrologue() {
   clearInterval(typing);
-  $("prologue").hidden = true; $("adopt").hidden = false;
+  $("prologue").hidden = true; if (!S) $("adopt").hidden = false;
   try { localStorage.setItem("seenPrologue", "1"); } catch (e) {}
 }
 $("pNext").addEventListener("click", () => {
@@ -380,7 +382,7 @@ async function flush() {
   writing = false;
   if (pending) { pending = false; flush(); }
 }
-function addLog(m) { S.log = [{ t: Date.now(), m }, ...(S.log || [])].slice(0, 6); }
+function addLog(m) { S.log = [{ t: Date.now(), m }, ...(S.log || [])].slice(0, 20); }
 
 /* ===== 시간 흐름 (최대 48시간치) ===== */
 function decay() {
@@ -425,6 +427,7 @@ function render() {
   $("logoSpr").innerHTML = spr(S.breed);
   $("hamFlip").innerHTML = S.sleeping ? spr(S.breed, true) : live(S.breed);
   $("ham").classList.toggle("sleep", S.sleeping);
+  if (shownSleep !== S.sleeping) { const first = shownSleep === null; shownSleep = S.sleeping; S.sleeping ? goHouse(first) : leaveHouse(); }
   $("cage").classList.toggle("terra", !!v.terra);
   $("cage").classList.toggle("nowheel", !!v.noWheel);
   $("bowl").classList.toggle("empty", S.hunger < 30);
@@ -440,7 +443,12 @@ function render() {
   if (!S.sleeping && z) z.remove();
   posZ();
 }
-function posZ() { const z = $("zzz"); if (z) { z.style.left = `calc(${$("ham").style.left || "50%"} + 50px)`; z.style.bottom = "34%"; } }
+function posZ() {                                   // 자는 중이면 집 지붕 위에 Z z z
+  const z = $("zzz"); if (!z) return;
+  const c = $("cage"), hr = $("house").getBoundingClientRect(), cr = c.getBoundingClientRect();
+  z.style.left = (hr.left - cr.left - c.clientLeft + hr.width * .55) + "px";
+  z.style.bottom = (cr.bottom - c.clientTop - hr.top + 4) + "px";
+}
 function tickClock() {
   const d = new Date(), h = d.getHours();
   $("clock").textContent = `${h >= 19 || h < 6 ? "🌙" : "☀️"} ${hhmm(d)}`;
@@ -717,25 +725,71 @@ $("guideBook").addEventListener("click", openGuide);
 $("guideBtn").addEventListener("click", openGuide);
 $("decoBtn").addEventListener("click", () => S && openDeco());
 
-/* ===== 돌아다니기 (느긋하게 · 방향 전환 없이 뒤뚱뒤뚱) ===== */
-let walking = true, lastX = 50, walkT;
+/* ===== 돌아다니기 · 쳇바퀴 타기 · 집에 들어가서 자기 ===== */
+const HOME_B = 11;                                     // 바닥 기본 높이(%)
+let walking = true, lastX = 50, walkT, shownSleep = null;
+function cageBox() { const c = $("cage"), r = c.getBoundingClientRect(); return { x: r.left + c.clientLeft, y: r.top + c.clientTop, w: c.clientWidth, h: c.clientHeight }; }
+function moveHam(left, bottom, dur) {
+  const ham = $("ham");
+  ham.style.transitionDuration = dur + "s";
+  ham.style.left = left + "%"; ham.style.bottom = bottom + "%";
+  lastX = left;
+}
+function spotOf(el, fy) {                              // el 가운데(x) · 세로 fy 지점에 동물 발이 오게
+  const c = cageBox(), r = el.getBoundingClientRect(), h = $("ham").getBoundingClientRect();
+  return { left: (r.left + r.width / 2 - c.x - h.width / 2) / c.w * 100, bottom: (c.y + c.h - (r.top + r.height * fy)) / c.h * 100 };
+}
+const wheelSpot = () => { const p = spotOf($("wheel").querySelector(".rot"), .5); p.bottom -= $("ham").getBoundingClientRect().height * .42 / cageBox().h * 100; return p; };
+const houseSpot = () => { const p = spotOf($("house"), 1); p.bottom = Math.max(p.bottom, HOME_B); return p; };
+const travel = l => Math.max(2.5, Math.abs(l - lastX) / 4);   // 초당 약 4%
+
 function walkLoop() {
   clearTimeout(walkT);
   const ham = $("ham");
   if (!S || S.sleeping || !walking) { walkT = setTimeout(walkLoop, 2000); return; }
+  const v = sp(S.breed);
+  if (!v.terra && !v.noWheel && S.energy > 25 && Math.random() < .25) { runWheel(6000 + Math.random() * 5000); return; }
   let x = 8 + Math.random() * 68;
   if (Math.abs(x - lastX) < 8) x = lastX + (x > lastX ? 12 : -12);
   x = Math.max(6, Math.min(78, x));
-  const dur = Math.max(3, Math.abs(x - lastX) / 4);          // 초당 약 4%씩 이동
-  ham.style.transitionDuration = dur + "s";
-  ham.classList.add("walk");
-  ham.style.left = x + "%"; lastX = x;
+  const dur = travel(x);
+  ham.classList.add("walk"); moveHam(x, HOME_B, dur);
+  walkT = setTimeout(() => { ham.classList.remove("walk"); walkT = setTimeout(walkLoop, 3000 + Math.random() * 6000); }, dur * 1000);
+}
+function runWheel(ms, keep) {                          // 쳇바퀴까지 걸어가서 → 들어가서 달리기
+  clearTimeout(walkT);
+  const ham = $("ham"), p = wheelSpot(), dur = keep ? 1.2 : travel(p.left);
+  ham.classList.add("walk"); moveHam(p.left, p.bottom, dur);
   walkT = setTimeout(() => {
-    ham.classList.remove("walk"); posZ();
-    walkT = setTimeout(walkLoop, 3000 + Math.random() * 6000);   // 3~9초 쉬었다가
+    ham.classList.remove("walk"); ham.classList.add("running"); $("wheel").classList.add("spin");
+    if (!keep) walkT = setTimeout(stepOutWheel, ms);
   }, dur * 1000);
 }
+function stepOutWheel() {
+  const ham = $("ham");
+  ham.classList.remove("running"); $("wheel").classList.remove("spin");
+  ham.classList.add("walk"); moveHam(lastX + 14, HOME_B, 2);
+  walkT = setTimeout(() => { ham.classList.remove("walk"); walkT = setTimeout(walkLoop, 3000 + Math.random() * 4000); }, 2000);
+}
+function goHouse(instant) {                            // 집 앞까지 걸어가서 → 쏙 들어가기
+  clearTimeout(walkT);
+  const ham = $("ham"), p = houseSpot();
+  ham.classList.remove("running"); $("wheel").classList.remove("spin");
+  if (instant) { moveHam(p.left, p.bottom, 0); ham.classList.add("inHouse"); posZ(); return; }
+  ham.classList.remove("inHouse");
+  const dur = Math.max(2, Math.abs(p.left - lastX) / 9);   // 졸려서 집으로 총총
+  ham.classList.add("walk"); moveHam(p.left, p.bottom, dur);
+  walkT = setTimeout(() => { ham.classList.remove("walk"); ham.style.transitionDuration = ".6s"; ham.classList.add("inHouse"); posZ(); }, dur * 1000);
+}
+function leaveHouse() {
+  clearTimeout(walkT);
+  const ham = $("ham");
+  ham.style.transitionDuration = ".6s"; ham.classList.remove("inHouse");
+  walkT = setTimeout(() => { moveHam(lastX, HOME_B, .8); walkT = setTimeout(walkLoop, 1500); }, 600);
+}
 walkT = setTimeout(walkLoop, 2500);
+$("house").addEventListener("click", () => { if (S?.sleeping) toast("쉿… 집 안에서 쿨쿨 자고 있어 💤"); });
+addEventListener("resize", () => { if (S?.sleeping) { const p = houseSpot(); moveHam(p.left, p.bottom, 0); posZ(); } });
 
 /* =========================================================
    행동
@@ -782,7 +836,7 @@ $("aGame").addEventListener("click", () => {
   const gm = sp(S.breed).game, hop = gm === "hop" || gm === "run";
   walking = false;
   clearTimeout(walkT); $("ham").classList.remove("walk");
-  if (!hop) { $("ham").style.transitionDuration = "1.2s"; $("ham").style.left = "9%"; lastX = 9; $("wheel").classList.add("spin"); }
+  if (!hop) runWheel(0, true);
   $("mgTitle").textContent = { hop: "개굴개굴 점프!", run: "당근까지 달려! 🥕" }[gm] || "쳇바퀴 굴려!";
   $("mgBtn").textContent = { hop: "점프!", run: "달려!" }[gm] || "연타!";
   $("mgStage").innerHTML = hop
@@ -805,14 +859,14 @@ $("mgBtn").addEventListener("click", () => {
 function endMg() {
   clearInterval(mg.iv);
   const c = mg.c; mg = null;
-  $("mgBtn").disabled = true; $("wheel").classList.remove("spin");
+  $("mgBtn").disabled = true;
   const seeds = Math.floor(c / 3), xp = Math.floor(c / 2 * (tr().game || 1));
   S.seeds += seeds; gain(xp);
   S.energy = clamp(S.energy - 20); S.hunger = clamp(S.hunger - 8); S.happy = clamp(S.happy + 10);
   addLog(`미니게임 ${c}회! 🌻+${seeds} XP+${xp}`);
   $("mgR").textContent = `${c}번 성공! 🌻 +${seeds} · 경험치 +${xp}`;
   render(); save(true);
-  setTimeout(() => { $("mg").hidden = true; walking = true; walkT = setTimeout(walkLoop, 2000); }, 1800);
+  setTimeout(() => { $("mg").hidden = true; walking = true; if ($("ham").classList.contains("running")) stepOutWheel(); else walkT = setTimeout(walkLoop, 2000); }, 1800);
 }
 
 /* =========================================================
@@ -855,6 +909,35 @@ function startGame() {
   setInterval(() => { decay(); render(); }, 30000);
   setInterval(() => save(), 300000);
 }
+
+/* =========================================================
+   개발자 도구 (firebase-config.js 의 devEmails 에 있는 계정만 보임)
+   ========================================================= */
+function openDev() {
+  if (!S) { toast("먼저 입양부터 해줘"); return; }
+  openModal("🛠 개발자 테스트", `<p class="mnote">devEmails 계정에서만 보이는 메뉴야. 바꾼 내용은 실제로 저장돼 (랭킹에도 반영).</p>
+    <section><h4>동물 바꾸기</h4><div class="devGrid">${Object.entries(SPECIES).map(([k, v]) =>
+      `<button data-sp="${k}" class="${S.breed === k ? "on" : ""}"><span>${spr(k)}</span>${v.short}</button>`).join("")}</div></section>
+    <section><h4>빠른 테스트</h4><div class="devTools">
+      <button data-t="xp">경험치 +100</button><button data-t="seed">씨앗 +50</button>
+      <button data-t="full">상태 전부 100</button><button data-t="low">상태 전부 15</button>
+      <button data-t="sleep">${S.sleeping ? "깨우기" : "재우기"}</button><button data-t="wheel">쳇바퀴 타기</button>
+      <button data-t="prologue">프롤로그 보기</button><button data-t="trait">성격 바꾸기</button></div></section>`);
+  $("mBody").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.breed = b.dataset.sp; render(); save(); openDev(); });
+  $("mBody").querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
+    const t = b.dataset.t;
+    if (t === "xp") gain(100);
+    if (t === "seed") S.seeds += 50;
+    if (t === "full" || t === "low") BARS.forEach(([k]) => S[k] = t === "full" ? 100 : 15);
+    if (t === "sleep") { S.sleeping = !S.sleeping; S.last = Date.now(); }
+    if (t === "trait") { const ks = Object.keys(TRAITS); S.trait = ks[(ks.indexOf(S.trait) + 1) % ks.length]; }
+    render(); save();
+    if (t === "wheel") { closeModal(); if (!S.sleeping) runWheel(6000); return; }
+    if (t === "prologue") { closeModal(); startPrologue(); return; }
+    openDev();
+  });
+}
+$("devBtn").addEventListener("click", openDev);
 
 /* =========================================================
    부팅: 구글 로그인 → 내 아이 불러오기
@@ -904,6 +987,7 @@ onAuthStateChanged(auth, async user => {
   $("login").hidden = true;
   $("userName").textContent = (user.displayName || "나").slice(0, 10);
   $("userChip").hidden = false;
+  if (user.email && DEV_EMAILS.includes(user.email.toLowerCase())) $("devBtn").hidden = false;
   if (!$("ownerIn").value) $("ownerIn").value = (user.displayName || "").slice(0, 10);
   $("status").textContent = "랭킹 연결됨 · 친구들과 실시간으로 겨루는 중";
   onSnapshot(collection(db, "hamsters"),

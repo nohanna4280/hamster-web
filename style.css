@@ -74,7 +74,7 @@ header h1{margin:0;font-size:clamp(32px,5vw,46px);line-height:1.05;color:var(--c
 #game{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;animation:fadein .4s}
 @media(max-width:820px){#game{grid-template-columns:minmax(0,1fr)}}
 .cage{position:relative;height:clamp(320px,46vw,460px);border-radius:24px;overflow:hidden;border:8px solid var(--wood);background:var(--wall);user-select:none;box-shadow:inset 0 0 0 3px light-dark(#e7ad8f,#6d4a40),0 8px 0 light-dark(#b77457,#5c3d35)}
-.cage::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 34px,light-dark(#ecd2c0,#4b3a46) 34px 37px);opacity:.75;z-index:2;pointer-events:none}
+.cage::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 34px,light-dark(#ecd2c0,#4b3a46) 34px 37px);opacity:.75;z-index:0;pointer-events:none}
 .win{position:absolute;left:30%;top:7%;width:22%;max-width:130px;border:5px solid var(--wood);border-radius:8px;overflow:hidden;line-height:0}
 .win svg{width:100%;height:auto}
 #sky{fill:#9fd8ff}#sun{fill:#ffe27a}
@@ -270,3 +270,28 @@ header h1{margin:0;font-size:clamp(32px,5vw,46px);line-height:1.05;color:var(--c
 .dItem.locked{opacity:.55}
 .dItem.locked .dArt{filter:grayscale(1) brightness(.8)}
 .dItem.locked button{background:var(--line);color:var(--soft)}
+
+/* ===== v6 ===== */
+/* 상단 칸 글자 세로 가운데 */
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;line-height:1;padding:3px 14px 0}
+.chip.user{padding-right:5px}
+.mini{line-height:1;padding:2px 10px 0;display:inline-flex;align-items:center}
+/* 오늘의 기록: 높이 고정 + 스크롤 (랭킹이 밀리지 않게) */
+#log{height:118px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+#game{align-items:start}
+/* 이동: 위치·높이 같이 부드럽게, 집에 쏙 */
+#ham{transition-property:left,bottom,opacity,transform}
+#ham.running .flip{animation:waddle .22s ease-in-out infinite}
+#ham.running .lv2{animation:bob .28s ease-in-out infinite}
+#ham.inHouse{opacity:0;transform:scale(.4) translateY(10px);pointer-events:none;transition:opacity .6s,transform .6s}
+#house{cursor:pointer;z-index:2}
+#wheel{z-index:1}
+#zzz{transform:translateX(-50%)}
+/* 개발자 버튼/메뉴 */
+#devBtn{position:fixed;left:16px;bottom:16px;z-index:35;background:#3b2a33;color:#ffe3d3;padding:0 16px;box-shadow:0 3px 0 #1f141a}
+.devGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.devGrid button{background:var(--card);color:var(--ink);border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;font-size:14px}
+.devGrid button span{width:46px}
+.devGrid button.on{border-color:var(--coral);background:light-dark(#ffe9e2,#4a3038)}
+.devTools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.devTools button{background:var(--card);color:var(--ink);border:2px solid var(--line);font-size:15px}

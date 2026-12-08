@@ -8,3 +8,6 @@ export const firebaseConfig = {
   appId: "1:67074809255:web:39499b65b43e5ca6712a82",
   measurementId: "G-BZ1SXRCTXE"
 };
+
+// 개발자 테스트 메뉴(동물 바꾸기 등)를 볼 수 있는 구글 계정 이메일
+export const devEmails = ["여기에-내-구글-이메일@gmail.com"];
