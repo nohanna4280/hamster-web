@@ -339,3 +339,90 @@ header h1{margin:0;font-size:clamp(32px,5vw,46px);line-height:1.05;color:var(--c
 .visitors li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;background:var(--wall);border-radius:14px;padding:8px 12px}
 .visitors .art{width:52px}
 .visitors small{color:var(--soft)}
+
+/* ===== v8 ===== */
+.tools{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tools button{white-space:nowrap;font-size:15px;padding:0 4px}
+.tools .wide{grid-column:1/-1}
+@media(max-width:420px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 가구 레이어 */
+.dlay{position:absolute;inset:0;pointer-events:none}
+#lay-wall{z-index:3}
+#lay-front{z-index:2}
+.dk{position:absolute}
+.dk svg{display:block;width:100%;height:auto}
+.dk-lamp::after{content:"";position:absolute;left:50%;top:70%;width:300%;aspect-ratio:1;transform:translate(-50%,-30%);background:radial-gradient(rgb(255 230 140/.35),transparent 65%);pointer-events:none}
+body.editing .dk{pointer-events:auto;cursor:grab;outline:2px dashed var(--coral);outline-offset:2px;border-radius:4px;touch-action:none}
+body.editing .dk.dragging{cursor:grabbing;outline-style:solid;filter:drop-shadow(0 6px 4px rgb(0 0 0/.2))}
+body.editing #ham{pointer-events:none;opacity:.5}
+.editBar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;background:#3b2a33;color:#ffe3d3;border-radius:999px;padding:4px 6px 4px 16px;font-family:Jua;display:flex;gap:10px;align-items:center;white-space:nowrap}
+.editBar button{min-height:34px;background:var(--coral);color:#fff;padding:0 14px;border-radius:999px}
+/* 케이지 확장 */
+#loft,#ladder,.vcage .loft,.vcage .ladder{display:none}
+.cage.loftOn #loft,.cage.loftOn #ladder,.vcage.loftOn .loft,.vcage.loftOn .ladder{display:block}
+#loft,.vcage .loft{left:0;top:40%;width:32%;z-index:1}
+#ladder,.vcage .ladder{left:26%;top:43%;width:4%;z-index:1}
+.cage.loftOn #wheel,.vcage.loftOn .vw{transform:scale(.88);transform-origin:left bottom}
+.cage.big{height:clamp(400px,58vw,600px)}
+/* 탐험 */
+.cage.away #ham{opacity:0!important;pointer-events:none;transition-duration:.4s!important}
+.awaySign{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);z-index:5;background:#fff3c4;color:#6b4231;border:3px solid #e2b77a;border-radius:12px;padding:4px 14px;font-family:Jua;white-space:nowrap;animation:bob 2.4s infinite}
+/* 상점/옷장 */
+.shopTop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.dItem.owned{outline:2px solid var(--mint)}
+.dItem .ud{display:block;font-size:12px;color:var(--soft);line-height:1.35}
+.upIcon{font-size:36px;line-height:52px}
+.mrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.mrow .ghost{border:2px solid var(--line);color:var(--ink)}
+.closetTop{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.closetArt{width:84px;flex:none;background:var(--wall);border-radius:16px;padding:8px}
+.closetArt svg{display:block;width:100%}
+/* 방명록 */
+.gbIn{display:flex;flex-direction:column;gap:4px;margin-top:12px;font-family:Jua;font-size:15px}
+.gbIn small{font-family:"Gowun Dodum";color:var(--soft)}
+.gbIn input{font:16px "Gowun Dodum";padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.gbMsg{display:inline-block;margin-top:4px;background:var(--card);border-radius:10px;padding:2px 10px;font-size:14px}
+/* 미니게임 */
+.gList{display:grid;gap:8px}
+.gCard{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;text-align:left;background:var(--wall);color:var(--ink);border:2px solid var(--line);padding:10px 12px;border-radius:16px}
+.gCard:hover{border-color:var(--coral)}
+.gCard:disabled{opacity:.5}
+.gCard .gi{font-size:28px;text-align:center}
+.gCard b{font-family:Jua;font-weight:400;font-size:17px;display:block}
+.gCard small{display:block;font-family:"Gowun Dodum";font-size:13px;color:var(--soft)}
+.gCard em{display:inline-block;margin-top:2px;font-style:normal;font-family:"Gowun Dodum";font-size:12px;background:var(--card);border-radius:8px;padding:0 8px;color:var(--coral)}
+.gResult{text-align:center}
+.gResult h4{font-family:Jua;font-weight:400;font-size:24px;margin:6px 0}
+.big{min-height:56px;font-size:20px;padding:0 28px}
+.tMsg{text-align:center;min-height:1.5em;font-family:Jua;font-size:18px;margin:8px 0 0}
+.tRounds{text-align:center;color:var(--soft);margin-top:8px}
+.gauge{position:relative;height:38px;border-radius:12px;background:#f6d1c7;border:3px solid var(--line);overflow:hidden;margin-top:8px}
+.gauge span{position:absolute;top:0;bottom:0}
+.gauge .zOk{left:25%;right:25%;background:#ffe9a8}
+.gauge .zGood{left:37%;right:37%;background:#bfe9d9}
+.gauge .zPerfect{left:45%;right:45%;background:#4fbfa4}
+.gauge i{position:absolute;top:-2px;bottom:-2px;width:5px;margin-left:-2px;background:#3b2a33;border-radius:3px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.card{aspect-ratio:1;min-height:0;padding:6px;background:var(--coral);color:#fff;border-radius:12px;font-size:26px;position:relative}
+.card .face{display:none;width:100%}
+.card .face svg{display:block;width:100%}
+.card.up{background:var(--wall)}
+.card.up .back{display:none}
+.card.up .face{display:block}
+.card.ok{outline:3px solid var(--mint)}
+.catchBox{position:relative;height:260px;background:linear-gradient(#bfe8ff,#fff1e4);border-radius:14px;overflow:hidden;border:3px solid var(--line)}
+.cPlayer{position:absolute;bottom:4px;width:64px;transform:translateX(-50%)}
+.cPlayer svg{display:block;width:100%}
+.drop2{position:absolute;font-size:22px;transform:translate(-50%,-50%)}
+.cHud{display:flex;justify-content:space-between;font-family:Jua;font-size:18px;margin-top:6px}
+.maze{position:relative;display:grid;width:min(100%,360px);margin:0 auto;aspect-ratio:1;background:#fff1e4;border:3px solid #6b4231;border-radius:8px;overflow:hidden}
+.maze i{aspect-ratio:1}
+.maze i.w{background:#c98a6b}
+.mzP,.mzG{position:absolute;aspect-ratio:1;display:grid;place-items:center;transition:left .12s,top .12s}
+.mzP svg{display:block;width:100%}
+.mzG{font-size:clamp(12px,3vw,18px)}
+.pad button{min-width:56px}
+.qBox{background:var(--wall);border-radius:16px;padding:18px;font-size:18px;text-align:center;font-family:Jua}
+.qBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.qBtns button{min-height:64px;font-size:30px;background:var(--wall);border:2px solid var(--line)}
+.qBtns button:hover{border-color:var(--coral)}

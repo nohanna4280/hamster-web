@@ -14,8 +14,7 @@ service cloud.firestore {
         && request.resource.data.seeds is number;
       allow delete: if request.auth != null && request.auth.uid == uid;
 
-      // v7 친구 놀러가기: 방문 기록 (친구 1명당 하루 1번)
-      // 문서 id = "{방문자uid}_{날짜}" → 같은 날 두 번 만들 수 없음
+      // 친구 놀러가기: 방문 기록 (친구 1명당 하루 1번) + v8 방명록 한마디(30자)
       match /visits/{vid} {
         allow read: if request.auth != null && request.auth.uid == uid;
         allow create: if request.auth != null
@@ -25,8 +24,8 @@ service cloud.firestore {
           && request.resource.data.type in ["pet", "gift"]
           && request.resource.data.applied == false
           && request.resource.data.name is string && request.resource.data.name.size() <= 10
-          && request.resource.data.owner is string && request.resource.data.owner.size() <= 10;
-        // 받은 사람만 "확인함" 표시 가능
+          && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
+          && (!("msg" in request.resource.data) || (request.resource.data.msg is string && request.resource.data.msg.size() <= 30));
         allow update: if request.auth != null && request.auth.uid == uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["applied"]);
         allow delete: if request.auth != null && request.auth.uid == uid;

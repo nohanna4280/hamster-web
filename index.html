@@ -31,6 +31,7 @@
     <div class="logo"><span class="logoSpr" id="logoSpr"></span><h1>햄찌 키우기</h1></div>
     <div class="hud">
       <span class="chip" id="clock">🕒 --:--</span>
+      <span class="chip" id="wxChip" hidden>☀️ 맑음</span>
       <span class="chip" id="dayChip" hidden>📅 1일째</span>
       <span class="chip seed" id="seeds" hidden>🌻 0</span>
       <span class="chip user" id="userChip" hidden><span id="userName"></span><button id="logoutBtn" class="mini">로그아웃</button></span>
@@ -72,29 +73,31 @@
   <section id="game" hidden>
     <div class="stage">
       <div class="cage" id="cage">
-        <div class="deco" id="decoGarland"></div>
+        <div class="dlay" id="lay-wall"></div>
         <div class="win" id="win"></div>
         <div class="shelf">
           <button class="book" id="guideBook" title="게임 설명서" aria-label="게임 설명서 열기"></button>
           <span class="plant" id="plant"></span>
           <span class="frame" id="photo"></span>
         </div>
-        <div class="deco" id="decoLamp"></div>
+        <div class="obj" id="loft"></div>
+        <div class="obj" id="ladder"></div>
         <div class="floor"></div>
-        <div class="deco" id="decoRug"></div>
+        <div class="dlay" id="lay-floor"></div>
         <div class="obj" id="hay"></div>
         <div class="obj" id="wheel"><span class="stand"></span><span class="rot"></span></div>
         <div class="obj" id="pond"></div>
         <div class="obj" id="tunnel"></div>
         <div class="obj" id="house"></div>
-        <div class="deco" id="decoCushion"></div>
-        <div class="deco" id="decoFlowers"></div>
         <div class="obj" id="bowl"><span class="food" id="food"></span><span class="dish"></span></div>
         <div class="obj" id="bottle"></div>
+        <div class="dlay" id="lay-front"></div>
         <div class="dirt" id="dirt"></div>
         <div id="ham"><div class="flip" id="hamFlip"></div><div class="shadow"></div></div>
         <div class="moodtag" id="mood">…</div>
         <div class="plate" id="plate">이름표</div>
+        <div class="awaySign" id="awaySign" hidden></div>
+        <div class="editBar" id="editBar" hidden>🖐 가구를 끌어서 옮겨봐 <button id="editDone">완료</button></div>
       </div>
       <p class="hint">친구를 눌러서 쓰다듬어 줘. 안 들어와도 시간이 지나면 배고파지고 지저분해져.</p>
     </div>
@@ -116,11 +119,14 @@
         <button id="aClean">🧹 청소<small id="cleanSub">청결 +40 · 30초 쿨</small></button>
         <button id="aPet">🤍 쓰다듬기<small>행복 +8</small></button>
         <button id="aSleep"><span id="sleepTxt">🌙 재우기</span><small>기운 빨리 회복</small></button>
-        <button id="aGame" class="big"><span id="gameTxt">🎡 쳇바퀴 미니게임</span><small>10초 동안 연타! 씨앗·경험치 획득 · 기운 20 필요</small></button>
+        <button id="aGame" class="big">🎮 미니게임<small>쳇바퀴 타이밍 · 짝 맞추기 · 씨앗 받기 · 미로 · OX 퀴즈 · 탐험</small></button>
       </div>
       <div class="tools">
-        <button id="decoBtn">🎨 방 꾸미기</button>
-        <button id="guideBtn">📖 게임 설명서</button>
+        <button id="shopBtn">🛒 상점</button>
+        <button id="decoBtn">🎨 꾸미기</button>
+        <button id="closetBtn">🎀 옷장</button>
+        <button id="gbBtn">📮 방명록</button>
+        <button id="guideBtn" class="wide">📖 게임 설명서</button>
       </div>
       <div class="diary">
         <h3>📒 오늘의 기록</h3>
@@ -144,16 +150,6 @@
   </section>
 </div>
 
-<!-- ===== 미니게임 ===== -->
-<div id="mg" hidden>
-  <div class="box">
-    <h3 id="mgTitle">쳇바퀴 굴려!</h3>
-    <div class="mgStage" id="mgStage"></div>
-    <div id="mgT">10.0</div>
-    <div id="mgC">0회</div>
-    <button id="mgBtn">연타!</button>
-    <div id="mgR" class="small"></div>
-  </div>
 </div>
 <div id="modal" hidden>
   <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTitle">
