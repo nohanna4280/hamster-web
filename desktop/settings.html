@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'">
+<title>햄찌 데스크톱 펫 설정</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffe3d3;--card:#fff8f2;--line:#f2c3ad;--ink:#4a2c25;--soft:#7d5e55;--coral:#ff7f6b;--mint:#4fbfa4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Gowun Dodum",sans-serif;padding:16px}
+h1{margin:0 0 2px;font:26px Jua;color:var(--coral)}
+.ver{font-size:12px;color:var(--soft);margin-bottom:12px}
+section{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+h2{margin:0 0 8px;font:17px Jua;font-weight:400}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
+.row label{flex:none}
+input[type=range]{flex:1;accent-color:var(--coral)}
+.val{width:52px;text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
+.seg{display:flex;background:#fff1e4;border-radius:12px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;font:14px Jua;color:var(--soft);padding:6px 10px;border-radius:9px;cursor:pointer}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 0 var(--line)}
+select{font:14px "Gowun Dodum";padding:6px 8px;border-radius:10px;border:2px solid var(--line);background:#fff;max-width:230px}
+.sw{position:relative;width:46px;height:26px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#e9d3c7;border-radius:99px;cursor:pointer;transition:.2s}
+.sw span::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+span{background:var(--mint)}
+.sw input:checked+span::after{left:23px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btns button{font:15px Jua;border:2px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;min-height:40px;cursor:pointer}
+.btns button:hover{border-color:var(--coral)}
+.hint{font-size:12px;color:var(--soft);margin:2px 0 0}
+#stayRow[hidden]{display:none}
+#saved{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:6px 14px;font-size:13px;opacity:0;transition:.3s}
+#saved.on{opacity:1}
+</style>
+</head>
+<body>
+<h1>⚙️ 펫 설정</h1>
+<div class="ver" id="ver"></div>
+
+<section>
+  <h2>🐹 크기 · 투명도</h2>
+  <div class="row"><label for="size">크기</label><input type="range" id="size" min="48" max="160" step="4"><span class="val" id="sizeV"></span></div>
+  <div class="row"><label for="opacity">투명도</label><input type="range" id="opacity" min="40" max="100" step="5"><span class="val" id="opacityV"></span></div>
+</section>
+
+<section>
+  <h2>🚶 움직임</h2>
+  <div class="row"><span>모드</span><div class="seg" data-k="mode"><button data-v="walk">돌아다니기</button><button data-v="stay">한 자리에</button></div></div>
+  <div class="row" id="stayRow"><span>있을 자리</span><div class="seg" data-k="stayPos"><button data-v="left">왼쪽</button><button data-v="center">가운데</button><button data-v="right">오른쪽</button></div></div>
+  <div class="row"><span>걷는 속도</span><div class="seg" data-k="speed"><button data-v="slow">느리게</button><button data-v="normal">보통</button><button data-v="fast">빠르게</button></div></div>
+</section>
+
+<section>
+  <h2>💬 말풍선</h2>
+  <div class="row"><span>혼잣말</span><div class="seg" data-k="bubble"><button data-v="off">끄기</button><button data-v="some">가끔</button><button data-v="often">자주</button></div></div>
+  <div class="btns" style="grid-template-columns:1fr"><button id="testBubble">말풍선 미리보기</button></div>
+  <p class="hint">배고프거나 지저분할 때 알려주는 말은 "끄기"여도 가끔 나와.</p>
+</section>
+
+<section>
+  <h2>🖥 화면</h2>
+  <div class="row"><span>모니터</span><select id="display"></select></div>
+  <div class="row"><span>항상 위에 두기</span><label class="sw"><input type="checkbox" id="onTop"><span></span></label></div>
+  <div class="row"><span>장식 모드 <small class="hint">(펫도 클릭 안 됨)</small></span><label class="sw"><input type="checkbox" id="clickThrough"><span></span></label></div>
+  <div class="row"><span>펫 보이기</span><label class="sw"><input type="checkbox" id="visible"><span></span></label></div>
+  <div class="row"><span>컴퓨터 켤 때 자동 실행</span><label class="sw"><input type="checkbox" id="autoStart"><span></span></label></div>
+</section>
+
+<section>
+  <h2>🔧 기타</h2>
+  <div class="btns">
+    <button id="resetCode">연결 코드 다시 입력</button>
+    <button id="reset">기본값으로</button>
+  </div>
+  <p class="hint">장식 모드를 켜면 펫을 클릭할 수 없어. 설정은 트레이 아이콘 우클릭 → ⚙️ 설정에서 다시 열 수 있어.</p>
+</section>
+<div id="saved">저장됨 ✓</div>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  let S = {}, savedT;
+  const flash = () => { $("saved").classList.add("on"); clearTimeout(savedT); savedT = setTimeout(() => $("saved").classList.remove("on"), 900); };
+  const set = patch => { Object.assign(S, patch); cfg.set(patch); paint(); flash(); };
+  function paint() {
+    $("size").value = S.size; $("sizeV").textContent = S.size + "px";
+    $("opacity").value = S.opacity; $("opacityV").textContent = S.opacity + "%";
+    document.querySelectorAll(".seg").forEach(g => g.querySelectorAll("button").forEach(b => b.classList.toggle("on", String(S[g.dataset.k]) === b.dataset.v)));
+    $("stayRow").hidden = S.mode !== "stay";
+    $("onTop").checked = !!S.onTop; $("clickThrough").checked = !!S.clickThrough;
+    $("display").value = S.display;
+  }
+  cfg.get().then(r => {
+    S = r.settings;
+    $("ver").textContent = `버전 ${r.version}`;
+    $("display").innerHTML = `<option value="primary">주 모니터</option>` + r.displays.map(d => `<option value="${d.id}">${d.label}</option>`).join("");
+    $("autoStart").checked = r.autoStart; $("visible").checked = r.visible;
+    paint();
+  });
+  $("size").addEventListener("input", e => { $("sizeV").textContent = e.target.value + "px"; });
+  $("size").addEventListener("change", e => set({ size: +e.target.value }));
+  $("opacity").addEventListener("input", e => { $("opacityV").textContent = e.target.value + "%"; set({ opacity: +e.target.value }); });
+  document.querySelectorAll(".seg").forEach(g => g.addEventListener("click", e => { const b = e.target.closest("button"); if (b) set({ [g.dataset.k]: b.dataset.v }); }));
+  $("display").addEventListener("change", e => set({ display: e.target.value }));
+  $("onTop").addEventListener("change", e => set({ onTop: e.target.checked }));
+  $("clickThrough").addEventListener("change", e => set({ clickThrough: e.target.checked }));
+  $("visible").addEventListener("change", e => { cfg.visible(e.target.checked); flash(); });
+  $("autoStart").addEventListener("change", e => { cfg.autoStart(e.target.checked); flash(); });
+  $("testBubble").addEventListener("click", () => cfg.testBubble());
+  $("resetCode").addEventListener("click", () => cfg.resetCode());
+  $("reset").addEventListener("click", async () => { cfg.reset(); const r = await cfg.get(); S = r.settings; paint(); flash(); });
+}
+</script>
+</body>
+</html>

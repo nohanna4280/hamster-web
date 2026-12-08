@@ -1,7 +1,7 @@
 {
   "name": "hamster-desktop-pet",
   "productName": "햄찌 데스크톱 펫",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "햄찌 키우기 데스크톱 펫 - 작업표시줄 위를 내 아이가 돌아다녀요",
   "main": "main.js",
   "author": "hanna",
@@ -16,8 +16,22 @@
   "build": {
     "appId": "com.hanna.hamsterpet",
     "productName": "햄찌 데스크톱 펫",
-    "files": ["main.js", "preload.js", "config.json", "icon.png", "offline.html"],
-    "win": { "target": "nsis", "icon": "icon.png" },
-    "nsis": { "oneClick": true, "shortcutName": "햄찌 데스크톱 펫" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "settingsPreload.js",
+      "settings.html",
+      "config.json",
+      "icon.png",
+      "offline.html"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "shortcutName": "햄찌 데스크톱 펫"
+    }
   }
 }

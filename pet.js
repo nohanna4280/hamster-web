@@ -354,6 +354,9 @@ function art(W, H, draw, pal, opt = {}) {
 
 const KEY = "petCode";
 let D = null, unsub = null, walkT, bubT, x = 40, hover = false;
+/* v11 설정 (데스크톱 앱 설정 창에서 바뀜) */
+let SET = { size: 84, speed: "normal", bubble: "some", mode: "walk", stayPos: "right", opacity: 100 };
+const SPEED = { slow: 22, normal: 38, fast: 64 };
 const pet = $("pet");
 
 if (!desk) { $("browserNote").style.display = "grid"; }
@@ -378,6 +381,13 @@ $("connect").addEventListener("click", () => {
 $("code").addEventListener("keydown", e => { if (e.key === "Enter") $("connect").click(); });
 desk?.onReset(() => { try { localStorage.removeItem(KEY); } catch (e) {} unsub?.(); unsub = null; D = null; showSetup(); });
 desk?.onSize(px => document.documentElement.style.setProperty("--size", px + "px"));
+desk?.onSettings?.(s => {
+  SET = { ...SET, ...s };
+  document.documentElement.style.setProperty("--size", SET.size + "px");
+  pet.style.opacity = SET.opacity / 100;
+  stayOrWalk();
+});
+desk?.onTestBubble?.(() => { if (D) say(mood(true)); else say("안녕! 🐹"); });
 
 function start(code) {
   $("setup").style.display = "none"; desk?.mouse(false);
@@ -385,7 +395,7 @@ function start(code) {
   unsub = onSnapshot(doc(db, "hamsters", code), snap => {
     if (!snap.exists()) { showSetup("이 코드의 아이를 못 찾았어. 코드를 확인해줘!"); return; }
     const first = !D; D = snap.data(); draw();
-    if (first) { pet.hidden = false; say(`${D.name} 출근했어! 🐹`); walkT = setTimeout(walk, 2500); }
+    if (first) { pet.hidden = false; say(`${D.name} 출근했어! 🐹`); stayOrWalk(); }
   }, e => { console.error(e); showSetup("불러오기 실패… (Firebase 익명 로그인을 켰는지 확인)"); });
 }
 
@@ -405,15 +415,27 @@ function stopWalk() {
   clearTimeout(walkT);
   const r = pet.getBoundingClientRect(); x = r.left;
   pet.style.transitionDuration = "0s"; pet.style.left = x + "px"; pet.classList.remove("walk");
-  walkT = setTimeout(walk, 5000);
+  if (SET.mode !== "stay") walkT = setTimeout(walk, 5000);
 }
+function stayOrWalk() {
+  clearTimeout(walkT);
+  if (SET.mode === "stay") {
+    const W = innerWidth - pet.offsetWidth - 16;
+    x = { left: 16, center: W / 2, right: W }[SET.stayPos] ?? W;
+    pet.classList.remove("walk"); pet.style.transitionDuration = "0s"; pet.style.left = x + "px";
+    return;
+  }
+  walkT = setTimeout(walk, 1500);
+}
+addEventListener("resize", () => { if (SET.mode === "stay") stayOrWalk(); });
 function walk() {
   clearTimeout(walkT);
+  if (SET.mode === "stay") return;
   if (!D || hover || D.sleeping || pet.hidden) { walkT = setTimeout(walk, 3000); return; }
   const W = innerWidth - pet.offsetWidth - 10;
   let nx = Math.random() * W;
   if (Math.abs(nx - x) < 80) nx = Math.min(W, x + 160);
-  const dur = Math.abs(nx - x) / 38;                      // 초당 38px 느긋하게
+  const dur = Math.abs(nx - x) / (SPEED[SET.speed] || 38);   // 설정한 속도로
   pet.style.transitionDuration = dur + "s"; pet.classList.add("walk");
   pet.style.left = nx + "px"; x = nx;
   walkT = setTimeout(() => { pet.classList.remove("walk"); walkT = setTimeout(walk, 4000 + Math.random() * 9000); }, dur * 1000);
@@ -428,6 +450,13 @@ const LINES = {
   "운동광": ["쳇바퀴 가자!!", "오늘도 달린다!", "스트레칭~"],
   "": ["일 열심히 해!", "나 여기 있어~", "물 마셨어?", "화이팅! 🐹"]
 };
+function urgent() {
+  if (!D || D.sleeping) return "";
+  if ((D.hunger ?? 100) < 30) return "배고파… 밥 줘 🥺";
+  if ((D.clean ?? 100) < 30) return "집이 꼬질꼬질해…";
+  if ((D.happy ?? 100) < 30) return "심심해… 놀아줘";
+  return "";
+}
 function mood() {
   if (!D) return "";
   if (D.sleeping) return "쿨쿨… 💤";
@@ -441,7 +470,13 @@ function say(t, ms = 3500) {
   const b = $("bubble"); b.textContent = t; b.classList.add("on");
   clearTimeout(bubT); bubT = setTimeout(() => b.classList.remove("on"), ms);
 }
-setInterval(() => { if (D && !pet.hidden && Math.random() < .5) say(mood()); }, 90 * 1000);
+// 30초마다 확률로 혼잣말: 끄기 0 / 가끔 12% / 자주 40%. 급한 말(배고픔 등)은 끄기여도 가끔(8%)
+setInterval(() => {
+  if (!D || pet.hidden) return;
+  const p = { off: 0, some: .12, often: .4 }[SET.bubble] ?? .12, u = urgent();
+  if (u && Math.random() < Math.max(p, .08)) say(u);
+  else if (Math.random() < p) say(mood());
+}, 30 * 1000);
 
 /* ---------- 클릭 ---------- */
 pet.addEventListener("click", () => {
