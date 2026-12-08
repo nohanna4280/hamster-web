@@ -85,52 +85,95 @@ function scale2x(g) {
   }
   return out;
 }
-/* 햄스터 전용: 실사풍 서 있는 체형(머리색→하얀 배 그라데이션, 분홍 손발) + 픽셀 귀여움(반짝이 눈, 볼터치) */
-function hamGrid(sleep, S_) {
-  const W = 32, H = 35, cx = 16, g = Array.from({ length: H }, () => Array(W).fill("."));
-  const inE = (x, y, ex, ey, rx, ry) => ((x + .5 - ex) / rx) ** 2 + ((y + .5 - ey) / ry) ** 2 <= 1;
+/* 모찌 스타일: 모든 동물을 도형으로 직접 그리는 32x28 픽셀 (큰 눈, 볼터치, ω 입, 모은 앞발) */
+const SHAPE = { guinea: "guinea", frog: "frog", hedgehog: "hedge", sugar: "sugar" };
+function mochiGrid(sleep, S_, kind) {
+  const W = 32, H = 28, g = Array.from({ length: H }, () => Array(W).fill("."));
+  const inE = (x, y, cx, cy, rx, ry) => ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1;
   const set = (x, y, c) => { if (g[y] && g[y][x] !== undefined && g[y][x] !== ".") g[y][x] = c; };
-  const head = (x, y) => inE(x, y, cx, 12.5, 11.2, 9.4);
-  const body = (x, y) => inE(x, y, cx, 24, 10.8, 9.6);
-  const ear = (x, y) => inE(x, y, 7.2, 5, 3.3, 3.3) || inE(x, y, 24.8, 5, 3.3, 3.3);
-  const hand = (x, y) => inE(x, y, 4.4, 22, 2.3, 1.7) || inE(x, y, 27.6, 22, 2.3, 1.7);
-  const foot = (x, y) => inE(x, y, 11.5, 33.4, 2.6, 1.3) || inE(x, y, 20.5, 33.4, 2.6, 1.3);
+  const feet = (x, y) => inE(x, y, 10, 26.8, 2.6, 1.3) || inE(x, y, 22, 26.8, 2.6, 1.3);
+  const two = (x, y, cx, cy, rx, ry) => inE(x, y, cx, cy, rx, ry) || inE(x, y, 32 - cx, cy, rx, ry);   // 좌우 대칭 한 쌍
+  const spiky = (x, y) => {                                     // 고슴도치: 위쪽 둘레가 뾰족뾰족
+    const dx = (x + .5 - 16) / 14.4, dy = (y + .5 - 16.6) / 10.2, r = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+    const t = Math.abs(((ang / Math.PI * 7) % 1 + 1) % 1 - .5) * 2;               // 0~1 톱니
+    return r <= 1 + (dy < .35 ? .2 * (1 - t) : 0);
+  };
+  // 1) 실루엣
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (!(head(x, y) || body(x, y) || ear(x, y) || hand(x, y) || foot(x, y))) continue;
-    const dith = (x + y) % 2 === 0, side = Math.abs(x + .5 - cx);
-    let c;
-    if ((hand(x, y) && !body(x, y)) || (foot(x, y) && y >= 33)) c = "f";
-    else if (ear(x, y) && !head(x, y)) c = inE(x, y, 7.2, 5.4, 1.8, 1.8) || inE(x, y, 24.8, 5.4, 1.8, 1.8) ? "e" : "b";
-    else if (inE(x, y, cx, 15.2, 4.6, 3)) c = "w";                       // 주둥이
-    else if (inE(x, y, cx, 27.2, 7.8, 7.2)) c = "w";                     // 하얀 배
-    else if (inE(x, y, cx, 26.8, 9.6, 8.8)) c = dith ? "M" : "w";        // 배 가장자리 그라데이션
-    else if (inE(x, y, cx, 19, 5.6, 2.8)) c = dith ? "w" : "M";          // 가슴
-    else c = "b";
+    let on = feet(x, y);
+    if (kind === "ham") on ||= inE(x, y, 16, 16.4, 14.6, 10.3) || two(x, y, 6.8, 7.2, 3.6, 3.6);
+    if (kind === "guinea") on ||= inE(x, y, 16, 16.6, 15, 10.2) || two(x, y, 4.6, 9.4, 3, 2.3);
+    if (kind === "frog") on ||= inE(x, y, 16, 17.6, 14.8, 9.4) || two(x, y, 9.4, 7.4, 4.8, 4.6);
+    if (kind === "hedge") on ||= spiky(x, y);
+    if (kind === "sugar") on ||= inE(x, y, 16, 16.4, 14, 10.3) || two(x, y, 5.6, 6, 3.6, 4.8) || inE(x, y, 16, 19.6, 15.8, 6.6);
+    if (on) g[y][x] = "b";
+  }
+  // 2) 색 영역
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (g[y][x] !== "b") continue;
+    let c = "b";
+    if (y >= 26 && feet(x, y)) c = "f";
+    else if (kind === "ham") {
+      if (inE(x, y, 16, 21.6, 9.6, 6.2) || inE(x, y, 16, 17.2, 4.4, 2.6)) c = "w";
+      if (two(x, y, 6.9, 7.6, 1.9, 1.9)) c = "e";
+    } else if (kind === "guinea") {
+      if (inE(x, y, 16, 21.8, 9.6, 6) || inE(x, y, 16, 17.2, 4.4, 2.6)) c = "w";
+      else if ((x >= 14 && x <= 17 && y <= 14) || (inE(x, y, 25, 8.6, 5.4, 4.4) && y <= 10)) c = "s";   // 흰 무늬
+      if (two(x, y, 4.6, 9.4, 3, 2.3) && !inE(x, y, 16, 16.6, 15, 10.2)) c = "e";               // 늘어진 귀
+    } else if (kind === "frog") {
+      if (inE(x, y, 16, 22.4, 10, 5.4)) c = "w";
+      else if (two(x, y, 9.4, 7.4, 3.2, 3)) c = "w";                                           // 눈 흰자
+      else if (inE(x, y, 5.6, 13.6, 1.4, 1.2) || inE(x, y, 26.4, 13.2, 1.2, 1.1) || inE(x, y, 16, 9.8, 1.4, 1.1)) c = "s";
+    } else if (kind === "hedge") {
+      if (inE(x, y, 16, 22.8, 8, 4.4)) c = "w";
+      else if (!inE(x, y, 16, 18.8, 10.6, 8)) c = "q";                                       // 가시
+    } else if (kind === "sugar") {
+      if (inE(x, y, 16, 21.6, 9, 6) || inE(x, y, 16, 17.2, 4.4, 2.6)) c = "w";
+      else if (!inE(x, y, 16, 16.4, 14, 10.3) && !two(x, y, 5.6, 6, 3.6, 4.8)) c = "M";       // 활공막
+      if (two(x, y, 5.8, 6.6, 2, 3)) c = "e";
+    }
     g[y][x] = c;
   }
-  if (S_.stripe) for (let y = 3; y <= 14; y++) for (const x of [15, 16]) if (g[y][x] === "b") g[y][x] = "K";
+  if (S_.stripe) for (let y = kind === "sugar" ? 2 : 5; y <= 12; y++) for (const x of [15, 16]) if (g[y][x] === "b") g[y][x] = "K";
   if (S_.band) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)        // 판다: 까만 귀 + 양옆 무늬
-    if ((g[y][x] === "b" || g[y][x] === "M") && (y <= 8 && (x <= 10 || x >= 21) || inE(x, y, 6, 22, 3, 5) || inE(x, y, 26, 22, 3, 5))) g[y][x] = "K";
-  // 외곽선
+    if (g[y][x] === "b" && (y <= 9 && (x <= 10 || x >= 21) || inE(x, y, 3.5, 15, 3.4, 4.2) || inE(x, y, 28.5, 15, 3.4, 4.2))) g[y][x] = "K";
+  // 3) 외곽선
   const isIn = (x, y) => g[y] && g[y][x] && g[y][x] !== ".";
   const edge = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
     if (isIn(x, y) && (!isIn(x - 1, y) || !isIn(x + 1, y) || !isIn(x, y - 1) || !isIn(x, y + 1))) edge.push([x, y]);
   edge.forEach(([x, y]) => g[y][x] = "o");
-  // 볼터치 (살짝)
-  for (const [px, py] of [[8, 15], [9, 15], [22, 15], [23, 15]]) set(px, py, "p");
-  // 눈: 3x4 동글 눈 + 반짝이
-  for (const ex of [10, 19]) {
-    if (sleep) { [[0, 12], [1, 13], [2, 12]].forEach(([dx, y]) => set(ex + dx, y, "k")); continue; }
-    for (let y = 10; y <= 13; y++) for (let x = ex; x <= ex + 2; x++) set(x, y, "k");
-    set(ex, 10, "b"); set(ex + 2, 10, "b");                              // 위 모서리 둥글게
-    set(ex, 11, "h"); set(ex + 2, 13, "H");
+  // 4) 볼터치
+  const by = kind === "frog" ? 18.4 : 17.4;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
+    if (g[y][x] !== "o" && two(x, y, 6.2, by, 2, 1.1)) g[y][x] = "p";
+  // 5) 눈
+  if (kind === "frog") {
+    for (const ex of [8, 21]) {
+      if (sleep) { for (let x = ex - 1; x <= ex + 3; x++) set(x, 8, "k"); continue; }
+      for (let y = 6; y <= 9; y++) for (let x = ex; x <= ex + 2; x++) set(x, y, "k");
+      set(ex, 6, "h"); set(ex + 1, 6, "h"); set(ex, 7, "h"); set(ex + 2, 9, "H");
+    }
+  } else {
+    for (const ex of [7, 21]) {
+      if (sleep) { [[0, 13], [1, 14], [2, 14], [3, 13]].forEach(([dx, y]) => set(ex + dx, y, "k")); continue; }
+      for (let y = 11; y <= 15; y++) for (let x = ex; x <= ex + 3; x++)
+        if (!((x === ex || x === ex + 3) && (y === 11 || y === 15))) set(x, y, "k");
+      set(ex + 1, 12, "h"); set(ex + 2, 12, "h"); set(ex + 1, 13, "h"); set(ex + 2, 14, "H");
+    }
   }
-  // 분홍 코 + 작은 입
-  set(15, 14, "n"); set(16, 14, "n");
-  [[14, 15], [17, 15], [15, 16], [16, 16]].forEach(([x, y]) => set(x, y, "m"));
-  // 배 앞에 살짝 모은 손가락 표시
-  
+  // 6) 코 + 입
+  if (kind === "frog") {
+    set(14, 13, "m"); set(17, 13, "m");                                       // 콧구멍
+    for (let x = 12; x <= 19; x++) set(x, 16, "m");                           // 활짝 웃는 입
+    set(11, 15, "m"); set(20, 15, "m");
+  } else {
+    if (kind === "hedge") { set(15, 15, "n"); set(16, 15, "n"); }             // 고슴도치 까만 코는 좀 더 크게
+    set(15, 16, "n"); set(16, 16, "n");
+    [[13, 17], [15, 17], [16, 17], [18, 17], [14, 18], [17, 18]].forEach(([x, y]) => set(x, y, "m"));
+  }
+  // 7) 가슴에 모은 앞발
+  for (const px of [11, 19]) { set(px, 20, "f"); set(px + 1, 20, "f"); set(px, 21, "f"); set(px + 1, 21, "F"); }
   return g;
 }
 const SOFT = new Set(["b", "w", "q", "s", "f", "e", "p"]);
@@ -139,8 +182,8 @@ function spr(k, sleep) {
   const key = k + (sleep ? 1 : 0);
   if (sprCache[key]) return sprCache[key];
   const S_ = sp(k), pal = { ...BASE, ...S_.pal };
-  const isHam = S_.cat === "ham";
-  let g = isHam ? hamGrid(sleep, S_) : S_.spr.map(r => [...r]);
+  const isHam = true;                                   // 모든 동물 모찌 스타일
+  let g = mochiGrid(sleep, S_, SHAPE[k] || "ham");
   if (!isHam) {
   if (sleep) g = g.map((row, y) => row.map((c, x) => c !== "k" ? c : (g[y + 1]?.[x] === "k" ? (row[x - 1] || "b") : "o"))); // 감은 눈
   g = scale2x(g);
@@ -166,7 +209,7 @@ function spr(k, sleep) {
   }
   const H = g.length, W = g[0].length, at = (x, y) => (g[y] && g[y][x]) || ".";
   const out = ch => ch === "." || ch === "o";
-  pal.m = isHam ? "#8a4a4a" : dark(pal.o, .25); pal.M = mix(pal.b, pal.w, .5); if (isHam) { pal.n = "#f08a9b"; pal.f = "#f7b6bf"; pal.e = "#f3a7b3"; } pal.F = dark(pal.f, .25); pal.K = S_.band ? "#34302e" : dark(pal.b, .35);
+  pal.m = SHAPE[k] === "frog" ? dark(pal.o, .2) : "#7a3b3b"; pal.M = mix(pal.b, pal.w, .45); pal.F = dark(pal.f, .25); pal.K = S_.band ? "#34302e" : dark(pal.b, .35);
   let x0 = W, x1 = 0, y0 = H, y1 = 0;
   g.forEach((row, y) => row.forEach((c, x) => { if (c !== ".") { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }));
   const vol = (x, y) => { const u = (x - x0) / (x1 - x0 || 1), v = (y - y0) / (y1 - y0 || 1); return (u - .38) ** 2 + (v - .3) ** 2; };
@@ -185,7 +228,7 @@ function spr(k, sleep) {
       return col;
     }
     if (c === "q") {                                   // 고슴도치 가시
-      if (at(x, y - 1) === ".") return lite(col, .55);
+      if (at(x, y - 1) === "." || at(x, y - 1) === "o") return lite(col, .45);
       if ((x * 2 + y) % 5 === 0) return dark(col, .3);
     }
     if (!SOFT.has(c) && c !== "K" && c !== "M") return col;
