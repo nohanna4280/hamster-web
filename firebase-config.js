@@ -10,4 +10,4 @@ export const firebaseConfig = {
 };
 
 // 개발자 테스트 메뉴(동물 바꾸기 등)를 볼 수 있는 구글 계정 이메일
-export const devEmails = ["hannano7278@gmail.com"];
+export const devEmails = ["여기에-내-구글-이메일@gmail.com"];

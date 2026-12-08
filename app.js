@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import * as CFG from "./firebase-config.js";
 const firebaseConfig = CFG.firebaseConfig;
 const DEV_EMAILS = (CFG.devEmails || []).map(e => String(e).toLowerCase());
@@ -707,7 +707,11 @@ function openGuide() {
       <li>레벨업하면 아이템이 잠금 해제돼. 패널의 <b>방 꾸미기</b>에서 놓거나 치울 수 있어.</li>
       ${DECOS.map(d => `<li>Lv.${d.lv} · ${d.n}</li>`).join("")}</ul></section>
     <section><h4>🏆 랭킹</h4><ul>
-      <li>누적 경험치 순서야. 전체 / 햄스터 / 다른 동물로 나눠 볼 수 있어.</li></ul></section>`);
+      <li>누적 경험치 순서야. 전체 / 햄스터 / 다른 동물로 나눠 볼 수 있어.</li></ul></section>
+    <section><h4>🏠 친구 집 놀러가기</h4><ul>
+      <li>랭킹에서 친구를 누르면 <b>놀러가기</b> 버튼이 나와.</li>
+      <li>친구 1명당 하루 한 번, <b>쓰다듬기</b>(친구 아이 행복 +10, 내 씨앗 +5) 또는 <b>간식 선물</b>(내 씨앗 3개 → 친구 아이 배부름 +20·행복 +5, 내 씨앗 +8) 중 하나!</li>
+      <li>친구는 다음에 들어왔을 때 누가 다녀갔는지 팝업이랑 기록으로 볼 수 있어.</li></ul></section>`);
 }
 
 /* ===== 모달 ===== */
@@ -872,7 +876,7 @@ function endMg() {
 /* =========================================================
    랭킹
    ========================================================= */
-let rows = [], rf = "all";
+let rows = [], rf = "all", rankSel = null;
 $("rankTabs").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   rf = b.dataset.f;
@@ -887,9 +891,11 @@ function drawRank() {
     `<div class="pd r${i + 1}"><span class="art">${spr(r.d.breed, !!r.d.sleeping)}</span><span class="nm">${esc(r.d.name)}</span><span class="ow">${esc(r.d.owner || "친구")}</span><span class="blk">${i + 1}</span></div>`).join("") : "";
   $("rankList").innerHTML = list.length ? list.map((r, i) => {
     const d = r.d, L = lvl(d.exp || 0), v = sp(d.breed);
-    return `<li class="${r.id === uid ? "me" : ""}"><span class="n">${i + 1}</span><span>${spr(d.breed, !!d.sleeping)}</span>
-      <span><div class="nm">${esc(d.name)}${r.id === uid ? " (나)" : ""}</div><div class="ow">${esc(d.owner || "친구")}네 · ${v.n}${d.trait ? " · #" + esc(d.trait) : ""}</div></span>
-      <span class="sc">Lv.${L.l}<small>${Math.floor(d.exp || 0)} XP</small></span></li>`;
+    const me = r.id === uid, sel = !me && r.id === rankSel, done = S?.visited?.[r.id] === today();
+    return `<li class="${me ? "me" : "friend"}${sel ? " sel" : ""}" ${me ? "" : `data-id="${esc(r.id)}" tabindex="0" role="button" aria-expanded="${sel}"`}><span class="n">${i + 1}</span><span>${spr(d.breed, !!d.sleeping)}</span>
+      <span><div class="nm">${esc(d.name)}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 방문함</span>` : ""}</div><div class="ow">${esc(d.owner || "친구")}네 · ${v.n}${d.trait ? " · #" + esc(d.trait) : ""}</div></span>
+      <span class="sc">Lv.${L.l}<small>${Math.floor(d.exp || 0)} XP</small></span>
+      ${sel ? `<button class="visitBtn" data-visit="${esc(r.id)}">🏠 ${esc(d.owner || "친구")}네 놀러가기</button>` : ""}</li>`;
   }).join("") : `<li><span></span><span></span><span class="ow">아직 아무도 없어. 첫 번째가 되어줘!</span><span></span></li>`;
 }
 
@@ -905,9 +911,115 @@ function startGame() {
     S.lastDaily = today(); S.seeds += 10; addLog("오늘도 출석! 🌻+10");
     setTimeout(() => toast("🌞 오늘의 출석 보상! 씨앗 +10"), 400);
   }
-  render(); save(true); drawRank();
+  render(); save(true); drawRank(); listenVisits();
   setInterval(() => { decay(); render(); }, 30000);
   setInterval(() => save(), 300000);
+}
+
+/* =========================================================
+   v7 친구 집 놀러가기
+   ========================================================= */
+$("rankList").addEventListener("click", e => {
+  const vb = e.target.closest("[data-visit]");
+  if (vb) { openVisit(vb.dataset.visit); return; }
+  const li = e.target.closest("li[data-id]"); if (!li) return;
+  rankSel = rankSel === li.dataset.id ? null : li.dataset.id; drawRank();
+});
+$("rankList").addEventListener("keydown", e => {
+  const li = e.target.closest("li[data-id]");
+  if (li && e.target === li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); li.click(); }
+});
+
+const friendOf = id => rows.find(r => r.id === id)?.d;
+function sceneHTML(d) {                                // 친구네 케이지 (구경용)
+  const v = sp(d.breed), L = lvl(d.exp || 0).l, on = new Set(d.deco || []), night = document.body.classList.contains("night");
+  const deco = DECOS.filter(x => on.has(x.k) && L >= x.lv).map(x => `<div class="vd vd-${x.k}">${prop(x.k)}</div>`).join("");
+  const dirt = (d.clean ?? 100) < 60 ? ((60 - d.clean) / 60).toFixed(2) : 0;
+  return `<div class="cage vcage${v.terra ? " terra" : ""}${v.noWheel ? " nowheel" : ""}">
+    <div class="win">${prop("win", night ? 1 : 0)}</div>
+    <div class="shelf"><span class="plant">${prop("plant")}</span><span class="frame">${spr(d.breed)}</span></div>
+    <div class="floor"></div>${deco}
+    ${v.terra ? `<div class="obj vp">${prop("pond")}</div>` : `<div class="obj vh">${prop("hay")}</div><div class="obj vt">${prop("tunnel")}</div>`}
+    ${!v.terra && !v.noWheel ? `<div class="obj vw"><span class="stand">${prop("stand")}</span><span class="rot">${prop("ring")}</span></div>` : ""}
+    <div class="obj vho">${prop("house")}</div>
+    <div class="obj vb${(d.hunger ?? 100) < 30 ? " empty" : ""}"><span class="food">${prop("food")}</span><span class="dish">${prop("dish")}</span></div>
+    <div class="obj vbo">${prop("bottle")}</div>
+    <div class="dirt" style="opacity:${dirt}"></div>
+    ${d.sleeping ? `<div class="vz">Z z z</div>` : `<button class="vham" id="vHam" aria-label="쓰다듬기">${live(d.breed)}<span class="shadow"></span></button>`}
+    <div class="plate">${esc(d.name)} · Lv.${L}</div>
+  </div>`;
+}
+let visitId = null;
+function openVisit(id) {
+  const d = friendOf(id); if (!d || !S) return;
+  visitId = id;
+  const v = sp(d.breed), done = S.visited?.[id] === today();
+  const rewardTxt = "내 씨앗 +5 (선물하면 +8)";
+  openModal(`🏠 ${d.owner || "친구"}네 집`, `
+    <div class="visitScene">${sceneHTML(d)}</div>
+    <div class="vInfo">
+      <div><b>${esc(d.name)}</b> · ${v.n} · Lv.${lvl(d.exp || 0).l}${d.trait ? ` · #${esc(d.trait)}` : ""}</div>
+      <div class="small">${d.sleeping ? "지금은 집에서 자고 있어. 조용히 선물만 두고 갈 수도 있어." : "친구를 눌러도 쓰다듬을 수 있어."}</div>
+    </div>
+    <div class="vActs">
+      <button id="vPet" ${done || d.sleeping ? "disabled" : ""}>🤍 쓰다듬기<small>친구 아이 행복 +10</small></button>
+      <button id="vGift" ${done ? "disabled" : ""}>🎁 간식 선물<small>내 씨앗 3개 → 배부름 +20 · 행복 +5</small></button>
+    </div>
+    <p class="vNote" id="vNote">${done ? "오늘은 이미 놀러 왔어! 내일 또 와줘 🌙" : `하루에 한 번, 쓰다듬기나 선물 중 하나만 할 수 있어 · ${rewardTxt}`}</p>`);
+  $("vPet").onclick = () => doVisit("pet");
+  $("vGift").onclick = () => doVisit("gift");
+  $("vHam")?.addEventListener("click", () => { if (!$("vPet").disabled) doVisit("pet"); else toast("오늘은 이미 쓰다듬어 줬어 💗"); });
+}
+async function doVisit(type) {
+  const id = visitId, d = friendOf(id); if (!d) return;
+  if (S.visited?.[id] === today()) return;
+  if (type === "gift" && S.seeds < 3) { toast("씨앗이 3개 필요해!"); return; }
+  $("vPet").disabled = $("vGift").disabled = true;
+  const nd = new Date(), day = `${nd.getFullYear()}${String(nd.getMonth() + 1).padStart(2, "0")}${String(nd.getDate()).padStart(2, "0")}`;
+  try {
+    await setDoc(doc(db, "hamsters", id, "visits", `${uid}_${day}`), {
+      from: uid, owner: S.owner, name: S.name, breed: S.breed, type, day, t: Date.now(), applied: false
+    });
+  } catch (e) {
+    console.error(e);
+    const already = e.code === "permission-denied";
+    $("vNote").textContent = already ? "오늘은 이미 놀러 왔어! (또는 Firestore 규칙 업데이트 필요)" : "방문 실패… 잠시 후 다시 해줘";
+    if (!already) $("vPet").disabled = $("vGift").disabled = false;
+    return;
+  }
+  const reward = type === "gift" ? 8 : 5;
+  if (type === "gift") S.seeds -= 3;
+  S.seeds += reward;
+  S.visited = { ...Object.fromEntries(Object.entries(S.visited || {}).filter(([, v]) => v === today())), [id]: today() };
+  addLog(type === "gift" ? `🎁 ${d.owner}네 ${d.name}에게 간식 선물! 🌻+${reward - 3}` : `🏠 ${d.owner}네 ${d.name}를 쓰다듬어 줬어요 🌻+${reward}`);
+  render(); save(true); drawRank();
+  const host = document.querySelector(".visitScene .vcage");
+  if (host) for (const t of type === "gift" ? ["🎁", sp(d.breed).food || "🌻", "💗"] : ["💗", "💗", "✨"]) {
+    const e = document.createElement("div"); e.className = "fx"; e.textContent = t;
+    e.style.left = (40 + Math.random() * 20) + "%"; e.style.top = "45%"; host.appendChild(e); setTimeout(() => e.remove(), 1100);
+  }
+  $("vNote").textContent = type === "gift" ? `${d.name}가 냠냠 맛있게 먹었어! 내 씨앗 +${reward - 3} (선물값 빼고)` : `${d.name}가 엄청 좋아해! 내 씨앗 +${reward}`;
+}
+
+/* 내 집에 누가 놀러왔는지 받기 → 효과 적용 + 팝업 + 기록 */
+let visitUnsub = null;
+function listenVisits() {
+  if (visitUnsub || !uid) return;
+  visitUnsub = onSnapshot(query(collection(db, "hamsters", uid, "visits"), where("applied", "==", false)), async q => {
+    const fresh = q.docs.map(x => ({ ref: x.ref, v: x.data() }));
+    if (!fresh.length || !S) return;
+    for (const { v } of fresh) {
+      if (v.type === "gift") { S.hunger = clamp(S.hunger + 20); S.happy = clamp(S.happy + 5); }
+      else S.happy = clamp(S.happy + 10);
+      addLog(`🏠 ${v.owner}네 ${v.name}가 놀러와서 ${v.type === "gift" ? "간식을 선물했어요 🎁" : "쓰다듬어 줬어요 💗"}`);
+    }
+    render(); save(true);
+    for (const { ref: r } of fresh) updateDoc(r, { applied: true }).catch(console.error);
+    const html = `<p class="mnote">내가 없는 동안 친구들이 다녀갔어!</p><ul class="visitors">${fresh.map(({ v }) =>
+      `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b><br><small>${v.type === "gift" ? "🎁 간식 선물 · 배부름 +20 · 행복 +5" : "💗 쓰다듬기 · 행복 +10"} · ${hhmm(v.t)}</small></span></li>`).join("")}</ul>`;
+    if ($("modal").hidden) openModal("🏠 누가 놀러왔어!", html);
+    else toast(`🏠 ${fresh[0].v.owner}네 ${fresh[0].v.name}가 놀러왔어!`);
+  }, e => console.error(e));
 }
 
 /* =========================================================

@@ -295,3 +295,47 @@ header h1{margin:0;font-size:clamp(32px,5vw,46px);line-height:1.05;color:var(--c
 .devGrid button.on{border-color:var(--coral);background:light-dark(#ffe9e2,#4a3038)}
 .devTools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .devTools button{background:var(--card);color:var(--ink);border:2px solid var(--line);font-size:15px}
+
+/* ===== v7 친구 집 놀러가기 ===== */
+#rankList li.friend{cursor:pointer;transition:background .2s}
+#rankList li.friend:hover,#rankList li.friend:focus-visible{background:light-dark(#ffe9e2,#4a3038);outline:none}
+#rankList li.sel{outline:3px dashed var(--mint);background:light-dark(#e9f8f3,#2f4a44)}
+.visitBtn{grid-column:1/-1;background:var(--mint);color:#fff;font-size:17px;box-shadow:0 3px 0 light-dark(#38997f,#4aa58c);animation:fadein .25s}
+.vdone{font-family:"Gowun Dodum";font-size:12px;color:var(--mint);white-space:nowrap}
+.mbox:has(.visitScene){width:min(760px,100%)}
+.visitScene .vcage{height:clamp(240px,40vw,380px)}
+.vcage .vd{position:absolute;pointer-events:none;z-index:1}
+.vcage .vd svg,.vcage .obj svg{display:block;width:100%;height:auto}
+.vcage .vd-garland{left:0;right:0;top:0;width:100%;z-index:3}
+.vcage .vd-lamp{left:57%;top:0;width:7%;max-width:46px;z-index:3}
+.vcage .vd-rug{left:26%;bottom:3%;width:46%}
+.vcage .vd-cushion{left:63%;bottom:8%;width:15%;z-index:2}
+.vcage .vd-flowers{right:1.5%;bottom:5%;width:11%;z-index:2}
+.vcage .vh{left:58%;bottom:20%;width:15%}
+.vcage .vw{left:4%;bottom:18%;width:27%;max-width:170px;z-index:1}
+.vcage .vw .stand,.vcage .vw .rot{display:block}
+.vcage .vw .rot{position:absolute;left:0;top:0;width:100%}
+.vcage .vp{left:3%;bottom:5%;width:36%}
+.vcage .vt{left:30%;bottom:19%;width:19%}
+.vcage .vho{right:3%;bottom:18%;width:24%;z-index:2}
+.vcage .vb{left:46%;bottom:7%;width:12%}
+.vcage .vb .dish{display:block}
+.vcage .vb .food{position:absolute;inset:0;display:block}
+.vcage .vb.empty .food{display:none}
+.vcage .vbo{right:31%;top:27%;width:5%}
+.vham{position:absolute;bottom:11%;left:40%;width:clamp(64px,10vw,96px);background:none;padding:0;min-height:0;z-index:3;cursor:pointer;animation:stroll 26s ease-in-out infinite}
+.vham .lv2{animation:bob 1.2s ease-in-out infinite}
+.vham .shadow{position:absolute;left:15%;right:15%;bottom:-4px;height:8px;border-radius:50%;background:rgb(0 0 0/.15)}
+.vham svg{display:block;width:100%;height:auto}
+@keyframes stroll{0%,8%{left:36%}30%,42%{left:62%}64%,76%{left:16%}100%{left:36%}}
+.vz{position:absolute;right:12%;bottom:46%;font-family:Jua;font-size:22px;color:var(--soft);z-index:4;animation:bob 2s infinite}
+.vInfo{margin:12px 2px 8px}
+.vActs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.vActs button{background:var(--wall);color:var(--ink);border:2px solid var(--line);font-size:17px;padding:8px;box-shadow:0 3px 0 var(--line)}
+.vActs button small{display:block;font-family:"Gowun Dodum";font-size:12px;color:var(--soft)}
+.vActs button:disabled{opacity:.5;cursor:not-allowed}
+.vNote{margin:10px 2px 0;font-size:14px;color:var(--soft);text-align:center}
+.visitors{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.visitors li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;background:var(--wall);border-radius:14px;padding:8px 12px}
+.visitors .art{width:52px}
+.visitors small{color:var(--soft)}
