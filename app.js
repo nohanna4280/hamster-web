@@ -987,6 +987,8 @@ function openGuide() {
     <section><h4>🏅 뱃지 · ✨ 특별 상점</h4><ul>
       <li>뱃지 받는 법: 타이밍 7점↑, 짝 맞추기 9번 이내, 씨앗 18개↑, 미로 20초 이내, OX 3문제 다 맞히기, 3시간 탐험 완주</li>
       <li>${Object.values(SPECIALS).map(it => `${it.i} ${it.n} (🌻${it.seeds} 또는 🏅${it.badges}) — ${it.d}`).join("<br>")}</li></ul></section>
+    <section><h4>🖥 데스크톱 펫 (윈도우)</h4><ul>
+      <li>패널의 <b>🖥 데스크톱 펫</b>에서 설치 파일을 받고 연결 코드를 넣으면, 작업표시줄 위를 내 아이가 돌아다녀.</li></ul></section>
     <section><h4>🏆 랭킹 · 🏠 친구 집</h4><ul>
       <li>🟢 접속 중 / ○분 전 으로 친구가 언제 들어왔는지 보여.</li>
       <li>랭킹은 누적 경험치 순서. 친구 줄을 누르면 <b>놀러가기</b> 버튼이 나와.</li>
@@ -1770,6 +1772,28 @@ function buySpecial(k, pay) {
     });
   }
 }
+
+/* =========================================================
+   v10 🖥 데스크톱 펫 연결 안내
+   ========================================================= */
+const RELEASE_URL = "https://github.com/nohanna4280/hamster-web/releases/latest";
+function openDesk() {
+  openModal("🖥 데스크톱 펫", `<p class="mnote">${esc(S.name)}가 바탕화면 맨 아래, <b>작업표시줄 위</b>를 돌아다녀! (윈도우 전용)</p>
+    <ol class="steps">
+      <li>아래 버튼으로 <b>햄찌 데스크톱 펫</b> 설치 파일을 받아서 설치해줘.</li>
+      <li>처음 켜면 오른쪽 아래에 연결 창이 떠. 아래 <b>연결 코드</b>를 복사해서 붙여넣으면 끝!</li>
+      <li>펫 클릭 = 쓰다듬기 · 더블클릭 = 게임 열기 · 우클릭/트레이 = 메뉴(숨기기, 크기, 자동 실행)</li>
+    </ol>
+    <h4 class="shopSub">🔑 내 연결 코드</h4>
+    <div class="codeBox"><code id="deskCode">${esc(uid)}</code><button id="copyCode">복사</button></div>
+    <div class="mrow"><a class="dlBtn" href="${RELEASE_URL}" target="_blank" rel="noopener">⬇️ 설치 파일 받기</a></div>
+    <p class="mnote" style="margin-top:10px">데스크톱 펫은 내 아이 상태를 보여주기만 해. 밥주기·게임은 웹에서! (코드는 친구한테 알려주지 마)</p>`);
+  $("copyCode").onclick = async () => {
+    try { await navigator.clipboard.writeText(uid); toast("📋 연결 코드 복사 완료!"); }
+    catch (e) { const r = document.createRange(); r.selectNodeContents($("deskCode")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("코드를 선택해뒀어. Ctrl+C 로 복사해줘"); }
+  };
+}
+$("deskBtn2").addEventListener("click", () => S && openDesk());
 
 /* =========================================================
    개발자 도구 (firebase-config.js 의 devEmails 에 있는 계정만 보임)

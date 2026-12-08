@@ -480,3 +480,13 @@ body.editing #ham{pointer-events:none;opacity:.5}
 .cage.fl-grass .floor,.sw.fl-grass .floor{background:radial-gradient(#7db85c 2px,transparent 2.5px) 0 0/14px 12px,radial-gradient(#c6e8a8 1.5px,transparent 2px) 7px 6px/18px 16px,#9ccf7a;border-top-color:#7db85c}
 .cage.fl-tile .floor,.sw.fl-tile .floor{background:conic-gradient(#ffd3cb 25%,#fff8f2 0 50%,#ffd3cb 0 75%,#fff8f2 0) 0 0/28px 28px;border-top-color:#f2b5a8}
 .cage.fl-pink .floor,.sw.fl-pink .floor{background:radial-gradient(#ffd9e2 1.5px,transparent 2px) 0 0/10px 10px,#ffb8c6;border-top-color:#ef8fa5}
+
+/* ===== v10 데스크톱 펫 ===== */
+.tools{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:420px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.codeBox{display:flex;gap:8px;align-items:center;background:var(--wall);border-radius:12px;padding:8px 10px;margin:6px 0 12px}
+.codeBox code{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--card);border-radius:8px;padding:6px 8px}
+.codeBox button{min-height:38px;background:var(--mint);color:#fff;padding:0 14px}
+.steps{margin:0;padding-left:20px;font-size:15px}
+.steps li{margin:4px 0}
+.dlBtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:14px;background:var(--coral);color:#fff;font-family:Jua;text-decoration:none;box-shadow:0 4px 0 #d95f4c}
