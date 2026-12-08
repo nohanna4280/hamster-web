@@ -209,3 +209,64 @@ header h1{margin:0;font-size:clamp(32px,5vw,46px);line-height:1.05;color:var(--c
 #ham .flip{transform-origin:50% 100%}
 #ham .lv2{animation:bob 1.2s ease-in-out infinite}
 #ham.sleep svg{animation:breathe 3.2s ease-in-out infinite!important;transform-origin:50% 100%}
+
+/* ===== v5: 픽셀 소품 · 방 꾸미기 · 설명서 · 느긋한 걷기 ===== */
+.obj svg,.deco svg,.win svg,.plant svg,.book svg{display:block;width:100%;height:auto}
+.win{border:0;border-radius:0;overflow:visible;width:24%;max-width:150px;left:28%}
+.shelf{gap:6px;font-size:0;padding:0 4px;align-items:flex-end;justify-content:space-around}
+.plant{width:clamp(20px,3vw,32px)}
+.frame{order:3}
+.book{width:clamp(20px,2.8vw,30px);min-height:0;padding:0;background:none;border-radius:4px;cursor:pointer;animation:hint 3s ease-in-out infinite}
+.book:hover{transform:translateY(-3px) rotate(-4deg);animation:none}
+@keyframes hint{0%,85%,100%{transform:none}90%{transform:translateY(-3px) rotate(-5deg)}95%{transform:translateY(0) rotate(3deg)}}
+#hay{left:58%;bottom:20%;width:15%;max-width:90px}
+#wheel{left:4%;bottom:18%;width:27%;max-width:170px}
+#wheel .stand,#wheel .rot{display:block}
+#wheel .rot{position:absolute;left:0;top:0;width:100%;transform-origin:50% 50%}
+#wheel.spin .rot{animation:spin .6s linear infinite}
+#pond{left:3%;bottom:5%;width:36%;max-width:220px}
+#tunnel{left:30%;bottom:19%;width:19%;max-width:120px}
+#house{right:3%;bottom:18%;width:24%;max-width:160px}
+#bowl{left:46%;bottom:7%;width:12%;max-width:70px}
+#bowl .dish{display:block}
+#bowl .food{position:absolute;inset:0;display:block}
+#bowl.empty .food{display:none}
+#bottle{right:31%;top:27%;width:5%;max-width:32px}
+.cage.terra #hay{display:none}
+.deco{position:absolute;display:none;pointer-events:none;z-index:1}
+.deco.on{display:block}
+#decoGarland{left:0;right:0;top:0;width:100%;z-index:3}
+#decoLamp{left:57%;top:0;width:7%;max-width:46px;z-index:3}
+#decoLamp.on::after{content:"";position:absolute;left:50%;top:70%;width:300%;aspect-ratio:1;transform:translate(-50%,-30%);background:radial-gradient(rgb(255 230 140/.35),transparent 65%);pointer-events:none}
+#decoRug{left:26%;bottom:3%;width:46%;max-width:280px}
+#decoCushion{left:63%;bottom:8%;width:15%;max-width:90px;z-index:2}
+#decoFlowers{right:1.5%;bottom:5%;width:11%;max-width:70px;z-index:2}
+#ham{transition-property:left;transition-timing-function:ease-in-out;transition-duration:4s}
+#ham .flip{transition:none;transform-origin:50% 100%}
+#ham.walk .flip{animation:waddle .7s ease-in-out infinite}
+@keyframes waddle{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tools button{background:var(--card);color:var(--ink);border:2px dashed var(--line);font-size:16px}
+.tools button:hover{border-style:solid;border-color:var(--coral)}
+#modal{position:fixed;inset:0;z-index:40;background:rgb(40 20 20/.5);display:grid;place-items:center;padding:16px}
+#modal[hidden]{display:none}
+.mbox{background:var(--card);border:3px solid var(--line);border-radius:22px;width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;animation:fadein .25s}
+.mhead{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:2px dashed var(--line)}
+.mhead h3{margin:0;font-size:24px}
+#mClose{background:var(--wall);color:var(--ink);width:40px;min-height:40px;border-radius:12px}
+.mbody{padding:14px 18px 20px;overflow:auto}
+.mbody section{background:var(--wall);border-radius:14px;padding:10px 14px;margin-bottom:10px}
+.mbody h4{margin:0 0 4px;font-family:Jua;font-weight:400;font-size:18px}
+.mbody ul{margin:0;padding-left:18px;font-size:15px}
+.mbody li{margin:2px 0}
+.mnote{margin:0 0 12px;color:var(--soft);font-size:15px}
+.decoGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.dItem{background:var(--wall);border-radius:16px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.dItem .dArt{height:56px;width:100%;display:grid;place-items:center}
+.dItem .dArt svg{height:52px;width:100%}
+.dItem b{font-family:Jua;font-weight:400;font-size:16px}
+.dItem small{font-size:12px;color:var(--soft)}
+.dItem button{width:100%;min-height:38px;background:var(--mint);color:#fff;font-size:15px}
+.dItem.locked{opacity:.55}
+.dItem.locked .dArt{filter:grayscale(1) brightness(.8)}
+.dItem.locked button{background:var(--line);color:var(--soft)}

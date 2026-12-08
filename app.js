@@ -428,6 +428,7 @@ function render() {
   $("cage").classList.toggle("terra", !!v.terra);
   $("cage").classList.toggle("nowheel", !!v.noWheel);
   $("bowl").classList.toggle("empty", S.hunger < 30);
+  renderDeco();
   $("dirt").style.opacity = S.clean < 60 ? ((60 - S.clean) / 60).toFixed(2) : 0;
   $("feedTxt").textContent = `${food} 밥주기`;
   $("gameTxt").textContent = { hop: "🐸 점프 연습 미니게임", run: "🥕 당근 달리기 미니게임" }[v.game] || "🎡 쳇바퀴 미니게임";
@@ -444,6 +445,7 @@ function tickClock() {
   const d = new Date(), h = d.getHours();
   $("clock").textContent = `${h >= 19 || h < 6 ? "🌙" : "☀️"} ${hhmm(d)}`;
   document.body.classList.toggle("night", h >= 19 || h < 6);
+  try { drawWin(h >= 19 || h < 6); } catch (e) { /* 소품 준비 전 */ }
 }
 tickClock();
 // 1초마다 확인 + 탭 다시 볼 때 즉시 갱신 (백그라운드에선 타이머가 늦어져서)
@@ -460,18 +462,280 @@ function fx(t) {
 }
 function gain(x) {
   const before = lvl(S.exp).l; S.exp += x; const after = lvl(S.exp).l;
-  if (after > before) { S.seeds += after * 5; addLog(`레벨 업! Lv.${after} 🎉`); toast(`🎉 레벨 업! Lv.${after} · 씨앗 ${after * 5}개 보너스`); }
+  if (after > before) {
+    S.seeds += after * 5; addLog(`레벨 업! Lv.${after} 🎉`);
+    const nd = DECOS.find(d => d.lv === after);
+    if (nd) { addLog(`🎨 ${nd.n} 잠금 해제!`); toast(`🎉 Lv.${after}! 씨앗 +${after * 5} · 🎨 ${nd.n} 해금 (방 꾸미기에서 놓아봐)`); }
+    else toast(`🎉 레벨 업! Lv.${after} · 씨앗 ${after * 5}개 보너스`);
+  }
 }
 
-/* ===== 돌아다니기 ===== */
-let walking = true, lastX = 50;
-setInterval(() => {
-  if (!S || S.sleeping || !walking) return;
-  const x = 8 + Math.random() * 68;
-  $("hamFlip").style.transform = x < lastX ? "scaleX(-1)" : "";
-  $("ham").style.left = x + "%"; lastX = x;
-  setTimeout(posZ, 2000);
-}, 2800);
+/* =========================================================
+   v5: 모찌 픽셀 소품 (집·쳇바퀴·밥그릇·물병·터널·건초·연못·창문·화분·설명서 책)
+   ========================================================= */
+const OUT = "#6b4231";
+function art(W, H, draw, pal, opt = {}) {
+  const g = Array.from({ length: H }, () => Array(W).fill("."));
+  const inE = (x, y, cx, cy, rx, ry) => ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1;
+  const P = (x, y, c) => { if (g[y] && g[y][x] !== undefined) g[y][x] = c; };
+  const R = (x0, y0, x1, y1, c, only) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!only || only(x, y)) P(x, y, c); };
+  const E = (cx, cy, rx, ry, c, only) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (inE(x, y, cx, cy, rx, ry) && (!only || only(x, y))) P(x, y, c); };
+  draw({ P, R, E, inE, g, W, H });
+  const at = (x, y) => (g[y] && g[y][x]) || ".";
+  if (opt.outline !== false) {
+    const edge = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
+      if (at(x, y) !== "." && !(opt.noOut || "").includes(at(x, y)) && [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].includes(".")) edge.push([x, y]);
+    edge.forEach(([x, y]) => g[y][x] = "o");
+  }
+  const flat = opt.flat || "";
+  const empty = c => c === "." || c === "o";
+  let r = "";
+  for (let y = 0; y < H; y++) {
+    const row = g[y].map((c, x) => {
+      if (c === ".") return null;
+      let col = c === "o" ? (pal.o || OUT) : pal[c];
+      if (!col) return null;
+      if (c !== "o" && !flat.includes(c)) {
+        if (empty(at(x + 1, y + 1)) || empty(at(x, y + 2))) col = dark(col, .16);
+        else if (empty(at(x - 1, y - 1)) && y < H * .6) col = lite(col, .25);
+      }
+      return col;
+    });
+    for (let x = 0; x < W;) { const c = row[x]; if (!c) { x++; continue; } let w = 1; while (row[x + w] === c) w++; r += `<rect x="${x}" y="${y}" width="${w}" height="1" fill="${c}"/>`; x += w; }
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+}
+
+const PROPS = {
+  house: () => art(44, 36, ({ R, E, P }) => {
+    R(4, 16, 39, 35, "b");
+    for (const y of [21, 26, 31]) R(4, y, 39, y, "B");
+    E(22, 16.5, 21, 14, "r", (x, y) => y <= 16);
+    E(22, 16.5, 21, 14, "R", (x, y) => y <= 16 && y % 4 === 1);
+    R(1, 15, 42, 17, "e");
+    E(22, 29.5, 6, 8, "d", (x, y) => y >= 21);
+    E(22, 29.5, 4, 6, "D", (x, y) => y >= 24);
+    P(26, 29, "k");
+    E(10.5, 24.5, 4.6, 4.6, "f"); E(10.5, 24.5, 3.4, 3.4, "g"); R(10, 21, 10, 27, "f"); R(7, 24, 13, 24, "f");
+    [[20, 18], [21, 18], [23, 18], [24, 18], [20, 19], [21, 19], [22, 19], [23, 19], [24, 19], [21, 20], [22, 20], [23, 20], [22, 21]].forEach(([x, y]) => P(x, y - 1, "h"));
+  }, { b: "#ffd9a8", B: "#f2c08a", r: "#ff8f7a", R: "#f4765f", e: "#e96f5c", d: "#7a4a32", D: "#4a2c1e", k: "#ffd27a", f: "#e8b98a", g: "#bfe8ff", h: "#ff9fb2" }, { flat: "DgBh" }),
+
+  ring: () => art(40, 40, ({ g, W, H, P }) => {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const dx = x + .5 - 20, dy = y + .5 - 20, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+      if (d <= 19.5 && d >= 15.5) P(x, y, Math.floor((a + Math.PI) / (Math.PI / 8)) % 2 ? "t" : "T");
+      else if (d < 15.5) {
+        const onSpoke = [0, Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4].some(t => Math.abs(dx * Math.sin(t) - dy * Math.cos(t)) < .75);
+        P(x, y, d < 3 ? "h" : onSpoke ? "s" : "i");
+      }
+    }
+  }, { t: "#7fc6b6", T: "#9ad6c8", i: "#e6f7f1", s: "#a9ddd1", h: "#5aa695" }, { flat: "is" }),
+
+  stand: () => art(40, 44, ({ R }) => { R(18, 18, 21, 41, "g"); R(8, 40, 31, 43, "G"); }, { g: "#c4bcc0", G: "#a99ea4" }),
+
+  dish: () => art(24, 14, ({ R }) => {
+    R(0, 6, 23, 7, "P");
+    for (let y = 8; y <= 13; y++) R(y - 7, y, 23 - (y - 7), y, "p");
+  }, { P: "#ffb8c6", p: "#ef7f97" }),
+
+  food: () => art(24, 14, ({ E, P }) => {
+    E(12, 7, 10, 4, "f", (x, y) => y <= 6);
+    [[5, 5], [8, 4], [11, 3], [14, 4], [17, 5], [10, 5], [13, 6], [16, 3], [7, 6]].forEach(([x, y]) => P(x, y, "F"));
+  }, { f: "#e0a25a", F: "#6b4c2c" }, { flat: "F" }),
+
+  bottle: () => art(12, 38, ({ R, P }) => {
+    R(1, 2, 10, 25, "c"); R(2, 10, 9, 24, "w"); R(3, 4, 3, 22, "L");
+    R(2, 0, 9, 2, "k"); R(3, 26, 8, 28, "k"); R(5, 29, 6, 36, "g"); P(5, 37, "w"); P(6, 37, "w");
+  }, { c: "#e6f6ff", w: "#8fd2f5", L: "#ffffff", k: "#ff7f6b", g: "#b9b2b5" }, { flat: "L" }),
+
+  tunnel: () => art(44, 20, ({ E, R, g }) => {
+    E(22, 10.5, 21.5, 9, "y");
+    for (const x of [13, 14, 29, 30]) R(x, 0, x, 19, "Y", (xx, yy) => g[yy][xx] === "y");
+    E(5, 10.5, 4.2, 7, "d"); E(5.6, 10.5, 2.8, 5.4, "D");
+  }, { y: "#ffc35c", Y: "#f2a93a", d: "#7a4a32", D: "#3e2414" }, { flat: "D" }),
+
+  hay: () => art(30, 12, ({ E, g, W, H }) => {
+    E(15, 12, 14.5, 10, "a", (x, y) => y <= 11);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === "a" && (x * 3 + y * 5) % 7 === 0) g[y][x] = "A";
+  }, { a: "#ecd078", A: "#c9a43e" }, { flat: "A" }),
+
+  pond: () => art(56, 22, ({ E, R, P }) => {
+    E(28, 12, 27, 9.5, "w"); E(28, 11, 22, 7, "W");
+    E(16, 11, 7, 3.6, "l"); R(16, 9, 18, 11, "W", (x, y) => x - 16 >= y - 9);
+    [[15, 9], [16, 8], [17, 9], [16, 10]].forEach(([x, y]) => P(x, y, "f")); P(16, 9, "c");
+    R(36, 9, 41, 9, "L"); R(40, 13, 43, 13, "L");
+  }, { w: "#5bb4d9", W: "#86d0ef", l: "#5fae5a", f: "#ff9fc0", c: "#ffe27a", L: "#ffffff" }, { flat: "WLfc" }),
+
+  plant: () => art(16, 20, ({ R, E }) => {
+    E(8, 7, 3, 5.4, "l"); E(4, 8.6, 3.2, 2.2, "l"); E(12, 8.6, 3.2, 2.2, "l");
+    R(8, 3, 8, 11, "L");
+    R(3, 13, 12, 19, "t"); R(2, 12, 13, 13, "T");
+  }, { l: "#6cbf5e", L: "#4f9e45", t: "#e2875f", T: "#f0a07c" }, { flat: "L" }),
+
+  book: () => art(14, 16, ({ R, P }) => {
+    R(2, 1, 12, 15, "r"); R(2, 1, 3, 15, "R"); R(12, 2, 12, 14, "p");
+    R(5, 4, 10, 8, "w");
+    [[7, 5], [8, 5], [9, 6], [8, 7]].forEach(([x, y]) => P(x, y, "q")); P(8, 9, "w"); P(8, 10, "w");
+  }, { r: "#ff7f6b", R: "#e2604c", p: "#fff3dc", w: "#fff3c4", q: "#7a4a32" }, { flat: "wq" }),
+
+  win: night => art(44, 34, ({ R, E, P }) => {
+    R(0, 0, 43, 33, "b"); R(3, 3, 40, 30, "s");
+    if (night) {
+      E(32, 9.5, 4.5, 4.5, "u"); E(34.4, 8.2, 3.8, 3.8, "s");
+      [[8, 6], [14, 11], [6, 21], [25, 7], [12, 26], [36, 22], [27, 25]].forEach(([x, y]) => P(x, y, "c"));
+    } else {
+      E(32, 9.5, 4.5, 4.5, "u");
+      E(10, 25, 6, 2.4, "c"); E(14, 23.2, 4, 2.4, "c"); E(30, 25, 4, 1.8, "c");
+    }
+    R(21, 3, 22, 30, "b"); R(3, 16, 40, 17, "b");
+  }, { b: "#e2b77a", s: night ? "#2b2f5c" : "#9fd8ff", u: night ? "#f4f0c9" : "#ffe27a", c: night ? "#fff8c9" : "#ffffff" }, { flat: "suc" }),
+
+  /* ---- 방 꾸미기 아이템 ---- */
+  rug: () => art(60, 14, ({ E, g, W, H }) => {
+    E(30, 7, 29.5, 6.5, "r"); E(30, 7, 24, 4.8, "R"); E(30, 7, 19, 3.4, "r");
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === "r" && x % 6 === 0 && y % 3 === 1) g[y][x] = "w";
+  }, { r: "#ffc2b5", R: "#ff9a87", w: "#fff3e8" }, { flat: "Rw" }),
+
+  garland: () => art(120, 14, ({ P }) => {
+    const cols = ["a", "b", "c"];
+    for (let x = 0; x < 120; x++) {
+      const t = (x % 60 - 30) / 30, y = Math.round(1 + 5 * (1 - t * t));
+      P(x, y, "k");
+      if (x % 10 === 5) for (let dy = 1; dy <= 6; dy++) for (let dx = -(3 - Math.ceil(dy / 2)); dx <= 3 - Math.ceil(dy / 2); dx++) P(x + dx, y + dy, cols[(x / 10 | 0) % 3]);
+    }
+  }, { k: "#a0745a", a: "#ff7f6b", b: "#7fc6b6", c: "#ffd27a" }, { outline: false, flat: "kabc" }),
+
+  lamp: () => art(14, 30, ({ R, E }) => {
+    R(6, 0, 7, 12, "k");
+    E(7, 17, 6.5, 5.5, "y", (x, y) => y <= 17); R(1, 17, 13, 18, "Y");
+    E(7, 20, 2.6, 2.2, "g");
+  }, { k: "#8a6a52", y: "#ffe27a", Y: "#f2c94c", g: "#fff7c2" }, { flat: "g" }),
+
+  cushion: () => art(28, 16, ({ E, R, P }) => {
+    E(14, 9, 13.5, 6.8, "c");
+    R(4, 9, 23, 9, "C", (x) => x % 2 === 0);
+    P(13, 8, "k"); P(14, 8, "k"); P(13, 9, "k"); P(14, 9, "k");
+  }, { c: "#a9ddd1", C: "#d8f2ea", k: "#5aa695" }, { flat: "Ck" }),
+
+  flowers: () => art(18, 26, ({ R, E }) => {
+    R(8, 8, 8, 16, "l"); R(5, 10, 5, 16, "l"); R(12, 8, 12, 16, "l");
+    E(5, 8, 3, 3, "p"); E(12, 6, 3, 3, "y"); E(9, 11, 2.6, 2.6, "r");
+    E(5, 8, 1, 1, "c"); E(12, 6, 1, 1, "c"); E(9, 11, 1, 1, "c");
+    R(4, 17, 13, 25, "v"); R(3, 16, 14, 17, "V");
+  }, { l: "#5fae5a", p: "#ff9fc0", y: "#ffe27a", r: "#ff7f6b", c: "#fff3c4", v: "#bfe8ff", V: "#d9f2ff" }, { flat: "lc" })
+};
+
+const DECOS = [
+  { k: "rug", n: "폭신 러그", lv: 2, el: "decoRug" },
+  { k: "garland", n: "가랜드", lv: 3, el: "decoGarland" },
+  { k: "cushion", n: "민트 쿠션", lv: 4, el: "decoCushion" },
+  { k: "lamp", n: "무드등", lv: 5, el: "decoLamp" },
+  { k: "flowers", n: "꽃병", lv: 6, el: "decoFlowers" }
+];
+const propCache = {};
+const prop = (k, a) => propCache[k + (a ?? "")] ??= PROPS[k](a);
+
+function buildProps() {
+  $("house").innerHTML = prop("house");
+  $("wheel").querySelector(".stand").innerHTML = prop("stand");
+  $("wheel").querySelector(".rot").innerHTML = prop("ring");
+  $("bowl").querySelector(".dish").innerHTML = prop("dish");
+  $("food").innerHTML = prop("food");
+  $("bottle").innerHTML = prop("bottle");
+  $("tunnel").innerHTML = prop("tunnel");
+  $("hay").innerHTML = prop("hay");
+  $("pond").innerHTML = prop("pond");
+  $("plant").innerHTML = prop("plant");
+  $("guideBook").innerHTML = prop("book");
+  DECOS.forEach(d => $(d.el).innerHTML = prop(d.k));
+}
+let winNight = null;
+function drawWin(night) { if (night === winNight) return; winNight = night; $("win").innerHTML = prop("win", night ? 1 : 0); }
+buildProps();
+drawWin(document.body.classList.contains("night"));
+
+/* ===== 방 꾸미기 ===== */
+function renderDeco() {
+  const L = S ? lvl(S.exp).l : 1, on = new Set(S?.deco || []);
+  DECOS.forEach(d => $(d.el).classList.toggle("on", on.has(d.k) && L >= d.lv));
+}
+function openDeco() {
+  const L = lvl(S.exp).l, on = new Set(S.deco || []);
+  openModal("🎨 방 꾸미기", `<p class="mnote">레벨이 오르면 새 아이템이 잠금 해제돼. 놓고 싶은 걸 골라봐!</p>
+    <div class="decoGrid">${DECOS.map(d => {
+      const open = L >= d.lv, has = on.has(d.k);
+      return `<div class="dItem${open ? "" : " locked"}"><span class="dArt">${prop(d.k)}</span><b>${d.n}</b>
+        <small>${open ? `Lv.${d.lv} 해금 완료` : `🔒 Lv.${d.lv}에 해금`}</small>
+        <button data-k="${d.k}" ${open ? "" : "disabled"}>${!open ? "잠김" : has ? "치우기" : "놓기"}</button></div>`;
+    }).join("")}</div>`);
+  $("mBody").querySelectorAll("button[data-k]").forEach(b => b.onclick = () => {
+    const set = new Set(S.deco || []), k = b.dataset.k;
+    set.has(k) ? set.delete(k) : set.add(k);
+    S.deco = [...set]; renderDeco(); save(); openDeco();
+  });
+}
+
+/* ===== 게임 설명서 ===== */
+function openGuide() {
+  openModal("📖 게임 설명서", `
+    <section><h4>🐹 기본</h4><ul>
+      <li>상태는 <b>배부름 · 행복 · 청결 · 기운</b> 4가지야. 시간이 지나면 조금씩 줄어들어 (안 들어와도 최대 48시간치까지만).</li>
+      <li>0이 돼도 떠나지 않으니까 걱정 마. 대신 시무룩해져.</li>
+      <li>저녁 7시 ~ 아침 6시는 밤이라 창문에 달이 떠.</li></ul></section>
+    <section><h4>🎮 할 수 있는 것</h4><ul>
+      <li><b>밥주기</b> 씨앗 3개 → 배부름 +30</li>
+      <li><b>청소</b> 청결 +40 (30초마다)</li>
+      <li><b>쓰다듬기</b> 버튼이나 친구를 직접 눌러도 돼 → 행복 +8</li>
+      <li><b>재우기</b> 기운이 빨리 차고, 기운 100이 되면 알아서 일어나</li>
+      <li><b>미니게임</b> 기운 20 필요 · 10초 동안 연타! 3번마다 씨앗 1개, 2번마다 경험치 1</li></ul></section>
+    <section><h4>🌻 씨앗 모으기</h4><ul>
+      <li>매일 첫 접속 출석 보상 +10</li><li>미니게임</li><li>레벨업 보너스 (레벨 × 5개)</li></ul></section>
+    <section><h4>⭐ 레벨</h4><ul>
+      <li>돌봐줄 때마다 경험치가 쌓여. 다음 레벨까지 필요한 경험치는 <b>레벨 × 50</b>.</li></ul></section>
+    <section><h4>🎲 성격 (입양할 때 랜덤)</h4><ul>
+      ${Object.entries(TRAITS).map(([k, v]) => `<li><b>${k}</b> · ${v.d}</li>`).join("")}</ul></section>
+    <section><h4>🎨 방 꾸미기</h4><ul>
+      <li>레벨업하면 아이템이 잠금 해제돼. 패널의 <b>방 꾸미기</b>에서 놓거나 치울 수 있어.</li>
+      ${DECOS.map(d => `<li>Lv.${d.lv} · ${d.n}</li>`).join("")}</ul></section>
+    <section><h4>🏆 랭킹</h4><ul>
+      <li>누적 경험치 순서야. 전체 / 햄스터 / 다른 동물로 나눠 볼 수 있어.</li></ul></section>`);
+}
+
+/* ===== 모달 ===== */
+let lastFocus = null;
+function openModal(title, html) {
+  if ($("modal").hidden) lastFocus = document.activeElement;
+  $("mTitle").textContent = title; $("mBody").innerHTML = html;
+  $("modal").hidden = false; $("mClose").focus();
+}
+function closeModal() { $("modal").hidden = true; lastFocus?.focus?.(); }
+$("mClose").addEventListener("click", closeModal);
+$("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").hidden) closeModal(); });
+$("guideBook").addEventListener("click", openGuide);
+$("guideBtn").addEventListener("click", openGuide);
+$("decoBtn").addEventListener("click", () => S && openDeco());
+
+/* ===== 돌아다니기 (느긋하게 · 방향 전환 없이 뒤뚱뒤뚱) ===== */
+let walking = true, lastX = 50, walkT;
+function walkLoop() {
+  clearTimeout(walkT);
+  const ham = $("ham");
+  if (!S || S.sleeping || !walking) { walkT = setTimeout(walkLoop, 2000); return; }
+  let x = 8 + Math.random() * 68;
+  if (Math.abs(x - lastX) < 8) x = lastX + (x > lastX ? 12 : -12);
+  x = Math.max(6, Math.min(78, x));
+  const dur = Math.max(3, Math.abs(x - lastX) / 4);          // 초당 약 4%씩 이동
+  ham.style.transitionDuration = dur + "s";
+  ham.classList.add("walk");
+  ham.style.left = x + "%"; lastX = x;
+  walkT = setTimeout(() => {
+    ham.classList.remove("walk"); posZ();
+    walkT = setTimeout(walkLoop, 3000 + Math.random() * 6000);   // 3~9초 쉬었다가
+  }, dur * 1000);
+}
+walkT = setTimeout(walkLoop, 2500);
 
 /* =========================================================
    행동
@@ -517,7 +781,8 @@ $("aGame").addEventListener("click", () => {
   if (S.energy < 20) { toast("기운이 없어… 재우고 오자 🌙"); return; }
   const gm = sp(S.breed).game, hop = gm === "hop" || gm === "run";
   walking = false;
-  if (!hop) { $("ham").style.left = "9%"; $("wheel").classList.add("spin"); }
+  clearTimeout(walkT); $("ham").classList.remove("walk");
+  if (!hop) { $("ham").style.transitionDuration = "1.2s"; $("ham").style.left = "9%"; lastX = 9; $("wheel").classList.add("spin"); }
   $("mgTitle").textContent = { hop: "개굴개굴 점프!", run: "당근까지 달려! 🥕" }[gm] || "쳇바퀴 굴려!";
   $("mgBtn").textContent = { hop: "점프!", run: "달려!" }[gm] || "연타!";
   $("mgStage").innerHTML = hop
@@ -547,7 +812,7 @@ function endMg() {
   addLog(`미니게임 ${c}회! 🌻+${seeds} XP+${xp}`);
   $("mgR").textContent = `${c}번 성공! 🌻 +${seeds} · 경험치 +${xp}`;
   render(); save(true);
-  setTimeout(() => { $("mg").hidden = true; walking = true; }, 1800);
+  setTimeout(() => { $("mg").hidden = true; walking = true; walkT = setTimeout(walkLoop, 2000); }, 1800);
 }
 
 /* =========================================================
