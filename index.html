@@ -4,71 +4,138 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>햄찌 키우기</title>
-<meta name="description" content="친구들이랑 랭킹으로 겨루는 픽셀 햄스터 키우기">
+<meta name="description" content="친구들이랑 랭킹으로 겨루는 픽셀 햄스터 · 작은 동물 키우기">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>햄찌 키우기</h1>
-    <div class="hright"><span id="status">불러오는 중…</span><span class="seed" id="seeds" hidden>🌻 0</span></div>
-  </header>
 
-  <!-- 입양 화면 -->
+<!-- ===== 프롤로그 ===== -->
+<section id="prologue" hidden>
+  <div class="pScene" id="pScene"></div>
+  <div class="pBox">
+    <div class="pWho" id="pWho"></div>
+    <p class="pText" id="pText"></p>
+    <div class="pBtns">
+      <button id="pSkip" class="ghost">건너뛰기</button>
+      <button id="pNext" class="go">다음 ▶</button>
+    </div>
+    <div class="pDots" id="pDots"></div>
+  </div>
+</section>
+
+<div class="wrap" id="main">
+  <!-- ===== 헤더 ===== -->
+  <header>
+    <div class="logo"><span class="logoSpr" id="logoSpr"></span><h1>햄찌 키우기</h1></div>
+    <div class="hud">
+      <span class="chip" id="clock">🕒 --:--</span>
+      <span class="chip" id="dayChip" hidden>📅 1일째</span>
+      <span class="chip seed" id="seeds" hidden>🌻 0</span>
+    </div>
+  </header>
+  <p id="status" class="status">불러오는 중…</p>
+
+  <!-- ===== 입양 ===== -->
   <section id="adopt" hidden>
-    <h2>펫샵 구석에서 작은 눈이 반짝여</h2>
-    <p>같이 살 햄찌를 골라서 이름을 지어줘. 친구들 햄찌랑 랭킹으로 겨룰 수 있어!</p>
-    <div class="breeds" id="breeds"></div>
+    <div class="adoptHead">
+      <div>
+        <h2>새 가족을 기다리는 친구들</h2>
+        <p>함께 살 친구를 한 명 골라서 이름을 지어줘. 입양한 친구는 다른 친구들의 아이들과 랭킹으로 겨루게 돼.</p>
+      </div>
+      <div class="tabs" role="tablist" id="catTabs">
+        <button role="tab" data-c="ham" aria-selected="true">🐹 햄스터</button>
+        <button role="tab" data-c="odd" aria-selected="false">✨ 특이한 동물</button>
+      </div>
+    </div>
+    <div class="species" id="species"></div>
+    <div class="pickInfo" id="pickInfo"></div>
     <form class="row" id="adoptForm">
-      <input id="ownerIn" maxlength="10" placeholder="내 닉네임 (랭킹에 표시)" required>
-      <input id="nameIn" maxlength="10" placeholder="햄찌 이름 (최대 10자)" required>
-      <button class="go" type="submit">데려오기</button>
+      <label>내 닉네임<input id="ownerIn" maxlength="10" placeholder="랭킹에 표시돼" required></label>
+      <label>아이 이름<input id="nameIn" maxlength="10" placeholder="최대 10자" required></label>
+      <button class="go" type="submit">입양하기</button>
     </form>
   </section>
 
-  <!-- 게임 화면 -->
+  <!-- ===== 게임 ===== -->
   <section id="game" hidden>
-    <div>
+    <div class="stage">
       <div class="cage" id="cage">
+        <div class="win" id="win">
+          <svg viewBox="0 0 40 30" shape-rendering="crispEdges"><rect width="40" height="30" id="sky"/><circle id="sun" cx="30" cy="9" r="5"/><rect x="4" y="18" width="10" height="3" fill="#fff" opacity=".8" id="cloud"/><rect x="7" y="16" width="5" height="2" fill="#fff" opacity=".8"/><rect x="19" y="0" width="2" height="30" fill="#c98a6b"/><rect x="0" y="14" width="40" height="2" fill="#c98a6b"/></svg>
+        </div>
+        <div class="shelf"><span class="plant">🪴</span><span class="frame" id="photo"></span></div>
         <div class="floor"></div>
+        <div class="hay"></div>
         <svg id="wheel" class="obj" viewBox="0 0 40 44" shape-rendering="crispEdges"><rect x="18" y="20" width="4" height="22" fill="#9b8f96"/><rect x="10" y="40" width="20" height="4" fill="#857a80"/><g class="rot"><circle cx="20" cy="20" r="17" fill="none" stroke="#7fc6b6" stroke-width="4"/><circle cx="20" cy="20" r="13" class="wheelbg" fill-opacity=".5"/><path d="M20 3V37M3 20H37M8 8L32 32M32 8L8 32" stroke="#a9ddd1" stroke-width="1.5"/><circle cx="20" cy="20" r="3" fill="#5aa695"/></g></svg>
+        <svg id="pond" class="obj" viewBox="0 0 48 18" shape-rendering="crispEdges"><ellipse cx="24" cy="10" rx="23" ry="8" fill="#5bb4d9"/><ellipse cx="24" cy="9" rx="19" ry="6" fill="#86d0ef"/><ellipse cx="14" cy="9" rx="6" ry="3" fill="#5fae5a"/><rect x="13" y="7" width="2" height="2" fill="#ff9fc0"/><rect x="30" y="8" width="6" height="1" fill="#fff" opacity=".7"/></svg>
+        <svg id="tunnel" class="obj" viewBox="0 0 40 16" shape-rendering="crispEdges"><rect x="0" y="2" width="40" height="14" rx="7" fill="#ffc35c"/><rect x="0" y="2" width="40" height="3" fill="#ffd98f"/><ellipse cx="4" cy="9" rx="4" ry="6" fill="#6b4231"/><rect x="12" y="2" width="2" height="14" fill="#f2a93a"/><rect x="24" y="2" width="2" height="14" fill="#f2a93a"/></svg>
         <svg id="house" class="obj" viewBox="0 0 40 34" shape-rendering="crispEdges"><path d="M2 14L20 2L38 14Z" fill="#ff8f7a"/><rect x="2" y="12" width="36" height="3" fill="#e96f5c"/><rect x="5" y="15" width="30" height="19" fill="#ffd9a8"/><rect x="5" y="15" width="30" height="3" fill="#f2c08a"/><rect x="14" y="21" width="12" height="13" rx="6" fill="#6b4231"/><rect x="8" y="19" width="5" height="5" fill="#bfe8ff"/></svg>
-        <svg id="bowl" class="obj" viewBox="0 0 24 12" shape-rendering="crispEdges"><rect x="3" y="2" width="4" height="3" fill="#6b4c2c"/><rect x="9" y="1" width="4" height="3" fill="#3b2a1a"/><rect x="15" y="2" width="4" height="3" fill="#6b4c2c"/><rect x="0" y="4" width="24" height="3" fill="#ff9fb2"/><rect x="2" y="7" width="20" height="3" fill="#ef7f97"/><rect x="5" y="10" width="14" height="2" fill="#d4637d"/></svg>
+        <svg id="bowl" class="obj" viewBox="0 0 24 12" shape-rendering="crispEdges"><g id="food"><rect x="3" y="2" width="4" height="3" fill="#6b4c2c"/><rect x="9" y="1" width="4" height="3" fill="#3b2a1a"/><rect x="15" y="2" width="4" height="3" fill="#6b4c2c"/></g><rect x="0" y="4" width="24" height="3" fill="#ff9fb2"/><rect x="2" y="7" width="20" height="3" fill="#ef7f97"/><rect x="5" y="10" width="14" height="2" fill="#d4637d"/></svg>
         <svg id="bottle" class="obj" viewBox="0 0 10 34" shape-rendering="crispEdges"><rect x="1" y="0" width="8" height="22" fill="#d6f1ff" opacity=".9"/><rect x="1" y="8" width="8" height="14" fill="#8fd2f5"/><rect x="2" y="22" width="6" height="4" fill="#ff7f6b"/><rect x="4" y="26" width="2" height="8" fill="#b9b2b5"/></svg>
-        <div id="ham"><div class="flip" id="hamFlip"></div></div>
+        <div class="dirt" id="dirt"></div>
+        <div id="ham"><div class="flip" id="hamFlip"></div><div class="shadow"></div></div>
         <div class="moodtag" id="mood">…</div>
+        <div class="plate" id="plate">이름표</div>
       </div>
-      <p class="hint">햄찌를 눌러서 쓰다듬어 줘. 안 들어와도 시간이 지나면 배고파지고 지저분해져.</p>
+      <p class="hint">친구를 눌러서 쓰다듬어 줘. 안 들어와도 시간이 지나면 배고파지고 지저분해져.</p>
     </div>
 
     <aside class="panel">
-      <div class="who"><h2 id="hName">햄찌</h2><span class="lv" id="hLv">Lv.1</span></div>
-      <div class="bar"><span>경험치</span><span class="t"><i id="xpBar" style="background:var(--coral)"></i></span><b id="xpTxt">0</b></div>
+      <div class="profile">
+        <div class="portrait" id="portrait"></div>
+        <div>
+          <h2 id="hName">햄찌</h2>
+          <div class="meta" id="hMeta">골든 햄스터</div>
+          <div class="trait" id="hTrait"></div>
+        </div>
+        <span class="lv" id="hLv">Lv.1</span>
+      </div>
+      <div class="xpRow"><span class="xpTrack"><i id="xpBar"></i></span><b id="xpTxt">0/50</b></div>
       <div id="bars"></div>
       <div class="acts">
-        <button id="aFeed">🌻 밥주기<small>씨앗 3개 · 배부름 +30</small></button>
-        <button id="aClean">🧹 청소<small>청결 +40 · 30초 쿨</small></button>
+        <button id="aFeed"><span id="feedTxt">🌻 밥주기</span><small>씨앗 3개 · 배부름 +30</small></button>
+        <button id="aClean">🧹 청소<small id="cleanSub">청결 +40 · 30초 쿨</small></button>
         <button id="aPet">🤍 쓰다듬기<small>행복 +8</small></button>
         <button id="aSleep"><span id="sleepTxt">🌙 재우기</span><small>기운 빨리 회복</small></button>
-        <button id="aWheel" class="big">🎡 쳇바퀴 미니게임<small>10초 동안 연타! 씨앗·경험치 획득 · 기운 20 필요</small></button>
+        <button id="aGame" class="big"><span id="gameTxt">🎡 쳇바퀴 미니게임</span><small>10초 동안 연타! 씨앗·경험치 획득 · 기운 20 필요</small></button>
       </div>
-      <div class="xp" id="age"></div>
+      <div class="diary">
+        <h3>📒 오늘의 기록</h3>
+        <ul id="log"></ul>
+      </div>
     </aside>
   </section>
 
-  <!-- 랭킹 -->
+  <!-- ===== 랭킹 ===== -->
   <section id="rank" hidden>
-    <h2>🏆 햄찌 랭킹</h2>
-    <p>누적 경험치 순서. 링크 받은 친구들이 햄찌를 데려오면 여기 같이 떠!</p>
+    <div class="rankHead">
+      <div><h2>🏆 랭킹</h2><p>누적 경험치 순서. 링크 받은 친구들이 입양하면 여기 같이 떠!</p></div>
+      <div class="tabs" id="rankTabs">
+        <button data-f="all" aria-selected="true">전체</button>
+        <button data-f="ham" aria-selected="false">🐹 햄스터</button>
+        <button data-f="odd" aria-selected="false">✨ 특이한 동물</button>
+      </div>
+    </div>
+    <div class="podium" id="podium"></div>
     <ol id="rankList"></ol>
   </section>
-
-  <!-- 미니게임 -->
-  <div id="mg" hidden><div class="box"><h3>쳇바퀴 굴려!</h3><div id="mgT">10.0</div><div id="mgC">0회</div><button id="mgBtn">연타!</button><div id="mgR" class="xp"></div></div></div>
-  <div id="toast"></div>
 </div>
+
+<!-- ===== 미니게임 ===== -->
+<div id="mg" hidden>
+  <div class="box">
+    <h3 id="mgTitle">쳇바퀴 굴려!</h3>
+    <div class="mgStage" id="mgStage"></div>
+    <div id="mgT">10.0</div>
+    <div id="mgC">0회</div>
+    <button id="mgBtn">연타!</button>
+    <div id="mgR" class="small"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
 <script type="module" src="app.js"></script>
 </body>
 </html>
