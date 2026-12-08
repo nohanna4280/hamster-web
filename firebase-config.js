@@ -1,3 +1,4 @@
+// Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹) 에서 복사한 값
 export const firebaseConfig = {
   apiKey: "AIzaSyDuqNYgmVjWshsArQ5zFzYJ6jB19-gLr2k",
   authDomain: "hamster-web.firebaseapp.com",

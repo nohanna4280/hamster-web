@@ -47,36 +47,120 @@ const SPR_GUINEA = [
 const BASE = { e: "#f6a5a5", k: "#1d1d1d", p: "#ff9e9e", n: "#e5707a", f: "#f4b6a8" };
 
 const SPECIES = {
-  golden:   { cat: "ham", n: "골든 햄스터",     short: "골든",     ds: "순하고 손을 잘 타는 아이", spr: SPR_HAM, pal: { b: "#eaa35c", w: "#fde8cb", o: "#7a4a24" } },
-  jungle:   { cat: "ham", n: "정글리안 햄스터", short: "정글리안", ds: "작고 동글동글 겁쟁이",     spr: SPR_HAM, pal: { b: "#c9c3be", w: "#ffffff", o: "#5f5a57" } },
-  choco:    { cat: "ham", n: "초코 햄스터",     short: "초코",     ds: "먹는 걸 제일 좋아해",       spr: SPR_HAM, pal: { b: "#8a5a3c", w: "#e0b892", o: "#3e2414" } },
-  panda:    { cat: "ham", n: "판다 햄스터",     short: "판다",     ds: "흑백 귀가 매력 포인트",     spr: SPR_HAM, pal: { b: "#f8f5ef", w: "#ffffff", o: "#2a2a2a", e: "#2a2a2a" } },
-  pudding:  { cat: "ham", n: "푸딩 햄스터",     short: "푸딩",     ds: "노랗고 말랑한 느림보",       spr: SPR_HAM, pal: { b: "#f4cf78", w: "#fff4d8", o: "#9a7330" } },
-  guinea:   { cat: "odd", n: "기니피그",        short: "기니피그", ds: "꾸잉꾸잉 수다쟁이 먹보",    spr: SPR_GUINEA, food: "🥕", game: "run", noWheel: true,
+  golden:   { face: 14, cat: "ham", n: "골든 햄스터",     short: "골든",     ds: "순하고 손을 잘 타는 아이", spr: SPR_HAM, pal: { b: "#eaa35c", w: "#fde8cb", o: "#7a4a24" } },
+  jungle:   { face: 14, stripe: true, cat: "ham", n: "정글리안 햄스터", short: "정글리안", ds: "작고 동글동글 겁쟁이",     spr: SPR_HAM, pal: { b: "#c9c3be", w: "#ffffff", o: "#5f5a57" } },
+  choco:    { face: 14, cat: "ham", n: "초코 햄스터",     short: "초코",     ds: "먹는 걸 제일 좋아해",       spr: SPR_HAM, pal: { b: "#8a5a3c", w: "#e0b892", o: "#3e2414" } },
+  panda:    { face: 14, band: true, cat: "ham", n: "판다 햄스터",     short: "판다",     ds: "흑백 귀가 매력 포인트",     spr: SPR_HAM, pal: { b: "#f8f5ef", w: "#ffffff", o: "#2a2a2a", e: "#2a2a2a" } },
+  pudding:  { face: 14, cat: "ham", n: "푸딩 햄스터",     short: "푸딩",     ds: "노랗고 말랑한 느림보",       spr: SPR_HAM, pal: { b: "#f4cf78", w: "#fff4d8", o: "#9a7330" } },
+  guinea:   { face: 14, cat: "odd", n: "기니피그",        short: "기니피그", ds: "꾸잉꾸잉 수다쟁이 먹보",    spr: SPR_GUINEA, food: "🥕", game: "run", noWheel: true,
               pal: { b: "#b9773f", w: "#f7efe4", o: "#4b2c18", s: "#ffffff", e: "#8a5530", n: "#c45a50" } },
-  frog:     { cat: "odd", n: "청개구리",        short: "개구리",   ds: "촉촉한 물가를 좋아해",       spr: SPR_FROG, food: "🦗", game: "hop", terra: true,
+  frog:     { smile: true, cat: "odd", n: "청개구리",        short: "개구리",   ds: "촉촉한 물가를 좋아해",       spr: SPR_FROG, food: "🦗", game: "hop", terra: true,
               pal: { b: "#7ccf6b", w: "#eaf7cf", o: "#2f5d2a", s: "#56a64a", n: "#2f5d2a", f: "#68bb59" } },
-  hedgehog: { cat: "odd", n: "고슴도치",        short: "고슴도치", ds: "가시는 있지만 마음은 말랑", spr: SPR_HEDGE, food: "🐛",
+  hedgehog: { face: 14, faceFill: "b", cat: "odd", n: "고슴도치",        short: "고슴도치", ds: "가시는 있지만 마음은 말랑", spr: SPR_HEDGE, food: "🐛",
               pal: { b: "#f1d9b8", w: "#fff1dc", o: "#4a3426", q: "#8a6a52", n: "#2a1d18", f: "#f1c2a8" } },
-  sugar:    { cat: "odd", n: "날다람쥐",        short: "날다람쥐", ds: "밤만 되면 신나서 날아다녀", spr: SPR_SUGAR, food: "🌰",
+  sugar:    { face: 12, stripe: true, cat: "odd", n: "날다람쥐",        short: "날다람쥐", ds: "밤만 되면 신나서 날아다녀", spr: SPR_SUGAR, food: "🌰",
               pal: { b: "#a59a8f", w: "#fbf6ee", o: "#4d443d", e: "#f6b8b0" } }
 };
 const sp = k => SPECIES[k] || SPECIES.golden;
 
+/* =========================================================
+   스프라이트 렌더러 v4: 16x14 도안 → Scale2x로 32x28 확대(모서리 둥글게)
+   → 왼쪽 위 빛 기준 명암, 하이라이트, 눈 반짝임, 털결, 가시 끝 색
+   ========================================================= */
+const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgb2hex = a => "#" + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+const mix = (h, t, k) => { const a = hex2rgb(h), b = hex2rgb(t); return rgb2hex(a.map((v, i) => v + (b[i] - v) * k)); };
+const dark = (h, k) => mix(h, "#2a1418", k);   // 따뜻한 그림자
+const lite = (h, k) => mix(h, "#fffaf0", k);   // 따뜻한 빛
+
+function scale2x(g) {
+  const H = g.length, W = g[0].length, at = (x, y) => (g[y] && g[y][x]) || ".";
+  const out = Array.from({ length: H * 2 }, () => Array(W * 2).fill("."));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const P = at(x, y), A = at(x, y - 1), B = at(x + 1, y), C = at(x - 1, y), D = at(x, y + 1);
+    out[y * 2][x * 2]         = C === A && C !== D && A !== B ? A : P;
+    out[y * 2][x * 2 + 1]     = A === B && A !== C && B !== D ? B : P;
+    out[y * 2 + 1][x * 2]     = D === C && D !== B && C !== A ? C : P;
+    out[y * 2 + 1][x * 2 + 1] = B === D && B !== A && D !== C ? D : P;
+  }
+  return out;
+}
+const SOFT = new Set(["b", "w", "q", "s", "f", "e", "p"]);
 const sprCache = {};
 function spr(k, sleep) {
   const key = k + (sleep ? 1 : 0);
   if (sprCache[key]) return sprCache[key];
-  const S_ = sp(k), pal = { ...BASE, ...S_.pal }, rows = S_.spr;
-  let r = "";
-  rows.forEach((row, y) => [...row].forEach((c, x) => {
-    if (c === ".") return;
+  const S_ = sp(k), pal = { ...BASE, ...S_.pal };
+  let g = S_.spr.map(r => [...r]);
+  if (sleep) g = g.map((row, y) => row.map((c, x) => c !== "k" ? c : (g[y + 1]?.[x] === "k" ? (row[x - 1] || "b") : "o"))); // 감은 눈
+  g = scale2x(g);
+  /* --- 32x28 디테일: ω 입, 작은 코, 앞발, 등 줄무늬 --- */
+  const put = (x, y, c) => { if (g[y] && g[y][x] !== undefined && g[y][x] !== ".") g[y][x] = c; };
+  if (S_.face) {
+    const ny = S_.face, fill = S_.faceFill || "w";
+    for (let y = ny; y < ny + 3; y++) for (let x = 13; x <= 18; x++) if (g[y][x] === "n" || y > ny) { if (g[y][x] === "n" || g[y][x] === fill) g[y][x] = fill; }
+    put(15, ny, "n"); put(16, ny, "n");
+    [[15, ny + 1], [16, ny + 1], [13, ny + 1], [18, ny + 1], [14, ny + 2], [17, ny + 2]].forEach(([x, y]) => put(x, y, "m"));
+  }
+  if (S_.smile) {
+    for (let x = 10; x <= 21; x++) for (let y = 12; y <= 13; y++) if (g[y][x] === "n") g[y][x] = "b";
+    for (let x = 12; x <= 19; x++) put(x, 14, "m");
+    put(11, 13, "m"); put(20, 13, "m");
+  }
+  if (S_.face || S_.smile) {                              // 앞발 (배 위에 모은 손)
+    const py = S_.smile ? 20 : 20;
+    [[11, 12, 13], [18, 19, 20]].forEach(xs => { xs.forEach(x => { put(x, py, "f"); put(x, py + 1, "f"); }); put(xs[1], py + 1, "F"); });
+  }
+  if (S_.stripe) for (let y = 4; y <= 11; y++) { if (g[y][15] === "b") g[y][15] = "K"; if (g[y][16] === "b") g[y][16] = "K"; }
+  if (S_.band) for (let y = 4; y <= 7; y++) for (let x = 0; x < 32; x++) if (g[y][x] === "b") g[y][x] = "K";
+  const H = g.length, W = g[0].length, at = (x, y) => (g[y] && g[y][x]) || ".";
+  const out = ch => ch === "." || ch === "o";
+  pal.m = dark(pal.o, .25); pal.F = dark(pal.f, .25); pal.K = S_.band ? "#34302e" : dark(pal.b, .35);
+  let x0 = W, x1 = 0, y0 = H, y1 = 0;
+  g.forEach((row, y) => row.forEach((c, x) => { if (c !== ".") { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }));
+  const vol = (x, y) => { const u = (x - x0) / (x1 - x0 || 1), v = (y - y0) / (y1 - y0 || 1); return (u - .38) ** 2 + (v - .3) ** 2; };
+  const cols = g.map((row, y) => row.map((c, x) => {
+    if (c === ".") return null;
     let col = pal[c] || pal.b;
-    if (sleep && c === "k") col = rows[y + 1]?.[x] === "k" ? pal.b : pal.o; // 감은 눈
-    r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${col}"/>`;
+    if (c === "k") {                                   // 눈: 왼쪽 위 반짝 + 오른쪽 아래 반사광
+      if (at(x - 1, y) !== "k" && at(x, y - 1) !== "k") return "#ffffff";
+      if (at(x + 1, y) !== "k" && at(x, y + 1) !== "k" && at(x - 1, y) === "k") return "#6b5560";
+      return col;
+    }
+    if (c === "o") {                                   // 빛 받는 쪽 외곽선은 살짝 밝게
+      if (SOFT.has(at(x + 1, y + 1)) && out(at(x - 1, y - 1)) && y < H * .55) return mix(col, pal.b, .45);
+      return col;
+    }
+    if (c === "q") {                                   // 고슴도치 가시
+      if (at(x, y - 1) === ".") return lite(col, .55);
+      if ((x * 2 + y) % 5 === 0) return dark(col, .3);
+    }
+    if (!SOFT.has(c) && c !== "K") return col;
+    const d = vol(x, y), wk = c === "w" || c === "s" ? .5 : 1;      // 둥근 공처럼 4단 명암
+    if (d < .025 && c !== "w") col = lite(col, .18);
+    else if (d > .3) col = dark(col, .2 * wk);
+    else if (d > .18) col = dark(col, .1 * wk);
+    const shadow = out(at(x + 1, y + 1)) || out(at(x, y + 2)) || out(at(x + 2, y));
+    const light = out(at(x - 1, y - 1)) || out(at(x - 1, y)) && out(at(x, y - 1));
+    if (shadow) col = dark(col, c === "w" || c === "s" ? .12 : .2);
+    else if (light && y < H * .6) col = lite(col, c === "w" ? .35 : .3);
+    else if (c === "b" && (x * 7 + y * 13) % 19 === 0) col = dark(col, .08);   // 털결
+    if (y > H * .72 && c !== "f") col = dark(col, .06);                       // 아래쪽은 살짝 어둡게
+    if (c === "b" && at(x, y + 1) === "w") col = dark(col, .07);              // 배와 만나는 경계
+    return col;
   }));
-  return (sprCache[key] = `<svg viewBox="0 0 16 14" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`);
+  let r = "";                                          // 같은 색 가로 줄은 rect 하나로 합치기
+  cols.forEach((row, y) => {
+    for (let x = 0; x < W;) {
+      const c = row[x]; if (!c) { x++; continue; }
+      let w = 1; while (row[x + w] === c) w++;
+      r += `<rect x="${x}" y="${y}" width="${w}" height="1" fill="${c}"/>`; x += w;
+    }
+  });
+  return (sprCache[key] = `<svg viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`);
 }
+/* 살아있는 느낌: 눈 깜빡임 레이어 */
+const live = k => `<span class="lv2">${spr(k)}<span class="blinkL">${spr(k, true)}</span></span>`;
 
 /* 성격: 입양할 때 랜덤 */
 const TRAITS = {
@@ -243,7 +327,7 @@ function render() {
   $("portrait").innerHTML = spr(S.breed, S.sleeping);
   $("photo").innerHTML = spr(S.breed);
   $("logoSpr").innerHTML = spr(S.breed);
-  $("hamFlip").innerHTML = spr(S.breed, S.sleeping);
+  $("hamFlip").innerHTML = S.sleeping ? spr(S.breed, true) : live(S.breed);
   $("ham").classList.toggle("sleep", S.sleeping);
   $("cage").classList.toggle("terra", !!v.terra);
   $("cage").classList.toggle("nowheel", !!v.noWheel);
@@ -265,7 +349,10 @@ function tickClock() {
   $("clock").textContent = `${h >= 19 || h < 6 ? "🌙" : "☀️"} ${hhmm(d)}`;
   document.body.classList.toggle("night", h >= 19 || h < 6);
 }
-tickClock(); setInterval(tickClock, 30000);
+tickClock();
+// 1초마다 확인 + 탭 다시 볼 때 즉시 갱신 (백그라운드에선 타이머가 늦어져서)
+setInterval(tickClock, 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tickClock(); });
 
 function fx(t) {
   const c = $("cage").getBoundingClientRect(), r = $("ham").getBoundingClientRect();
