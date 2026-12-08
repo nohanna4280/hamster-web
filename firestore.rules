@@ -14,7 +14,7 @@ service cloud.firestore {
         && request.resource.data.seeds is number;
       allow delete: if request.auth != null && request.auth.uid == uid;
 
-      // 친구 놀러가기: 방문 기록 (친구 1명당 하루 1번) + v8 방명록 한마디(30자)
+      // 친구 놀러가기: 방문 기록 (친구 1명당 하루 1번)
       match /visits/{vid} {
         allow read: if request.auth != null && request.auth.uid == uid;
         allow create: if request.auth != null
@@ -28,6 +28,33 @@ service cloud.firestore {
           && (!("msg" in request.resource.data) || (request.resource.data.msg is string && request.resource.data.msg.size() <= 30));
         allow update: if request.auth != null && request.auth.uid == uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["applied"]);
+        allow delete: if request.auth != null && request.auth.uid == uid;
+      }
+
+      // v9 한마디: 친구 1명당 하루 1개 (id = 내uid_YYYYMMDD), 같은 날엔 내가 고칠 수 있음
+      // 받은 사람 + 쓴 사람만 읽을 수 있음
+      match /notes/{nid} {
+        allow read: if request.auth != null
+          && (request.auth.uid == uid || resource.data.from == request.auth.uid);
+        allow create: if request.auth != null
+          && request.auth.uid != uid
+          && request.resource.data.from == request.auth.uid
+          && nid.matches(request.auth.uid + "_[0-9]{8}")
+          && request.resource.data.msg is string
+          && request.resource.data.msg.size() >= 1 && request.resource.data.msg.size() <= 30
+          && request.resource.data.seen == false
+          && request.resource.data.name is string && request.resource.data.name.size() <= 10
+          && request.resource.data.owner is string && request.resource.data.owner.size() <= 10;
+        allow update: if request.auth != null && (
+          // 쓴 사람이 같은 날 다시 쓰기
+          (resource.data.from == request.auth.uid
+            && request.resource.data.from == request.auth.uid
+            && request.resource.data.msg is string
+            && request.resource.data.msg.size() >= 1 && request.resource.data.msg.size() <= 30
+            && request.resource.data.seen == false)
+          // 받은 사람이 "읽음" 표시
+          || (request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["seen"])));
         allow delete: if request.auth != null && request.auth.uid == uid;
       }
     }

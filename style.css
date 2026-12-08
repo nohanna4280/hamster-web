@@ -426,3 +426,57 @@ body.editing #ham{pointer-events:none;opacity:.5}
 .qBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .qBtns button{min-height:64px;font-size:30px;background:var(--wall);border:2px solid var(--line)}
 .qBtns button:hover{border-color:var(--coral)}
+
+/* ===== v9 ===== */
+/* 일일 미션 */
+.missions{background:var(--wall);border-radius:16px;padding:10px 14px}
+.missions h3{margin:0 0 6px;font-size:17px;display:flex;justify-content:space-between;align-items:baseline}
+.missions h3 small{font-family:"Gowun Dodum";font-size:13px;color:var(--soft)}
+.missions ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.missions li{display:grid;grid-template-columns:minmax(0,1fr) 56px 2.6em;gap:8px;align-items:center;font-size:14px}
+.missions li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.missions li.ok span:first-child{color:var(--soft);text-decoration:line-through}
+.missions .mp{height:8px;border-radius:4px;background:var(--card);overflow:hidden}
+.missions .mp i{display:block;height:100%;background:var(--mint)}
+.missions b{font-weight:400;font-size:12px;color:var(--soft);text-align:right;font-variant-numeric:tabular-nums}
+.mClaim{width:100%;margin-top:8px;font-size:15px;min-height:42px;animation:bob 1.6s ease-in-out infinite}
+.mHint,.mDone{margin:6px 0 0;font-size:12px;color:var(--soft)}
+/* 접속 중 */
+.onl{font-size:12px;color:#2f9d7e;white-space:nowrap}
+.offl{font-size:12px;color:var(--soft);white-space:nowrap}
+/* 뱃지 / 특별 */
+#badgeChip{border-color:#f0b733}
+.badgeGet{display:inline-block;background:#fff3c4;border:2px solid #f0b733;border-radius:12px;padding:2px 12px;font-family:Jua;margin:6px 0}
+.badgeGet small{font-family:"Gowun Dodum";color:var(--soft)}
+.dItem .bBadge{background:#f0b733}
+.shopSub{width:100%;margin:12px 0 8px;font-family:Jua;font-weight:400;font-size:17px}
+#shopTabs button{padding:0 10px}
+/* 한마디 */
+.noteBox{background:var(--wall);border-radius:16px;padding:10px 14px;margin-top:12px}
+.noteBox h4{margin:0 0 6px;font-family:Jua;font-weight:400;font-size:17px}
+.noteBox h4 small{font-family:"Gowun Dodum";font-size:12px;color:var(--soft)}
+.noteBox .nSub{margin-top:12px;font-size:15px}
+.noteRow{display:flex;gap:8px}
+.noteRow input{flex:1;font:16px "Gowun Dodum";padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.noteRow .go{padding:0 18px;font-size:16px}
+.myNotes{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.myNotes li{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.myNotes small{font-size:12px;color:var(--soft)}
+/* 벽지 · 바닥 테마 (케이지 + 상점 미리보기 공용) */
+.sw{display:block;position:relative;width:100%;height:52px;border-radius:10px;overflow:hidden;border:2px solid var(--line);background:var(--wall)}
+.sw::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 10px,light-dark(#ecd2c0,#4b3a46) 10px 11px);opacity:.75}
+.swFloor .floor{top:0;height:auto}
+.cage.wl-berry,.sw.wl-berry{background:#ffe1ea}
+.cage.wl-berry::before,.sw.wl-berry::before{background:radial-gradient(#ffbfd2 2.5px,transparent 3px) 0 0/22px 22px;opacity:1}
+.cage.wl-mint,.sw.wl-mint{background:#e4f6ef}
+.cage.wl-mint::before,.sw.wl-mint::before{background:linear-gradient(90deg,rgb(127 198 182/.28) 50%,transparent 50%) 0 0/28px 28px,linear-gradient(rgb(127 198 182/.28) 50%,transparent 50%) 0 0/28px 28px;opacity:1}
+.cage.wl-forest,.sw.wl-forest{background:#e3f1d9}
+.cage.wl-forest::before,.sw.wl-forest::before{background:radial-gradient(ellipse 5px 3px,#9fcd8a 90%,transparent) 0 0/26px 22px,radial-gradient(ellipse 4px 2px,#c3e2b3 90%,transparent) 13px 11px/26px 22px;opacity:1}
+.cage.wl-sky,.sw.wl-sky{background:linear-gradient(#bfe6ff,#ecf8ff)}
+.cage.wl-sky::before,.sw.wl-sky::before{background:radial-gradient(ellipse 22px 9px,#fff 90%,transparent) 0 10px/110px 70px,radial-gradient(ellipse 14px 6px,#fff 90%,transparent) 55px 40px/110px 70px;opacity:.95}
+.cage.wl-night,.sw.wl-night{background:#2b2f5c}
+.cage.wl-night::before,.sw.wl-night::before{background:radial-gradient(#fff8c9 1.3px,transparent 1.8px) 0 0/30px 30px,radial-gradient(#ffffff 1px,transparent 1.5px) 15px 17px/37px 37px;opacity:1}
+.cage.fl-wood .floor,.sw.fl-wood .floor{background:repeating-linear-gradient(90deg,transparent 0 46px,rgb(90 50 20/.18) 46px 48px),repeating-linear-gradient(0deg,transparent 0 14px,rgb(90 50 20/.1) 14px 15px),#d9a066;border-top-color:#b77a45}
+.cage.fl-grass .floor,.sw.fl-grass .floor{background:radial-gradient(#7db85c 2px,transparent 2.5px) 0 0/14px 12px,radial-gradient(#c6e8a8 1.5px,transparent 2px) 7px 6px/18px 16px,#9ccf7a;border-top-color:#7db85c}
+.cage.fl-tile .floor,.sw.fl-tile .floor{background:conic-gradient(#ffd3cb 25%,#fff8f2 0 50%,#ffd3cb 0 75%,#fff8f2 0) 0 0/28px 28px;border-top-color:#f2b5a8}
+.cage.fl-pink .floor,.sw.fl-pink .floor{background:radial-gradient(#ffd9e2 1.5px,transparent 2px) 0 0/10px 10px,#ffb8c6;border-top-color:#ef8fa5}
