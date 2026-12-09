@@ -1161,7 +1161,9 @@ const GAMES = [
   { k: "catch",   n: "씨앗 받기",     i: "🌻", d: "← → 방향키로 떨어지는 씨앗 받기. 돌멩이는 피해! (20초)", cost: 15 },
   { k: "maze",    n: "미로 탈출",     i: "🧀", d: "방향키(WASD)로 간식까지 가기. 빨리 가면 보너스", cost: 10 },
   { k: "quiz",    n: "동물 상식 OX",  i: "⭕", d: "하루 3문제 · 맞힐 때마다 씨앗 2개", cost: 0, daily: true },
-  { k: "explore", n: "탐험 보내기",   i: "🎒", d: "30분~3시간 보내두면 씨앗이랑 가끔 아이템을 물어와 (일할 때 추천)", cost: 0 }
+  { k: "explore", n: "탐험 보내기",   i: "🎒", d: "30분~3시간 보내두면 씨앗이랑 가끔 아이템을 물어와 (일할 때 추천)", cost: 0 },
+  { k: "chest",   n: "보물 상자 고르기", i: "🎁", d: "상자 3개 중 하나! 씨앗·경험치·가끔 아이템 (꽝도 있어)", cost: 0 },
+  { k: "roulette", n: "해바라기 룰렛",  i: "🌻", d: "하루 1번 무료로 돌리기. 잭팟은 씨앗 100개!", cost: 0 }
 ];
 let gameCleanup = null;
 const gx = n => Math.round(n * (tr().game || 1));          // 운동광 보너스
@@ -1180,17 +1182,26 @@ function payEnergy(g) {
   if (S.energy < g.cost) { toast(`기운이 ${g.cost} 필요해… 재우고 오자 🌙`); return false; }
   S.energy = clamp(S.energy - g.cost); return true;
 }
+function gameTag(g, qDone) {
+  if (g.k === "quiz") return qDone ? "오늘은 완료! 내일 또 와" : "무료 · 하루 1번";
+  if (g.k === "explore") return S.explore ? "탐험 중…" : "기운 30 필요";
+  if (g.k === "chest") return chestLeft() > 0 ? `무료 · 오늘 ${chestLeft()}/${CHEST_MAX}번 남음` : "오늘은 다 열었어!";
+  if (g.k === "roulette") return S.rouletteDay === today() ? "오늘은 돌렸어! 내일 또" : "무료 · 하루 1번";
+  return g.cost ? `기운 ${g.cost}` : "무료";
+}
 function openGames() {
   const qDone = S.quizDay === today();
   openModal("🎮 미니게임", `<p class="mnote">회사에서도 조용히! 마우스 연타 없는 게임들이야.</p>
-    <div class="gList">${GAMES.map(g => `<button class="gCard" data-g="${g.k}" ${g.k === "quiz" && qDone ? "disabled" : ""}>
+    <div class="gList">${GAMES.map(g => `<button class="gCard" data-g="${g.k}" ${(g.k === "quiz" && qDone) || (g.k === "chest" && chestLeft() <= 0) ? "disabled" : ""}>
       <span class="gi">${g.i}</span><span><b>${g.n}</b><small>${g.d}</small>
-      <em>${g.k === "quiz" && qDone ? "오늘은 완료! 내일 또 와" : g.k === "explore" ? (S.explore ? "탐험 중…" : "기운 30 필요") : g.cost ? `기운 ${g.cost}` : "무료"}</em></span></button>`).join("")}</div>`);
+      <em>${gameTag(g, qDone)}</em></span></button>`).join("")}</div>`);
   $("mBody").querySelectorAll("[data-g]").forEach(b => b.onclick = () => startGameK(b.dataset.g));
 }
 function startGameK(k) {
   const g = GAMES.find(x => x.k === k);
   if (k === "explore") return openExplore();
+  if (k === "chest") return gChest();
+  if (k === "roulette") return gRoulette();
   if (k !== "quiz" && !payEnergy(g)) return;
   if (k === "quiz" && (S.sleeping || S.explore)) { toast(S.sleeping ? "자고 있어 💤" : "탐험 중이야 🎒"); return; }
   render();
@@ -2034,16 +2045,136 @@ function openAdopt2() {
 }
 
 /* =========================================================
+   v17 🎁 보물 상자 고르기 (하루 3번 · 무료)
+   ========================================================= */
+const CHEST_MAX = 3;
+const chestLeft = () => CHEST_MAX - (S.chest?.day === today() ? S.chest.n : 0);
+PROPS.chest = open => art(22, 18, ({ R, E, P }) => {
+  if (open) { R(2, 0, 19, 4, "L"); R(3, 1, 18, 3, "l"); E(11, 7.5, 7, 2.5, "g"); }   // 열린 뚜껑 + 빛
+  else { E(11, 6, 9.5, 5, "l", (x, y) => y <= 6); R(2, 4, 19, 6, "l"); R(2, 5, 19, 6, "L"); }
+  R(2, 7, 19, 17, "b"); R(2, 7, 19, 8, "B"); R(2, 12, 19, 12, "B");
+  R(10, 5, 11, 13, "y"); P(10, 10, "k"); P(11, 10, "k");
+}, { l: "#c98a6b", L: "#a86a4d", b: "#e8a96b", B: "#c98a6b", y: "#ffd27a", k: "#6b4231", g: "#fff3a8" }, { flat: "gk" });
+function rollChest() {                                   // 상자 1개 안에 든 것
+  const r = Math.random(), L = lvl(S.exp).l;
+  if (r < .16) return { t: "none", txt: "꽝… 빈 상자 💨" };
+  if (r < .56) { const n = [5, 6, 8, 10][Math.floor(Math.random() * 4)]; return { t: "seed", n, txt: `🌻 씨앗 ${n}개` }; }
+  if (r < .76) { const n = [8, 10, 15][Math.floor(Math.random() * 3)]; return { t: "xp", n, txt: `⭐ 경험치 ${n}` }; }
+  if (r < .90) return { t: "seed", n: 25, txt: "🌻 씨앗 25개! 대박" };
+  if (r < .96) return { t: "energy", n: 10, txt: "🥤 기운 +10" };
+  const pool = [...DECOS.filter(d => d.lv <= L && !(S.owned || []).includes(d.k)).map(d => ({ kind: "furn", k: d.k, n: d.n })),
+                ...Object.entries(ACCS).filter(([k, a]) => a.lv <= L && !(S.accOwned || []).includes(k)).map(([k, a]) => ({ kind: "acc", k, n: a.n }))];
+  const it = pool[Math.floor(Math.random() * pool.length)];
+  return it ? { t: "item", it, txt: `✨ ${it.n} 발견!!` } : { t: "seed", n: 30, txt: "🌻 씨앗 30개! 초대박" };
+}
+function applyPrize(p) {
+  if (p.t === "seed") S.seeds += p.n;
+  if (p.t === "xp") gain(gx(p.n));
+  if (p.t === "energy") S.energy = clamp(S.energy + p.n);
+  if (p.t === "item") { if (p.it.kind === "furn") S.owned = [...(S.owned || []), p.it.k]; else S.accOwned = [...(S.accOwned || []), p.it.k]; }
+}
+function gChest() {
+  if (chestLeft() <= 0) { toast("오늘 보물 상자는 다 열었어! 내일 또 와 🌙"); return; }
+  const prizes = [rollChest(), rollChest(), rollChest()];
+  let picked = false;
+  openModal("🎁 보물 상자 고르기", `<p class="mnote">상자 3개 중에 하나만 골라! 꽝도 있어 두근두근 (오늘 남은 기회 <b>${chestLeft()}</b>/${CHEST_MAX})</p>
+    <div class="chests">${prizes.map((_, i) => `<button class="chest" data-c="${i}" aria-label="${i + 1}번 상자"><span class="cArt">${prop("chest", 0)}</span><span class="cTxt"></span></button>`).join("")}</div>
+    <p class="tMsg" id="chMsg">&nbsp;</p><div class="mrow" id="chRow" hidden><button class="go" id="chAgain">한 번 더</button><button class="ghost" id="chBack">미니게임 목록</button></div>`);
+  $("mBody").querySelectorAll(".chest").forEach(b => b.onclick = () => {
+    if (picked) return; picked = true;
+    const i = +b.dataset.c, p = prizes[i];
+    S.chest = { day: today(), n: (S.chest?.day === today() ? S.chest.n : 0) + 1 };
+    b.classList.add("shake");
+    setTimeout(() => {
+      b.classList.remove("shake"); b.classList.add("opened", p.t === "none" ? "miss" : "hit");
+      b.querySelector(".cArt").innerHTML = prop("chest", 1); b.querySelector(".cTxt").textContent = p.txt;
+      applyPrize(p); mission("game");
+      addLog(`🎁 보물 상자: ${p.txt}`);
+      $("chMsg").textContent = p.t === "none" ? "아쉽다! 다음엔 꼭…" : `🎉 ${p.txt}`;
+      setTimeout(() => {                                   // 나머지 상자도 살짝 공개
+        $("mBody").querySelectorAll(".chest").forEach((o, j) => { if (j !== i) { o.classList.add("opened", "peek"); o.querySelector(".cArt").innerHTML = prop("chest", 1); o.querySelector(".cTxt").textContent = prizes[j].txt; } });
+        $("chRow").hidden = false; $("chAgain").disabled = chestLeft() <= 0;
+        $("chAgain").textContent = chestLeft() > 0 ? `한 번 더 (${chestLeft()}번 남음)` : "오늘은 끝!";
+      }, 700);
+      render(); save(true);
+    }, 700);
+  });
+  $("chAgain").onclick = () => gChest();
+  $("chBack").onclick = () => openGames();
+}
+
+/* =========================================================
+   v17 🌻 해바라기 룰렛 (하루 1번 · 무료)
+   ========================================================= */
+const WHEEL = [
+  { txt: "🌻 5",   c: "#ffe9a8", w: 22, p: { t: "seed", n: 5,  txt: "씨앗 5개" } },
+  { txt: "⭐ 10",  c: "#d9f2ea", w: 18, p: { t: "xp",   n: 10, txt: "경험치 10" } },
+  { txt: "🌻 15",  c: "#ffd9cf", w: 16, p: { t: "seed", n: 15, txt: "씨앗 15개" } },
+  { txt: "💨 꽝",  c: "#eee4df", w: 12, p: { t: "none", txt: "꽝…" } },
+  { txt: "🥤 +10", c: "#d9ecff", w: 10, p: { t: "energy", n: 10, txt: "기운 +10" } },
+  { txt: "🌻 30",  c: "#ffe9a8", w: 10, p: { t: "seed", n: 30, txt: "씨앗 30개!" } },
+  { txt: "⭐ 30",  c: "#d9f2ea", w: 8,  p: { t: "xp",   n: 30, txt: "경험치 30!" } },
+  { txt: "🌻 100", c: "#ffcf3f", w: 4,  p: { t: "seed", n: 100, txt: "씨앗 100개!!! 잭팟" } }
+];
+function wheelSVG() {
+  const N = WHEEL.length, R = 100, seg = 360 / N;
+  const pt = a => [R + R * Math.sin(a * Math.PI / 180), R - R * Math.cos(a * Math.PI / 180)];
+  return `<svg viewBox="0 0 200 200" class="wheelSvg" id="wheelSvg">${WHEEL.map((w, i) => {
+    const [x1, y1] = pt(i * seg), [x2, y2] = pt((i + 1) * seg), mid = i * seg + seg / 2;
+    return `<path d="M100 100 L${x1} ${y1} A100 100 0 0 1 ${x2} ${y2} Z" fill="${w.c}" stroke="#c98a6b" stroke-width="1.5"/>
+      <text x="100" y="30" transform="rotate(${mid} 100 100)" text-anchor="middle" font-family="Jua" font-size="13" fill="#4a2c25">${w.txt}</text>`;
+  }).join("")}<circle cx="100" cy="100" r="16" fill="#ffd27a" stroke="#c98a6b" stroke-width="3"/><circle cx="100" cy="100" r="5" fill="#6b4231"/></svg>`;
+}
+function gRoulette() {
+  const done = S.rouletteDay === today();
+  openModal("🌻 해바라기 룰렛", `<p class="mnote">하루 1번 무료! ${done ? "오늘은 이미 돌렸어. 내일 또 와 🌙" : "돌려서 선물 받아가!"}</p>
+    <div class="wheelBox"><span class="wheelPin">▼</span>${wheelSVG()}</div>
+    <p class="tMsg" id="rMsg">&nbsp;</p>
+    <div class="mrow"><button class="go big" id="spin" ${done ? "disabled" : ""}>${done ? "내일 또 돌려줘" : "🌀 돌리기"}</button></div>`);
+  $("spin").onclick = () => {
+    if (S.rouletteDay === today()) return;
+    $("spin").disabled = true;
+    const total = WHEEL.reduce((a, w) => a + w.w, 0);
+    let r = Math.random() * total, idx = 0;
+    while (r >= WHEEL[idx].w) { r -= WHEEL[idx].w; idx++; }
+    const seg = 360 / WHEEL.length, target = 360 * 6 + (360 - (idx * seg + seg / 2)) + (Math.random() - .5) * seg * .6;
+    S.rouletteDay = today(); save(true);                    // 새로고침 꼼수 방지: 돌리는 순간 저장
+    const svg = $("wheelSvg"); svg.style.transition = "transform 4s cubic-bezier(.17,.67,.2,1)"; svg.style.transform = `rotate(${target}deg)`;
+    setTimeout(() => {
+      const p = WHEEL[idx].p; applyPrize(p); mission("game");
+      addLog(`🌻 룰렛: ${p.txt}`);
+      $("rMsg").textContent = p.t === "none" ? "꽝… 내일은 꼭 터진다!" : `🎉 ${p.txt}`;
+      $("spin").textContent = "내일 또 돌려줘";
+      render(); save(true);
+    }, 4100);
+  };
+}
+
+/* =========================================================
+   v17 🆕 최근 업데이트 3개
+   ========================================================= */
+const CHANGELOGS = [
+  { v: "v17", items: [
+    "🎁 보물 상자 고르기: 상자 3개 중 1개! 하루 3번 무료 (씨앗·경험치·기운·가끔 가구/액세서리, 꽝도 있어)",
+    "🌻 해바라기 룰렛: 하루 1번 무료로 돌려서 선물 받기 (잭팟 씨앗 100개!)",
+    "🆕 업데이트 소식에서 최근 3개 버전까지 볼 수 있어"] },
+  { v: "v16", items: ["🥤 에너지 드링크: ✨ 특별 상점 🌻100 → 지금 돌보는 아이 기운 +10"] },
+  { v: "v15", items: [
+    "🏷️ 이름 변경권: ✨ 특별 상점 🌻200 (둘째가 있으면 골라서)",
+    "✏️ 내 닉네임(ㅇㅇ네)은 무료로 변경",
+    "🎒 탐험 중간에 불러오기: 탐험한 시간만큼만 보상"] }
+];
+
+/* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v16";
+const APP_VERSION = "v17";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
-const CHANGELOG = [
-  "🥤 에너지 드링크 추가! ✨ 특별 상점에서 🌻100 → 지금 돌보는 아이 기운 +10 (기운이 모자라서 미니게임·탐험을 못 할 때!)"
-];
+const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
 function openChangelog() {
   pendingCL = false;
-  openModal(`🆕 ${APP_VERSION} 업데이트 소식`, `<ul class="chlog">${CHANGELOG.map(c => `<li>${c}</li>`).join("")}</ul>`);
+  openModal("🆕 업데이트 소식", CHANGELOGS.slice(0, 3).map((c, i) => `<section class="clSec${i === 0 ? " now" : ""}">
+    <h4>${c.v}${i === 0 ? ` <span class="nowTag">지금 버전</span>` : ""}</h4><ul class="chlog">${c.items.map(x => `<li>${x}</li>`).join("")}</ul></section>`).join(""));
   try { localStorage.setItem("seenVersion", APP_VERSION); } catch (e) {}
   $("verChip").classList.remove("new");
 }
@@ -2113,7 +2244,7 @@ function openDev() {
       <button data-t="sleep">${S.sleeping ? "깨우기" : "재우기"}</button><button data-t="wheel">쳇바퀴 타기</button>
       <button data-t="prologue">프롤로그 보기</button><button data-t="trait">성격 바꾸기</button>
       <button data-t="explore">탐험 즉시 완료</button><button data-t="cage">케이지 단계 바꾸기 (${S.cage || 1})</button>
-      <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="fight">싸움 보기</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>`);
+      <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>`);
   $("mBody").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.breed = b.dataset.sp; render(); save(); openDev(); });
   $("mBody").querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
     const t = b.dataset.t;
@@ -2127,6 +2258,7 @@ function openDev() {
     if (t === "wx") { const ks = Object.keys(WX_LABEL); WX = ks[(ks.indexOf(WX) + 1) % ks.length]; $("wxChip").textContent = WX_LABEL[WX]; winKey = null; drawWin(document.body.classList.contains("night")); }
     if (t === "all") { S.owned = DECOS.map(d => d.k); S.accOwned = Object.keys(ACCS); S.themes = [...Object.keys(WALLS).map(k => "wall:" + k), ...Object.keys(FLOORS).map(k => "floor:" + k)]; }
     if (t === "badge") S.badges = (S.badges || 0) + 5;
+    if (t === "chestreset") { S.chest = null; S.rouletteDay = null; }
     if (t === "adopt2") S.adopt2Ticket = true;
     if (t === "nopet2") delete S.pet2;
     if (t === "chlog") { closeModal(); openChangelog(); return; }

@@ -542,3 +542,22 @@ body.editing #ham2{pointer-events:none;opacity:.5}
 .awaySign{cursor:pointer;pointer-events:auto}
 .exBar{height:12px;border-radius:6px;background:var(--wall);border:2px solid var(--line);overflow:hidden;margin-top:10px}
 .exBar i{display:block;height:100%;background:linear-gradient(90deg,#8bd17c,var(--mint))}
+
+/* ===== v17 보물 상자 · 룰렛 · 업데이트 기록 ===== */
+.chests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
+.chest{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--wall);border:2px solid var(--line);border-radius:16px;padding:14px 8px 10px;min-height:130px;color:var(--ink)}
+.chest:hover:not(.opened){border-color:var(--coral);transform:translateY(-3px)}
+.chest .cArt{width:min(84px,90%)}
+.chest .cArt svg{display:block;width:100%}
+.chest .cTxt{font-family:Jua;font-size:14px;min-height:1.4em;text-align:center}
+.chest.shake{animation:scuffle .12s linear infinite}
+.chest.hit{border-color:#f0b733;background:#fff3c4}
+.chest.miss{background:#f1ebe8}
+.chest.peek{opacity:.55}
+.wheelBox{position:relative;width:min(280px,80vw);margin:6px auto 0}
+.wheelSvg{display:block;width:100%;height:auto;border-radius:50%;box-shadow:0 0 0 6px #e2b77a,0 6px 0 6px #c98a6b}
+.wheelPin{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font-size:28px;color:var(--coral);z-index:1;text-shadow:0 2px 0 #fff}
+.clSec{background:var(--wall);border-radius:14px;padding:10px 14px;margin-bottom:10px}
+.clSec h4{margin:0 0 6px;font-family:Jua;font-weight:400;font-size:18px}
+.clSec.now{outline:2px solid var(--coral)}
+.nowTag{font-size:12px;background:var(--coral);color:#fff;border-radius:8px;padding:1px 8px;vertical-align:middle}
