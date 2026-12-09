@@ -272,8 +272,17 @@ const ACCS = {
   straw:      { n: "밀짚모자",    slot: "hat",  lv: 4, price: 35 },
   crown:      { n: "왕관",        slot: "hat",  lv: 8, price: 120 },
   glasses:    { n: "동그란 안경", slot: "face", lv: 3, price: 30 },
-  sunglasses: { n: "선글라스",    slot: "face", lv: 5, price: 40 }
+  sunglasses: { n: "선글라스",    slot: "face", lv: 5, price: 40 },
+  // v18 추가
+  starpin:    { n: "별 핀",           slot: "hat",  lv: 1, price: 18 },
+  catband:    { n: "고양이 귀 머리띠", slot: "hat",  lv: 3, price: 40 },
+  beret:      { n: "베레모",          slot: "hat",  lv: 4, price: 38 },
+  party:      { n: "파티 고깔",       slot: "hat",  lv: 6, price: 50 },
+  heartglass: { n: "하트 안경",       slot: "face", lv: 4, price: 42 },
+  bowtie:     { n: "나비넥타이",      slot: "neck", lv: 2, price: 25 },
+  scarf:      { n: "줄무늬 목도리",   slot: "neck", lv: 5, price: 45 }
 };
+const SLOT_N = { hat: "모자 칸", face: "얼굴 칸", neck: "목 칸" };
 const HEAD = { ham: 7, guinea: 7, frog: 9, hedge: 6, sugar: 7 };
 const EYES = k => SHAPE[k] === "frog" ? { y: 7.5, l: 9.5, r: 22.5 } : { y: 13.5, l: 9, r: 23 };
 function accRects(k, id) {
@@ -305,14 +314,40 @@ function accRects(k, id) {
       }
       R(Math.round(ey.l + 3.4), Math.round(ey.y - 1), Math.round(ey.r - 4.4), Math.round(ey.y - 1), "f");
     }
-  }, { r: "#ef4f5a", R: "#b8323d", p: "#ff6fa8", c: "#ffd93f", w: "#ffffff", s: "#f2d27a", b: "#ef6f5c", y: "#ffcf3f", g: "#ff6b8a", j: "#6fd8ff", f: "#5a3a2c", k: "#26202a", L: "#ffffff" },
-  { flat: "fkLpcwy", outline: id !== "glasses" && id !== "sunglasses", noOut: "" });
+    if (id === "starpin") { const sx = 9, sy = h; R(sx - 1, sy - 1, sx + 1, sy + 1, "y"); P(sx, sy - 2, "y"); P(sx - 2, sy, "y"); P(sx + 2, sy, "y"); P(sx - 1, sy + 2, "y"); P(sx + 1, sy + 2, "y"); P(sx, sy, "c"); }
+    if (id === "catband") {
+      R(8, h, 24, h, "k");
+      for (const cx of [10, 22]) for (let y = h - 6; y < h; y++) { const hw = Math.floor((y - (h - 6)) * .55); R(cx - hw, y, cx + hw, y, "k"); if (y >= h - 3) R(cx - hw + 1, y, cx + hw - 1, y, "p"); }
+    }
+    if (id === "beret") { E(14.5, h, 8.5, 3, "n", (x, y) => y <= h); R(7, h, 22, h, "N"); P(15, h - 4, "n"); }
+    if (id === "party") {
+      for (let y = h - 7; y <= h; y++) { const hw = (y - (h - 7)) * .75 + .6; R(Math.round(16 - hw), y, Math.round(16 + hw), y, (y - h) % 2 ? "p" : "y"); }
+      E(16, h - 8, 1.6, 1.6, "w");
+    }
+    if (id === "heartglass") {
+      const HRT = [" XX XX ", "XXXXXXX", "XXXXXXX", " XXXXX ", "  XXX  ", "   X   "];
+      for (const cx of [ey.l, ey.r]) HRT.forEach((row, dy) => [...row].forEach((ch, dx) => ch === "X" && P(Math.round(cx) - 3 + dx, Math.round(ey.y) - 3 + dy, "h")));
+      R(Math.round(ey.l + 4), Math.round(ey.y - 2), Math.round(ey.r - 4), Math.round(ey.y - 2), "f");
+    }
+    if (id === "bowtie" || id === "scarf") {
+      const n = Math.round(ey.y + (SHAPE[k] === "frog" ? 9 : 10));
+      if (id === "bowtie") {
+        for (let dx = 1; dx <= 4; dx++) { const hh = Math.min(2, Math.floor(dx / 1.6)); R(16 - dx - 1, n - hh, 16 - dx - 1, n + hh, "r"); R(16 + dx, n - hh, 16 + dx, n + hh, "r"); }
+        R(15, n - 1, 16, n + 1, "R");
+      } else {
+        R(7, n - 1, 25, n + 1, "r");
+        for (let x = 9; x < 25; x += 4) R(x, n - 1, x + 1, n + 1, "w");
+        R(19, n + 2, 21, n + 6, "r"); R(19, n + 4, 21, n + 4, "w");
+      }
+    }
+  }, { r: "#ef4f5a", R: "#b8323d", p: "#ff6fa8", c: "#ffd93f", w: "#ffffff", s: "#f2d27a", b: "#ef6f5c", y: "#ffcf3f", g: "#ff6b8a", j: "#6fd8ff", f: "#5a3a2c", k: "#26202a", L: "#ffffff", n: "#3f4d8c", N: "#2c3666", h: "#ff5c8a" },
+  { flat: "fkLpcwyRN", outline: !["glasses", "sunglasses", "heartglass"].includes(id), noOut: "" });
   return svg.replace(/^<svg[^>]*>|<\/svg>$/g, "");
 }
 function sprA(k, sleep, acc) {
   const base = spr(k, sleep);
-  if (!acc || (!acc.hat && !acc.face)) return base;
-  return base.replace("</svg>", accRects(k, acc.face) + accRects(k, acc.hat) + "</svg>");
+  if (!acc || (!acc.hat && !acc.face && !acc.neck)) return base;
+  return base.replace("</svg>", accRects(k, acc.neck) + accRects(k, acc.face) + accRects(k, acc.hat) + "</svg>");
 }
 const liveA = (k, acc) => `<span class="lv2">${sprA(k, false, acc)}<span class="blinkL">${sprA(k, true, acc)}</span></span>`;
 
@@ -387,7 +422,7 @@ desk?.onSettings?.(s => {
   pet.style.opacity = SET.opacity / 100;
   stayOrWalk();
 });
-desk?.onTestBubble?.(() => { if (D) say(mood(true)); else say("안녕! 🐹"); });
+desk?.onTestBubble?.(() => { if (D) say(mood(true)); else say(`안녕! ${emo()}`); });
 
 function start(code) {
   $("setup").style.display = "none"; desk?.mouse(false);
@@ -395,7 +430,7 @@ function start(code) {
   unsub = onSnapshot(doc(db, "hamsters", code), snap => {
     if (!snap.exists()) { showSetup("이 코드의 아이를 못 찾았어. 코드를 확인해줘!"); return; }
     const first = !D; D = snap.data(); draw();
-    if (first) { pet.hidden = false; say(`${D.name} 출근했어! 🐹`); stayOrWalk(); }
+    if (first) { pet.hidden = false; say(`${D.name} 출근했어! ${emo()}`); stayOrWalk(); }
   }, e => { console.error(e); showSetup("불러오기 실패… (Firebase 익명 로그인을 켰는지 확인)"); });
 }
 
@@ -447,8 +482,8 @@ const LINES = {
   "잠꾸러기": ["하암… 졸려", "낮잠 자도 돼?", "5분만 더…"],
   "애교쟁이": ["쓰다듬어 줘!", "나 귀엽지?", "같이 놀자~"],
   "깔끔쟁이": ["바닥 깨끗한가?", "털 정리 중…", "반짝반짝!"],
-  "운동광": ["쳇바퀴 가자!!", "오늘도 달린다!", "스트레칭~"],
-  "": ["일 열심히 해!", "나 여기 있어~", "물 마셨어?", "화이팅! 🐹"]
+  "운동광": ["운동하러 가자!!", "오늘도 달린다!", "스트레칭~"],
+  "": ["일 열심히 해!", "나 여기 있어~", "물 마셨어?", "화이팅! ✊"]
 };
 function urgent() {
   if (!D || D.sleeping) return "";
@@ -499,3 +534,5 @@ if (desk) {
   });
   signInAnonymously(auth).catch(e => { console.error(e); showSetup("로그인 실패: Firebase 콘솔에서 '익명' 로그인을 켜줘"); });
 }
+
+function emo() { return ({ frog: "🐸", hedgehog: "🦔", sugar: "🐿️" })[D?.breed] || "🐹"; }

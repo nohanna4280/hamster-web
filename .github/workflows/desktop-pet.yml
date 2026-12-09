@@ -1,0 +1,48 @@
+# 🖥 햄찌 데스크톱 펫 설치 파일 자동 만들기 (윈도우 .exe)
+# desktop/ 폴더가 바뀐 채로 main에 push되면 → GitHub가 윈도우 PC에서 빌드해서
+# Releases 에 "HamsterPet-Setup.exe" 로 올려줌. 웹의 "설치 파일 받기" 버튼이 이 파일을 바로 받아.
+# (Actions 탭 → Desktop Pet Build → Run workflow 로 직접 돌릴 수도 있어)
+name: Desktop Pet Build
+
+on:
+  push:
+    branches: [main]
+    paths: ["desktop/**", ".github/workflows/desktop-pet.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 사이트 주소 넣기
+        shell: pwsh
+        run: '"{`"site`": `"https://hamster-web-pied.vercel.app`"}" | Out-File -Encoding utf8NoBOM config.json'
+      - run: npm install --no-audit --no-fund
+      - run: npx electron-builder --win nsis --x64 --publish never
+      - name: 버전 읽기
+        id: ver
+        shell: pwsh
+        run: echo "v=$((Get-Content package.json | ConvertFrom-Json).version)" >> $env:GITHUB_OUTPUT
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-v${{ steps.ver.outputs.v }}
+          name: 햄찌 데스크톱 펫 v${{ steps.ver.outputs.v }}
+          make_latest: "true"
+          files: desktop/dist/HamsterPet-Setup.exe
+          body: |
+            🐹 햄찌 데스크톱 펫 (윈도우)
+            1. HamsterPet-Setup.exe 받아서 실행
+               파란 "Windows의 PC 보호" 창이 뜨면 → 추가 정보 → 실행
+            2. 웹 게임 → 🖥 데스크톱 펫 → 연결 코드 복사해서 붙여넣으면 끝!

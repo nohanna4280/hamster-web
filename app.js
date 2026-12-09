@@ -272,8 +272,17 @@ const ACCS = {
   straw:      { n: "밀짚모자",    slot: "hat",  lv: 4, price: 35 },
   crown:      { n: "왕관",        slot: "hat",  lv: 8, price: 120 },
   glasses:    { n: "동그란 안경", slot: "face", lv: 3, price: 30 },
-  sunglasses: { n: "선글라스",    slot: "face", lv: 5, price: 40 }
+  sunglasses: { n: "선글라스",    slot: "face", lv: 5, price: 40 },
+  // v18 추가
+  starpin:    { n: "별 핀",           slot: "hat",  lv: 1, price: 18 },
+  catband:    { n: "고양이 귀 머리띠", slot: "hat",  lv: 3, price: 40 },
+  beret:      { n: "베레모",          slot: "hat",  lv: 4, price: 38 },
+  party:      { n: "파티 고깔",       slot: "hat",  lv: 6, price: 50 },
+  heartglass: { n: "하트 안경",       slot: "face", lv: 4, price: 42 },
+  bowtie:     { n: "나비넥타이",      slot: "neck", lv: 2, price: 25 },
+  scarf:      { n: "줄무늬 목도리",   slot: "neck", lv: 5, price: 45 }
 };
+const SLOT_N = { hat: "모자 칸", face: "얼굴 칸", neck: "목 칸" };
 const HEAD = { ham: 7, guinea: 7, frog: 9, hedge: 6, sugar: 7 };
 const EYES = k => SHAPE[k] === "frog" ? { y: 7.5, l: 9.5, r: 22.5 } : { y: 13.5, l: 9, r: 23 };
 function accRects(k, id) {
@@ -305,14 +314,40 @@ function accRects(k, id) {
       }
       R(Math.round(ey.l + 3.4), Math.round(ey.y - 1), Math.round(ey.r - 4.4), Math.round(ey.y - 1), "f");
     }
-  }, { r: "#ef4f5a", R: "#b8323d", p: "#ff6fa8", c: "#ffd93f", w: "#ffffff", s: "#f2d27a", b: "#ef6f5c", y: "#ffcf3f", g: "#ff6b8a", j: "#6fd8ff", f: "#5a3a2c", k: "#26202a", L: "#ffffff" },
-  { flat: "fkLpcwy", outline: id !== "glasses" && id !== "sunglasses", noOut: "" });
+    if (id === "starpin") { const sx = 9, sy = h; R(sx - 1, sy - 1, sx + 1, sy + 1, "y"); P(sx, sy - 2, "y"); P(sx - 2, sy, "y"); P(sx + 2, sy, "y"); P(sx - 1, sy + 2, "y"); P(sx + 1, sy + 2, "y"); P(sx, sy, "c"); }
+    if (id === "catband") {
+      R(8, h, 24, h, "k");
+      for (const cx of [10, 22]) for (let y = h - 6; y < h; y++) { const hw = Math.floor((y - (h - 6)) * .55); R(cx - hw, y, cx + hw, y, "k"); if (y >= h - 3) R(cx - hw + 1, y, cx + hw - 1, y, "p"); }
+    }
+    if (id === "beret") { E(14.5, h, 8.5, 3, "n", (x, y) => y <= h); R(7, h, 22, h, "N"); P(15, h - 4, "n"); }
+    if (id === "party") {
+      for (let y = h - 7; y <= h; y++) { const hw = (y - (h - 7)) * .75 + .6; R(Math.round(16 - hw), y, Math.round(16 + hw), y, (y - h) % 2 ? "p" : "y"); }
+      E(16, h - 8, 1.6, 1.6, "w");
+    }
+    if (id === "heartglass") {
+      const HRT = [" XX XX ", "XXXXXXX", "XXXXXXX", " XXXXX ", "  XXX  ", "   X   "];
+      for (const cx of [ey.l, ey.r]) HRT.forEach((row, dy) => [...row].forEach((ch, dx) => ch === "X" && P(Math.round(cx) - 3 + dx, Math.round(ey.y) - 3 + dy, "h")));
+      R(Math.round(ey.l + 4), Math.round(ey.y - 2), Math.round(ey.r - 4), Math.round(ey.y - 2), "f");
+    }
+    if (id === "bowtie" || id === "scarf") {
+      const n = Math.round(ey.y + (SHAPE[k] === "frog" ? 9 : 10));
+      if (id === "bowtie") {
+        for (let dx = 1; dx <= 4; dx++) { const hh = Math.min(2, Math.floor(dx / 1.6)); R(16 - dx - 1, n - hh, 16 - dx - 1, n + hh, "r"); R(16 + dx, n - hh, 16 + dx, n + hh, "r"); }
+        R(15, n - 1, 16, n + 1, "R");
+      } else {
+        R(7, n - 1, 25, n + 1, "r");
+        for (let x = 9; x < 25; x += 4) R(x, n - 1, x + 1, n + 1, "w");
+        R(19, n + 2, 21, n + 6, "r"); R(19, n + 4, 21, n + 4, "w");
+      }
+    }
+  }, { r: "#ef4f5a", R: "#b8323d", p: "#ff6fa8", c: "#ffd93f", w: "#ffffff", s: "#f2d27a", b: "#ef6f5c", y: "#ffcf3f", g: "#ff6b8a", j: "#6fd8ff", f: "#5a3a2c", k: "#26202a", L: "#ffffff", n: "#3f4d8c", N: "#2c3666", h: "#ff5c8a" },
+  { flat: "fkLpcwyRN", outline: !["glasses", "sunglasses", "heartglass"].includes(id), noOut: "" });
   return svg.replace(/^<svg[^>]*>|<\/svg>$/g, "");
 }
 function sprA(k, sleep, acc) {
   const base = spr(k, sleep);
-  if (!acc || (!acc.hat && !acc.face)) return base;
-  return base.replace("</svg>", accRects(k, acc.face) + accRects(k, acc.hat) + "</svg>");
+  if (!acc || (!acc.hat && !acc.face && !acc.neck)) return base;
+  return base.replace("</svg>", accRects(k, acc.neck) + accRects(k, acc.face) + accRects(k, acc.hat) + "</svg>");
 }
 const liveA = (k, acc) => `<span class="lv2">${sprA(k, false, acc)}<span class="blinkL">${sprA(k, true, acc)}</span></span>`;
 
@@ -715,6 +750,57 @@ Object.assign(PROPS, {
   loft: () => art(80, 12, ({ R }) => { R(0, 0, 79, 4, "w"); R(0, 5, 79, 6, "W"); for (const x of [6, 72]) R(x, 7, x + 2, 11, "W"); }, { w: "#e8b98a", W: "#c98a6b" }),
   ladder: () => art(14, 60, ({ R }) => { R(1, 0, 2, 59, "w"); R(11, 0, 12, 59, "w"); for (let y = 4; y < 60; y += 8) R(3, y, 10, y + 1, "W"); }, { w: "#c98a6b", W: "#e8b98a" }, { flat: "W" })
 });
+/* ===== v18 추가 가구 ===== */
+Object.assign(PROPS, {
+  basket: () => art(22, 16, ({ R, E, g }) => {
+    E(6.5, 5, 3.2, 3.2, "c"); E(12, 4, 3, 3, "a"); E(16.5, 5.5, 2.6, 2.6, "s");
+    R(2, 7, 19, 15, "b"); for (let y = 8; y <= 15; y += 2) R(2, y, 19, y, "B", (x) => x % 2 === y % 4 / 2);
+    R(1, 6, 20, 7, "B");
+  }, { b: "#d9a066", B: "#b77a45", c: "#ffd27a", a: "#ff7f6b", s: "#8fd18a" }, { flat: "B" }),
+  balloon: () => art(22, 38, ({ E, P }) => {
+    for (let y = 13; y < 38; y++) { P(Math.round(6 + (y - 13) * .2), y, "k"); P(Math.round(15 - (y - 11) * .17), y, "k"); P(11, y + 3 > 37 ? 37 : y + 3, "k"); }
+    E(6, 8, 5, 6, "r"); E(16, 6, 5, 6, "b"); E(11, 13, 4.6, 5.6, "y");
+    P(4, 5, "w"); P(14, 3, "w"); P(9, 10, "w");
+  }, { r: "#ff8fa3", b: "#7ec8ff", y: "#ffe27a", k: "#a0745a", w: "#ffffff" }, { flat: "kw" }),
+  cactus: () => art(16, 26, ({ R, E, P }) => {
+    E(8, 10, 3.6, 7.5, "g", (x, y) => y <= 15); R(2, 7, 4, 12, "g"); R(4, 11, 5, 12, "g"); R(12, 5, 14, 10, "g"); R(11, 9, 12, 10, "g");
+    for (const [x, y] of [[7, 5], [9, 8], [7, 11], [9, 13], [3, 9], [13, 7]]) P(x, y, "G");
+    E(8, 2.5, 1.8, 1.8, "f");
+    R(2, 16, 13, 17, "P"); R(3, 18, 12, 25, "p");
+  }, { g: "#6fbf6a", G: "#d8f0c8", f: "#ff8fb0", p: "#ef8f6c", P: "#d9734f" }, { flat: "Gf" }),
+  clock: () => art(18, 18, ({ E, R, P }) => {
+    E(9, 9, 8.6, 8.6, "b"); E(9, 9, 7, 7, "w");
+    for (const [x, y] of [[9, 3], [9, 14], [3, 9], [14, 9]]) P(x, y, "r");
+    R(8, 4, 8, 9, "k"); R(8, 8, 12, 8, "k"); P(8, 8, "r");
+  }, { b: "#ff9f7a", w: "#fff8ec", r: "#ef6f5c", k: "#4a3426" }, { flat: "wrk" }),
+  sofa: () => art(44, 26, ({ R, E }) => {
+    E(22, 7, 17, 6, "s", (x, y) => y <= 11); R(5, 7, 38, 13, "s");
+    R(2, 12, 41, 19, "s"); R(0, 9, 5, 19, "S"); R(38, 9, 43, 19, "S");
+    R(6, 12, 21, 13, "L"); R(22, 12, 37, 13, "L"); R(21, 4, 22, 19, "S");
+    R(3, 20, 5, 25, "k"); R(38, 20, 40, 25, "k");
+  }, { s: "#ffb3a7", S: "#ef8f80", L: "#ffd3cb", k: "#8a5a3c" }, { flat: "L" }),
+  rainbow: () => art(40, 26, ({ R, g, W, H, P }) => {
+    R(0, 0, 39, 25, "f"); R(2, 2, 37, 23, "w");
+    const cols = ["r", "o", "y", "g", "b"];
+    for (let y = 3; y < 23; y++) for (let x = 3; x < 37; x++) { const d = Math.hypot(x + .5 - 20, y + .5 - 21); const i = Math.floor((15 - d) / 2.2); if (d <= 15 && i >= 0 && i < 5) P(x, y, cols[i]); }
+    for (const [cx, cy] of [[9, 20], [31, 20]]) for (let y = cy - 3; y <= cy + 2; y++) for (let x = cx - 5; x <= cx + 5; x++) if (Math.hypot((x - cx) / 5, (y - cy) / 3) <= 1) P(x, y, "c");
+  }, { f: "#c98a6b", w: "#eaf7ff", r: "#ff7f6b", o: "#ffb86b", y: "#ffe27a", g: "#8fd18a", b: "#7ec8ff", c: "#ffffff" }, { flat: "wroygbc" }),
+  tent: () => art(40, 36, ({ R, P }) => {
+    for (let y = 4; y <= 33; y++) { const hw = (y - 4) * .62 + 1; R(Math.round(20 - hw), y, Math.round(20 + hw), y, (Math.floor((y - 4) / 5) % 2) ? "t" : "T"); }
+    for (let y = 16; y <= 33; y++) { const hw = (y - 16) * .42; R(Math.round(20 - hw), y, Math.round(20 + hw), y, "d"); }
+    R(19, 0, 20, 5, "k"); P(18, 0, "k"); P(21, 0, "k"); R(21, 1, 24, 2, "f"); R(21, 3, 23, 3, "f");
+    R(1, 34, 39, 35, "k");
+  }, { t: "#fff1dc", T: "#ffcf9e", d: "#7a4a32", k: "#8a5a3c", f: "#ff7f6b" }, { flat: "dkf" }),
+  shelf: () => art(26, 38, ({ R }) => {
+    R(0, 0, 25, 37, "w");
+    const books = ["r", "b", "y", "g", "p"];
+    for (const [top, bot] of [[2, 11], [14, 23], [26, 35]]) {
+      R(2, top, 23, bot, "i");
+      let x = 3, i = top;
+      while (x < 22) { const bw = 2 + (i % 2), bh = 6 + (i % 3); R(x, bot - bh + 1, Math.min(22, x + bw - 1), bot, books[i % 5]); x += bw + 1; i++; }
+    }
+  }, { w: "#c98a6b", i: "#8a5a3c", r: "#ff7f6b", b: "#7ec8ff", y: "#ffe27a", g: "#8fd18a", p: "#d4a6ff" }, { flat: "rbygp" })
+});
 /* 날씨 창문: 맑음/구름/비/눈/안개/천둥 × 낮/밤 */
 PROPS.win = key => {
   const [wx, nightS] = String(key).split("|"), night = nightS === "1";
@@ -749,7 +835,16 @@ const DECOS = [
   { k: "cushion", n: "민트 쿠션",   lv: 4, price: 25, x: 63, y: 80, w: 15,  layer: "front" },
   { k: "lamp",    n: "무드등",      lv: 5, price: 35, x: 57, y: 0,  w: 7,   layer: "wall" },
   { k: "hammock", n: "해먹",        lv: 5, price: 45, x: 36, y: 30, w: 22,  layer: "wall" },
-  { k: "flowers", n: "꽃병",        lv: 6, price: 30, x: 87, y: 66, w: 11,  layer: "front" }
+  { k: "flowers", n: "꽃병",        lv: 6, price: 30, x: 87, y: 66, w: 11,  layer: "front" },
+  // v18 추가
+  { k: "basket",  n: "간식 바구니", lv: 2, price: 18, x: 8,  y: 80, w: 10,  layer: "front" },
+  { k: "balloon", n: "풍선 다발",   lv: 2, price: 22, x: 90, y: 10, w: 8,   layer: "wall" },
+  { k: "cactus",  n: "선인장 화분", lv: 3, price: 22, x: 3,  y: 64, w: 7,   layer: "front" },
+  { k: "clock",   n: "벽시계",      lv: 3, price: 28, x: 79, y: 24, w: 7,   layer: "wall" },
+  { k: "sofa",    n: "미니 소파",   lv: 4, price: 50, x: 44, y: 59, w: 18,  layer: "floor" },
+  { k: "rainbow", n: "무지개 그림", lv: 5, price: 32, x: 64, y: 22, w: 13,  layer: "wall" },
+  { k: "tent",    n: "꼬마 텐트",   lv: 6, price: 55, x: 30, y: 46, w: 15,  layer: "floor" },
+  { k: "shelf",   n: "작은 책장",   lv: 7, price: 60, x: 84, y: 40, w: 11,  layer: "floor" }
 ];
 const UPGRADES = [
   { k: 2, n: "2층 다락", d: "왼쪽 위에 다락이 생기고 사다리로 올라가 놀아", lv: 4, price: 80 },
@@ -936,7 +1031,7 @@ function openCloset() {
   openModal("🎀 옷장", `<div class="closetTop"><span class="closetArt">${sprA(S.breed, false, acc)}</span>
       <p class="mnote">모자 칸 1개 + 얼굴 칸 1개를 같이 쓸 수 있어. 랭킹이랑 친구 집에서도 보여!</p></div>
     ${has.length ? `<div class="decoGrid">${has.map(([k, a]) => `<div class="dItem"><span class="dArt">${sprA(S.breed, false, { [a.slot]: k })}</span><b>${a.n}</b>
-      <small>${a.slot === "hat" ? "모자 칸" : "얼굴 칸"}</small><button data-acc="${k}">${acc[a.slot] === k ? "벗기" : "입기"}</button></div>`).join("")}</div>`
+      <small>${SLOT_N[a.slot] || a.slot}</small><button data-acc="${k}">${acc[a.slot] === k ? "벗기" : "입기"}</button></div>`).join("")}</div>`
       : `<p class="mnote">아직 액세서리가 없어.</p>`}
     <div class="mrow"><button class="ghost" id="toShop2">🛒 액세서리 사러 가기</button></div>`);
   $("mBody").querySelectorAll("[data-acc]").forEach(b => b.onclick = () => {
@@ -1001,7 +1096,7 @@ function openGuide() {
       <li>뱃지 받는 법: 타이밍 7점↑, 짝 맞추기 9번 이내, 씨앗 18개↑, 미로 20초 이내, OX 3문제 다 맞히기, 3시간 탐험 완주</li>
       <li>${Object.values(SPECIALS).map(it => `${it.i} ${it.n} (🌻${it.seeds}${it.badges ? ` 또는 🏅${it.badges}` : ""}) — ${it.d}`).join("<br>")}</li></ul></section>
     <section><h4>🖥 데스크톱 펫 (윈도우)</h4><ul>
-      <li>패널의 <b>🖥 데스크톱 펫</b>에서 설치 파일을 받고 연결 코드를 넣으면, 작업표시줄 위를 내 아이가 돌아다녀.</li></ul></section>
+      <li>패널의 <b>🖥 데스크톱 펫</b>에서 설치 파일을 받고 연결 코드를 넣으면, 작업표시줄 위를 내 아이가 돌아다녀. (두 마리면 지금 돌보는 아이가 나와)</li></ul></section>
     <section><h4>🏆 랭킹 · 🏠 친구 집</h4><ul>
       <li>🟢 접속 중 / ○분 전 으로 친구가 언제 들어왔는지 보여.</li>
       <li>랭킹은 누적 경험치 순서. 친구 줄을 누르면 <b>놀러가기</b> 버튼이 나와.</li>
@@ -1707,14 +1802,20 @@ const WALLS = {
   mint:   { n: "민트 체크",   lv: 3, price: 35 },
   forest: { n: "숲속 나뭇잎", lv: 4, price: 40 },
   sky:    { n: "하늘 구름",   lv: 5, price: 45 },
-  night:  { n: "밤하늘 별",   lv: 6, price: 60 }
+  night:  { n: "밤하늘 별",   lv: 6, price: 60 },
+  lemon:  { n: "레몬 줄무늬", lv: 2, price: 35 },
+  lilac:  { n: "라벤더 땡땡이", lv: 4, price: 45 },
+  sunset: { n: "노을 하늘",   lv: 7, price: 70 }
 };
 const FLOORS = {
   basic: { n: "기본 톱밥",   lv: 1, price: 0 },
   wood:  { n: "원목 마루",   lv: 2, price: 30 },
   grass: { n: "폭신 잔디",   lv: 3, price: 35 },
   tile:  { n: "체크 타일",   lv: 4, price: 40 },
-  pink:  { n: "핑크 카펫",   lv: 5, price: 45 }
+  pink:  { n: "핑크 카펫",   lv: 5, price: 45 },
+  sand:  { n: "바닷가 모래", lv: 3, price: 38 },
+  stone: { n: "몽글 돌바닥", lv: 5, price: 50 },
+  snow:  { n: "소복 눈밭",   lv: 7, price: 65 }
 };
 const themeCls = d => `${d.wall && d.wall !== "basic" ? " wl-" + d.wall : ""}${d.floor && d.floor !== "basic" ? " fl-" + d.floor : ""}`;
 function applyTheme() {
@@ -2154,6 +2255,11 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v18", items: [
+    "🛋 가구 8종 추가: 간식 바구니·풍선 다발·선인장 화분·벽시계·미니 소파·무지개 그림·꼬마 텐트·작은 책장",
+    "🎀 액세서리 7종 추가: 별 핀·고양이 귀 머리띠·베레모·파티 고깔·하트 안경 + 새로 생긴 목 칸(나비넥타이·줄무늬 목도리)",
+    "🖼 벽지 3종(레몬 줄무늬·라벤더 땡땡이·노을 하늘) · 바닥 3종(바닷가 모래·몽글 돌바닥·소복 눈밭) 추가",
+    "🖥 데스크톱 펫: 설치 파일 받기 버튼 고침 (누르면 바로 다운로드) · 안내 문구가 내 아이 이름/종류에 맞게 나와"] },
   { v: "v17", items: [
     "🎁 보물 상자 고르기: 상자 3개 중 1개! 하루 3번 무료 (씨앗·경험치·기운·가끔 가구/액세서리, 꽝도 있어)",
     "🌻 해바라기 룰렛: 하루 1번 무료로 돌려서 선물 받기 (잭팟 씨앗 100개!)",
@@ -2168,7 +2274,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v17";
+const APP_VERSION = "v18";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
 function openChangelog() {
@@ -2211,9 +2317,14 @@ $("hMeta").addEventListener("click", e => { if (e.target.closest(".ownEdit")) op
 /* =========================================================
    v10 🖥 데스크톱 펫 연결 안내
    ========================================================= */
-const RELEASE_URL = "https://github.com/nohanna4280/hamster-web/releases/latest";
+const hasBat = n => { const c = String(n || "").trim().slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0; };
+const ig = n => hasBat(n) ? "이" : "가";
+const petEmo = k => ({ frog: "🐸", hedgehog: "🦔", sugar: "🐿️", guinea: "🐹" })[k] || "🐹";
+const RELEASE_PAGE = "https://github.com/nohanna4280/hamster-web/releases/latest";
+const RELEASE_URL = RELEASE_PAGE + "/download/HamsterPet-Setup.exe";   // GitHub Actions가 자동으로 올려줌
 function openDesk() {
-  openModal("🖥 데스크톱 펫", `<p class="mnote">${esc(S.name)}가 바탕화면 맨 아래, <b>작업표시줄 위</b>를 돌아다녀! (윈도우 전용)</p>
+  const two = S.pet2 ? `<br><small>지금 돌보는 아이가 나와. 위쪽 탭에서 ${esc(S.pet2.name)}${hasBat(S.pet2.name) ? "을" : "를"} 고르면 데스크톱 펫도 바뀌어!</small>` : "";
+  openModal(`🖥 데스크톱 펫`, `<p class="mnote">${petEmo(S.breed)} <b>${esc(S.name)}</b>${ig(S.name)} 바탕화면 맨 아래, <b>작업표시줄 위</b>를 ${S.breed === "frog" ? "폴짝폴짝 뛰어다녀" : S.breed === "sugar" ? "총총 돌아다녀" : "아장아장 돌아다녀"}! (윈도우 전용)${two}</p>
     <ol class="steps">
       <li>아래 버튼으로 <b>햄찌 데스크톱 펫</b> 설치 파일을 받아서 설치해줘.</li>
       <li>처음 켜면 오른쪽 아래에 연결 창이 떠. 아래 <b>연결 코드</b>를 복사해서 붙여넣으면 끝!</li>
@@ -2221,7 +2332,8 @@ function openDesk() {
     </ol>
     <h4 class="shopSub">🔑 내 연결 코드</h4>
     <div class="codeBox"><code id="deskCode">${esc(uid)}</code><button id="copyCode">복사</button></div>
-    <div class="mrow"><a class="dlBtn" href="${RELEASE_URL}" target="_blank" rel="noopener">⬇️ 설치 파일 받기</a></div>
+    <div class="mrow"><a class="dlBtn" href="${RELEASE_URL}" rel="noopener">⬇️ 설치 파일 받기 (.exe)</a></div>
+    <p class="mnote" style="margin-top:6px">설치할 때 파란 "Windows의 PC 보호" 창이 뜨면 <b>추가 정보 → 실행</b>을 눌러줘. (인증서가 없는 개인 앱이라 그래) · 다운로드가 안 되면 <a href="${RELEASE_PAGE}" target="_blank" rel="noopener">여기</a>서 받아줘</p>
     <p class="mnote" style="margin-top:10px">데스크톱 펫은 내 아이 상태를 보여주기만 해. 밥주기·게임은 웹에서! (코드는 친구한테 알려주지 마)</p>`);
   $("copyCode").onclick = async () => {
     try { await navigator.clipboard.writeText(uid); toast("📋 연결 코드 복사 완료!"); }

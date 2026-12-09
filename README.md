@@ -2,6 +2,16 @@
 
 친구들이랑 랭킹으로 겨루는 픽셀 작은 동물 키우기 (HTML/CSS/JS + Firebase, Vercel 배포)
 
+## v18
+- 🛋 가구 8종 · 🎀 액세서리 7종(새 **목 칸**: 나비넥타이·목도리) · 🖼 벽지 3종 · 바닥 3종 추가
+- 🖥 데스크톱 펫 설치 파일 오류 수정
+  - 원인: GitHub Releases 에 설치 파일이 한 번도 안 올라가 있었음 (+ config.json 이 예시 주소 그대로)
+  - `.github/workflows/desktop-pet.yml` 추가 → `desktop/` 가 바뀐 채로 push 되면 GitHub가 윈도우에서 빌드해서 Releases 에 `HamsterPet-Setup.exe` 로 자동 업로드
+  - 웹 버튼은 `releases/latest/download/HamsterPet-Setup.exe` 를 바로 받음
+  - 앱은 config.json 이 없거나 잘못돼도 https://hamster-web-pied.vercel.app 으로 연결
+  - ⚠️ 저장소가 **Public** 이어야 친구들도 받을 수 있어
+- 데스크톱 펫 안내 문구가 내 아이 이름·종류·조사(이/가)에 맞게 나옴, 말풍선 이모지도 종류별
+
 ## v17 변경점
 - 🎁 보물 상자 고르기: 3개 중 1개, 하루 3번 무료 (씨앗/경험치/기운/가끔 가구·액세서리/꽝), 나머지 상자 공개
 - 🌻 해바라기 룰렛: 하루 1번 무료, 8칸 확률 (잭팟 씨앗 100), 돌리는 순간 저장

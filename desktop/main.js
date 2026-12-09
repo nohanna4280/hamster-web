@@ -4,7 +4,9 @@ const { app, BrowserWindow, screen, ipcMain, Tray, Menu, shell, nativeImage } = 
 const path = require("path");
 const fs = require("fs");
 
-const { site } = JSON.parse(fs.readFileSync(path.join(__dirname, "config.json"), "utf8"));
+const DEFAULT_SITE = "https://hamster-web-pied.vercel.app";
+let site = DEFAULT_SITE;   // config.json 이 없거나 예시 주소 그대로여도 동작하게
+try { const c = JSON.parse(fs.readFileSync(path.join(__dirname, "config.json"), "utf8")); if (/^https?:\/\/[a-z0-9.-]+$/i.test(String(c.site || "").replace(/\/$/, ""))) site = c.site; } catch (e) { }
 const SITE = site.replace(/\/$/, "");
 const PET_URL = SITE + "/pet.html";
 
