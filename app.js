@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, writeBatch, serverTimestamp, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import * as CFG from "./firebase-config.js";
 // 모바일 로그인 오류(missing initial state) 해결:
 // 배포 사이트에서는 authDomain 을 내 사이트 주소로 → vercel.json 이 /__/auth/ 요청을 firebaseapp.com 으로 넘겨줌
@@ -1620,6 +1620,7 @@ $("rankMode").addEventListener("click", e => {
   rm = b.dataset.m;
   $("rankMode").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", x === b));
   drawRank();
+  if (rm === "like" && Date.now() - likeCountT > 60000) refreshLikeCounts();
 });
 $("rankTabs").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
@@ -1627,11 +1628,23 @@ $("rankTabs").addEventListener("click", e => {
   $("rankTabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", x === b));
   drawRank();
 });
-const rankScore = d => rm === "week" ? weekXp(d) : rm === "like" ? (d.likes || 0) : (d.exp || 0);
+/* v23 좋아요 수: 방 주인이 접속 안 해도 바로 보이게 서버에서 직접 셈 */
+const likeCounts = {};
+const likesOf = (id, d) => likeCounts[id] ?? d?.likes ?? 0;
+let likeCountT = 0;
+async function refreshLikeCounts(only) {
+  if (!uid) return;
+  const ids = only ? [only] : rows.map(r => r.id);
+  await Promise.all(ids.map(async id => {
+    try { likeCounts[id] = (await getCountFromServer(collection(db, "hamsters", id, "likes"))).data().count; } catch (e) { /* 규칙 게시 전이면 d.likes 로 */ }
+  }));
+  likeCountT = Date.now(); drawRank();
+}
+const rankScore = (d, id) => rm === "week" ? weekXp(d) : rm === "like" ? likesOf(id, d) : (d.exp || 0);
 function drawRank() {
   const list = rows.map(r => r.id === uid && S ? { id: r.id, d: S } : r)
     .filter(r => rf === "all" || sp(r.d.breed).cat === rf)
-    .sort((a, b) => rankScore(b.d) - rankScore(a.d) || (b.d.exp || 0) - (a.d.exp || 0));
+    .sort((a, b) => rankScore(b.d, b.id) - rankScore(a.d, a.id) || (b.d.exp || 0) - (a.d.exp || 0));
   $("rankDesc").textContent = rm === "week" ? `이번 주(월~일)에 모은 경험치 순서 · 초기화까지 ${weekLeft()}` : rm === "like" ? "친구들한테 받은 ❤️ 좋아요 순서. 친구 집에 놀러가서 눌러줘!" : "누적 경험치 순서. 링크 받은 친구들이 입양하면 여기 같이 떠!";
   $("podium").innerHTML = list.length >= 3 ? list.slice(0, 3).map((r, i) =>
     `<div class="pd r${i + 1}"><span class="art">${sprA(r.d.breed, !!r.d.sleeping, r.d.acc)}</span><span class="nm">${esc(r.d.name)}</span><span class="ow">${esc(r.d.owner || "친구")}</span><span class="blk">${i + 1}</span></div>`).join("") : "";
@@ -1640,7 +1653,7 @@ function drawRank() {
     const me = r.id === uid, sel = !me && r.id === rankSel, vc = S ? vCount(r.id) : { pet: 0, gift: 0 }, done = vc.pet + vc.gift > 0;
     return `<li class="${me ? "me" : "friend"}${sel ? " sel" : ""}" ${me ? "" : `data-id="${esc(r.id)}" tabindex="0" role="button" aria-expanded="${sel}"`}><span class="n">${i + 1}</span><span class="rkArt">${sprA(d.breed, !!d.sleeping, d.acc)}${d.pet2 ? `<i class="rk2">${sprA(d.pet2.breed, !!d.pet2.sleeping, d.pet2.acc)}</i>` : ""}</span>
       <span><div class="nm">${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 💗${vc.pet} 🎁${vc.gift}</span>` : ""}</div><div class="ow">${esc(d.owner || "친구")}네 · ${v.n}${d.trait ? " · #" + esc(d.trait) : ""} ${me ? `<span class="onl">🟢 접속 중</span>` : seenText(d.seen)}</div></span>
-      <span class="sc">${rm === "week" ? `${weekXp(d)} XP<small>이번 주 · Lv.${L.l}</small>` : rm === "like" ? `❤️ ${d.likes || 0}<small>Lv.${L.l}</small>` : `Lv.${L.l}<small>${Math.floor(d.exp || 0)} XP</small>`}</span>
+      <span class="sc">${rm === "week" ? `${weekXp(d)} XP<small>이번 주 · Lv.${L.l}</small>` : rm === "like" ? `❤️ ${likesOf(r.id, d)}<small>Lv.${L.l}</small>` : `Lv.${L.l}<small>${Math.floor(d.exp || 0)} XP</small>`}</span>
       ${sel ? `<button class="visitBtn" data-visit="${esc(r.id)}">🏠 ${esc(d.owner || "친구")}네 놀러가기</button>` : ""}</li>`;
   }).join("") : `<li><span></span><span></span><span class="ow">아직 아무도 없어. 첫 번째가 되어줘!</span><span></span></li>`;
 }
@@ -1669,6 +1682,7 @@ function startGame() {
     setTimeout(() => toast(msg + extra), 400);
   }
   grantLvRewards(true); render(); save(true); drawRank(); listenVisits(); listenNotes(); listenMail(); listenLikes(); maybeShowChangelog();
+  setTimeout(refreshLikeCounts, 3000); setInterval(() => rm === "like" && refreshLikeCounts(), 5 * 60 * 1000);
   setInterval(heartbeat, 60000);
   setInterval(() => drawRank(), 60000);
   setInterval(() => { decay(); render(); }, 30000);
@@ -1755,6 +1769,10 @@ function openVisit(id, fromPlaza = false) {
   drawMyNotes(id);
   paintVisitBtns(id, d);
   paintLike(id, d);
+  refreshLikeCounts(id).then(() => { if (visitId === id && $("vLike")) paintLike(id, d); });
+  if (likedToday(id)) getDoc(doc(db, "hamsters", id, "likes", `${uid}_${dayKey()}`)).then(x => {   // 예전에 실패했는데 눌린 걸로 저장된 경우 되돌리기
+    if (!x.exists()) { delete S.liked[id]; save(); if (visitId === id && $("vLike")) paintLike(id, d); }
+  }).catch(() => { });
   $("vLike").onclick = () => sendLike(id);
   $("vPet").onclick = () => doVisit("pet");
   $("vGift").onclick = () => doVisit("gift");
@@ -1828,22 +1846,27 @@ function paintLike(id, d) {
   const on = likedToday(id);
   b.disabled = on; b.classList.toggle("on", on);
   b.innerHTML = on ? "❤️ 오늘 좋아요 눌렀어" : "🤍 이 방 좋아요";
-  $("likeCnt").textContent = `받은 좋아요 ${(d.likes || 0) + (on && S.likedPending?.[id] ? 1 : 0)}개`;
+  $("likeCnt").textContent = `받은 좋아요 ${likesOf(id, d)}개`;
 }
 async function sendLike(id) {
   const d = friendOf(id); if (!d || likedToday(id)) return;
   $("vLike").disabled = true;
-  const day = dayKey();
+  const day = dayKey(), ref2 = doc(db, "hamsters", id, "likes", `${uid}_${day}`);
   try {
-    await setDoc(doc(db, "hamsters", id, "likes", `${uid}_${day}`), { from: uid, name: S.name, owner: S.owner || "", breed: S.breed, day, t: Date.now(), applied: false });
+    await setDoc(ref2, { from: uid, name: S.name, owner: S.owner || "", breed: S.breed, day, t: Date.now(), applied: false });
   } catch (e) {
     console.error(e);
-    if (e.code !== "permission-denied") { toast("좋아요 실패… 잠시 후 다시 해줘"); $("vLike").disabled = false; return; }
-    // 이미 눌렀거나(다른 기기) 규칙이 예전 버전
+    let already = false;
+    if (e.code === "permission-denied") { try { already = (await getDoc(ref2)).exists(); } catch (_) { } }
+    if (!already) {
+      toast(e.code === "permission-denied" ? "좋아요 실패… Firestore 규칙을 새로 게시해줘!" : "좋아요 실패… 잠시 후 다시 해줘");
+      $("vLike").disabled = false; return;
+    }
   }
   S.liked = { ...Object.fromEntries(Object.entries(S.liked || {}).filter(([, v]) => v === day)), [id]: day };
-  S.likedPending = { [id]: true };
-  save(true); paintLike(id, d);
+  save(true);
+  likeCounts[id] = likesOf(id, d) + 1; paintLike(id, d); drawRank();
+  refreshLikeCounts(id);                                  // 서버 숫자로 다시 맞추기
   const host = document.querySelector(".visitScene .vcage");
   if (host) for (const t of ["❤️", "💕", "✨"]) { const e = document.createElement("div"); e.className = "fx"; e.textContent = t; e.style.left = 30 + Math.random() * 40 + "%"; e.style.top = 30 + Math.random() * 30 + "%"; host.appendChild(e); setTimeout(() => e.remove(), 1200); }
   toast(`❤️ ${d.owner || "친구"}네 방에 좋아요!`);
@@ -1854,7 +1877,7 @@ function listenLikes() {
   likeUnsub = onSnapshot(query(collection(db, "hamsters", uid, "likes"), where("applied", "==", false)), q => {
     const fresh = q.docs.map(x => ({ ref: x.ref, v: x.data() }));
     if (!fresh.length || !S) return;
-    S.likes = (S.likes || 0) + fresh.length;
+    S.likes = (S.likes || 0) + fresh.length; delete likeCounts[uid]; refreshLikeCounts(uid);
     for (const { v } of fresh) addLog(`❤️ ${v.owner}네 ${v.name}가 우리 방에 좋아요를 눌렀어!`);
     render(); save(true); drawRank();
     for (const { ref: r } of fresh) updateDoc(r, { applied: true }).catch(console.error);

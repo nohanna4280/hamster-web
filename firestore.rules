@@ -41,7 +41,7 @@ service cloud.firestore {
 
       // v23 방 좋아요: 친구 1명당 하루 1번 (id = 내uid_YYYYMMDD), 방 주인이 접속하면 applied 처리
       match /likes/{lid} {
-        allow read: if request.auth != null && (request.auth.uid == uid || resource.data.from == request.auth.uid);
+        allow read: if request.auth != null;   // 좋아요 수는 누구나 셀 수 있게 (누가 눌렀는지 정도만 들어있음)
         allow create: if request.auth != null
           && request.auth.uid != uid
           && request.resource.data.from == request.auth.uid
