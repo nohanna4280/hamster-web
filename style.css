@@ -531,3 +531,14 @@ body.editing #ham2{pointer-events:none;opacity:.5}
 
 /* v15 이름 변경권 */
 .rnTabs{margin-top:4px}
+
+/* v15 닉네임 바꾸기 */
+.ownEdit{min-height:0;padding:0 4px;background:none;color:var(--coral);font:inherit;font-family:"Gowun Dodum";border-radius:6px;cursor:pointer;text-decoration:underline dotted}
+.ownEdit:hover{background:var(--wall)}
+#userName{cursor:pointer}
+.linkBtn{min-height:0;background:none;color:var(--coral);font:13px "Gowun Dodum";padding:0;text-decoration:underline;cursor:pointer}
+
+/* v15 탐험 중간 귀환 */
+.awaySign{cursor:pointer;pointer-events:auto}
+.exBar{height:12px;border-radius:6px;background:var(--wall);border:2px solid var(--line);overflow:hidden;margin-top:10px}
+.exBar i{display:block;height:100%;background:linear-gradient(90deg,#8bd17c,var(--mint))}

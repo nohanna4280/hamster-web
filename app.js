@@ -470,7 +470,8 @@ function render() {
   if (!S) return;
   const v = sp(S.breed), L = lvl(S.exp), food = v.food || "🌻";
   $("hName").textContent = S.name;
-  $("hMeta").textContent = `${v.n} · ${S.owner}네 아이`;
+  $("hMeta").innerHTML = `${v.n} · <button class="ownEdit" title="닉네임 바꾸기 (무료)">${esc(S.owner)}네 ✏️</button> 아이`;
+  $("userName").textContent = `${S.owner} ✏️`;
   $("hTrait").textContent = S.trait ? `#${S.trait} · ${tr().d}` : "";
   $("hLv").textContent = "Lv." + L.l;
   $("xpBar").style.width = (L.cur / L.need * 100) + "%";
@@ -971,7 +972,7 @@ function openGuide() {
     <section><h4>🕹 미니게임 (연타 없음)</h4><ul>
       ${GAMES.map(g => `<li>${g.i} <b>${g.n}</b> · ${g.d}${g.cost ? ` (기운 ${g.cost})` : ""}</li>`).join("")}</ul></section>
     <section><h4>🌻 씨앗 모으기</h4><ul>
-      <li>매일 첫 접속 출석 +10 · 미니게임 · 탐험 · 레벨업 보너스(레벨 × 5) · 친구 집 방문</li></ul></section>
+      <li>매일 첫 접속 출석 +10 · 미니게임 · 탐험(중간에 불러오면 탐험한 만큼만) · 레벨업 보너스(레벨 × 5) · 친구 집 방문</li></ul></section>
     <section><h4>⭐ 레벨</h4><ul>
       <li>돌봐줄 때마다 경험치가 쌓여. 다음 레벨까지 필요한 경험치는 <b>레벨 × 50</b>.</li>
       <li>레벨이 오르면 상점에 새 물건이 열려.</li></ul></section>
@@ -982,6 +983,9 @@ function openGuide() {
       <li>산 가구는 <b>꾸미기</b>에서 놓기/치우기, <b>🖐 위치 옮기기</b>로 끌어서 자리를 바꿀 수 있어.</li>
       <li><b>액세서리</b>: ${Object.values(ACCS).map(a => `${a.n}(Lv.${a.lv}·🌻${a.price})`).join(", ")} — 모자 칸 1개 + 얼굴 칸 1개</li>
       <li><b>케이지 확장</b>: ${UPGRADES.map(u => `${u.n}(Lv.${u.lv}·🌻${u.price})`).join(" → ")}</li></ul></section>
+    <section><h4>🏷️ 이름 바꾸기</h4><ul>
+      <li>아이 이름: ✨ 특별 상점의 <b>이름 변경권</b>(🌻200)</li>
+      <li>내 닉네임(ㅇㅇ네): <b>무료</b> — 오른쪽 위 내 이름이나 프로필의 "ㅇㅇ네 ✏️"를 눌러줘</li></ul></section>
     <section><h4>🐣 둘째 입양</h4><ul>
       <li><b>Lv.${ADOPT2_LV}</b>이 되거나 ✨ 특별 상점의 <b>둘째 입양권</b>으로 한 마리 더 데려올 수 있어 (최대 2마리).</li>
       <li>같이 살 수 있는 동물끼리만: ${Object.values(BUDDY).map(b => b.n).join(" · ")} (각자 같은 그룹끼리). 골든 햄스터·고슴도치는 혼자 살아야 해.</li>
@@ -1372,8 +1376,29 @@ function gQuiz() {
 const EXPLORES = [{ m: 30, n: "30분", s: 8, x: 10 }, { m: 60, n: "1시간", s: 15, x: 20 }, { m: 180, n: "3시간", s: 40, x: 50 }];
 function openExplore() {
   if (S.explore) {
-    const left = Math.max(0, S.explore.until - Date.now());
-    openModal("🎒 탐험 중", `<p class="mnote">${esc(S.name)}가 탐험 중이야! 돌아오면 알려줄게.</p><div class="qBox">남은 시간 ${fmtLeft(left)}</div>`);
+    const e = EXPLORES[S.explore.i] || EXPLORES[0], total = e.m * 60000;
+    const start = S.explore.start || (S.explore.until - total);                  // 예전 기록엔 start 가 없어서 계산
+    const left = Math.max(0, S.explore.until - Date.now()), ratio = Math.min(1, Math.max(0, (Date.now() - start) / total));
+    const ps = Math.floor(e.s * ratio), px = Math.floor(e.x * ratio);
+    openModal("🎒 탐험 중", `<p class="mnote">${esc(S.name)}가 ${e.n} 탐험 중이야! 돌아오면 알려줄게.</p>
+      <div class="qBox">남은 시간 ${fmtLeft(left)} <small class="small">(${Math.round(ratio * 100)}% 진행)</small></div>
+      <div class="exBar"><i style="width:${ratio * 100}%"></i></div>
+      <p class="mnote" style="margin-top:10px">지금 불러오면 탐험한 만큼만 받아: <b>🌻 ${ps} · ⭐ ${px}</b><br><small>중간에 오면 아이템 발견·뱃지는 없어</small></p>
+      <div class="mrow"><button class="go" id="exRecall">🏠 지금 불러오기</button><button class="ghost" id="exKeep">계속 탐험하기</button></div>`);
+    $("exKeep").onclick = closeModal;
+    $("exRecall").onclick = () => {
+      if (!S.explore) { closeModal(); return; }
+      const r2 = Math.min(1, Math.max(0, (Date.now() - start) / total));
+      const s2 = Math.floor(e.s * r2), x2 = Math.floor(e.x * r2);
+      S.explore = null;
+      $("awaySign").hidden = true; $("cage").classList.remove("away");
+      S.seeds += s2; gain(gx(x2));
+      addLog(`🎒 ${e.n} 탐험 중간에 돌아왔어요 (${Math.round(r2 * 100)}%) 🌻+${s2} XP+${gx(x2)}`);
+      render(); save(true);
+      $("mBody").innerHTML = `<div class="gResult"><h4>🏠 ${esc(S.name)}가 돌아왔어!</h4><p>${Math.round(r2 * 100)}%만 탐험하고 왔어</p>
+        <p>🌻 씨앗 +${s2} · ⭐ 경험치 +${gx(x2)}</p><div class="mrow"><button class="go" id="gClose2">닫기</button></div></div>`;
+      $("gClose2").onclick = closeModal;
+    };
     return;
   }
   openModal("🎒 탐험 보내기", `<p class="mnote">보내두고 일하다 오면 돼! 탐험 중엔 집이 비어서 다른 건 못 해. (기운 30 필요)</p>
@@ -1382,7 +1407,7 @@ function openExplore() {
     if (S.sleeping) { toast("자는 중이야 💤"); return; }
     if (S.energy < 30) { toast("기운이 30 필요해 🌙"); return; }
     const e = EXPLORES[b.dataset.e];
-    S.energy = clamp(S.energy - 30); S.explore = { until: Date.now() + e.m * 60000, i: +b.dataset.e };
+    S.energy = clamp(S.energy - 30); S.explore = { start: Date.now(), until: Date.now() + e.m * 60000, i: +b.dataset.e };
     addLog(`🎒 ${e.n} 탐험을 떠났어요`); mission("explore"); render(); save(true); closeModal(); toast(`🎒 다녀올게! (${e.n})`);
   });
 }
@@ -1409,6 +1434,7 @@ function checkExplore() {
   if ($("modal").hidden) { openModal("🎒 탐험 완료", html); bindResult(); } else toast(`🎒 탐험에서 돌아왔어! 🌻+${e.s}`);
 }
 $("aGame").addEventListener("click", () => S && openGames());
+$("awaySign").addEventListener("click", () => S?.explore && openExplore());
 
 /* =========================================================
    랭킹
@@ -1775,7 +1801,7 @@ document.addEventListener("visibilitychange", checkUpdate);
 const SPECIALS = {
   potion: { n: "성격 바꾸기 물약", i: "🧪", d: "성격을 원하는 걸로 바꿔줘", seeds: 150, badges: 5 },
   ticket: { n: "동물 변경권",     i: "🎫", d: "이름·레벨·가구는 그대로, 동물 종류만 바꿔", seeds: 300, badges: 10 },
-  rename: { n: "이름 변경권",     i: "🏷️", d: "우리 아이 이름을 새로 지어줘 (둘째가 있으면 골라서)", seeds: 100, badges: null },
+  rename: { n: "이름 변경권",     i: "🏷️", d: "우리 아이 이름을 새로 지어줘 (둘째가 있으면 골라서). 내 닉네임(ㅇㅇ네)은 무료!", seeds: 200, badges: null },
   adopt2: { n: "둘째 입양권",     i: "🐣", d: "Lv.10 전에도 둘째를 데려올 수 있어 (같이 살 수 있는 동물만)", seeds: 400, badges: 30 }
 };
 function giveBadge(why) {
@@ -1795,10 +1821,11 @@ function buySpecial(k, pay) {
     const pets = [{ who: "main", p: S }, ...(S.pet2 ? [{ who: "pet2", p: S.pet2 }] : [])];
     let who = "main";
     const draw = () => {
-      openModal("🏷️ 이름 변경권", `<p class="mnote">새 이름을 지어줘! (최대 10자 · 🌻${it.seeds})</p>
+      openModal("🏷️ 이름 변경권", `<p class="mnote">새 이름을 지어줘! (최대 10자 · 🌻${it.seeds}) <button class="linkBtn" id="toOwner">내 닉네임(ㅇㅇ네)은 무료로 바꾸기 →</button></p>
         ${pets.length > 1 ? `<div class="petTabs rnTabs">${pets.map(x => `<button data-who="${x.who}" class="${who === x.who ? "on" : ""}"><span>${sprA(x.p.breed, false, x.p.acc)}</span>${esc(x.p.name)}</button>`).join("")}</div>` : ""}
         <div class="noteRow" style="margin-top:12px"><input id="newName" maxlength="10" value="${esc(pets.find(x => x.who === who).p.name)}"><button class="go" id="renameGo">바꾸기</button></div>`);
       $("mBody").querySelectorAll("[data-who]").forEach(b => b.onclick = () => { who = b.dataset.who; draw(); });
+      $("toOwner").onclick = openOwnerName;
       $("newName").focus(); $("newName").select();
       const go = () => {
         const target = pets.find(x => x.who === who).p, nm = $("newName").value.trim().slice(0, 10);
@@ -2001,8 +2028,10 @@ function openAdopt2() {
 const APP_VERSION = "v15";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = [
-  "🏷️ 이름 변경권 추가! ✨ 특별 상점에서 🌻100으로 살 수 있어 (둘째가 있으면 누구 이름을 바꿀지 골라)",
-  "🏆 바꾼 이름은 랭킹이랑 친구 집에도 바로 반영돼"
+  "🏷️ 이름 변경권 추가! ✨ 특별 상점에서 🌻200으로 살 수 있어 (둘째가 있으면 누구 이름을 바꿀지 골라)",
+  "✏️ 내 닉네임(ㅇㅇ네)은 무료로 바꿀 수 있어! 오른쪽 위 내 이름이나 프로필의 \"ㅇㅇ네 ✏️\"를 눌러봐",
+  "🏆 바꾼 이름은 랭킹이랑 친구 집에도 바로 반영돼",
+  "🎒 탐험을 중간에 불러올 수 있어! 탐험한 시간만큼만 보상을 받아 (케이지의 \"탐험 중\" 표시를 눌러봐)"
 ];
 function openChangelog() {
   pendingCL = false;
@@ -2016,6 +2045,29 @@ function maybeShowChangelog() {
   let seen = null; try { seen = localStorage.getItem("seenVersion"); } catch (e) {}
   if (seen !== APP_VERSION) { $("verChip").classList.add("new"); pendingCL = true; setTimeout(() => { if (pendingCL && $("modal").hidden) { pendingCL = false; openChangelog(); } }, 1500); }
 }
+
+/* =========================================================
+   v15 ✏️ 내 닉네임(ㅇㅇ네) 바꾸기 — 무료
+   ========================================================= */
+function openOwnerName() {
+  if (!S) return;
+  openModal("✏️ 내 닉네임 바꾸기", `<p class="mnote">랭킹이랑 친구 집에 <b>"${esc(S.owner)}네"</b>로 나오는 이름이야. <b>무료</b>로 언제든 바꿀 수 있어! (최대 10자)</p>
+    <div class="noteRow"><input id="ownerNew" maxlength="10" value="${esc(S.owner)}"><button class="go" id="ownerGo">바꾸기</button></div>
+    <p class="mnote" style="margin-top:8px">이미 친구들한테 남긴 방명록·방문 기록은 예전 닉네임으로 남아 있어.</p>`);
+  $("ownerNew").focus(); $("ownerNew").select();
+  const go = () => {
+    const nm = $("ownerNew").value.trim().slice(0, 10);
+    if (!nm) { toast("닉네임을 적어줘!"); return; }
+    if (nm === S.owner) { closeModal(); return; }
+    const old = S.owner; S.owner = nm;
+    addLog(`✏️ 닉네임 변경: ${old}네 → ${nm}네`); toast(`✏️ 이제 "${nm}네"야!`);
+    closeModal(); render(); save(true); drawRank();
+  };
+  $("ownerGo").onclick = go;
+  $("ownerNew").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+}
+$("userName").addEventListener("click", openOwnerName);
+$("hMeta").addEventListener("click", e => { if (e.target.closest(".ownEdit")) openOwnerName(); });
 
 /* =========================================================
    v10 🖥 데스크톱 펫 연결 안내
