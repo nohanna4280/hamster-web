@@ -149,7 +149,12 @@
   <!-- ===== 랭킹 ===== -->
   <section id="rank" hidden>
     <div class="rankHead">
-      <div><h2>🏆 랭킹</h2><p>누적 경험치 순서. 링크 받은 친구들이 입양하면 여기 같이 떠!</p></div>
+      <div><h2>🏆 랭킹</h2><p id="rankDesc">누적 경험치 순서. 링크 받은 친구들이 입양하면 여기 같이 떠!</p>
+        <div class="tabs rankMode" id="rankMode">
+          <button data-m="total" aria-selected="true">🏆 누적</button>
+          <button data-m="week" aria-selected="false">📅 주간</button>
+          <button data-m="like" aria-selected="false">❤️ 인기 방</button>
+        </div></div>
       <div class="tabs" id="rankTabs">
         <button data-f="all" aria-selected="true">전체</button>
         <button data-f="ham" aria-selected="false">🐹 햄스터</button>

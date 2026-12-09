@@ -605,6 +605,7 @@ function grantLvRewards(quiet) {      // 이미 레벨이 높은 친구들도 �
 }
 const nextLvReward = () => { const L = lvl(S.exp).l; return LV_REWARDS.find(r => r.lv > L); };
 function gain(x) {
+  if (x > 0) { const k = weekKey(); S.wk = S.wk?.k === k ? { k, xp: (S.wk.xp || 0) + x } : { k, xp: x }; }   // v23 주간 경험치
   const before = lvl(S.exp).l; S.exp += x; const after = lvl(S.exp).l;
   if (after > before) grantLvRewards();
   if (after > before) {
@@ -1314,6 +1315,7 @@ const GAMES = [
   { k: "stack",   n: "해바라기씨 쌓기", i: "🗼", d: "움직이는 씨앗을 딱 맞춰 떨어뜨려서 높이 쌓기 (클릭/스페이스)", cost: 10 },
   { k: "cups",    n: "컵 섞기",       i: "🥤", d: "씨앗이 숨은 컵을 눈으로 따라가서 맞히기 × 3판", cost: 10 },
   { k: "rps",     n: "가위바위보",    i: "✊", d: "우리 아이랑 3판 2선승! 성격마다 잘 내는 손이 있어", cost: 8 },
+  { k: "fish",    n: "낚시터",        i: "🎣", d: "찌가 쏙 들어갈 때 한 번 당기기! 물고기 도감 모으기 (광장 연못에서도 가능)", cost: 5 },
   { k: "quiz",    n: "동물 상식 OX",  i: "⭕", d: "하루 3문제 · 맞힐 때마다 씨앗 2개", cost: 0, daily: true },
   { k: "explore", n: "탐험 보내기",   i: "🎒", d: "30분~3시간 보내두면 씨앗이랑 가끔 아이템을 물어와 (일할 때 추천)", cost: 0 },
   { k: "chest",   n: "보물 상자 고르기", i: "🎁", d: "상자 3개 중 하나! 씨앗·경험치·가끔 아이템 (꽝도 있어)", cost: 0 },
@@ -1340,6 +1342,7 @@ function gameTag(g, qDone) {
   if (g.k === "quiz") return qDone ? "오늘은 완료! 내일 또 와" : "무료 · 하루 1번";
   if (g.k === "explore") return S.explore ? "탐험 중…" : "기운 30 필요";
   if (g.k === "chest") return chestLeft() > 0 ? `무료 · 오늘 ${chestLeft()}/${CHEST_MAX}번 남음` : "오늘은 다 열었어!";
+  if (g.k === "fish") return `기운 ${FISH_COST} / 1번 · 도감 ${Object.keys(S.fish || {}).length}/${FISH.length}`;
   if (g.k === "roulette") return S.rouletteDay === today() ? "오늘은 돌렸어! 내일 또" : "무료 · 하루 1번";
   return g.cost ? `기운 ${g.cost}` : "무료";
 }
@@ -1356,6 +1359,7 @@ function startGameK(k) {
   if (k === "explore") return openExplore();
   if (k === "chest") return gChest();
   if (k === "roulette") return gRoulette();
+  if (k === "fish") return openFishing();
   if (k !== "quiz" && !payEnergy(g)) return;
   if (k === "quiz" && (S.sleeping || S.explore)) { toast(S.sleeping ? "자고 있어 💤" : "탐험 중이야 🎒"); return; }
   render();
@@ -1606,17 +1610,29 @@ $("awaySign").addEventListener("click", () => S?.explore && openExplore());
 /* =========================================================
    랭킹
    ========================================================= */
-let rows = [], rf = "all", rankSel = null;
+let rows = [], rf = "all", rankSel = null, rm = "total";
+/* v23 주간 랭킹: 월요일 0시 기준 주 */
+const weekKey = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; };
+const weekXp = d => d?.wk?.k === weekKey() ? (d.wk.xp || 0) : 0;
+const weekLeft = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + 7); const ms = d - Date.now(), dd = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5); return dd ? `${dd}일 ${hh}시간` : `${hh}시간`; };
+$("rankMode").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  rm = b.dataset.m;
+  $("rankMode").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", x === b));
+  drawRank();
+});
 $("rankTabs").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   rf = b.dataset.f;
   $("rankTabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", x === b));
   drawRank();
 });
+const rankScore = d => rm === "week" ? weekXp(d) : rm === "like" ? (d.likes || 0) : (d.exp || 0);
 function drawRank() {
   const list = rows.map(r => r.id === uid && S ? { id: r.id, d: S } : r)
     .filter(r => rf === "all" || sp(r.d.breed).cat === rf)
-    .sort((a, b) => (b.d.exp || 0) - (a.d.exp || 0));
+    .sort((a, b) => rankScore(b.d) - rankScore(a.d) || (b.d.exp || 0) - (a.d.exp || 0));
+  $("rankDesc").textContent = rm === "week" ? `이번 주(월~일)에 모은 경험치 순서 · 초기화까지 ${weekLeft()}` : rm === "like" ? "친구들한테 받은 ❤️ 좋아요 순서. 친구 집에 놀러가서 눌러줘!" : "누적 경험치 순서. 링크 받은 친구들이 입양하면 여기 같이 떠!";
   $("podium").innerHTML = list.length >= 3 ? list.slice(0, 3).map((r, i) =>
     `<div class="pd r${i + 1}"><span class="art">${sprA(r.d.breed, !!r.d.sleeping, r.d.acc)}</span><span class="nm">${esc(r.d.name)}</span><span class="ow">${esc(r.d.owner || "친구")}</span><span class="blk">${i + 1}</span></div>`).join("") : "";
   $("rankList").innerHTML = list.length ? list.map((r, i) => {
@@ -1624,7 +1640,7 @@ function drawRank() {
     const me = r.id === uid, sel = !me && r.id === rankSel, vc = S ? vCount(r.id) : { pet: 0, gift: 0 }, done = vc.pet + vc.gift > 0;
     return `<li class="${me ? "me" : "friend"}${sel ? " sel" : ""}" ${me ? "" : `data-id="${esc(r.id)}" tabindex="0" role="button" aria-expanded="${sel}"`}><span class="n">${i + 1}</span><span class="rkArt">${sprA(d.breed, !!d.sleeping, d.acc)}${d.pet2 ? `<i class="rk2">${sprA(d.pet2.breed, !!d.pet2.sleeping, d.pet2.acc)}</i>` : ""}</span>
       <span><div class="nm">${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 💗${vc.pet} 🎁${vc.gift}</span>` : ""}</div><div class="ow">${esc(d.owner || "친구")}네 · ${v.n}${d.trait ? " · #" + esc(d.trait) : ""} ${me ? `<span class="onl">🟢 접속 중</span>` : seenText(d.seen)}</div></span>
-      <span class="sc">Lv.${L.l}<small>${Math.floor(d.exp || 0)} XP</small></span>
+      <span class="sc">${rm === "week" ? `${weekXp(d)} XP<small>이번 주 · Lv.${L.l}</small>` : rm === "like" ? `❤️ ${d.likes || 0}<small>Lv.${L.l}</small>` : `Lv.${L.l}<small>${Math.floor(d.exp || 0)} XP</small>`}</span>
       ${sel ? `<button class="visitBtn" data-visit="${esc(r.id)}">🏠 ${esc(d.owner || "친구")}네 놀러가기</button>` : ""}</li>`;
   }).join("") : `<li><span></span><span></span><span class="ow">아직 아무도 없어. 첫 번째가 되어줘!</span><span></span></li>`;
 }
@@ -1652,7 +1668,7 @@ function startGame() {
     addLog(`오늘도 출석! (연속 ${S.streak}일) 🌻+10${extra}`);
     setTimeout(() => toast(msg + extra), 400);
   }
-  grantLvRewards(true); render(); save(true); drawRank(); listenVisits(); listenNotes(); listenMail(); maybeShowChangelog();
+  grantLvRewards(true); render(); save(true); drawRank(); listenVisits(); listenNotes(); listenMail(); listenLikes(); maybeShowChangelog();
   setInterval(heartbeat, 60000);
   setInterval(() => drawRank(), 60000);
   setInterval(() => { decay(); render(); }, 30000);
@@ -1729,6 +1745,7 @@ function openVisit(id, fromPlaza = false) {
       <button id="vPet"></button>
       <button id="vGift"></button>
     </div>
+    <div class="likeRow"><button id="vLike" class="likeBtn"></button><span id="likeCnt"></span></div>
     <p class="vNote" id="vNote">친구 1명당 하루에 쓰다듬기 ${VMAX}번 + 선물 ${VMAX}번까지 할 수 있어!</p>
     <section class="noteBox"><h4>📮 한마디 남기기 <small>하루 1개 · 오늘 남긴 건 다시 쓰면 고쳐져</small></h4>
       <div class="noteRow"><input id="vMsg" maxlength="30" placeholder="예) ${esc(d.name)}야 귀여워! 또 놀러올게"><button class="go" id="vSend">남기기</button></div>
@@ -1737,6 +1754,8 @@ function openVisit(id, fromPlaza = false) {
   $("vMsg").addEventListener("keydown", e => { if (e.key === "Enter") sendNote(id); });
   drawMyNotes(id);
   paintVisitBtns(id, d);
+  paintLike(id, d);
+  $("vLike").onclick = () => sendLike(id);
   $("vPet").onclick = () => doVisit("pet");
   $("vGift").onclick = () => doVisit("gift");
   $("vHam")?.addEventListener("click", () => { if (!$("vPet").disabled) doVisit("pet"); else toast(`오늘 쓰다듬기 ${VMAX}번 다 했어 💗`); });
@@ -1799,6 +1818,47 @@ function listenVisits() {
       `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b><br><small>${v.type === "gift" ? "🎁 간식 선물 · 배부름 +20 · 행복 +5" : "💗 쓰다듬기 · 행복 +10"} · ${hhmm(v.t)}</small>${v.msg ? `<br><span class="gbMsg">“${esc(v.msg)}”</span>` : ""}</span></li>`).join("")}</ul>`;
     if ($("modal").hidden) openModal("🏠 누가 놀러왔어!", html);
     else toast(`🏠 ${fresh[0].v.owner}네 ${fresh[0].v.name}가 놀러왔어!`);
+  }, e => console.error(e));
+}
+
+/* v23 ❤️ 친구 방 좋아요: 친구 1명당 하루 1번 (likes/{내uid}_{날짜}) → 방 주인이 접속하면 S.likes 에 더해짐 */
+const likedToday = id => S?.liked?.[id] === dayKey();
+function paintLike(id, d) {
+  const b = $("vLike"); if (!b) return;
+  const on = likedToday(id);
+  b.disabled = on; b.classList.toggle("on", on);
+  b.innerHTML = on ? "❤️ 오늘 좋아요 눌렀어" : "🤍 이 방 좋아요";
+  $("likeCnt").textContent = `받은 좋아요 ${(d.likes || 0) + (on && S.likedPending?.[id] ? 1 : 0)}개`;
+}
+async function sendLike(id) {
+  const d = friendOf(id); if (!d || likedToday(id)) return;
+  $("vLike").disabled = true;
+  const day = dayKey();
+  try {
+    await setDoc(doc(db, "hamsters", id, "likes", `${uid}_${day}`), { from: uid, name: S.name, owner: S.owner || "", breed: S.breed, day, t: Date.now(), applied: false });
+  } catch (e) {
+    console.error(e);
+    if (e.code !== "permission-denied") { toast("좋아요 실패… 잠시 후 다시 해줘"); $("vLike").disabled = false; return; }
+    // 이미 눌렀거나(다른 기기) 규칙이 예전 버전
+  }
+  S.liked = { ...Object.fromEntries(Object.entries(S.liked || {}).filter(([, v]) => v === day)), [id]: day };
+  S.likedPending = { [id]: true };
+  save(true); paintLike(id, d);
+  const host = document.querySelector(".visitScene .vcage");
+  if (host) for (const t of ["❤️", "💕", "✨"]) { const e = document.createElement("div"); e.className = "fx"; e.textContent = t; e.style.left = 30 + Math.random() * 40 + "%"; e.style.top = 30 + Math.random() * 30 + "%"; host.appendChild(e); setTimeout(() => e.remove(), 1200); }
+  toast(`❤️ ${d.owner || "친구"}네 방에 좋아요!`);
+}
+let likeUnsub = null;
+function listenLikes() {
+  if (likeUnsub || !uid) return;
+  likeUnsub = onSnapshot(query(collection(db, "hamsters", uid, "likes"), where("applied", "==", false)), q => {
+    const fresh = q.docs.map(x => ({ ref: x.ref, v: x.data() }));
+    if (!fresh.length || !S) return;
+    S.likes = (S.likes || 0) + fresh.length;
+    for (const { v } of fresh) addLog(`❤️ ${v.owner}네 ${v.name}가 우리 방에 좋아요를 눌렀어!`);
+    render(); save(true); drawRank();
+    for (const { ref: r } of fresh) updateDoc(r, { applied: true }).catch(console.error);
+    toast(fresh.length > 1 ? `❤️ 우리 방 좋아요 +${fresh.length}!` : `❤️ ${fresh[0].v.owner}네가 우리 방에 좋아요!`);
   }, e => console.error(e));
 }
 
@@ -2334,7 +2394,10 @@ const CHANGELOGS = [
   { v: "v23", items: [
     "💬 광장 수다가 빨라졌어! 3초 → 1초에 1번",
     "🙊 같은 말은 연속으로 못 보내 (도배 방지)",
-    "🛡 속도 제한을 서버에서도 확인해서 도배를 확실하게 막아"] },
+    "🛡 속도 제한을 서버에서도 확인해서 도배를 확실하게 막아",
+    "🏆 랭킹: 🏆 누적 / 📅 주간(월요일 초기화) / ❤️ 인기 방",
+    "🎣 낚시터: 미니게임 목록 또는 광장 연못에서! 물고기 도감 8종 (전설의 황금 잉어 🌟)",
+    "❤️ 친구 방 좋아요: 친구 집에 놀러가서 하루 1번"] },
   { v: "v22", items: [
     "🐣 둘째 입양은 Lv.15부터 (입양권은 그대로)",
     "🎁 레벨 보상: Lv.10 👑 왕관 · Lv.12 🏔 4시간 탐험지 · Lv.15 🌸 꽃 화관 · Lv.18 🏆 트로피 + 망토",
@@ -2640,6 +2703,7 @@ function openPlaza() {
         <div class="pzIt" style="left:38%;top:30%;width:24%">${prop("fountain")}</div>
         <div class="pzIt" style="left:7%;top:38%;width:12%">${prop(winter ? "benchSnow" : "bench")}</div>
         <div class="pzIt" style="left:83%;top:40%;width:${winter ? 7 : 10}%">${prop(winter ? "snowman" : "bush")}</div>
+        <button class="pzPond" id="pzPond" title="낚시하기"><span>${prop("pond")}</span><em>🎣 낚시터</em></button>
       </div>
       <div class="pzEmos"><span class="lb">빠른 반응</span>${["👋", "😆", "❤️", "😴", "🎉"].map(e => `<button class="pzEmo" data-e="${e}">${e}</button>`).join("")}<span class="pzMis" id="pzMis"></span></div>
     </div>
@@ -2650,6 +2714,7 @@ function openPlaza() {
     <p class="pzTip">💡 친구 아이를 톡 누르면 쓰다듬어 줄 수 있어 💗 (친구 집에 놀러가기는 랭킹에서) · 3분 넘게 안 보이면 집으로 돌아가</p></div>`;
   el.hidden = false; document.body.classList.add("inPlaza");
   $("pzBack").onclick = closePlaza;
+  $("pzPond").onclick = openFishing;
   $("pzSend").onclick = sendPlaza;
   $("pzIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) sendPlaza(); });
   el.querySelectorAll(".pzEmo").forEach(b => b.onclick = () => plazaEmo(b.dataset.e));
@@ -3222,4 +3287,87 @@ function gRps() {
     }
     busy = false;
   });
+}
+
+
+/* =========================================================
+   v23 🎣 낚시터 (미니게임 목록 + 광장 연못)
+   ========================================================= */
+const FISH_COST = 5;
+const FISH = [
+  { k: "minnow",   n: "송사리",     r: "흔함", w: 30, s: 2,  pal: { b: "#9fb8c8", B: "#7590a3", f: "#c9dbe6" } },
+  { k: "crucian",  n: "붕어",       r: "흔함", w: 24, s: 3,  pal: { b: "#b9a77a", B: "#8e7d52", f: "#d8c99c" } },
+  { k: "chub",     n: "피라미",     r: "흔함", w: 18, s: 3,  pal: { b: "#c7d3e6", B: "#8aa0c4", f: "#ff9fb0" } },
+  { k: "boot",     n: "낡은 장화",  r: "꽝",   w: 8,  s: 1,  boot: true },
+  { k: "goldfish", n: "금붕어",     r: "희귀", w: 9,  s: 6,  pal: { b: "#ff8f4a", B: "#e0662a", f: "#ffc49a" } },
+  { k: "catfish",  n: "메기",       r: "희귀", w: 6,  s: 8,  pal: { b: "#6b6a63", B: "#4a4943", f: "#8f8d84" }, whisker: true },
+  { k: "trout",    n: "무지개송어", r: "희귀", w: 4,  s: 10, pal: { b: "#9fd0a8", B: "#6aa877", f: "#ff8fb0" }, stripe: true },
+  { k: "koi",      n: "황금 잉어",  r: "전설", w: 1,  s: 25, pal: { b: "#ffd04a", B: "#e0a92a", f: "#fff2a8" } }
+];
+const fishArt = f => f.boot
+  ? art(22, 16, ({ R }) => { R(6, 0, 13, 10, "b"); R(6, 10, 19, 14, "b"); R(5, 0, 14, 1, "B"); R(6, 15, 20, 15, "k"); R(15, 11, 17, 12, "B"); }, { b: "#7a5a3c", B: "#5a3e28", k: "#3a2a1c" }, {})
+  : art(24, 14, ({ R, E, P }) => {
+      E(11, 7, 9, 5, "b"); R(18, 3, 20, 10, "f"); R(21, 1, 23, 12, "f"); R(19, 5, 21, 8, "f");
+      E(10, 9, 7, 2.5, "B", (x, y) => y >= 9); R(8, 1, 12, 2, "f");
+      if (f.stripe) R(4, 6, 17, 7, "f");
+      P(5, 6, "k"); P(4, 5, "w");
+      if (f.whisker) { P(1, 8, "k"); P(0, 9, "k"); P(1, 10, "k"); }
+    }, { ...f.pal, k: "#26202a", w: "#ffffff" }, { flat: "kw" });
+function rollFish() {
+  let r = Math.random() * FISH.reduce((a, f) => a + f.w, 0);
+  for (const f of FISH) { r -= f.w; if (r < 0) return f; }
+  return FISH[0];
+}
+function openFishing() {
+  if (!S) return;
+  const tok = { on: true }; let st = "idle", biteT = 0, timer = 0, raf = 0;
+  const dex = () => `<div class="fiDex">${FISH.map(f => { const n = S.fish?.[f.k] || 0;
+    return `<div class="fiCard ${n ? "" : "no"}"><span>${fishArt(f)}</span><b>${n ? f.n : "???"}</b><small>${n ? `${f.r} · ${n}마리` : f.r}</small></div>`; }).join("")}</div>`;
+  openModal("🎣 낚시터", `<p class="mnote">던지고 기다리다가 <b>찌가 쏙 들어가면</b> 한 번만 당겨! (클릭 또는 스페이스 · 한 번에 기운 ${FISH_COST})</p>
+    <div class="fiPond" id="fiPond"><div class="fiRip"></div><div class="fiRip r2"></div><div class="fiLine" id="fiLine" hidden></div><div class="fiBob" id="fiBob" hidden></div><div class="fiHam">${sprA(S.breed, false, S.acc)}</div><div class="fiGot" id="fiGot" hidden></div></div>
+    <p class="tMsg" id="fiMsg">어디 던져볼까? 🎣</p>
+    <div class="mrow"><button class="go big" id="fiBtn">🎣 던지기</button></div>
+    <h4 class="fiH">📖 물고기 도감 <small id="fiCount">${Object.keys(S.fish || {}).length} / ${FISH.length}</small></h4><div id="fiDexBox">${dex()}</div>`);
+  const btn = $("fiBtn"), msg = t => $("fiMsg").textContent = t;
+  const reset = () => { st = "idle"; clearTimeout(timer); $("fiBob").hidden = true; $("fiLine").hidden = true; $("fiBob").classList.remove("bite"); btn.textContent = "🎣 다시 던지기"; };
+  const cast = () => {
+    if (S.sleeping) { toast("자고 있어서 못 해 💤"); return; }
+    if (S.explore) { toast("탐험 중이라 집에 없어 🎒"); return; }
+    if (S.energy < FISH_COST) { toast(`기운이 ${FISH_COST} 필요해… 재우고 오자 🌙`); return; }
+    S.energy = clamp(S.energy - FISH_COST); render(); save();
+    st = "wait"; $("fiGot").hidden = true; $("fiBob").hidden = false; $("fiLine").hidden = false; $("fiBob").classList.remove("bite");
+    btn.textContent = "⏳ 기다리는 중… (지금 당기면 도망가)"; msg("쉿… 조용히 기다려 🤫");
+    timer = setTimeout(() => {
+      if (!alive(tok)) return;
+      st = "bite"; biteT = performance.now(); $("fiBob").classList.add("bite"); btn.textContent = "❗ 당겨!!"; msg("❗❗ 지금이야!");
+      timer = setTimeout(() => { if (!alive(tok) || st !== "bite") return; reset(); msg("앗… 물고기가 미끼만 먹고 갔어 😵"); }, 900);
+    }, 2000 + Math.random() * 4500);
+  };
+  const pull = () => {
+    if (st === "idle") return cast();
+    if (st === "wait") { reset(); msg("너무 빨랐어! 물고기가 놀라서 도망갔어 🐟💨"); return; }
+    if (st !== "bite") return;
+    clearTimeout(timer); st = "idle";
+    const f = rollFish(), first = !S.fish?.[f.k];
+    S.fish = { ...(S.fish || {}), [f.k]: (S.fish?.[f.k] || 0) + 1 };
+    S.seeds += f.s; gain(gx(3 + (first ? 10 : 0))); mission("game");
+    let extra = first ? ` · 📖 새로 등록! XP+${gx(13)}` : ` · XP+${gx(3)}`;
+    const b0 = S.badges || 0;
+    if (f.k === "koi") giveBadge("황금 잉어 낚기");
+    if (Object.keys(S.fish).length === FISH.length) giveBadge("물고기 도감 완성");
+    if ((S.badges || 0) > b0) extra += ` · 🏅 뱃지 +${S.badges - b0}`;
+    addLog(`🎣 ${f.n}${f.boot ? "…를 건졌다" : "를 낚았다!"} 🌻+${f.s}`);
+    render(); save(true);
+    $("fiBob").hidden = true; $("fiLine").hidden = true; $("fiBob").classList.remove("bite");
+    const g = $("fiGot"); g.hidden = false; g.className = "fiGot r-" + ({ "흔함": "c", "꽝": "j", "희귀": "r", "전설": "l" })[f.r];
+    g.innerHTML = `<span>${fishArt(f)}</span><b>${f.n}</b><small>${f.r}</small>`;
+    msg(`${f.boot ? "👢 꽝… 장화를 건졌어" : f.r === "전설" ? "🌟 전설의 황금 잉어!!!" : f.r === "희귀" ? `✨ ${f.n}! 대박` : `🐟 ${f.n} 낚았다!`} 🌻+${f.s}${extra}`);
+    btn.textContent = "🎣 다시 던지기";
+    $("fiDexBox").innerHTML = dex(); $("fiCount").textContent = `${Object.keys(S.fish).length} / ${FISH.length}`;
+    if (plazaOn) { S.plazaEmo = { e: f.r === "전설" ? "🌟" : f.boot ? "👢" : "🐟", t: Date.now() }; save(true); }
+  };
+  btn.onclick = pull; $("fiPond").onclick = () => { if (st !== "idle") pull(); };
+  const key = e => { if (e.code === "Space") { e.preventDefault(); if (!e.repeat) pull(); } };
+  document.addEventListener("keydown", key);
+  gameCleanup = () => { tok.on = false; clearTimeout(timer); document.removeEventListener("keydown", key); };
 }

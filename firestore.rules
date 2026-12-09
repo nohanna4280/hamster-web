@@ -39,6 +39,23 @@ service cloud.firestore {
         allow delete: if request.auth != null && request.auth.uid == uid;
       }
 
+      // v23 방 좋아요: 친구 1명당 하루 1번 (id = 내uid_YYYYMMDD), 방 주인이 접속하면 applied 처리
+      match /likes/{lid} {
+        allow read: if request.auth != null && (request.auth.uid == uid || resource.data.from == request.auth.uid);
+        allow create: if request.auth != null
+          && request.auth.uid != uid
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.day is string && request.resource.data.day.matches("[0-9]{8}")
+          && lid == request.auth.uid + "_" + request.resource.data.day
+          && request.resource.data.applied == false
+          && request.resource.data.keys().hasOnly(["from", "name", "owner", "breed", "day", "t", "applied"])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 10
+          && request.resource.data.owner is string && request.resource.data.owner.size() <= 10;
+        allow update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["applied"]);
+        allow delete: if request.auth != null && request.auth.uid == uid;
+      }
+
       // v21 운영자 선물함: 운영자만 보내기, 받은 사람은 "받음" 표시만
       match /mail/{mid} {
         allow read: if request.auth != null && (request.auth.uid == uid || isDev());
