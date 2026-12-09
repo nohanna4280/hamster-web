@@ -642,8 +642,12 @@ body.inPlaza{overflow:hidden}
 @media(max-width:860px){.pzRow{grid-template-columns:minmax(0,1fr)}.pzChat{height:420px}.pzTag{font-size:10px}.pzBub{font-size:12px;max-width:150px}}
 body.inPlaza #devBtn{display:none}
 /* ===== v21 문의 게시판 · 선물함 ===== */
-.tools .askBtn{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:2px}
-.tools .askBtn small{font-size:12px;color:var(--soft)}
+.askFoot{display:flex;justify-content:center;margin:18px 0 8px}
+.askFoot[hidden]{display:none}
+.askFoot .askBtn{display:flex;align-items:center;gap:10px;background:var(--card);color:var(--ink);border:2px dashed var(--line);border-radius:16px;padding:12px 22px;font-size:16px}
+.askFoot .askBtn:hover{border-style:solid;border-color:var(--coral)}
+.askFoot .askBtn small{font-size:13px;color:var(--soft)}
+@media(max-width:600px){.askFoot .askBtn{flex-direction:column;gap:2px;width:100%}}
 .devTools .devHot{grid-column:1/-1;border-color:var(--coral);font-weight:700}
 .askForm textarea,#gsMsg{width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:12px;background:var(--wall);color:var(--ink);padding:10px 12px;font:inherit;font-size:15px;resize:vertical}
 .askCats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}

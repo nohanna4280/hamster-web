@@ -1581,7 +1581,7 @@ function drawRank() {
    ========================================================= */
 function startGame() {
   if (started) return; started = true;
-  $("adopt").hidden = true; $("game").hidden = false; $("rank").hidden = false;
+  $("adopt").hidden = true; $("game").hidden = false; $("rank").hidden = false; $("askFoot").hidden = false;
   $("seeds").hidden = false; $("dayChip").hidden = false;
   S.owned ??= [...(S.deco || [])]; S.pos ??= {}; S.acc ??= {}; S.accOwned ??= []; S.cage ??= 1;   // v8 이전 데이터 호환
   S.badges ??= 0; S.themes ??= []; S.wall ??= "basic"; S.floor ??= "basic"; S.seen = Date.now(); ensureMissions();
@@ -2263,7 +2263,7 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
-  { v: "v21", items: [
+  { v: "v20", items: [
     "🙋 문의 게시판: 복원 요청·버그 신고·건의를 남기면 운영자가 답장해줘 (내 문의는 나랑 운영자만 볼 수 있어)",
     "📬 운영자 선물함: 복원 아이템이나 선물이 오면 접속할 때 편지랑 같이 도착해",
     "🎮 미니게임 중에 스페이스바를 누르면 창이 닫히던 문제 고침"] },
@@ -2292,7 +2292,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v21";
+const APP_VERSION = "v20";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
 function openChangelog() {
