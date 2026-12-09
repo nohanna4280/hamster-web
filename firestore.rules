@@ -81,6 +81,21 @@ service cloud.firestore {
         allow delete: if request.auth != null && request.auth.uid == uid;
       }
     }
+    // v23 광장 채팅 속도 제한: 사람마다 마지막 채팅 시각·내용
+    match /plazaRate/{u} {
+      allow read: if request.auth != null && request.auth.uid == u;
+      allow create: if request.auth != null && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(["ts", "last"])
+        && request.resource.data.ts == request.time
+        && request.resource.data.last is string && request.resource.data.last.size() <= 50;
+      allow update: if request.auth != null && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(["ts", "last"])
+        && request.resource.data.ts == request.time
+        && request.time > resource.data.ts + duration.value(1, "s")
+        && request.resource.data.last is string && request.resource.data.last.size() <= 50
+        && request.resource.data.last != resource.data.last;
+    }
+
     // v21 문의 게시판: 쓴 사람 + 운영자만 읽기, 답장/상태 변경은 운영자만
     match /inquiries/{aid} {
       allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isDev());
@@ -107,7 +122,10 @@ service cloud.firestore {
         && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
         && request.resource.data.breed is string && request.resource.data.breed.size() <= 20
         && request.resource.data.t is number
-        && request.resource.data.day is string && request.resource.data.day.matches("[0-9]{8}");
+        && request.resource.data.day is string && request.resource.data.day.matches("[0-9]{8}")
+        // v23: 같은 배치에서 내 plazaRate 를 "지금 시각 + 이 메시지"로 갱신했을 때만 (→ 아래 규칙이 1초 간격·같은 말 연속을 검사)
+        && getAfter(/databases/$(database)/documents/plazaRate/$(request.auth.uid)).data.ts == request.time
+        && getAfter(/databases/$(database)/documents/plazaRate/$(request.auth.uid)).data.last == request.resource.data.text;
       allow update: if false;
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }

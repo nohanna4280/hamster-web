@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import * as CFG from "./firebase-config.js";
 // 모바일 로그인 오류(missing initial state) 해결:
 // 배포 사이트에서는 authDomain 을 내 사이트 주소로 → vercel.json 이 /__/auth/ 요청을 firebaseapp.com 으로 넘겨줌
@@ -2331,6 +2331,10 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v23", items: [
+    "💬 광장 수다가 빨라졌어! 3초 → 1초에 1번",
+    "🙊 같은 말은 연속으로 못 보내 (도배 방지)",
+    "🛡 속도 제한을 서버에서도 확인해서 도배를 확실하게 막아"] },
   { v: "v22", items: [
     "🐣 둘째 입양은 Lv.15부터 (입양권은 그대로)",
     "🎁 레벨 보상: Lv.10 👑 왕관 · Lv.12 🏔 4시간 탐험지 · Lv.15 🌸 꽃 화관 · Lv.18 🏆 트로피 + 망토",
@@ -2372,7 +2376,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v22";
+const APP_VERSION = "v23";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
 function openChangelog() {
@@ -2744,17 +2748,25 @@ function paintPlazaLog() {
   })()).join("") : `<div class="pzSys">아직 오늘 대화가 없어. 먼저 인사해볼까? 👋</div>`);
   if (atBottom || plazaMsgs.at(-1)?.uid === uid) log.scrollTop = log.scrollHeight;
 }
+const PLAZA_CD = 1000;                 // v23: 1초에 1번 (서버 규칙에서도 똑같이 막음)
+let plazaLastText = "";
 async function sendPlaza() {
   const inp = $("pzIn"), text = inp.value.trim().slice(0, 50);
   if (!text) return;
-  if (Date.now() - plazaLastSend < 3000) { toast("조금만 천천히~ (3초에 1번)"); return; }
+  if (Date.now() - plazaLastSend < PLAZA_CD) { toast("조금만 천천히~ (1초에 1번)"); return; }
+  if (text === plazaLastText) { toast("같은 말은 연속으로 못 보내! 🙊"); return; }
   plazaLastSend = Date.now(); inp.value = "";
   try {
-    await addDoc(collection(db, "plaza"), { uid, name: S.name, owner: S.owner || "", breed: S.breed, acc: S.acc || {}, text, t: Date.now(), day: dayKey() });
+    // 메시지 + 내 '마지막 채팅' 기록을 한 번에 저장 → 규칙이 1초 간격·같은 말 연속을 서버에서도 확인
+    const b = writeBatch(db);
+    b.set(doc(collection(db, "plaza")), { uid, name: S.name, owner: S.owner || "", breed: S.breed, acc: S.acc || {}, text, t: Date.now(), day: dayKey() });
+    b.set(doc(db, "plazaRate", uid), { ts: serverTimestamp(), last: text });
+    await b.commit();
+    plazaLastText = text;
     plazaMis("chat"); plazaMis("greet");
   } catch (e) {
     console.error(e); inp.value = text;
-    toast(e.code === "permission-denied" ? "보내기 실패… Firestore 규칙을 새로 게시해줘!" : "보내기 실패… 잠시 후 다시 해줘");
+    toast(e.code === "permission-denied" ? "보내기 실패… 너무 빠르거나 같은 말이야 (계속 그러면 Firestore 규칙을 새로 게시해줘)" : "보내기 실패… 잠시 후 다시 해줘");
   }
 }
 function plazaEmo(e) {
