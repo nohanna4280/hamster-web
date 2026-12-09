@@ -1263,6 +1263,11 @@ const GAMES = [
   { k: "memory",  n: "짝 맞추기",     i: "🃏", d: "카드 12장을 뒤집어서 같은 그림 찾기. 적게 뒤집을수록 보상 UP", cost: 10 },
   { k: "catch",   n: "씨앗 받기",     i: "🌻", d: "← → 방향키로 떨어지는 씨앗 받기. 돌멩이는 피해! (20초)", cost: 15 },
   { k: "maze",    n: "미로 탈출",     i: "🧀", d: "방향키(WASD)로 간식까지 가기. 빨리 가면 보너스", cost: 10 },
+  { k: "simon",   n: "간식 순서 기억하기", i: "🥕", d: "반짝이는 간식 순서를 그대로 눌러! 맞힐수록 길어져", cost: 10 },
+  { k: "spot",    n: "다른 그림 찾기", i: "🔍", d: "두 방에서 다른 곳 3개 찾기 (60초)", cost: 10 },
+  { k: "stack",   n: "해바라기씨 쌓기", i: "🗼", d: "움직이는 씨앗을 딱 맞춰 떨어뜨려서 높이 쌓기 (클릭/스페이스)", cost: 10 },
+  { k: "cups",    n: "컵 섞기",       i: "🥤", d: "씨앗이 숨은 컵을 눈으로 따라가서 맞히기 × 3판", cost: 10 },
+  { k: "rps",     n: "가위바위보",    i: "✊", d: "우리 아이랑 3판 2선승! 성격마다 잘 내는 손이 있어", cost: 5 },
   { k: "quiz",    n: "동물 상식 OX",  i: "⭕", d: "하루 3문제 · 맞힐 때마다 씨앗 2개", cost: 0, daily: true },
   { k: "explore", n: "탐험 보내기",   i: "🎒", d: "30분~3시간 보내두면 씨앗이랑 가끔 아이템을 물어와 (일할 때 추천)", cost: 0 },
   { k: "chest",   n: "보물 상자 고르기", i: "🎁", d: "상자 3개 중 하나! 씨앗·경험치·가끔 아이템 (꽝도 있어)", cost: 0 },
@@ -1308,7 +1313,7 @@ function startGameK(k) {
   if (k !== "quiz" && !payEnergy(g)) return;
   if (k === "quiz" && (S.sleeping || S.explore)) { toast(S.sleeping ? "자고 있어 💤" : "탐험 중이야 🎒"); return; }
   render();
-  ({ timing: gTiming, memory: gMemory, catch: gCatch, maze: gMaze, quiz: gQuiz })[k]();
+  ({ timing: gTiming, memory: gMemory, catch: gCatch, maze: gMaze, quiz: gQuiz, simon: gSimon, spot: gSpot, stack: gStack, cups: gCups, rps: gRps })[k]();
 }
 
 /* 1) 쳇바퀴 타이밍 */
@@ -2263,6 +2268,11 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v21", items: [
+    "🎮 미니게임 5개 추가! (전부 연타 없음)",
+    "🥕 간식 순서 기억하기 · 🔍 다른 그림 찾기 · 🗼 해바라기씨 쌓기",
+    "🥤 컵 섞기 · ✊ 가위바위보 (성격마다 잘 내는 손이 달라!)",
+    "📬 내 선물함: 운영자한테 받은 선물·복원 아이템을 모아서 볼 수 있어 (⚡ 기운 충전 선물도 추가)"] },
   { v: "v20", items: [
     "🙋 문의 게시판: 복원 요청·버그 신고·건의를 남기면 운영자가 답장해줘 (내 문의는 나랑 운영자만 볼 수 있어)",
     "📬 운영자 선물함: 복원 아이템이나 선물이 오면 접속할 때 편지랑 같이 도착해",
@@ -2292,7 +2302,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v20";
+const APP_VERSION = "v21";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
 function openChangelog() {
@@ -2685,13 +2695,14 @@ $("aPlaza")?.addEventListener("click", openPlaza);
 const isDev = () => { const e = auth.currentUser?.email; return !!(e && DEV_EMAILS.includes(e.toLowerCase())); };
 const ASK_CATS = { restore: "🔧 복원 요청", bug: "🐞 버그 신고", idea: "💡 건의", etc: "💬 기타" };
 const GIFT_NUMS = [["seeds", "🌻 씨앗", 0, 9999], ["badges", "🏅 뱃지", 0, 99], ["xp", "⭐ 경험치", 0, 9999]];
-const GIFT_FLAGS = { full: "💊 상태 전부 회복 (둘째도)", adopt2: "🐣 둘째 입양권", reset: "🎁 오늘 보물 상자·룰렛 다시 하기" };
+const GIFT_FLAGS = { energy: "⚡ 기운 가득 충전 (둘째도)", full: "💊 상태 전부 회복 (배·행복·청결·기운, 둘째도)", adopt2: "🐣 둘째 입양권", reset: "🎁 오늘 보물 상자·룰렛 다시 하기" };
 
 function giftLines(it = {}) {
   const out = [];
   if (it.seeds) out.push(`🌻 씨앗 +${it.seeds}`);
   if (it.badges) out.push(`🏅 뱃지 +${it.badges}`);
   if (it.xp) out.push(`⭐ 경험치 +${it.xp}`);
+  if (it.energy) out.push("⚡ 기운 가득 충전");
   if (it.full) out.push("💊 상태 전부 회복");
   if (it.adopt2) out.push("🐣 둘째 입양권");
   if (it.reset) out.push("🎁 보물 상자·룰렛 다시 하기");
@@ -2704,6 +2715,7 @@ function applyGift(it = {}) {
   if (it.seeds) S.seeds += +it.seeds;
   if (it.badges) S.badges = (S.badges || 0) + +it.badges;
   if (it.xp) gain(+it.xp);
+  if (it.energy) { S.energy = 100; if (S.pet2) S.pet2.energy = 100; }
   if (it.full) { BARS.forEach(([k]) => S[k] = 100); if (S.pet2) BARS.forEach(([k]) => S.pet2[k] = 100); }
   if (it.adopt2) S.adopt2Ticket = true;
   if (it.reset) { S.chest = null; S.rouletteDay = null; }
@@ -2718,7 +2730,7 @@ function listenMail() {
   if (mailUnsub || !uid) return;
   mailUnsub = onSnapshot(query(collection(db, "hamsters", uid, "mail"), where("claimed", "==", false)), q => {
     mailQueue = q.docs.map(x => ({ ref: x.ref, id: x.id, v: x.data() })).sort((a, b) => a.v.t - b.v.t);
-    showMail();
+    paintMailBtn(); showMail();
   }, e => console.error(e));
 }
 function showMail() {
@@ -2733,19 +2745,63 @@ function showMail() {
     <div class="mrow"><button class="go" id="mailGet">${lines.length ? "🎁 받기" : "확인"}</button></div>
     ${mailQueue.length > 1 ? `<p class="mnote" style="text-align:center;margin-top:8px">📬 ${mailQueue.length - 1}개 더 있어</p>` : ""}`);
   $("mailGet").onclick = async () => {
-    if (mailBusy) return; mailBusy = true; $("mailGet").disabled = true;
-    try {
-      await updateDoc(ref, { claimed: true, claimedAt: Date.now() });   // 먼저 받음 표시 → 두 번 받기 방지
-      applyGift(v.items);
-      addLog(`📬 운영자 선물 받음${lines.length ? ": " + lines.join(", ") : ""}`);
-      render(); save(true);
-      toast(lines.length ? "🎁 선물 받았어!" : "📬 편지 확인!");
-      mailQueue.shift(); closeModal();
-    } catch (e) { console.error(e); toast("받기 실패… 잠시 후 다시 해줘"); $("mailGet").disabled = false; }
-    mailBusy = false;
-    setTimeout(showMail, 500);
+    $("mailGet").disabled = true;
+    if (await claimMail(ref, v)) { closeModal(); setTimeout(showMail, 500); } else $("mailGet").disabled = false;
   };
 }
+async function claimMail(ref, v) {
+  if (mailBusy) return false; mailBusy = true;
+  const lines = giftLines(v.items);
+  try {
+    await updateDoc(ref, { claimed: true, claimedAt: Date.now() });   // 먼저 받음 표시 → 두 번 받기 방지
+    applyGift(v.items);
+    addLog(`📬 운영자 선물 받음${lines.length ? ": " + lines.join(", ") : ""}`);
+    render(); save(true);
+    toast(lines.length ? "🎁 선물 받았어!" : "📬 편지 확인!");
+    mailQueue = mailQueue.filter(m => m.ref.path !== ref.path && m.ref !== ref); paintMailBtn();
+    return true;
+  } catch (e) { console.error(e); toast("받기 실패… 잠시 후 다시 해줘"); return false; }
+  finally { mailBusy = false; }
+}
+let mailSeenN = 0;
+function paintMailBtn() {
+  const n = mailQueue.length, b = $("mailBtn");
+  if (b) { b.innerHTML = `📬 선물함${n ? `<span class="mailDot">${n}</span>` : ""}`; b.classList.toggle("hasNew", n > 0); }
+  // 화면 위쪽 알림 칩
+  let c = $("mailChip");
+  if (n && !c) {
+    c = document.createElement("button"); c.id = "mailChip"; c.className = "mailChip";
+    c.onclick = openMailbox; document.body.appendChild(c);
+  }
+  if (c) { c.hidden = !n; c.innerHTML = `📬 선물이 도착했어! <b>${n}</b>`; }
+  if (n > mailSeenN && mailSeenN >= 0 && S) toast(`📬 운영자 선물이 도착했어! (${n}개)`);
+  mailSeenN = n;
+}
+const mailDate = t => new Date(t).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+async function openMailbox() {
+  if (!uid || !S) { toast("로그인하면 볼 수 있어"); return; }
+  openModal(mailQueue.length ? `📬 내 선물함 · 새 선물 ${mailQueue.length}개` : "📬 내 선물함", `<p class="mnote">운영자가 보낸 선물·복원 아이템이 여기 모여. 안 받은 선물은 여기서도 받을 수 있어.</p><div class="mailList" id="mailList"><p class="mnote">불러오는 중…</p></div>`);
+  try {
+    const q = await getDocs(collection(db, "hamsters", uid, "mail"));
+    const list = q.docs.map(d => ({ ref: d.ref, id: d.id, v: d.data() })).sort((a, b) => (a.v.claimed - b.v.claimed) || b.v.t - a.v.t);
+    const box = $("mailList"); if (!box) return;
+    if (!list.length) { box.innerHTML = `<div class="mailEmpty">📭<p>아직 받은 선물이 없어</p></div>`; return; }
+    box.innerHTML = list.map((m, i) => {
+      const lines = giftLines(m.v.items);
+      return `<div class="mailCard ${m.v.claimed ? "got" : "isNew"}">${m.v.claimed ? "" : `<span class="mailRibbon">NEW</span>`}
+        <p class="mailFrom">From. ${esc(m.v.from || "운영자")} <small>${mailDate(m.v.t)}</small>${m.v.claimed ? `<span class="mailSt">✅ 받음${m.v.claimedAt ? " · " + mailDate(m.v.claimedAt) : ""}</span>` : `<span class="mailSt new">🎁 안 받음</span>`}</p>
+        ${m.v.msg ? `<p class="mailMsg">${esc(m.v.msg).replace(/\n/g, "<br>")}</p>` : ""}
+        ${lines.length ? `<ul class="mailItems">${lines.map(l => `<li>${l}</li>`).join("")}</ul>` : ""}
+        ${m.v.claimed ? "" : `<div class="mrow"><button class="go" data-get="${i}">${lines.length ? "🎁 받기" : "확인"}</button></div>`}
+      </div>`;
+    }).join("");
+    box.querySelectorAll("[data-get]").forEach(b => b.onclick = async () => {
+      b.disabled = true; const m = list[+b.dataset.get];
+      if (await claimMail(m.ref, m.v)) openMailbox(); else b.disabled = false;
+    });
+  } catch (e) { console.error(e); if ($("mailList")) $("mailList").innerHTML = `<p class="mnote">못 불러왔어… 잠시 후 다시 해줘</p>`; }
+}
+$("mailBtn")?.addEventListener("click", openMailbox);
 
 /* ---- 보내는 쪽 (개발자) ---- */
 function openGiftSend(pre = {}) {
@@ -2860,3 +2916,217 @@ async function openAskAdmin() {
   load();
 }
 $("askBtn")?.addEventListener("click", openAsk);
+
+
+/* =========================================================
+   v21 미니게임 5종 (연타 없음)
+   ========================================================= */
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const alive = tok => tok.on && !$("modal").hidden;
+
+/* 1) 🥕 간식 순서 기억하기 */
+function gSimon() {
+  const SN = ["🥕", "🌻", "🥦", "🍎"], tok = { on: true };
+  let seq = [], pos = 0, cleared = 0, lock = true;
+  openModal("🥕 간식 순서 기억하기", `<p class="mnote">간식이 반짝이는 순서를 잘 보고, 똑같이 눌러줘!</p>
+    <div class="smInfo"><span id="smLv">3개</span><span id="smMsg">잘 봐…</span></div>
+    <div class="smPad">${SN.map((e, i) => `<button class="smBtn" data-i="${i}" disabled>${e}</button>`).join("")}</div>`);
+  gameCleanup = () => { tok.on = false; };
+  const btns = [...$("mBody").querySelectorAll(".smBtn")];
+  const flash = async i => { btns[i].classList.add("lit"); await wait(420); btns[i].classList.remove("lit"); await wait(170); };
+  const play = async () => {
+    lock = true; btns.forEach(b => b.disabled = true);
+    $("smMsg").textContent = "잘 봐… 👀"; $("smLv").textContent = `${seq.length}개`;
+    await wait(650);
+    for (const i of seq) { if (!alive(tok)) return; await flash(i); }
+    if (!alive(tok)) return;
+    pos = 0; lock = false; btns.forEach(b => b.disabled = false); $("smMsg").textContent = "이제 눌러! 👆";
+  };
+  const end = () => {
+    tok.on = false; gameCleanup = null;
+    const sd = cleared * 2 + (cleared >= 6 ? 4 : 0);
+    setTimeout(() => { $("mBody").innerHTML = reward(sd, gx(4 + cleared * 2), cleared ? `간식 순서 ${cleared}단계 성공!` : "아쉽다! 다음엔 더 잘할 수 있어", cleared >= 6 ? "<p>🧠 기억력 대장! 보너스 씨앗 +4</p>" : "", cleared >= 7 ? "간식 순서 7단계" : null); bindResult(); }, 700);
+  };
+  btns.forEach(b => b.onclick = () => {
+    if (lock) return;
+    const i = +b.dataset.i;
+    b.classList.add("lit"); setTimeout(() => b.classList.remove("lit"), 180);
+    if (i !== seq[pos]) { lock = true; b.classList.add("bad"); $("smMsg").textContent = `앗! ${SN[seq[pos]]} 였어 😵`; end(); return; }
+    pos++;
+    if (pos === seq.length) {
+      cleared++; lock = true; $("smMsg").textContent = cleared >= 10 ? "완벽해!! 🎉" : "정답! ✨";
+      if (cleared >= 10) { end(); return; }
+      seq.push(Math.floor(Math.random() * 4)); setTimeout(() => alive(tok) && play(), 700);
+    }
+  });
+  seq = [0, 1, 2].map(() => Math.floor(Math.random() * 4));
+  play();
+}
+
+/* 2) 🔍 다른 그림 찾기 */
+function gSpot() {
+  const POOL = ["ball", "cushion", "flowers", "cactus", "clock", "basket", "balloon", "plant", "rainbow", "sofa", "tent", "shelf"];
+  const SLOTS = [[5, 6, 22], [38, 4, 20], [72, 8, 22], [4, 44, 24], [70, 42, 26], [8, 72, 22], [64, 74, 22], [38, 36, 18]];
+  const pick = [...POOL].sort(() => Math.random() - .5), used = pick.slice(0, SLOTS.length), spare = pick.slice(SLOTS.length);
+  const diffIdx = [...SLOTS.keys()].sort(() => Math.random() - .5).slice(0, 3);
+  const kinds = ["gone", "swap", "hue"].sort(() => Math.random() - .5);
+  const diffs = diffIdx.map((si, j) => ({ si, kind: kinds[j], found: false }));
+  const tok = { on: true }; let left = 60, miss = 0, done = false;
+  const scene = right => `<div class="spPane" data-side="${right ? "r" : "l"}"><div class="spWall"></div><div class="spFloor"></div>
+    <div class="spPet">${sprA(S.breed, false, S.acc)}</div>
+    ${SLOTS.map(([x, y, w], i) => {
+      const d = right && diffs.find(q => q.si === i);
+      if (d?.kind === "gone") return "";
+      const k = d?.kind === "swap" ? spare[0] : used[i];
+      return `<div class="spIt" style="left:${x}%;top:${y}%;width:${w}%;${d?.kind === "hue" ? "filter:hue-rotate(150deg) saturate(1.4)" : ""}">${prop(k)}</div>`;
+    }).join("")}<div class="spMarks"></div></div>`;
+  openModal("🔍 다른 그림 찾기", `<p class="mnote">오른쪽 방에서 <b>다른 곳 3개</b>를 찾아 눌러줘! (어느 쪽을 눌러도 돼)</p>
+    <div class="smInfo"><span id="spFound">찾은 곳 0 / 3</span><span id="spTime">⏱ 60초</span></div>
+    <div class="spBox">${scene(false)}${scene(true)}</div><p class="tMsg" id="spMsg">&nbsp;</p>`);
+  const mark = (d, ok) => $("mBody").querySelectorAll(".spMarks").forEach(m => {
+    const [x, y, w] = SLOTS[d.si]; m.insertAdjacentHTML("beforeend", `<i class="${ok ? "ok" : "no"}" style="left:${x + w / 2}%;top:${y + w * .45}%"></i>`);
+  });
+  const finish = () => {
+    if (done) return; done = true; tok.on = false; clearInterval(timer); gameCleanup = null;
+    const f = diffs.filter(d => d.found).length;
+    diffs.filter(d => !d.found).forEach(d => mark(d, false));
+    const fast = f === 3 && 60 - left <= 25;
+    const sd = f * 3 + (fast ? 4 : 0);
+    setTimeout(() => { $("mBody").innerHTML = reward(sd, gx(5 + f * 3), f === 3 ? `다 찾았다! (${60 - left}초)` : `${f}곳 찾았어`, fast ? "<p>⚡ 25초 안에 다 찾음! 씨앗 +4</p>" : "", f === 3 && miss === 0 ? "다른 그림 실수 없이" : null); bindResult(); }, f === 3 ? 700 : 1600);
+  };
+  $("mBody").querySelectorAll(".spPane").forEach(p => p.addEventListener("click", e => {
+    if (done) return;
+    const r = p.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * 100, py = (e.clientY - r.top) / r.height * 100;
+    const hit = diffs.find(d => { const [x, y, w] = SLOTS[d.si]; return !d.found && px >= x - 4 && px <= x + w + 4 && py >= y - 4 && py <= y + w * 1.25 + 6; });
+    if (hit) { hit.found = true; mark(hit, true); const f = diffs.filter(d => d.found).length; $("spFound").textContent = `찾은 곳 ${f} / 3`; $("spMsg").textContent = "찾았다! ✨"; if (f === 3) finish(); }
+    else { miss++; $("spMsg").textContent = "거긴 똑같아 🤔"; p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake"); }
+  }));
+  const timer = setInterval(() => { if (!alive(tok)) return clearInterval(timer); left--; $("spTime").textContent = `⏱ ${left}초`; if (left <= 0) finish(); }, 1000);
+  gameCleanup = () => { tok.on = false; clearInterval(timer); };
+}
+
+/* 3) 🗼 해바라기씨 쌓기 */
+function gStack() {
+  const W = 100, H = 22, MAX = 15, tok = { on: true };
+  let floors = [{ x: 25, w: 50 }], cur = null, dir = 1, speed = 38, raf, last = 0, over = false, perfect = 0;
+  openModal("🗼 해바라기씨 쌓기", `<p class="mnote">움직이는 씨앗이 아래랑 겹칠 때 <b>클릭(또는 스페이스)</b>! 삐져나온 부분은 떨어져.</p>
+    <div class="smInfo"><span id="stH">0층</span><span id="stMsg">&nbsp;</span></div>
+    <div class="stBox" id="stBox"><div class="stTower" id="stTower"></div><div class="stHam">${spr(S.breed)}</div></div>
+    <div class="mrow"><button class="go big" id="stDrop">떨어뜨리기!</button></div>`);
+  const tower = $("stTower");
+  const draw = () => {
+    const shift = Math.max(0, floors.length - 9) * H;
+    tower.style.transform = `translateY(${shift}px)`;
+    tower.innerHTML = floors.map((f, i) => `<i class="seed" style="left:${f.x}%;width:${f.w}%;bottom:${i * H}px"></i>`).join("") +
+      (cur ? `<i class="seed cur" style="left:${cur.x}%;width:${cur.w}%;bottom:${floors.length * H}px"></i>` : "");
+    $("stH").textContent = `${floors.length - 1}층`;
+  };
+  const spawn = () => { const top = floors.at(-1); cur = { x: Math.random() < .5 ? 0 : W - top.w, w: top.w }; dir = cur.x === 0 ? 1 : -1; speed = 38 + (floors.length - 1) * 4.5; };
+  const loop = now => {
+    if (!alive(tok)) return;
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+    if (cur) { cur.x += dir * speed * dt; if (cur.x <= 0) { cur.x = 0; dir = 1; } if (cur.x + cur.w >= W) { cur.x = W - cur.w; dir = -1; } }
+    draw(); raf = requestAnimationFrame(loop);
+  };
+  const end = () => {
+    over = true; tok.on = false; cancelAnimationFrame(raf); gameCleanup = null; document.removeEventListener("keydown", key);
+    const n = floors.length - 1;
+    const sd = n + Math.floor(perfect / 2), xp = gx(4 + n * 2);
+    setTimeout(() => { $("mBody").innerHTML = reward(sd, xp, `씨앗 탑 ${n}층!`, perfect ? `<p>🎯 딱 맞춘 횟수 ${perfect}번 (씨앗 +${Math.floor(perfect / 2)})</p>` : "", n >= 10 ? "씨앗 탑 10층" : null); bindResult(); }, 900);
+  };
+  const drop = () => {
+    if (over || !cur) return;
+    const top = floors.at(-1), l = Math.max(cur.x, top.x), r = Math.min(cur.x + cur.w, top.x + top.w);
+    if (r - l <= 1.5) { $("stMsg").textContent = "앗, 빗나갔다! 😵"; const c = cur; cur = null; tower.insertAdjacentHTML("beforeend", `<i class="seed fall" style="left:${c.x}%;width:${c.w}%;bottom:${floors.length * H}px"></i>`); end(); return; }
+    let nf = { x: l, w: r - l };
+    if (Math.abs(cur.x - top.x) < 2) { nf = { x: top.x, w: top.w }; perfect++; $("stMsg").textContent = "딱 맞음! 🎯"; } else $("stMsg").textContent = ["좋아!", "오케이~", "조금 삐뚤…"][Math.min(2, Math.floor((cur.w - nf.w) / 6))];
+    floors.push(nf); cur = null; draw();
+    if (floors.length - 1 >= MAX) { $("stMsg").textContent = "구름까지 닿았어!! ☁️"; end(); return; }
+    setTimeout(() => { if (!over) spawn(); }, 260);
+  };
+  const key = e => { if (e.code === "Space") { e.preventDefault(); if (!e.repeat) drop(); } };
+  $("stDrop").onclick = drop; $("stBox").onclick = drop;
+  document.addEventListener("keydown", key);
+  gameCleanup = () => { tok.on = false; cancelAnimationFrame(raf); document.removeEventListener("keydown", key); };
+  spawn(); raf = requestAnimationFrame(loop);
+}
+
+/* 4) 🥤 컵 섞기 */
+const CUP_SVG = () => art(20, 22, ({ R, E }) => { R(2, 4, 17, 21, "c"); R(1, 2, 18, 4, "C"); R(4, 8, 15, 10, "s"); R(5, 14, 14, 15, "s"); E(10, 2, 4, 1.2, "C"); }, { c: "#ff9f7a", C: "#ef7f5c", s: "#ffd3c0" }, { flat: "s" });
+function gCups() {
+  const tok = { on: true }, SW = [5, 7, 10], SP = [430, 340, 260];
+  let round = 0, score = 0, pos = [0, 1, 2], seedCup = 1, busy = true;
+  openModal("🥤 컵 섞기", `<p class="mnote">씨앗이 들어간 컵을 눈으로 잘 따라가! 멈추면 그 컵을 눌러줘.</p>
+    <div class="smInfo"><span id="cuR">1 / 3판</span><span id="cuMsg">&nbsp;</span></div>
+    <div class="cuBox" id="cuBox">${[0, 1, 2].map(i => `<button class="cup" data-c="${i}" disabled><span class="cuSeed">${prop("food")}</span><span class="cuCup">${CUP_SVG()}</span></button>`).join("")}</div>`);
+  gameCleanup = () => { tok.on = false; };
+  const cups = [...$("mBody").querySelectorAll(".cup")];
+  const place = () => cups.forEach((c, i) => c.style.left = `${11 + pos[i] * 30}%`);
+  const lift = (i, on) => cups[i].classList.toggle("up", on);
+  const runRound = async () => {
+    busy = true; cups.forEach(c => { c.disabled = true; c.classList.remove("win", "lose", "up"); });
+    $("cuR").textContent = `${round + 1} / 3판`; $("cuMsg").textContent = "씨앗은 여기! 👀";
+    cups.forEach(c => c.style.transitionDuration = SP[round] + "ms");
+    seedCup = Math.floor(Math.random() * 3);
+    cups.forEach((c, i) => c.classList.toggle("has", i === seedCup));
+    lift(seedCup, true); await wait(1100); if (!alive(tok)) return; lift(seedCup, false); await wait(500); if (!alive(tok)) return;
+    $("cuMsg").textContent = "섞는 중… 🌀";
+    for (let n = 0; n < SW[round]; n++) {
+      if (!alive(tok)) return;
+      const a = Math.floor(Math.random() * 3); let b = (a + 1 + Math.floor(Math.random() * 2)) % 3;
+      const ia = pos.indexOf(a), ib = pos.indexOf(b); [pos[ia], pos[ib]] = [b, a];
+      place(); await wait(SP[round] + 40);
+    }
+    $("cuMsg").textContent = "어디 있을까? 🤔"; busy = false; cups.forEach(c => c.disabled = false);
+  };
+  cups.forEach((c, i) => c.onclick = async () => {
+    if (busy) return; busy = true; cups.forEach(x => x.disabled = true);
+    const ok = i === seedCup; if (ok) score++;
+    lift(i, true); c.classList.add(ok ? "win" : "lose");
+    if (!ok) { await wait(500); lift(seedCup, true); }
+    $("cuMsg").textContent = ok ? "정답! 🎉" : "아깝다! 😵";
+    await wait(1300); if (!alive(tok)) return;
+    round++;
+    if (round < 3) runRound();
+    else { tok.on = false; gameCleanup = null; $("mBody").innerHTML = reward(score * 3 + (score === 3 ? 3 : 0), gx(4 + score * 3), `컵 섞기 ${score}/3 정답`, score === 3 ? "<p>👀 매의 눈! 보너스 씨앗 +3</p>" : "", score === 3 ? "컵 섞기 3/3" : null); bindResult(); }
+  });
+  place(); setTimeout(() => alive(tok) && runRound(), 300);
+}
+
+/* 5) ✊ 가위바위보 — 성격마다 잘 내는 손 */
+const RPS = [{ k: "rock", e: "✊", n: "바위" }, { k: "scissors", e: "✌️", n: "가위" }, { k: "paper", e: "🖐️", n: "보" }];
+const RPS_BIAS = { "먹보": [0, "간식을 꽉 쥐느라 ✊바위를 자주 내"], "잠꾸러기": [2, "졸려서 손을 쫙 펴는 🖐️보를 자주 내"], "애교쟁이": [1, "브이✌️ 하는 걸 좋아해서 가위를 자주 내"], "깔끔쟁이": [2, "손을 깨끗이 펴서 🖐️보를 자주 내"], "운동광": [0, "힘이 넘쳐서 ✊바위를 자주 내"] };
+function gRps() {
+  const bias = RPS_BIAS[S.trait] || [Math.floor(Math.random() * 3), "오늘은 뭘 자주 낼지 몰라"];
+  let me = 0, pet = 0, n = 0, busy = false;
+  openModal("✊ 가위바위보", `<p class="mnote">${esc(S.name)}${hasBat(S.name) ? "이랑" : "랑"} 3판 2선승! 💡 <b>${esc(S.trait || "")}</b> ${esc(S.name)}${ig(S.name)} ${bias[1]}.</p>
+    <div class="rpsArena"><div class="rpsSide"><b>나</b><span class="rpsHand" id="rpMe">❔</span></div>
+      <div class="rpsScore" id="rpSc">0 : 0</div>
+      <div class="rpsSide"><b>${esc(S.name)}</b><span class="rpsPet">${spr(S.breed)}</span><span class="rpsHand" id="rpPet">❔</span></div></div>
+    <p class="tMsg" id="rpMsg">뭘 낼까?</p>
+    <div class="rpsBtns">${RPS.map((h, i) => `<button data-h="${i}">${h.e}<small>${h.n}</small></button>`).join("")}</div>`);
+  const tok = { on: true }; gameCleanup = () => { tok.on = false; };
+  $("mBody").querySelectorAll("[data-h]").forEach(b => b.onclick = async () => {
+    if (busy) return; busy = true;
+    const m = +b.dataset.h;
+    const p = Math.random() < .5 ? bias[0] : Math.floor(Math.random() * 3);
+    $("rpMe").textContent = "✊"; $("rpPet").textContent = "✊"; $("rpMsg").textContent = "가위… 바위… ";
+    $("rpMe").classList.add("shake3"); $("rpPet").classList.add("shake3");
+    await wait(900); if (!alive(tok)) return;
+    $("rpMe").classList.remove("shake3"); $("rpPet").classList.remove("shake3");
+    $("rpMe").textContent = RPS[m].e; $("rpPet").textContent = RPS[p].e;
+    const res = (m - p + 3) % 3;   // 0 비김, 2 내가 이김(바위0>가위1, 가위1>보2, 보2>바위0)
+    if (res === 2) { me++; $("rpMsg").textContent = "보! 내가 이겼다 🎉"; }
+    else if (res === 1) { pet++; $("rpMsg").textContent = `보! ${S.name} 승리 😆`; }
+    else $("rpMsg").textContent = "보! 비겼다 🤝 다시!";
+    n++; $("rpSc").textContent = `${me} : ${pet}`;
+    if (me >= 2 || pet >= 2) {
+      tok.on = false; gameCleanup = null; await wait(1100);
+      const win = me >= 2;
+      S.happy = clamp(S.happy + 5);
+      $("mBody").innerHTML = reward(win ? 8 : 3, gx(win ? 10 : 5), win ? `가위바위보 ${me}:${pet} 승리!` : `${S.name}한테 ${me}:${pet}로 졌어`, `<p>${win ? "🏆 이겼다!" : "😆 " + esc(S.name) + " 신났어!"} 같이 놀아서 행복 +5</p>`, win && pet === 0 ? "가위바위보 2:0 완승" : null); bindResult();
+      return;
+    }
+    busy = false;
+  });
+}

@@ -642,7 +642,7 @@ body.inPlaza{overflow:hidden}
 @media(max-width:860px){.pzRow{grid-template-columns:minmax(0,1fr)}.pzChat{height:420px}.pzTag{font-size:10px}.pzBub{font-size:12px;max-width:150px}}
 body.inPlaza #devBtn{display:none}
 /* ===== v21 문의 게시판 · 선물함 ===== */
-.askFoot{display:flex;justify-content:center;margin:18px 0 8px}
+.askFoot{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:18px 0 8px}
 .askFoot[hidden]{display:none}
 .askFoot .askBtn{display:flex;align-items:center;gap:10px;background:var(--card);color:var(--ink);border:2px dashed var(--line);border-radius:16px;padding:12px 22px;font-size:16px}
 .askFoot .askBtn:hover{border-style:solid;border-color:var(--coral)}
@@ -687,3 +687,74 @@ body.inPlaza #devBtn{display:none}
 .mailFrom{margin:0 0 8px;font-weight:700}.mailFrom small{font-weight:400;color:var(--soft);margin-left:6px}
 .mailMsg{margin:0 0 10px;line-height:1.6}
 .mailItems{margin:0;padding-left:20px;line-height:1.8;font-weight:700}
+/* ===== v21 미니게임 ===== */
+.gList{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.smInfo{display:flex;justify-content:space-between;font-family:Jua;font-size:17px;margin:4px 2px 10px}
+.smPad{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;max-width:320px;margin:0 auto}
+.smBtn{aspect-ratio:1;font-size:54px;border-radius:24px;background:var(--wall);border:3px solid var(--line);box-shadow:0 5px 0 var(--line);transition:transform .1s,background .1s,box-shadow .1s;padding:0}
+.smBtn:disabled{opacity:1;cursor:default}
+.smBtn.lit{background:#fff2a8;border-color:#ffcf3f;box-shadow:0 0 0 6px rgb(255 207 63/.45);transform:scale(1.07)}
+.smBtn.bad{background:#ffd0d0;border-color:#ef4f5a}
+.spBox{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.spPane{position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;border:4px solid #c98a6b;cursor:crosshair;background:#fff3e3}
+.spWall{position:absolute;inset:0 0 38% 0;background:repeating-linear-gradient(90deg,#ffe9d6 0 12px,#fff3e3 12px 24px)}
+.spFloor{position:absolute;inset:62% 0 0 0;background:#f2d6a8;border-top:3px solid #d9b07a}
+.spIt{position:absolute;pointer-events:none}.spIt svg{width:100%;height:auto;display:block}
+.spPet{position:absolute;left:40%;top:62%;width:22%;pointer-events:none}.spPet svg{width:100%;display:block}
+.spMarks{position:absolute;inset:0;pointer-events:none}
+.spMarks i{position:absolute;width:20%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:4px solid #3fa58b;box-shadow:0 0 0 2px #fff}
+.spMarks i.no{border-color:#ef4f5a;border-style:dashed}
+.spPane.shake{animation:spShake .3s}
+@keyframes spShake{25%{translate:-4px 0}75%{translate:4px 0}}
+.stBox{position:relative;height:250px;border-radius:16px;overflow:hidden;border:4px solid #c98a6b;background:linear-gradient(#cfe6ff,#fff3e3);cursor:pointer}
+.stTower{position:absolute;left:8%;right:8%;bottom:30px;top:0;transition:transform .3s}
+.stTower .seed{position:absolute;height:20px;border-radius:10px;background:repeating-linear-gradient(90deg,#5a4636 0 8px,#3b2d23 8px 11px);border:2px solid #2a2019;box-sizing:border-box;box-shadow:inset 0 3px 0 rgb(255 255 255/.25)}
+.stTower .seed.cur{background:repeating-linear-gradient(90deg,#7a5e48 0 8px,#5a4636 8px 11px);outline:2px dashed #ffcf3f;outline-offset:1px}
+.stTower .seed.fall{animation:stFall .8s ease-in forwards}
+@keyframes stFall{to{translate:0 160px;rotate:25deg;opacity:0}}
+.stHam{position:absolute;left:50%;bottom:0;width:56px;transform:translateX(-50%);opacity:.9}.stHam svg{width:100%;display:block}
+.stBox::after{content:"";position:absolute;left:0;right:0;bottom:0;height:30px;background:#9ed38a;border-top:3px solid #7cb86a;z-index:-0}
+.stHam{z-index:2}
+.cuBox{position:relative;height:190px;margin:4px 0 6px}
+.cup{position:absolute;top:70px;width:19%;padding:0;background:none;border:0;box-shadow:none;transition:left .4s ease-in-out}
+.cup:disabled{opacity:1;cursor:default}
+.cup .cuCup{display:block;position:relative;z-index:2;transition:transform .35s}
+.cup .cuCup svg,.cup .cuSeed svg{width:100%;display:block}
+.cup .cuSeed{position:absolute;left:28%;width:44%;bottom:2px;z-index:1;visibility:hidden}
+.cup.has .cuSeed{visibility:visible}
+.cup.up .cuCup{transform:translateY(-55%)}
+.cup:not(:disabled):hover .cuCup{transform:translateY(-6%)}
+.cup.win .cuCup{filter:drop-shadow(0 0 6px #3fa58b)}
+.cup.lose .cuCup{filter:grayscale(.6)}
+.rpsArena{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;background:var(--wall);border:2px solid var(--line);border-radius:18px;padding:14px}
+.rpsSide{display:flex;flex-direction:column;align-items:center;gap:4px}
+.rpsSide b{font-family:Jua;font-weight:400;font-size:17px}
+.rpsPet{width:56px}.rpsPet svg{width:100%;display:block}
+.rpsHand{font-size:56px;line-height:1.1}
+.rpsHand.shake3{animation:rpsShake .3s ease-in-out 3}
+@keyframes rpsShake{50%{translate:0 -12px}}
+.rpsScore{font-family:Jua;font-size:30px;color:var(--coral)}
+.rpsBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.rpsBtns button{font-size:40px;display:flex;flex-direction:column;align-items:center;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:16px;padding:8px 0;box-shadow:0 4px 0 var(--line)}
+.rpsBtns button small{font-size:13px;font-family:Jua}
+@media(max-width:600px){.spBox{grid-template-columns:1fr}.smBtn{font-size:44px}}
+.mailNew{display:inline-block;margin-left:6px;background:var(--coral);color:#fff;font-size:12px;border-radius:99px;padding:1px 8px;vertical-align:middle;animation:bob 1.6s ease-in-out infinite}
+.mailList{display:flex;flex-direction:column;gap:14px;max-height:60vh;overflow:auto;padding-top:10px}
+.mailCard.got{border-style:solid;border-color:var(--line);opacity:.8}
+.mailSt{float:right;font-size:12px;font-weight:400;border-radius:99px;padding:1px 9px;background:light-dark(#d8f3e9,#2f4a40)}
+.mailSt.new{background:light-dark(#ffe1d6,#5a3a3a);font-weight:700}
+.mailEmpty{text-align:center;font-size:40px;padding:20px 0;color:var(--soft)}.mailEmpty p{font-size:15px;margin:6px 0 0}
+/* 컵/다른그림 크기 조정 */
+.cuBox{height:210px}
+.cup{top:70px;width:19%}
+.tools .mailBtn{position:relative}
+.tools .mailBtn.hasNew{border-style:solid;border-color:var(--coral);background:light-dark(#fff1ea,#4a3430)}
+.mailDot{position:absolute;top:-8px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:#ef4f5a;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px;box-shadow:0 2px 0 #b8323d;animation:mailPop 1.6s ease-in-out infinite}
+@keyframes mailPop{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.mailChip{position:fixed;right:20px;bottom:24px;z-index:36;background:var(--coral);color:#fff;border:0;border-radius:99px;padding:9px 18px;font-family:Jua;font-size:16px;box-shadow:0 4px 0 #d95f4c,0 6px 16px rgb(0 0 0/.15);animation:bob 1.6s ease-in-out infinite;cursor:pointer}
+.mailChip b{background:#fff;color:var(--coral);border-radius:99px;padding:0 8px;margin-left:4px}
+.mailChip[hidden]{display:none}
+body.inPlaza .mailChip{display:none}
+.mailCard{position:relative}
+.mailCard.isNew{border-style:solid;box-shadow:0 0 0 3px rgb(239 111 92/.18)}
+.mailRibbon{position:absolute;top:-9px;left:12px;background:#ef4f5a;color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:1px 9px;box-shadow:0 2px 0 #b8323d}
