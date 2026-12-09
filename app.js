@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, collection, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, onSnapshot, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import * as CFG from "./firebase-config.js";
 // 모바일 로그인 오류(missing initial state) 해결:
 // 배포 사이트에서는 authDomain 을 내 사이트 주소로 → vercel.json 이 /__/auth/ 요청을 firebaseapp.com 으로 넘겨줌
@@ -1630,7 +1630,7 @@ function sceneHTML(d) {                                // 친구네 케이지 (�
     <div class="plate">${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""} · Lv.${L}</div>
   </div>`;
 }
-let visitId = null, busyVisit = false;
+let visitId = null, busyVisit = false, visitFromPlaza = false;
 /* v13: 친구 1명당 하루에 쓰다듬기 3번 + 선물 3번 */
 const VMAX = 3;
 function vCount(id) {
@@ -1646,9 +1646,9 @@ function paintVisitBtns(id, d) {
   $("vGift").innerHTML = `🎁 간식 선물 <em class="vLeft">${gl}/${VMAX}</em><small>내 씨앗 3개 → 배부름 +20 · 행복 +5 · 내 씨앗 +8</small>`;
   if (pl <= 0 && gl <= 0) $("vNote").textContent = "오늘은 쓰다듬기·선물 다 했어! 내일 또 와줘 🌙";
 }
-function openVisit(id) {
+function openVisit(id, fromPlaza = false) {
   const d = friendOf(id); if (!d || !S) return;
-  visitId = id;
+  visitId = id; visitFromPlaza = fromPlaza;
   const v = sp(d.breed);
   openModal(`🏠 ${d.owner || "친구"}네 집`, `
     <div class="visitScene">${sceneHTML(d)}</div>
@@ -1701,7 +1701,7 @@ async function doVisit(type) {
   S.visited = { ...keep, [id]: { day: today(), ...c, [type]: n } };
   busyVisit = false;
   addLog(type === "gift" ? `🎁 ${d.owner}네 ${d.name}에게 간식 선물! 🌻+${reward - 3}` : `🏠 ${d.owner}네 ${d.name}를 쓰다듬어 줬어요 🌻+${reward}`);
-  mission("visit"); render(); save(true); drawRank();
+  mission("visit"); if (type === "pet" && visitFromPlaza) plazaMis("pet"); render(); save(true); drawRank();
   const host = document.querySelector(".visitScene .vcage");
   if (host) for (const t of type === "gift" ? ["🎁", sp(d.breed).food || "🌻", "💗"] : ["💗", "💗", "✨"]) {
     const e = document.createElement("div"); e.className = "fx"; e.textContent = t;
@@ -1781,7 +1781,7 @@ function renderMissions() {
    ========================================================= */
 function heartbeat() {
   if (!S || document.visibilityState !== "visible") return;
-  S.seen = Date.now(); save();
+  S.seen = Date.now(); if (plazaOn) S.plaza = S.seen; save();
 }
 function seenText(t) {
   if (!t) return "";
@@ -2255,6 +2255,12 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v19", items: [
+    "🏞 광장 오픈! 🏞 광장 가기 → 지금 접속한 친구들 아이가 한 곳에 모여서 돌아다녀",
+    "💬 광장 수다: 오늘 대화가 채팅창에 쭉 남아 (최근 50개) · 말하면 내 아이 머리 위에도 말풍선",
+    "👋 빠른 반응 이모티콘 · 광장에서 친구 아이 누르면 쓰다듬기/선물",
+    "📋 광장 미션: 인사 3번 + 친구 쓰다듬기 1번 → 🌻+10",
+    "❄️ 계절마다 바뀌는 광장 (지금은 겨울!) · 🐹 브라우저 탭 아이콘 추가"] },
   { v: "v18", items: [
     "🛋 가구 8종 추가: 간식 바구니·풍선 다발·선인장 화분·벽시계·미니 소파·무지개 그림·꼬마 텐트·작은 책장",
     "🎀 액세서리 7종 추가: 별 핀·고양이 귀 머리띠·베레모·파티 고깔·하트 안경 + 새로 생긴 목 칸(나비넥타이·줄무늬 목도리)",
@@ -2274,7 +2280,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v18";
+const APP_VERSION = "v19";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
 function openChangelog() {
@@ -2437,7 +2443,7 @@ onAuthStateChanged(auth, async user => {
   if (!$("ownerIn").value) $("ownerIn").value = (user.displayName || "").slice(0, 10);
   $("status").textContent = "랭킹 연결됨 · 친구들과 실시간으로 겨루는 중";
   onSnapshot(collection(db, "hamsters"),
-    q => { rows = q.docs.map(d => ({ id: d.id, d: d.data() })); drawRank(); },
+    q => { rows = q.docs.map(d => ({ id: d.id, d: d.data() })); drawRank(); if (plazaOn) plazaSync(); },
     e => console.error(e));
   try {
     const snap = await getDoc(ref);
@@ -2451,3 +2457,205 @@ onAuthStateChanged(auth, async user => {
     $("status").textContent = "불러오기 실패 (Firestore 규칙/설정 확인)";
   }
 });
+
+
+/* =========================================================
+   v19 🏞 광장 — 접속 중인 친구들이 모이는 곳 + 광장 수다(채팅)
+   ========================================================= */
+Object.assign(PROPS, {
+  fountain: () => art(64, 40, ({ R, E, P }) => {
+    E(32, 30, 31, 9.5, "s"); E(32, 29, 27, 7.5, "w"); E(32, 29, 22, 5.5, "W");
+    R(29, 10, 35, 27, "s"); E(32, 10, 9, 3, "s"); E(32, 9.5, 7, 2, "w");
+    for (const [x, y] of [[32, 2], [31, 4], [33, 4], [30, 6], [34, 6], [32, 5], [24, 26], [40, 27], [18, 30], [46, 30], [30, 31], [36, 33]]) P(x, y, "j");
+  }, { s: "#d9d4ce", w: "#8fd0f2", W: "#bfe8ff", j: "#ffffff" }, { flat: "Wj" }),
+  bench: () => art(40, 20, ({ R }) => { R(2, 2, 37, 4, "b"); R(2, 6, 37, 8, "b"); R(0, 10, 39, 12, "b"); R(4, 13, 6, 19, "k"); R(33, 13, 35, 19, "k"); },
+    { b: "#c98a6b", k: "#6b4a3a" }, {}),
+  benchSnow: () => art(40, 20, ({ R }) => { R(2, 2, 37, 4, "b"); R(2, 6, 37, 8, "b"); R(0, 10, 39, 12, "b"); R(4, 13, 6, 19, "k"); R(33, 13, 35, 19, "k"); R(2, 0, 37, 1, "n"); R(0, 9, 39, 9, "n"); },
+    { b: "#c98a6b", k: "#6b4a3a", n: "#ffffff" }, { flat: "n" }),
+  lampPost: () => art(14, 52, ({ R, E }) => { R(6, 10, 7, 49, "k"); R(3, 49, 10, 51, "k"); E(7, 6, 5.5, 5.5, "y"); R(2, 1, 11, 2, "k"); }, { k: "#4a4a5a", y: "#fff2a8" }, { flat: "y" }),
+  snowman: () => art(24, 34, ({ E, R, P }) => { E(12, 25, 9, 8, "w"); E(12, 11, 6.5, 6.5, "w"); P(10, 10, "k"); P(14, 10, "k"); R(12, 12, 14, 12, "o"); R(6, 16, 18, 18, "r"); R(15, 18, 17, 22, "r"); R(7, 2, 17, 4, "k"); R(9, 0, 15, 2, "k"); P(12, 23, "k"); P(12, 27, "k"); },
+    { w: "#ffffff", k: "#2a2a3a", o: "#ff9f4a", r: "#ef4f5a" }, { flat: "kor" }),
+  bush: () => art(30, 20, ({ E, P }) => { E(9, 12, 8, 7, "g"); E(20, 11, 9, 8, "g"); E(15, 8, 7, 6, "G");
+    for (const [x, y] of [[8, 9], [19, 7], [24, 12], [13, 14], [16, 5]]) P(x, y, "f"); }, { g: "#6fbf6a", G: "#86d27f", f: "#ff8fb0" }, { flat: "f" }),
+  pine: () => art(30, 44, ({ R }) => { for (let y = 2; y < 36; y++) { const hw = ((y - 2) % 11) * .9 + (y - 2) / 4 + 1; R(Math.round(15 - hw), y, Math.round(15 + hw), y, "g"); } R(13, 36, 16, 43, "k"); },
+    { g: "#5aa65f", k: "#8a5a3c" }, {})
+});
+const PLAZA_MAX_MSG = 50, PLAZA_ON_MS = 3 * 60 * 1000;
+const SEASON = (() => { const m = new Date().getMonth() + 1; return m <= 2 || m === 12 ? "winter" : m <= 5 ? "spring" : m <= 8 ? "summer" : "autumn"; })();
+const SEASON_N = { winter: "❄️ 겨울 광장", spring: "🌸 봄 광장", summer: "🌿 여름 광장", autumn: "🍁 가을 광장" };
+let plazaOn = false, plazaRaf = 0, plazaUnsub = null, plazaMsgs = [], plazaSys = [], plazaLastSend = 0;
+const plazaPets = new Map();   // uid → { x, y, tx, ty, wait, dir, key, el, emoT, emoSeen }
+
+function plazaMisState() {
+  if (!S.plazaM || S.plazaM.day !== today()) S.plazaM = { day: today(), greet: 0, pet: 0, claimed: false };
+  return S.plazaM;
+}
+function plazaMis(k) {
+  if (!S) return;
+  const m = plazaMisState();
+  if (k === "greet") m.greet = Math.min(3, m.greet + 1); else m.pet = Math.min(1, m.pet + 1);
+  if (m.greet >= 3 && m.pet >= 1 && !m.claimed) {
+    m.claimed = true; S.seeds += 10; addLog("🏞 광장 미션 완료! 🌻+10"); toast("🏞 광장 미션 완료! 씨앗 +10"); render();
+  }
+  save(); paintPlazaMis();
+}
+function paintPlazaMis() {
+  const el = $("pzMis"); if (!el || !S) return;
+  const m = plazaMisState();
+  el.innerHTML = m.claimed ? "📋 광장 미션 완료! 🌻+10 받았어" : `📋 광장 미션 · 인사 ${m.greet}/3 · 쓰다듬기 ${m.pet}/1 <small>→ 🌻+10</small>`;
+}
+
+function openPlaza() {
+  if (!S || !uid) { toast("로그인하면 광장에 갈 수 있어!"); return; }
+  if (plazaOn) return;
+  plazaOn = true;
+  let el = $("plaza");
+  if (!el) {
+    el = document.createElement("section"); el.id = "plaza"; document.body.appendChild(el);
+  }
+  const winter = SEASON === "winter";
+  el.className = "pz-" + SEASON;
+  el.innerHTML = `<div class="pzWrap">
+    <div class="pzTop"><h2>🏞 광장</h2><span class="pzChip on" id="pzCount">🟢 지금 1명</span><span class="pzAvs" id="pzAvs"></span>
+      <span class="pzChip">${SEASON_N[SEASON]}</span><button class="pzBack" id="pzBack">🏠 우리 집으로</button></div>
+    <div class="pzRow"><div class="pzMain">
+      <div class="pzField" id="pzField">
+        <div class="pzHill"></div><div class="pzPath"></div><div class="pzFall"></div>
+        <div class="pzSign">🌻 해바라기 광장</div>
+        <div class="pzIt" style="left:4%;top:8%;width:10%">${prop(winter ? "tree" : "pine")}</div>
+        <div class="pzIt" style="left:84%;top:6%;width:12%">${prop(winter ? "tree" : "pine")}</div>
+        <div class="pzIt" style="left:22%;top:22%;width:2.2%">${prop("lampPost")}</div>
+        <div class="pzIt" style="left:76%;top:22%;width:2.2%">${prop("lampPost")}</div>
+        <div class="pzIt" style="left:38%;top:30%;width:24%">${prop("fountain")}</div>
+        <div class="pzIt" style="left:7%;top:38%;width:12%">${prop(winter ? "benchSnow" : "bench")}</div>
+        <div class="pzIt" style="left:83%;top:40%;width:${winter ? 7 : 10}%">${prop(winter ? "snowman" : "bush")}</div>
+      </div>
+      <div class="pzEmos"><span class="lb">빠른 반응</span>${["👋", "😆", "❤️", "😴", "🎉"].map(e => `<button class="pzEmo" data-e="${e}">${e}</button>`).join("")}<span class="pzMis" id="pzMis"></span></div>
+    </div>
+    <div class="pzChat"><div class="hd">💬 광장 수다<small>오늘 대화 · 최근 ${PLAZA_MAX_MSG}개</small></div>
+      <div class="pzLog" id="pzLog"><div class="pzSys">불러오는 중…</div></div>
+      <div class="ft"><input id="pzIn" maxlength="50" placeholder="한마디 남기기…" autocomplete="off"><button class="go" id="pzSend">보내기</button></div>
+    </div></div>
+    <p class="pzTip">💡 친구 아이를 누르면 쓰다듬기·선물 (방문 횟수와 같이 하루 ${VMAX}번) · 3분 넘게 안 보이면 집으로 돌아가</p></div>`;
+  el.hidden = false; document.body.classList.add("inPlaza");
+  $("pzBack").onclick = closePlaza;
+  $("pzSend").onclick = sendPlaza;
+  $("pzIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) sendPlaza(); });
+  el.querySelectorAll(".pzEmo").forEach(b => b.onclick = () => plazaEmo(b.dataset.e));
+  plazaPets.clear(); plazaSys = [];
+  S.plaza = Date.now(); S.seen = S.plaza; save(true);
+  paintPlazaMis(); plazaSync();
+  plazaUnsub = onSnapshot(query(collection(db, "plaza"), orderBy("t", "desc"), limit(PLAZA_MAX_MSG)), q => {
+    const day = dayKey();
+    plazaMsgs = q.docs.map(x => x.data()).filter(m => m.day === day).reverse();
+    paintPlazaLog();
+  }, e => { console.error(e); $("pzLog").innerHTML = `<div class="pzSys">채팅을 못 불러왔어… (Firestore 규칙을 새로 게시했는지 확인해줘)</div>`; });
+  let last = performance.now();
+  const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; plazaStep(dt); plazaRaf = requestAnimationFrame(loop); };
+  plazaRaf = requestAnimationFrame(loop);
+}
+function closePlaza() {
+  if (!plazaOn) return;
+  plazaOn = false;
+  cancelAnimationFrame(plazaRaf); plazaUnsub?.(); plazaUnsub = null;
+  const el = $("plaza"); if (el) { el.hidden = true; el.innerHTML = ""; }
+  document.body.classList.remove("inPlaza");
+  plazaPets.clear();
+  if (S) { S.plaza = 0; save(true); }
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape" && plazaOn && $("modal").hidden) closePlaza(); });
+
+/* 광장에 있는 아이들 (나 + 3분 안에 광장에 있던 친구) */
+function plazaList() {
+  const now = Date.now(), out = [];
+  if (S) out.push({ id: uid, d: { ...S, plaza: now, seen: now }, me: true });
+  for (const r of rows) if (r.id !== uid && r.d.plaza && now - r.d.plaza < PLAZA_ON_MS && now - (r.d.seen || 0) < PLAZA_ON_MS) out.push({ id: r.id, d: r.d, me: false });
+  return out;
+}
+function plazaSync() {
+  const field = $("pzField"); if (!field) return;
+  const list = plazaList(), seenIds = new Set();
+  for (const { id, d, me } of list) {
+    seenIds.add(id);
+    let p = plazaPets.get(id);
+    const key = `${d.breed}|${!!d.sleeping}|${JSON.stringify(d.acc || {})}|${d.name}|${d.owner}`;
+    if (!p) {
+      const x = 12 + Math.random() * 76, y = 62 + Math.random() * 26;
+      p = { x, y, tx: x, ty: y, wait: Math.random() * 2, dir: 1, key: "", el: document.createElement("div"), emoSeen: d.plazaEmo?.t || 0 };
+      p.el.className = "pzPet" + (me ? " me" : "");
+      p.el.innerHTML = `<div class="pzEmoF"></div><div class="pzBub" hidden></div><div class="pzSpr"></div><div class="pzSh"></div><div class="pzTag"></div>`;
+      if (!me) p.el.onclick = () => openVisit(id, true);
+      field.appendChild(p.el); plazaPets.set(id, p);
+      if (!me && plazaOn && plazaSys.length < 30 && performance.now() > 1500) plazaSys.push({ t: Date.now(), m: `${petEmo(d.breed)} ${esc(d.name)}(${esc(d.owner || "친구")}네)${hasBat(d.name) ? "이" : "가"} 광장에 놀러 왔어` });
+    }
+    p.d = d; p.me = me;
+    if (p.key !== key) {
+      p.key = key;
+      p.el.querySelector(".pzSpr").innerHTML = sprA(d.breed, !!d.sleeping, d.acc);
+      p.el.querySelector(".pzTag").textContent = `${me ? "⭐ " : ""}${d.name} · ${d.owner || "친구"}네`;
+      p.el.classList.toggle("zz", !!d.sleeping);
+    }
+    const em = d.plazaEmo;   // 이모티콘 반응: 새로 들어온 것만 4초 보여주기
+    if (em && em.t > p.emoSeen) { p.emoSeen = em.t; if (Date.now() - em.t < 15000) showPzEmo(p, em.e); }
+  }
+  for (const [id, p] of plazaPets) if (!seenIds.has(id)) { p.el.remove(); plazaPets.delete(id); }
+  $("pzCount").textContent = `🟢 지금 ${list.length}명`;
+  $("pzAvs").innerHTML = list.slice(0, 10).map(({ d }) => `<span title="${esc(d.name)} · ${esc(d.owner || "")}네">${sprA(d.breed, !!d.sleeping, d.acc)}</span>`).join("") + (list.length > 10 ? `<b>+${list.length - 10}</b>` : "");
+}
+function showPzEmo(p, e) {
+  const f = p.el.querySelector(".pzEmoF");
+  f.textContent = e; f.classList.remove("on"); void f.offsetWidth; f.classList.add("on");
+}
+function plazaStep(dt) {
+  const now = Date.now();
+  for (const [id, p] of plazaPets) {
+    if (!p.d.sleeping) {
+      if (p.wait > 0) p.wait -= dt;
+      else {
+        const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx, dy);
+        if (dist < .4) { p.wait = 1.5 + Math.random() * 4; p.tx = 8 + Math.random() * 84; p.ty = 60 + Math.random() * 30; }
+        else { const v = 6 * dt / dist; p.x += dx * Math.min(1, v); p.y += dy * Math.min(1, v); if (Math.abs(dx) > .2) p.dir = dx < 0 ? -1 : 1; }
+      }
+    }
+    p.el.style.left = p.x + "%"; p.el.style.top = p.y + "%"; p.el.style.zIndex = Math.round(p.y * 10);
+    p.el.querySelector(".pzSpr").style.transform = `scaleX(${-p.dir})`;
+    p.el.classList.toggle("walk", !p.d.sleeping && p.wait <= 0);
+    // 말풍선: 10초 안에 한 말
+    const msg = plazaMsgs.findLast?.(m => m.uid === id) || [...plazaMsgs].reverse().find(m => m.uid === id);
+    const b = p.el.querySelector(".pzBub"), show = msg && now - msg.t < 10000;
+    if (show) { if (b.textContent !== msg.text) b.textContent = msg.text; b.hidden = false; } else b.hidden = true;
+  }
+}
+function paintPlazaLog() {
+  const log = $("pzLog"); if (!log) return;
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  const d = new Date(), wd = "일월화수목금토"[d.getDay()];
+  const items = [...plazaMsgs.map(m => ({ t: m.t, m })), ...plazaSys.map(x => ({ t: x.t, sys: x.m }))].sort((a, b) => a.t - b.t);
+  log.innerHTML = `<div class="pzDay">${d.getMonth() + 1}월 ${d.getDate()}일 (${wd})</div>` + (items.length ? items.map(x => x.sys ? `<div class="pzSys">${x.sys}</div>` : (() => {
+    const m = x.m, me = m.uid === uid;
+    return `<div class="pzM${me ? " mine" : ""}"><span class="av">${sprA(m.breed, false, m.acc)}</span><div class="bd"><div class="nm">${esc(m.name)} · ${esc(m.owner || "친구")}네</div><div class="tx">${esc(m.text)}</div></div><span class="tm">${hhmm(m.t)}</span></div>`;
+  })()).join("") : `<div class="pzSys">아직 오늘 대화가 없어. 먼저 인사해볼까? 👋</div>`);
+  if (atBottom || plazaMsgs.at(-1)?.uid === uid) log.scrollTop = log.scrollHeight;
+}
+async function sendPlaza() {
+  const inp = $("pzIn"), text = inp.value.trim().slice(0, 50);
+  if (!text) return;
+  if (Date.now() - plazaLastSend < 3000) { toast("조금만 천천히~ (3초에 1번)"); return; }
+  plazaLastSend = Date.now(); inp.value = "";
+  try {
+    await addDoc(collection(db, "plaza"), { uid, name: S.name, owner: S.owner || "", breed: S.breed, acc: S.acc || {}, text, t: Date.now(), day: dayKey() });
+    plazaMis("greet");
+  } catch (e) {
+    console.error(e); inp.value = text;
+    toast(e.code === "permission-denied" ? "보내기 실패… Firestore 규칙을 새로 게시해줘!" : "보내기 실패… 잠시 후 다시 해줘");
+  }
+}
+function plazaEmo(e) {
+  if (!S) return;
+  if (Date.now() - (S.plazaEmo?.t || 0) < 2000) return;
+  S.plazaEmo = { e, t: Date.now() }; save(true);
+  const me = plazaPets.get(uid); if (me) { me.emoSeen = S.plazaEmo.t; showPzEmo(me, e); }
+  plazaMis("greet");
+}
+setInterval(() => { if (plazaOn) { plazaSync(); paintPlazaLog(); } }, 30000);
+$("aPlaza")?.addEventListener("click", openPlaza);
