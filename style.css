@@ -798,7 +798,7 @@ body.inPlaza .mailChip{display:none}
 .fiCard span{width:62px}.fiCard svg{width:100%;display:block}
 .fiCard b{font-size:13px}.fiCard small{font-size:11px;color:var(--soft)}
 .fiCard.no span{filter:brightness(0);opacity:.2}
-.pzPond{position:absolute;left:2%;top:76%;width:17%;padding:0;background:none;border:0;box-shadow:none;cursor:pointer;z-index:1000}
+.pzPond{position:absolute;left:5%;top:77%;width:22%;padding:0;background:none;border:0;box-shadow:none;cursor:pointer;z-index:700}
 .pzPond span{display:block}.pzPond svg{width:100%;display:block}
 .pzPond em{position:absolute;left:50%;top:-6px;transform:translateX(-50%);font-style:normal;white-space:nowrap;background:#fff8f2;color:#a0573f;border:2px solid #c98a6b;border-radius:10px;padding:0 8px;font-size:12px;font-family:Jua}
 .pzPond:hover{filter:brightness(1.05)}
@@ -806,3 +806,64 @@ body.inPlaza .mailChip{display:none}
 /* 넓은 케이지 친구 집 구경할 때 너무 커지던 문제 */
 .visitScene .vcage.big{height:min(clamp(300px,46vw,440px),52vh)}
 .visitScene .vcage{max-height:52vh}
+/* ===== v24 낚시터 ===== */
+.fiTabs{margin-bottom:12px}
+.fiAnglers{position:absolute;left:2%;top:4%;display:flex;gap:2px;align-items:flex-end;z-index:2}
+.fiA{position:relative;width:62px;display:flex;flex-direction:column;align-items:center}
+.fiA span{width:56px}.fiA span svg{width:100%;display:block;transform:scaleX(-1)}
+.fiA i{position:absolute;right:-8px;top:8px;width:22px}.fiA i svg{width:100%;display:block}
+.fiA small{font-size:10px;background:rgb(255 255 255/.9);color:#5a3a2c;border-radius:99px;padding:0 6px;white-space:nowrap;margin-top:-2px}
+.fiA.me small{background:#ffe1d6;font-weight:700}
+.fiA:not(.me){opacity:.95}
+.fiWith{text-align:center;font-size:13px;color:var(--soft);margin:6px 0 0}
+.fiWeek{text-align:center;font-size:13px;color:var(--soft);margin:8px 0 0}
+.fiCard.r-r{border-color:#7ec8ff}.fiCard.r-l{border-color:#ffcf3f;background:light-dark(#fffbe8,#3a3424)}
+.fiCard.no{border-color:var(--line);background:var(--wall)}
+.fiBag{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;font-size:13px}
+.fiBag span{display:flex;align-items:center;gap:4px;background:var(--wall);border:2px solid var(--line);border-radius:99px;padding:2px 10px 2px 4px}
+.fiBag i{width:30px;display:inline-block}.fiBag i svg{width:100%;display:block}
+.fiBag em{color:var(--soft);font-style:normal}
+.ckList{display:flex;flex-direction:column;gap:8px}
+.ckItem{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--wall);border:2px solid var(--line);border-radius:14px;padding:8px 12px}
+.ckItem.no{opacity:.6}.ckItem.own{border-color:var(--mint)}
+.ckI{font-size:30px;text-align:center}
+.ckItem b{display:block;font-family:Jua;font-weight:400;font-size:16px}
+.ckItem small{display:block;font-size:12px;color:var(--soft)}
+.ckItem em{display:inline-block;font-style:normal;font-size:12px;color:var(--coral);margin-top:2px}
+.ckItem button{min-height:38px;padding:0 14px;font-size:14px}
+.rkFish{display:inline-block;width:34px;vertical-align:middle;margin-right:4px}.rkFish svg{width:100%;display:block}
+/* ===== v24 광장 장소 ===== */
+.pzSpot{position:absolute;padding:0;background:none;border:0;box-shadow:none;cursor:pointer;z-index:4}
+.pzSpot span{display:block}.pzSpot svg{width:100%;display:block}
+.pzSpot em{position:absolute;left:50%;top:-8px;transform:translateX(-50%);font-style:normal;white-space:nowrap;background:#fff8f2;color:#a0573f;border:2px solid #c98a6b;border-radius:10px;padding:0 8px;font-size:12px;font-family:Jua}
+.pzSpot:hover{filter:brightness(1.06)}
+.pzPet.swinging .pzSpr{transform-origin:50% -120%;animation:pzSwing 1.6s ease-in-out infinite}
+@keyframes pzSwing{0%,100%{rotate:-14deg}50%{rotate:14deg}}
+.pzPet.sitting .pzSpr{translate:0 6%;scale:1 .94}
+.pzPet.angling::before{content:"";position:absolute;right:-10%;top:10%;width:30%;height:60%;border-top:2px solid #8a5a3c;border-right:2px solid rgb(255 255 255/.8);border-radius:0 80% 0 0;pointer-events:none}
+.pzUmb{position:absolute;left:50%;bottom:80%;width:66%;transform:translateX(-50%);display:none;pointer-events:none;z-index:1}
+.pzUmb svg{width:100%;display:block}
+.wx-rain .pzUmb,.wx-storm .pzUmb{display:block}
+/* 날씨 */
+.wx-rain .pzFall,.wx-storm .pzFall{display:block;opacity:.55;background:repeating-linear-gradient(105deg,transparent 0 14px,rgb(120 160 210/.8) 14px 15px,transparent 15px 34px);background-size:auto;animation:pzRain .5s linear infinite}
+@keyframes pzRain{to{background-position:-40px 120px}}
+.wx-rain .pzField,.wx-storm .pzField{filter:saturate(.8) brightness(.94)}
+.wx-storm .pzField::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:2100;animation:pzFlash 7s infinite}
+@keyframes pzFlash{0%,92%,96%,100%{opacity:0}93%,95%{opacity:.7}}
+.wx-snow .pzFall{display:block;background:radial-gradient(#fff 1.6px,transparent 2.2px) 0 0/34px 30px,radial-gradient(#fff 1.2px,transparent 1.7px) 17px 15px/26px 24px;animation:pzFall 7s linear infinite}
+.wx-fog .pzField::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(255 255 255/.55),rgb(255 255 255/.25));pointer-events:none;z-index:2050}
+.wx-cloudy .pzField{filter:saturate(.9) brightness(.97)}
+/* ===== v24 실시간 공지 ===== */
+#noticeBar{position:fixed;top:0;left:0;right:0;z-index:38;display:flex;align-items:center;gap:10px;padding:9px 46px 9px 16px;background:#5a86c9;color:#fff;font-size:15px;box-shadow:0 3px 10px rgb(0 0 0/.15);animation:ntIn .4s ease-out}
+#noticeBar[hidden]{display:none}
+#noticeBar.nk-fix{background:#e0902a}#noticeBar.nk-event{background:#ef6f5c}#noticeBar.nk-update{background:#3fa58b}
+#noticeBar b{font-family:Jua;font-weight:400;white-space:nowrap;background:rgb(255 255 255/.22);border-radius:99px;padding:1px 10px}
+#noticeBar span{flex:1;min-width:0;overflow-wrap:anywhere}
+#noticeBar small{opacity:.8;font-size:12px;white-space:nowrap}
+#noticeBar button{position:absolute;right:8px;top:50%;translate:0 -50%;background:rgb(255 255 255/.2);color:#fff;border:0;border-radius:10px;min-height:30px;width:30px;padding:0;box-shadow:none}
+@keyframes ntIn{from{translate:0 -100%}}
+body.hasNotice{padding-top:48px}
+body.hasNotice #plaza{top:44px}
+@media(max-width:600px){#noticeBar small{display:none}body.hasNotice{padding-top:64px}body.hasNotice #plaza{top:60px}}
+.ntText{width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:12px;background:var(--wall);color:var(--ink);padding:10px 12px;font:inherit;font-size:15px;margin-top:4px}
+.ntCur{background:var(--wall);border:2px dashed var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:14px}

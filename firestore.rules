@@ -98,6 +98,15 @@ service cloud.firestore {
         allow delete: if request.auth != null && request.auth.uid == uid;
       }
     }
+    // v24 실시간 공지: 누구나 읽기, 운영자만 쓰기
+    match /notice/{nid} {
+      allow read: if true;
+      allow write: if isDev()
+        && request.resource.data.text is string && request.resource.data.text.size() <= 120
+        && request.resource.data.kind in ["info", "fix", "event", "update"]
+        && request.resource.data.on is bool;
+    }
+
     // v23 광장 채팅 속도 제한: 사람마다 마지막 채팅 시각·내용
     match /plazaRate/{u} {
       allow read: if request.auth != null && request.auth.uid == u;
