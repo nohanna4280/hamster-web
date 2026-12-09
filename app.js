@@ -995,7 +995,7 @@ function openGuide() {
     <section><h4>🏆 랭킹 · 🏠 친구 집</h4><ul>
       <li>🟢 접속 중 / ○분 전 으로 친구가 언제 들어왔는지 보여.</li>
       <li>랭킹은 누적 경험치 순서. 친구 줄을 누르면 <b>놀러가기</b> 버튼이 나와.</li>
-      <li>친구 1명당 하루 한 번 <b>쓰다듬기</b>(친구 행복 +10, 내 씨앗 +5) 또는 <b>간식 선물</b>(내 씨앗 3개 → 친구 배부름 +20·행복 +5, 내 씨앗 +8)</li>
+      <li>친구 1명당 하루에 <b>쓰다듬기 3번</b>(친구 행복 +10, 내 씨앗 +5) + <b>간식 선물 3번</b>(내 씨앗 3개 → 친구 배부름 +20·행복 +5, 내 씨앗 +8)</li>
       <li>친구 집에서 <b>📮 한마디 남기기</b>로 따로 메시지를 남길 수 있어 (하루 1개, 같은 날엔 고치기 가능). 내가 남긴 한마디도 거기서 볼 수 있어.</li></ul></section>`);
 }
 
@@ -1421,9 +1421,9 @@ function drawRank() {
     `<div class="pd r${i + 1}"><span class="art">${sprA(r.d.breed, !!r.d.sleeping, r.d.acc)}</span><span class="nm">${esc(r.d.name)}</span><span class="ow">${esc(r.d.owner || "친구")}</span><span class="blk">${i + 1}</span></div>`).join("") : "";
   $("rankList").innerHTML = list.length ? list.map((r, i) => {
     const d = r.d, L = lvl(d.exp || 0), v = sp(d.breed);
-    const me = r.id === uid, sel = !me && r.id === rankSel, done = S?.visited?.[r.id] === today();
+    const me = r.id === uid, sel = !me && r.id === rankSel, vc = S ? vCount(r.id) : { pet: 0, gift: 0 }, done = vc.pet + vc.gift > 0;
     return `<li class="${me ? "me" : "friend"}${sel ? " sel" : ""}" ${me ? "" : `data-id="${esc(r.id)}" tabindex="0" role="button" aria-expanded="${sel}"`}><span class="n">${i + 1}</span><span>${sprA(d.breed, !!d.sleeping, d.acc)}</span>
-      <span><div class="nm">${esc(d.name)}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 방문함</span>` : ""}</div><div class="ow">${esc(d.owner || "친구")}네 · ${v.n}${d.trait ? " · #" + esc(d.trait) : ""} ${me ? `<span class="onl">🟢 접속 중</span>` : seenText(d.seen)}</div></span>
+      <span><div class="nm">${esc(d.name)}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 💗${vc.pet} 🎁${vc.gift}</span>` : ""}</div><div class="ow">${esc(d.owner || "친구")}네 · ${v.n}${d.trait ? " · #" + esc(d.trait) : ""} ${me ? `<span class="onl">🟢 접속 중</span>` : seenText(d.seen)}</div></span>
       <span class="sc">Lv.${L.l}<small>${Math.floor(d.exp || 0)} XP</small></span>
       ${sel ? `<button class="visitBtn" data-visit="${esc(r.id)}">🏠 ${esc(d.owner || "친구")}네 놀러가기</button>` : ""}</li>`;
   }).join("") : `<li><span></span><span></span><span class="ow">아직 아무도 없어. 첫 번째가 되어줘!</span><span></span></li>`;
@@ -1490,12 +1490,26 @@ function sceneHTML(d) {                                // 친구네 케이지 (�
     <div class="plate">${esc(d.name)} · Lv.${L}</div>
   </div>`;
 }
-let visitId = null;
+let visitId = null, busyVisit = false;
+/* v13: 친구 1명당 하루에 쓰다듬기 3번 + 선물 3번 */
+const VMAX = 3;
+function vCount(id) {
+  const v = S?.visited?.[id];
+  if (!v || typeof v !== "object" || v.day !== today()) return { pet: 0, gift: 0 };   // 예전 기록(문자열)은 새로 시작
+  return { pet: v.pet || 0, gift: v.gift || 0 };
+}
+function paintVisitBtns(id, d) {
+  const c = vCount(id), pl = VMAX - c.pet, gl = VMAX - c.gift;
+  $("vPet").disabled = pl <= 0 || !!d.sleeping;
+  $("vGift").disabled = gl <= 0;
+  $("vPet").innerHTML = `🤍 쓰다듬기 <em class="vLeft">${pl}/${VMAX}</em><small>${d.sleeping ? "자는 중이라 쓰다듬기는 못 해" : "친구 아이 행복 +10 · 내 씨앗 +5"}</small>`;
+  $("vGift").innerHTML = `🎁 간식 선물 <em class="vLeft">${gl}/${VMAX}</em><small>내 씨앗 3개 → 배부름 +20 · 행복 +5 · 내 씨앗 +8</small>`;
+  if (pl <= 0 && gl <= 0) $("vNote").textContent = "오늘은 쓰다듬기·선물 다 했어! 내일 또 와줘 🌙";
+}
 function openVisit(id) {
   const d = friendOf(id); if (!d || !S) return;
   visitId = id;
-  const v = sp(d.breed), done = S.visited?.[id] === today();
-  const rewardTxt = "내 씨앗 +5 (선물하면 +8)";
+  const v = sp(d.breed);
   openModal(`🏠 ${d.owner || "친구"}네 집`, `
     <div class="visitScene">${sceneHTML(d)}</div>
     <div class="vInfo">
@@ -1503,41 +1517,49 @@ function openVisit(id) {
       <div class="small">${d.sleeping ? "지금은 집에서 자고 있어. 조용히 선물만 두고 갈 수도 있어." : "친구를 눌러도 쓰다듬을 수 있어."}</div>
     </div>
     <div class="vActs">
-      <button id="vPet" ${done || d.sleeping ? "disabled" : ""}>🤍 쓰다듬기<small>친구 아이 행복 +10</small></button>
-      <button id="vGift" ${done ? "disabled" : ""}>🎁 간식 선물<small>내 씨앗 3개 → 배부름 +20 · 행복 +5</small></button>
+      <button id="vPet"></button>
+      <button id="vGift"></button>
     </div>
-    <p class="vNote" id="vNote">${done ? "오늘은 이미 놀러 왔어! 내일 또 와줘 🌙" : `하루에 한 번, 쓰다듬기나 선물 중 하나만 할 수 있어 · ${rewardTxt}`}</p>
+    <p class="vNote" id="vNote">친구 1명당 하루에 쓰다듬기 ${VMAX}번 + 선물 ${VMAX}번까지 할 수 있어!</p>
     <section class="noteBox"><h4>📮 한마디 남기기 <small>하루 1개 · 오늘 남긴 건 다시 쓰면 고쳐져</small></h4>
       <div class="noteRow"><input id="vMsg" maxlength="30" placeholder="예) ${esc(d.name)}야 귀여워! 또 놀러올게"><button class="go" id="vSend">남기기</button></div>
       <h4 class="nSub">✍️ 내가 남긴 한마디</h4><div id="myNotes"></div></section>`);
   $("vSend").onclick = () => sendNote(id);
   $("vMsg").addEventListener("keydown", e => { if (e.key === "Enter") sendNote(id); });
   drawMyNotes(id);
+  paintVisitBtns(id, d);
   $("vPet").onclick = () => doVisit("pet");
   $("vGift").onclick = () => doVisit("gift");
-  $("vHam")?.addEventListener("click", () => { if (!$("vPet").disabled) doVisit("pet"); else toast("오늘은 이미 쓰다듬어 줬어 💗"); });
+  $("vHam")?.addEventListener("click", () => { if (!$("vPet").disabled) doVisit("pet"); else toast(`오늘 쓰다듬기 ${VMAX}번 다 했어 💗`); });
 }
 async function doVisit(type) {
   const id = visitId, d = friendOf(id); if (!d) return;
-  if (S.visited?.[id] === today()) return;
+  const c = vCount(id), n = c[type] + 1;
+  if (n > VMAX) return;
   if (type === "gift" && S.seeds < 3) { toast("씨앗이 3개 필요해!"); return; }
+  if (busyVisit) return; busyVisit = true;
   $("vPet").disabled = $("vGift").disabled = true;
   const nd = new Date(), day = `${nd.getFullYear()}${String(nd.getMonth() + 1).padStart(2, "0")}${String(nd.getDate()).padStart(2, "0")}`;
   try {
-    await setDoc(doc(db, "hamsters", id, "visits", `${uid}_${day}`), {
+    await setDoc(doc(db, "hamsters", id, "visits", `${uid}_${day}_${type}_${n}`), {
       from: uid, owner: S.owner, name: S.name, breed: S.breed, type, day, t: Date.now(), applied: false
     });
   } catch (e) {
     console.error(e);
-    const already = e.code === "permission-denied";
-    $("vNote").textContent = already ? "오늘은 이미 놀러 왔어! (또는 Firestore 규칙 업데이트 필요)" : "방문 실패… 잠시 후 다시 해줘";
-    if (!already) $("vPet").disabled = $("vGift").disabled = false;
+    busyVisit = false;
+    if (e.code === "permission-denied") {            // 다른 기기에서 이미 했거나, 규칙이 아직 예전 버전
+      S.visited = { ...(S.visited || {}), [id]: { day: today(), ...c, [type]: n } }; save();
+      $("vNote").textContent = "이번 건 이미 한 걸로 나와! (계속 이러면 Firestore 규칙을 새로 게시해줘)";
+    } else $("vNote").textContent = "방문 실패… 잠시 후 다시 해줘";
+    paintVisitBtns(id, d);
     return;
   }
   const reward = type === "gift" ? 8 : 5;
   if (type === "gift") S.seeds -= 3;
   S.seeds += reward;
-  S.visited = { ...Object.fromEntries(Object.entries(S.visited || {}).filter(([, v]) => v === today())), [id]: today() };
+  const keep = Object.fromEntries(Object.entries(S.visited || {}).filter(([, v]) => v && v.day === today()));   // 지난 날 기록 정리
+  S.visited = { ...keep, [id]: { day: today(), ...c, [type]: n } };
+  busyVisit = false;
   addLog(type === "gift" ? `🎁 ${d.owner}네 ${d.name}에게 간식 선물! 🌻+${reward - 3}` : `🏠 ${d.owner}네 ${d.name}를 쓰다듬어 줬어요 🌻+${reward}`);
   mission("visit"); render(); save(true); drawRank();
   const host = document.querySelector(".visitScene .vcage");
@@ -1546,6 +1568,7 @@ async function doVisit(type) {
     e.style.left = (40 + Math.random() * 20) + "%"; e.style.top = "45%"; host.appendChild(e); setTimeout(() => e.remove(), 1100);
   }
   $("vNote").textContent = type === "gift" ? `${d.name}가 냠냠 맛있게 먹었어! 내 씨앗 +${reward - 3} (선물값 빼고)` : `${d.name}가 엄청 좋아해! 내 씨앗 +${reward}`;
+  paintVisitBtns(id, d);
 }
 
 /* 내 집에 누가 놀러왔는지 받기 → 효과 적용 + 팝업 + 기록 */

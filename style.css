@@ -490,3 +490,6 @@ body.editing #ham{pointer-events:none;opacity:.5}
 .steps{margin:0;padding-left:20px;font-size:15px}
 .steps li{margin:4px 0}
 .dlBtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:14px;background:var(--coral);color:#fff;font-family:Jua;text-decoration:none;box-shadow:0 4px 0 #d95f4c}
+
+/* ===== v13 방문 남은 횟수 ===== */
+.vLeft{font-style:normal;font-family:"Gowun Dodum";font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 6px;margin-left:4px;vertical-align:middle}
