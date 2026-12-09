@@ -641,3 +641,45 @@ body.inPlaza{overflow:hidden}
 .pzTip{font-size:13px;color:var(--soft);margin:12px 2px 0}
 @media(max-width:860px){.pzRow{grid-template-columns:minmax(0,1fr)}.pzChat{height:420px}.pzTag{font-size:10px}.pzBub{font-size:12px;max-width:150px}}
 body.inPlaza #devBtn{display:none}
+/* ===== v21 문의 게시판 · 선물함 ===== */
+.tools .askBtn{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tools .askBtn small{font-size:12px;color:var(--soft)}
+.devTools .devHot{grid-column:1/-1;border-color:var(--coral);font-weight:700}
+.askForm textarea,#gsMsg{width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:12px;background:var(--wall);color:var(--ink);padding:10px 12px;font:inherit;font-size:15px;resize:vertical}
+.askCats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.askCats input{display:none}
+.askCats span{display:inline-block;border:2px solid var(--line);border-radius:99px;padding:5px 12px;font-size:14px;cursor:pointer;background:var(--card)}
+.askCats input:checked+span{border-color:var(--coral);background:light-dark(#ffe1d6,#5a3a3a);font-weight:700}
+.askHint{font-size:13px;color:var(--soft);margin:6px 2px 0}
+.askHint[hidden]{display:none}
+.askList{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow:auto}
+.askItem{border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card)}
+.askItem.done{opacity:.85}
+.askHd{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
+.askCat{font-weight:700}
+.askWhen{color:var(--soft)}
+.askSt{margin-left:auto;font-size:12px;border-radius:99px;padding:1px 9px;background:light-dark(#fff1c9,#5a4a2a)}
+.askItem.done .askSt{background:light-dark(#d8f3e9,#2f4a40)}
+.askBody{margin:6px 0 0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.askReply{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:light-dark(#eef6ff,#2a3546);font-size:14px;line-height:1.5}
+.askReply b{color:#5a86c9;margin-right:4px}
+.askAct{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.askAct button,.askTabs button{background:var(--wall);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:5px 10px;font-size:13px}
+.askTabs{display:flex;gap:6px;margin-bottom:10px}
+.askTabs button.on{border-color:var(--coral);font-weight:700}
+.gsAll{float:right;font-size:13px;font-weight:400}
+.gsWho{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;max-height:180px;overflow:auto;font-size:14px}
+.gsWho label{display:flex;align-items:center;gap:4px}
+.gsWho .art{width:26px;display:inline-block}.gsWho .art svg{width:100%;display:block}
+.gsNums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gsNums label{display:flex;flex-direction:column;font-size:13px;gap:3px}
+.gsNums input{border:2px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--wall);color:var(--ink);font:inherit;width:100%;box-sizing:border-box}
+.gsFlags{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-size:14px}
+.gsSel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gsSel label{display:flex;flex-direction:column;font-size:13px;gap:3px}
+.gsSel select{border:2px solid var(--line);border-radius:10px;background:var(--wall);color:var(--ink);font:inherit;font-size:13px}
+@media(max-width:600px){.gsSel,.gsNums{grid-template-columns:1fr}.gsWho{grid-template-columns:1fr}}
+.mailCard{background:light-dark(#fffaf0,#3a3028);border:2px dashed var(--coral);border-radius:16px;padding:14px 16px}
+.mailFrom{margin:0 0 8px;font-weight:700}.mailFrom small{font-weight:400;color:var(--soft);margin-left:6px}
+.mailMsg{margin:0 0 10px;line-height:1.6}
+.mailItems{margin:0;padding-left:20px;line-height:1.8;font-weight:700}

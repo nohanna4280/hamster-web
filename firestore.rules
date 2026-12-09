@@ -1,6 +1,12 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // v21 운영자(개발자) = firebase-config.js 의 devEmails 와 같은 이메일
+    function isDev() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ["hannano7278@gmail.com"];
+    }
     // 내 아이: 로그인한 사람은 다 볼 수 있고, 자기 것만 수정 가능
     match /hamsters/{uid} {
       allow read: if request.auth != null;
@@ -33,6 +39,21 @@ service cloud.firestore {
         allow delete: if request.auth != null && request.auth.uid == uid;
       }
 
+      // v21 운영자 선물함: 운영자만 보내기, 받은 사람은 "받음" 표시만
+      match /mail/{mid} {
+        allow read: if request.auth != null && (request.auth.uid == uid || isDev());
+        allow create: if isDev()
+          && request.resource.data.claimed == false
+          && request.resource.data.msg is string && request.resource.data.msg.size() <= 200
+          && request.resource.data.items is map
+          && request.resource.data.t is number;
+        allow update: if request.auth != null && request.auth.uid == uid
+          && resource.data.claimed == false
+          && request.resource.data.claimed == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["claimed", "claimedAt"]);
+        allow delete: if isDev();
+      }
+
       // v9 한마디: 친구 1명당 하루 1개 (id = 내uid_YYYYMMDD), 같은 날엔 내가 고칠 수 있음
       // 받은 사람 + 쓴 사람만 읽을 수 있음
       match /notes/{nid} {
@@ -60,6 +81,20 @@ service cloud.firestore {
         allow delete: if request.auth != null && request.auth.uid == uid;
       }
     }
+    // v21 문의 게시판: 쓴 사람 + 운영자만 읽기, 답장/상태 변경은 운영자만
+    match /inquiries/{aid} {
+      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isDev());
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == "open"
+        && request.resource.data.cat in ["restore", "bug", "idea", "etc"]
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 5 && request.resource.data.text.size() <= 300
+        && request.resource.data.keys().hasOnly(["uid", "owner", "name", "breed", "lv", "seeds", "cat", "text", "t", "status"]);
+      allow update: if isDev();
+      allow delete: if isDev() || (request.auth != null && resource.data.uid == request.auth.uid);
+    }
+
     // v19 광장 수다: 로그인하면 읽기, 내 이름으로만 쓰기(50자), 고치기 X, 지우기는 내 것만
     match /plaza/{mid} {
       allow read: if request.auth != null;

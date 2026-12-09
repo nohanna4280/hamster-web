@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, onSnapshot, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import * as CFG from "./firebase-config.js";
 // 모바일 로그인 오류(missing initial state) 해결:
 // 배포 사이트에서는 authDomain 을 내 사이트 주소로 → vercel.json 이 /__/auth/ 요청을 firebaseapp.com 으로 넘겨줌
@@ -1110,13 +1110,21 @@ function openModal(title, html) {
   if (gameCleanup) { gameCleanup(); gameCleanup = null; }
   if ($("modal").hidden) lastFocus = document.activeElement;
   $("mTitle").textContent = title; $("mBody").innerHTML = html;
-  $("modal").hidden = false; $("mClose").focus();
+  $("modal").hidden = false; $("mClose").focus({ preventScroll: true });
 }
 function closeModal() { if (gameCleanup) { gameCleanup(); gameCleanup = null; } $("modal").hidden = true; lastFocus?.focus?.();
   if (typeof pendingCL !== "undefined" && pendingCL) { pendingCL = false; setTimeout(openChangelog, 300); } }
 $("mClose").addEventListener("click", closeModal);
 $("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").hidden) closeModal(); });
+/* v21: 미니게임 중 스페이스바를 누르면 포커스된 ✕(닫기)·버튼이 눌려서 게임이 꺼지던 문제 */
+for (const ev of ["keydown", "keyup"]) document.addEventListener(ev, e => {
+  if (e.key !== " " && e.code !== "Space") return;
+  if ($("modal").hidden) return;
+  const t = e.target;
+  if (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable) return;
+  if (t.id === "mClose" || (gameCleanup && t.tagName === "BUTTON")) e.preventDefault();
+}, true);
 $("guideBook").addEventListener("click", openGuide);
 $("guideBtn").addEventListener("click", openGuide);
 $("decoBtn").addEventListener("click", () => S && openDeco());
@@ -1583,7 +1591,7 @@ function startGame() {
     S.lastDaily = today(); S.seeds += 10; addLog("오늘도 출석! 🌻+10");
     setTimeout(() => toast("🌞 오늘의 출석 보상! 씨앗 +10"), 400);
   }
-  render(); save(true); drawRank(); listenVisits(); listenNotes(); maybeShowChangelog();
+  render(); save(true); drawRank(); listenVisits(); listenNotes(); listenMail(); maybeShowChangelog();
   setInterval(heartbeat, 60000);
   setInterval(() => drawRank(), 60000);
   setInterval(() => { decay(); render(); }, 30000);
@@ -2255,6 +2263,10 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v21", items: [
+    "🙋 문의 게시판: 복원 요청·버그 신고·건의를 남기면 운영자가 답장해줘 (내 문의는 나랑 운영자만 볼 수 있어)",
+    "📬 운영자 선물함: 복원 아이템이나 선물이 오면 접속할 때 편지랑 같이 도착해",
+    "🎮 미니게임 중에 스페이스바를 누르면 창이 닫히던 문제 고침"] },
   { v: "v19", items: [
     "🏞 광장 오픈! 🏞 광장 가기 → 지금 접속한 친구들 아이가 한 곳에 모여서 돌아다녀",
     "💬 광장 수다: 오늘 대화가 채팅창에 쭉 남아 (최근 50개) · 말하면 내 아이 머리 위에도 말풍선",
@@ -2280,7 +2292,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v19";
+const APP_VERSION = "v21";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
 function openChangelog() {
@@ -2362,7 +2374,9 @@ function openDev() {
       <button data-t="sleep">${S.sleeping ? "깨우기" : "재우기"}</button><button data-t="wheel">쳇바퀴 타기</button>
       <button data-t="prologue">프롤로그 보기</button><button data-t="trait">성격 바꾸기</button>
       <button data-t="explore">탐험 즉시 완료</button><button data-t="cage">케이지 단계 바꾸기 (${S.cage || 1})</button>
-      <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>`);
+      <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>
+    <section><h4>운영</h4><div class="devTools">
+      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button></div></section>`);
   $("mBody").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.breed = b.dataset.sp; render(); save(); openDev(); });
   $("mBody").querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
     const t = b.dataset.t;
@@ -2380,6 +2394,8 @@ function openDev() {
     if (t === "adopt2") S.adopt2Ticket = true;
     if (t === "nopet2") delete S.pet2;
     if (t === "chlog") { closeModal(); openChangelog(); return; }
+    if (t === "gift") { openGiftSend(); return; }
+    if (t === "asks") { openAskAdmin(); return; }
     if (t === "fight") { closeModal(); lastFight = 0; if (canFight()) startFight(); else toast("지금은 못 싸워 (둘째가 없거나 자는 중/다른 곳에 있음)"); return; }
     if (t === "mission") S.mission = null;
     if (t === "update") { buildSig = -1; updateShown = false; closeModal(); checkUpdate(); return; }
@@ -2659,3 +2675,188 @@ function plazaEmo(e) {
 }
 setInterval(() => { if (plazaOn) { plazaSync(); paintPlazaLog(); } }, 30000);
 $("aPlaza")?.addEventListener("click", openPlaza);
+
+
+/* =========================================================
+   v21 📬 운영자 선물함 + 🙋 문의 게시판
+   - hamsters/{uid}/mail/{id} : 운영자(devEmails)만 보낼 수 있고, 받은 사람은 claimed 만 바꿀 수 있음
+   - inquiries/{id}           : 쓴 사람 + 운영자만 읽기, 답장은 운영자만
+   ========================================================= */
+const isDev = () => { const e = auth.currentUser?.email; return !!(e && DEV_EMAILS.includes(e.toLowerCase())); };
+const ASK_CATS = { restore: "🔧 복원 요청", bug: "🐞 버그 신고", idea: "💡 건의", etc: "💬 기타" };
+const GIFT_NUMS = [["seeds", "🌻 씨앗", 0, 9999], ["badges", "🏅 뱃지", 0, 99], ["xp", "⭐ 경험치", 0, 9999]];
+const GIFT_FLAGS = { full: "💊 상태 전부 회복 (둘째도)", adopt2: "🐣 둘째 입양권", reset: "🎁 오늘 보물 상자·룰렛 다시 하기" };
+
+function giftLines(it = {}) {
+  const out = [];
+  if (it.seeds) out.push(`🌻 씨앗 +${it.seeds}`);
+  if (it.badges) out.push(`🏅 뱃지 +${it.badges}`);
+  if (it.xp) out.push(`⭐ 경험치 +${it.xp}`);
+  if (it.full) out.push("💊 상태 전부 회복");
+  if (it.adopt2) out.push("🐣 둘째 입양권");
+  if (it.reset) out.push("🎁 보물 상자·룰렛 다시 하기");
+  for (const k of it.deco || []) { const d = DECOS.find(x => x.k === k); if (d) out.push(`🛋 ${d.n}`); }
+  for (const k of it.acc || []) if (ACCS[k]) out.push(`🎀 ${ACCS[k].n}`);
+  for (const k of it.theme || []) { const [kind, key] = k.split(":"); const t = (kind === "wall" ? WALLS : FLOORS)[key]; if (t) out.push(`🖼 ${t.n}`); }
+  return out;
+}
+function applyGift(it = {}) {
+  if (it.seeds) S.seeds += +it.seeds;
+  if (it.badges) S.badges = (S.badges || 0) + +it.badges;
+  if (it.xp) gain(+it.xp);
+  if (it.full) { BARS.forEach(([k]) => S[k] = 100); if (S.pet2) BARS.forEach(([k]) => S.pet2[k] = 100); }
+  if (it.adopt2) S.adopt2Ticket = true;
+  if (it.reset) { S.chest = null; S.rouletteDay = null; }
+  if (it.deco?.length) S.owned = [...new Set([...(S.owned || []), ...it.deco])];
+  if (it.acc?.length) S.accOwned = [...new Set([...(S.accOwned || []), ...it.acc])];
+  if (it.theme?.length) S.themes = [...new Set([...(S.themes || []), ...it.theme])];
+}
+
+/* ---- 받는 쪽: 선물함 ---- */
+let mailUnsub = null, mailQueue = [], mailBusy = false;
+function listenMail() {
+  if (mailUnsub || !uid) return;
+  mailUnsub = onSnapshot(query(collection(db, "hamsters", uid, "mail"), where("claimed", "==", false)), q => {
+    mailQueue = q.docs.map(x => ({ ref: x.ref, id: x.id, v: x.data() })).sort((a, b) => a.v.t - b.v.t);
+    showMail();
+  }, e => console.error(e));
+}
+function showMail() {
+  if (!mailQueue.length || !S || mailBusy) return;
+  if (!$("modal").hidden) { setTimeout(showMail, 4000); return; }
+  const { ref, v } = mailQueue[0], lines = giftLines(v.items);
+  openModal("📬 운영자 선물이 도착했어!", `<div class="mailCard">
+      <p class="mailFrom">From. ${esc(v.from || "운영자")} <small>${new Date(v.t).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</small></p>
+      ${v.msg ? `<p class="mailMsg">${esc(v.msg).replace(/\n/g, "<br>")}</p>` : ""}
+      ${lines.length ? `<ul class="mailItems">${lines.map(l => `<li>${l}</li>`).join("")}</ul>` : ""}
+    </div>
+    <div class="mrow"><button class="go" id="mailGet">${lines.length ? "🎁 받기" : "확인"}</button></div>
+    ${mailQueue.length > 1 ? `<p class="mnote" style="text-align:center;margin-top:8px">📬 ${mailQueue.length - 1}개 더 있어</p>` : ""}`);
+  $("mailGet").onclick = async () => {
+    if (mailBusy) return; mailBusy = true; $("mailGet").disabled = true;
+    try {
+      await updateDoc(ref, { claimed: true, claimedAt: Date.now() });   // 먼저 받음 표시 → 두 번 받기 방지
+      applyGift(v.items);
+      addLog(`📬 운영자 선물 받음${lines.length ? ": " + lines.join(", ") : ""}`);
+      render(); save(true);
+      toast(lines.length ? "🎁 선물 받았어!" : "📬 편지 확인!");
+      mailQueue.shift(); closeModal();
+    } catch (e) { console.error(e); toast("받기 실패… 잠시 후 다시 해줘"); $("mailGet").disabled = false; }
+    mailBusy = false;
+    setTimeout(showMail, 500);
+  };
+}
+
+/* ---- 보내는 쪽 (개발자) ---- */
+function openGiftSend(pre = {}) {
+  if (!isDev()) { toast("운영자만 쓸 수 있어"); return; }
+  const people = rows.filter(r => r.d?.name).sort((a, b) => (a.d.owner || "").localeCompare(b.d.owner || ""));
+  const opt = (arr) => arr.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join("");
+  openModal("📬 선물·복원 아이템 보내기", `<p class="mnote">받는 사람이 다음에 접속하면 편지랑 같이 팝업으로 떠. <b>받기</b>를 눌러야 들어가.</p>
+    <section><h4>받는 사람 <label class="gsAll"><input type="checkbox" id="gsAll"> 전체 선택</label></h4>
+      <div class="gsWho">${people.map(r => `<label><input type="checkbox" value="${r.id}" ${pre.to === r.id ? "checked" : ""}><span class="art">${spr(r.d.breed)}</span>${esc(r.d.owner || "?")}네 ${esc(r.d.name)}${r.id === uid ? " (나)" : ""}</label>`).join("")}</div></section>
+    <section><h4>편지</h4><textarea id="gsMsg" maxlength="200" rows="3" placeholder="예) 데이터가 날아간 거 복원해줬어! 불편 드려서 미안해 🙏">${esc(pre.msg || "")}</textarea></section>
+    <section><h4>아이템</h4>
+      <div class="gsNums">${GIFT_NUMS.map(([k, n, , mx]) => `<label>${n}<input type="number" id="gs_${k}" min="0" max="${mx}" value="0"></label>`).join("")}</div>
+      <div class="gsFlags">${Object.entries(GIFT_FLAGS).map(([k, n]) => `<label><input type="checkbox" id="gs_${k}"> ${n}</label>`).join("")}</div>
+      <div class="gsSel">
+        <label>🛋 가구<select id="gs_deco" multiple size="4">${opt(DECOS.map(d => [d.k, `${d.n} (Lv.${d.lv})`]))}</select></label>
+        <label>🎀 액세서리<select id="gs_acc" multiple size="4">${opt(Object.entries(ACCS).map(([k, a]) => [k, a.n]))}</select></label>
+        <label>🖼 벽지·바닥<select id="gs_theme" multiple size="4">${opt([...Object.entries(WALLS).filter(([k]) => k !== "basic").map(([k, t]) => ["wall:" + k, "벽지 · " + t.n]), ...Object.entries(FLOORS).filter(([k]) => k !== "basic").map(([k, t]) => ["floor:" + k, "바닥 · " + t.n])])}</select></label>
+      </div><p class="mnote" style="margin-top:4px;font-size:12px">여러 개 고르려면 Ctrl(맥은 ⌘) 누른 채로 클릭</p>
+    </section>
+    <div class="mrow"><button class="go" id="gsSend">📬 보내기</button></div>`);
+  $("gsAll").onchange = e => $("mBody").querySelectorAll(".gsWho input").forEach(c => c.checked = e.target.checked);
+  $("gsSend").onclick = async () => {
+    const to = [...$("mBody").querySelectorAll(".gsWho input:checked")].map(c => c.value);
+    if (!to.length) { toast("받는 사람을 골라줘"); return; }
+    const items = {};
+    for (const [k, , , mx] of GIFT_NUMS) { const n = Math.max(0, Math.min(mx, Math.floor(+$("gs_" + k).value || 0))); if (n) items[k] = n; }
+    for (const k of Object.keys(GIFT_FLAGS)) if ($("gs_" + k).checked) items[k] = true;
+    for (const k of ["deco", "acc", "theme"]) { const v = [...$("gs_" + k).selectedOptions].map(o => o.value); if (v.length) items[k] = v; }
+    const msg = $("gsMsg").value.trim().slice(0, 200);
+    if (!msg && !giftLines(items).length) { toast("편지나 아이템을 하나는 넣어줘"); return; }
+    if (!confirm(`${to.length}명에게 보낼까?\n\n${giftLines(items).join("\n") || "(편지만)"}`)) return;
+    $("gsSend").disabled = true;
+    try {
+      const v = { from: "운영자 " + (S?.owner || ""), msg, items, t: Date.now(), claimed: false };
+      await Promise.all(to.map(id => addDoc(collection(db, "hamsters", id, "mail"), v)));
+      if (pre.askId) await updateDoc(doc(db, "inquiries", pre.askId), { status: "done", reply: pre.reply || msg || "처리했어!", replyAt: Date.now(), gift: giftLines(items).join(", ") });
+      toast(`📬 ${to.length}명에게 보냈어!`);
+      pre.askId ? openAskAdmin() : closeModal();
+    } catch (e) { console.error(e); toast(e.code === "permission-denied" ? "보내기 실패… Firestore 규칙 게시했는지 확인해줘" : "보내기 실패…"); $("gsSend").disabled = false; }
+  };
+}
+
+/* ---- 문의 게시판 ---- */
+async function openAsk() {
+  if (!uid || !S) { toast("로그인하면 문의를 남길 수 있어"); return; }
+  openModal("🙋 문의 게시판", `<p class="mnote">복원 요청 · 버그 신고 · 건의를 남겨줘. 내 글은 <b>나랑 운영자만</b> 볼 수 있어.</p>
+    <section class="askForm">
+      <div class="askCats">${Object.entries(ASK_CATS).map(([k, n], i) => `<label><input type="radio" name="askCat" value="${k}" ${i ? "" : "checked"}><span>${n}</span></label>`).join("")}</div>
+      <textarea id="askText" maxlength="300" rows="4" placeholder="예) 어제 레벨 8이었는데 오늘 들어오니까 레벨 1이 됐어요. 씨앗은 300개 정도 있었어요."></textarea>
+      <p class="askHint" id="askHint">🔧 복원 요청은 <b>언제쯤</b>, <b>원래 레벨·씨앗·아이템</b>을 적어주면 빨리 처리할 수 있어!</p>
+      <div class="mrow"><button class="go" id="askSend">📨 남기기</button></div>
+    </section>
+    <section><h4>내 문의</h4><div id="askMine" class="askList"><p class="mnote">불러오는 중…</p></div></section>`);
+  $("mBody").querySelectorAll("[name=askCat]").forEach(r => r.onchange = () => $("askHint").hidden = r.value !== "restore" || !r.checked);
+  $("askSend").onclick = async () => {
+    const text = $("askText").value.trim().slice(0, 300), cat = $("mBody").querySelector("[name=askCat]:checked").value;
+    if (text.length < 5) { toast("조금만 더 자세히 적어줘 (5자 이상)"); return; }
+    $("askSend").disabled = true;
+    try {
+      await addDoc(collection(db, "inquiries"), { uid, owner: S.owner || "", name: S.name, breed: S.breed, lv: lvl(S.exp).l, seeds: S.seeds, cat, text, t: Date.now(), status: "open" });
+      toast("📨 문의 남겼어! 운영자가 확인하면 답장해줄게"); $("askText").value = ""; loadMyAsks();
+    } catch (e) { console.error(e); toast(e.code === "permission-denied" ? "남기기 실패… (운영자에게 규칙 게시 요청해줘)" : "남기기 실패… 잠시 후 다시 해줘"); }
+    $("askSend").disabled = false;
+  };
+  loadMyAsks();
+}
+function askItem(a, admin = false) {
+  const when = new Date(a.v.t).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return `<div class="askItem ${a.v.status === "done" ? "done" : ""}">
+    <div class="askHd"><span class="askCat">${ASK_CATS[a.v.cat] || "💬"}</span>${admin ? `<b>${esc(a.v.owner)}네 ${esc(a.v.name)}</b> <small>Lv.${a.v.lv ?? "?"} · 🌻${a.v.seeds ?? "?"}</small>` : ""}<small class="askWhen">${when}</small>
+      <span class="askSt">${a.v.status === "done" ? "✅ 답변 완료" : "⏳ 확인 중"}</span></div>
+    <p class="askBody">${esc(a.v.text).replace(/\n/g, "<br>")}</p>
+    ${a.v.reply ? `<p class="askReply"><b>운영자</b> ${esc(a.v.reply).replace(/\n/g, "<br>")}${a.v.gift ? `<br><small>📬 보낸 선물: ${esc(a.v.gift)}</small>` : ""}</p>` : ""}
+    ${admin ? `<div class="askAct"><button data-gift="${a.id}">📬 답장 + 선물</button><button data-reply="${a.id}">💬 답장만</button>${a.v.status === "done" ? "" : `<button data-done="${a.id}">✅ 완료 표시</button>`}<button data-del="${a.id}">🗑</button></div>` : ""}
+  </div>`;
+}
+async function loadMyAsks() {
+  const box = $("askMine"); if (!box) return;
+  try {
+    const q = await getDocs(query(collection(db, "inquiries"), where("uid", "==", uid)));
+    const list = q.docs.map(d => ({ id: d.id, v: d.data() })).sort((a, b) => b.v.t - a.v.t);
+    if ($("askMine")) $("askMine").innerHTML = list.length ? list.map(a => askItem(a)).join("") : `<p class="mnote">아직 남긴 문의가 없어</p>`;
+  } catch (e) { console.error(e); if ($("askMine")) $("askMine").innerHTML = `<p class="mnote">못 불러왔어…</p>`; }
+}
+async function openAskAdmin() {
+  if (!isDev()) return;
+  openModal("🙋 문의 게시판 관리", `<p class="mnote">친구들이 남긴 문의야. <b>📬 답장 + 선물</b>로 복원 아이템을 보내면 자동으로 "답변 완료"가 돼.</p>
+    <div class="askTabs"><button class="on" data-f="open">⏳ 확인 중</button><button data-f="all">전체</button></div><div id="askAll" class="askList"><p class="mnote">불러오는 중…</p></div>`);
+  let list = [], f = "open";
+  const paint = () => {
+    const show = list.filter(a => f === "all" || a.v.status !== "done");
+    $("askAll").innerHTML = show.length ? show.map(a => askItem(a, true)).join("") : `<p class="mnote">${f === "open" ? "처리할 문의가 없어 🎉" : "문의가 없어"}</p>`;
+    $("askAll").querySelectorAll("button").forEach(b => b.onclick = async () => {
+      const id = b.dataset.gift || b.dataset.reply || b.dataset.done || b.dataset.del, a = list.find(x => x.id === id); if (!a) return;
+      try {
+        if (b.dataset.gift) {
+          const reply = prompt("답장 내용 (선물 편지에도 같이 들어가)", a.v.cat === "restore" ? "복원해줬어! 선물함 확인해줘 🙏" : "확인했어! 고마워 😊"); if (reply === null) return;
+          openGiftSend({ to: a.v.uid, msg: reply, reply, askId: id }); return;
+        }
+        if (b.dataset.reply) { const reply = prompt("답장 내용"); if (!reply) return; await updateDoc(doc(db, "inquiries", id), { status: "done", reply: reply.slice(0, 300), replyAt: Date.now() }); }
+        if (b.dataset.done) await updateDoc(doc(db, "inquiries", id), { status: "done", replyAt: Date.now() });
+        if (b.dataset.del) { if (!confirm("이 문의를 지울까?")) return; await deleteDoc(doc(db, "inquiries", id)); }
+        load();
+      } catch (e) { console.error(e); toast("실패… 규칙을 확인해줘"); }
+    });
+  };
+  const load = async () => {
+    try { const q = await getDocs(query(collection(db, "inquiries"), orderBy("t", "desc"), limit(100))); list = q.docs.map(d => ({ id: d.id, v: d.data() })); paint(); }
+    catch (e) { console.error(e); $("askAll").innerHTML = `<p class="mnote">못 불러왔어… Firestore 규칙을 게시했는지 확인해줘</p>`; }
+  };
+  $("mBody").querySelectorAll(".askTabs button").forEach(b => b.onclick = () => { f = b.dataset.f; $("mBody").querySelectorAll(".askTabs button").forEach(x => x.classList.toggle("on", x === b)); paint(); });
+  load();
+}
+$("askBtn")?.addEventListener("click", openAsk);
