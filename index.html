@@ -30,6 +30,7 @@
   <header>
     <div class="logo"><span class="logoSpr" id="logoSpr"></span><h1>햄찌 키우기</h1></div>
     <div class="hud">
+      <button class="chip verChip" id="verChip">🆕</button>
       <span class="chip" id="clock">🕒 --:--</span>
       <span class="chip" id="wxChip" hidden>☀️ 맑음</span>
       <span class="chip" id="dayChip" hidden>📅 1일째</span>
@@ -95,6 +96,8 @@
         <div class="dlay" id="lay-front"></div>
         <div class="dirt" id="dirt"></div>
         <div id="ham"><div class="flip" id="hamFlip"></div><div class="shadow"></div></div>
+        <div id="ham2" hidden><div class="flip" id="ham2Flip"></div><div class="shadow"></div></div>
+        <div class="fightFx" id="fightFx" hidden><span class="dust"></span><span class="dust d2"></span><span class="dust d3"></span><i>💢</i><b></b></div>
         <div class="moodtag" id="mood">…</div>
         <div class="plate" id="plate">이름표</div>
         <div class="awaySign" id="awaySign" hidden></div>
@@ -104,6 +107,7 @@
     </div>
 
     <aside class="panel">
+      <div class="petTabs" id="petTabs" hidden></div>
       <div class="profile">
         <div class="portrait" id="portrait"></div>
         <div>

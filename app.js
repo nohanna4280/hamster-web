@@ -449,6 +449,7 @@ function decay() {
   S.happy = clamp(S.happy - m * 0.1);
   S.clean = clamp(S.clean - m * 0.07 * (T.clean || 1));
   S.energy = clamp(S.energy + m * (S.sleeping ? 1.2 * (T.sleep || 1) : 0.25));
+  decayPet2(m);
   S.last = now;
   if (S.sleeping && S.energy >= 100) { S.sleeping = false; addLog("푹 자고 일어났어요 ☀️"); }
 }
@@ -490,7 +491,7 @@ function render() {
   $("cage").classList.toggle("terra", !!v.terra);
   $("cage").classList.toggle("nowheel", !!v.noWheel);
   $("bowl").classList.toggle("empty", S.hunger < 30);
-  renderDeco(); applyTheme(); renderMissions();
+  renderDeco(); applyTheme(); renderMissions(); renderPet2();
   $("badgeChip").textContent = "🏅 " + (S.badges || 0);
   $("dirt").style.opacity = S.clean < 60 ? ((60 - S.clean) / 60).toFixed(2) : 0;
   $("feedTxt").textContent = `${food} 밥주기`;
@@ -981,6 +982,11 @@ function openGuide() {
       <li>산 가구는 <b>꾸미기</b>에서 놓기/치우기, <b>🖐 위치 옮기기</b>로 끌어서 자리를 바꿀 수 있어.</li>
       <li><b>액세서리</b>: ${Object.values(ACCS).map(a => `${a.n}(Lv.${a.lv}·🌻${a.price})`).join(", ")} — 모자 칸 1개 + 얼굴 칸 1개</li>
       <li><b>케이지 확장</b>: ${UPGRADES.map(u => `${u.n}(Lv.${u.lv}·🌻${u.price})`).join(" → ")}</li></ul></section>
+    <section><h4>🐣 둘째 입양</h4><ul>
+      <li><b>Lv.${ADOPT2_LV}</b>이 되거나 ✨ 특별 상점의 <b>둘째 입양권</b>으로 한 마리 더 데려올 수 있어 (최대 2마리).</li>
+      <li>같이 살 수 있는 동물끼리만: ${Object.values(BUDDY).map(b => b.n).join(" · ")} (각자 같은 그룹끼리). 골든 햄스터·고슴도치는 혼자 살아야 해.</li>
+      <li>씨앗·레벨·가구는 같이 쓰고, 상태랑 성격은 따로! 케이지에서 아이를 누르면 돌볼 아이가 바뀌어.</li>
+      <li>💢 같이 살다 보면 가끔 싸워 (행복이 낮을수록 자주). 싸우면 둘 다 행복 -5라서 쓰다듬어서 달래줘야 해.</li></ul></section>
     <section><h4>📋 오늘의 미션</h4><ul>
       <li>매일 미션 3개가 랜덤으로 나와. 하나 끝낼 때마다 🌻+5, 3개 다 하면 보너스 🌻+15 · XP+20!</li></ul></section>
     <section><h4>🖼 벽지 · 바닥</h4><ul>
@@ -1007,7 +1013,8 @@ function openModal(title, html) {
   $("mTitle").textContent = title; $("mBody").innerHTML = html;
   $("modal").hidden = false; $("mClose").focus();
 }
-function closeModal() { if (gameCleanup) { gameCleanup(); gameCleanup = null; } $("modal").hidden = true; lastFocus?.focus?.(); }
+function closeModal() { if (gameCleanup) { gameCleanup(); gameCleanup = null; } $("modal").hidden = true; lastFocus?.focus?.();
+  if (typeof pendingCL !== "undefined" && pendingCL) { pendingCL = false; setTimeout(openChangelog, 300); } }
 $("mClose").addEventListener("click", closeModal);
 $("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").hidden) closeModal(); });
@@ -1036,7 +1043,7 @@ const travel = l => Math.max(2.5, Math.abs(l - lastX) / 4);   // 초당 약 4%
 function walkLoop() {
   clearTimeout(walkT);
   const ham = $("ham");
-  if (!S || S.sleeping || S.explore || !walking || editing) { walkT = setTimeout(walkLoop, 2000); return; }
+  if (!S || S.sleeping || S.explore || !walking || editing || (typeof fighting !== "undefined" && fighting)) { walkT = setTimeout(walkLoop, 2000); return; }
   const v = sp(S.breed);
   if ((S.cage || 1) >= 2 && Math.random() < .2) { climbLoft(); return; }
   if (!v.terra && !v.noWheel && S.energy > 25 && Math.random() < .25) { runWheel(6000 + Math.random() * 5000); return; }
@@ -1422,8 +1429,8 @@ function drawRank() {
   $("rankList").innerHTML = list.length ? list.map((r, i) => {
     const d = r.d, L = lvl(d.exp || 0), v = sp(d.breed);
     const me = r.id === uid, sel = !me && r.id === rankSel, vc = S ? vCount(r.id) : { pet: 0, gift: 0 }, done = vc.pet + vc.gift > 0;
-    return `<li class="${me ? "me" : "friend"}${sel ? " sel" : ""}" ${me ? "" : `data-id="${esc(r.id)}" tabindex="0" role="button" aria-expanded="${sel}"`}><span class="n">${i + 1}</span><span>${sprA(d.breed, !!d.sleeping, d.acc)}</span>
-      <span><div class="nm">${esc(d.name)}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 💗${vc.pet} 🎁${vc.gift}</span>` : ""}</div><div class="ow">${esc(d.owner || "친구")}네 · ${v.n}${d.trait ? " · #" + esc(d.trait) : ""} ${me ? `<span class="onl">🟢 접속 중</span>` : seenText(d.seen)}</div></span>
+    return `<li class="${me ? "me" : "friend"}${sel ? " sel" : ""}" ${me ? "" : `data-id="${esc(r.id)}" tabindex="0" role="button" aria-expanded="${sel}"`}><span class="n">${i + 1}</span><span class="rkArt">${sprA(d.breed, !!d.sleeping, d.acc)}${d.pet2 ? `<i class="rk2">${sprA(d.pet2.breed, !!d.pet2.sleeping, d.pet2.acc)}</i>` : ""}</span>
+      <span><div class="nm">${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 💗${vc.pet} 🎁${vc.gift}</span>` : ""}</div><div class="ow">${esc(d.owner || "친구")}네 · ${v.n}${d.trait ? " · #" + esc(d.trait) : ""} ${me ? `<span class="onl">🟢 접속 중</span>` : seenText(d.seen)}</div></span>
       <span class="sc">Lv.${L.l}<small>${Math.floor(d.exp || 0)} XP</small></span>
       ${sel ? `<button class="visitBtn" data-visit="${esc(r.id)}">🏠 ${esc(d.owner || "친구")}네 놀러가기</button>` : ""}</li>`;
   }).join("") : `<li><span></span><span></span><span class="ow">아직 아무도 없어. 첫 번째가 되어줘!</span><span></span></li>`;
@@ -1444,7 +1451,7 @@ function startGame() {
     S.lastDaily = today(); S.seeds += 10; addLog("오늘도 출석! 🌻+10");
     setTimeout(() => toast("🌞 오늘의 출석 보상! 씨앗 +10"), 400);
   }
-  render(); save(true); drawRank(); listenVisits(); listenNotes();
+  render(); save(true); drawRank(); listenVisits(); listenNotes(); maybeShowChangelog();
   setInterval(heartbeat, 60000);
   setInterval(() => drawRank(), 60000);
   setInterval(() => { decay(); render(); }, 30000);
@@ -1487,7 +1494,8 @@ function sceneHTML(d) {                                // 친구네 케이지 (�
     ${lay("front")}
     <div class="dirt" style="opacity:${dirt}"></div>
     ${d.sleeping ? `<div class="vz">Z z z</div>` : d.explore && d.explore.until > Date.now() ? `<div class="vz">🎒 탐험 중</div>` : `<button class="vham" id="vHam" aria-label="쓰다듬기">${liveA(d.breed, d.acc)}<span class="shadow"></span></button>`}
-    <div class="plate">${esc(d.name)} · Lv.${L}</div>
+    ${d.pet2 && !d.pet2.sleeping && !(d.explore && d.explore.until > Date.now()) ? `<div class="vham vham2">${liveA(d.pet2.breed, d.pet2.acc)}<span class="shadow"></span></div>` : ""}
+    <div class="plate">${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""} · Lv.${L}</div>
   </div>`;
 }
 let visitId = null, busyVisit = false;
@@ -1766,7 +1774,8 @@ document.addEventListener("visibilitychange", checkUpdate);
    ========================================================= */
 const SPECIALS = {
   potion: { n: "성격 바꾸기 물약", i: "🧪", d: "성격을 원하는 걸로 바꿔줘", seeds: 150, badges: 5 },
-  ticket: { n: "동물 변경권",     i: "🎫", d: "이름·레벨·가구는 그대로, 동물 종류만 바꿔", seeds: 300, badges: 10 }
+  ticket: { n: "동물 변경권",     i: "🎫", d: "이름·레벨·가구는 그대로, 동물 종류만 바꿔", seeds: 300, badges: 10 },
+  adopt2: { n: "둘째 입양권",     i: "🐣", d: "Lv.10 전에도 둘째를 데려올 수 있어 (같이 살 수 있는 동물만)", seeds: 400, badges: 30 }
 };
 function giveBadge(why) {
   S.badges = (S.badges || 0) + 1;
@@ -1781,6 +1790,11 @@ function buySpecial(k, pay) {
     if (pay === "seeds") S.seeds -= it.seeds; else S.badges -= it.badges;
     mission("shop"); render(); save(true); drawRank();
   };
+  if (k === "adopt2") {
+    if (S.pet2 || S.adopt2Ticket || lvl(S.exp).l >= ADOPT2_LV) { toast(S.pet2 ? "이미 둘째가 있어!" : "벌써 둘째를 데려올 수 있어! 패널 위 🐣 버튼을 눌러봐"); return; }
+    if (SOLO[S.breed]) { toast(SOLO[S.breed]); return; }
+    S.adopt2Ticket = true; done(); addLog("🐣 둘째 입양권 구매!"); toast("🐣 둘째 입양권! 바로 데려와볼까?"); openAdopt2(); return;
+  }
   if (k === "potion") {
     openModal("🧪 성격 바꾸기 물약", `<p class="mnote">새 성격을 골라줘. (지금: <b>${esc(S.trait || "없음")}</b>)</p>
       <div class="gList">${Object.entries(TRAITS).map(([t, v]) => `<button class="gCard" data-tr="${t}" ${t === S.trait ? "disabled" : ""}><span class="gi">🎲</span><span><b>${t}</b><small>${v.d}</small></span></button>`).join("")}</div>`);
@@ -1791,12 +1805,198 @@ function buySpecial(k, pay) {
   }
   if (k === "ticket") {
     openModal("🎫 동물 변경권", `<p class="mnote">어떤 친구로 바꿀까? 이름·레벨·가구·액세서리는 그대로야.</p>
-      <div class="devGrid">${Object.entries(SPECIES).map(([s, v]) => `<button data-sp2="${s}" ${s === S.breed ? "disabled" : ""}><span>${spr(s)}</span>${v.short}</button>`).join("")}</div>`);
+      ${S.pet2 ? `<p class="mnote">둘째 ${esc(S.pet2.name)}랑 같이 살 수 있는 동물로만 바꿀 수 있어.</p>` : ""}
+      <div class="devGrid">${Object.entries(SPECIES).map(([s, v]) => `<button data-sp2="${s}" ${s === S.breed || (S.pet2 && groupOf(s) !== groupOf(S.pet2.breed)) ? "disabled" : ""}><span>${spr(s)}</span>${v.short}</button>`).join("")}</div>`);
     $("mBody").querySelectorAll("[data-sp2]").forEach(b => b.onclick = () => {
       const old = sp(S.breed).n; S.breed = b.dataset.sp2; done();
       addLog(`🎫 ${old} → ${sp(S.breed).n}(으)로 변신!`); toast(`🎫 ${sp(S.breed).n}(으)로 바뀌었어!`); closeModal();
     });
   }
+}
+
+/* =========================================================
+   v14 🐣 둘째 입양 (같이 살 수 있는 동물끼리만)
+   - 지금 돌보는 아이 = S (기존 코드 그대로), 다른 아이 = S.pet2
+   - 아이를 바꾸면 두 아이의 개별 정보(PK)를 서로 맞바꿈 → 기존 기능이 전부 그대로 동작
+   - 씨앗·레벨·가구·뱃지 등은 같이 씀
+   ========================================================= */
+const PK = ["name", "breed", "trait", "hunger", "happy", "clean", "energy", "born", "sleeping", "acc"];
+const BUDDY = {                                         // 같이 살 수 있는 그룹 (실제 습성 기준)
+  dwarf:  { n: "드워프 햄스터", list: ["jungle", "pudding", "panda", "choco"], why: "드워프 햄스터는 어릴 때부터 같이 지내면 둘이서도 잘 살아" },
+  guinea: { n: "기니피그",     list: ["guinea"], why: "기니피그는 무리 생활을 좋아해서 친구가 있으면 더 행복해" },
+  sugar:  { n: "날다람쥐",     list: ["sugar"],  why: "날다람쥐는 사회성이 강해서 같이 사는 게 좋아" },
+  frog:   { n: "개구리",       list: ["frog"],   why: "개구리는 넓은 테라리움에서 여럿이 같이 살 수 있어" }
+};
+const SOLO = { golden: "골든 햄스터는 영역 다툼이 심해서 꼭 혼자 살아야 해", hedgehog: "고슴도치는 혼자 지내는 걸 좋아하는 동물이야" };
+const groupOf = k => Object.keys(BUDDY).find(g => BUDDY[g].list.includes(k)) || null;
+const ADOPT2_LV = 10;
+const canAdopt2 = () => lvl(S.exp).l >= ADOPT2_LV || !!S.adopt2Ticket;
+
+function swapPets(silent) {
+  if (!S.pet2) return;
+  const o = {}; PK.forEach(k => o[k] = S[k]);
+  PK.forEach(k => S[k] = S.pet2[k]);
+  S.pet2 = { ...S.pet2, ...o };
+  const a = $("ham").style.left, b = $("ham2").style.left;          // 화면 위치도 맞바꿔서 자연스럽게
+  $("ham").style.transitionDuration = $("ham2").style.transitionDuration = "0s";
+  $("ham").style.left = b || "60%"; $("ham2").style.left = a || "30%";
+  lastX = parseFloat(b) || 60;
+  if (!silent) toast(`🐾 이제 ${S.name}를 돌볼게!`);
+  render(); save(); drawRank();
+}
+
+/* 다른 아이(S.pet2)도 시간 흐름 적용 */
+function decayPet2(m) {
+  const p = S.pet2; if (!p || m <= 0) return;
+  const T = TRAITS[p.trait] || {};
+  p.hunger = clamp(p.hunger - m * (p.sleeping ? 0.07 : 0.14) * (T.hunger || 1));
+  p.happy = clamp(p.happy - m * 0.1);
+  p.clean = clamp(p.clean - m * 0.07 * (T.clean || 1));
+  p.energy = clamp(p.energy + m * (p.sleeping ? 1.2 * (T.sleep || 1) : 0.25));
+  if (p.sleeping && p.energy >= 100) { p.sleeping = false; addLog(`${p.name}가 푹 자고 일어났어요 ☀️`); }
+}
+
+/* 케이지 속 둘째: 따로 돌아다님, 누르면 그 아이로 바꿔서 돌보기 */
+let walk2T, last2 = 30;
+function renderPet2() {
+  const p = S?.pet2, el = $("ham2"), tab = $("petTabs");
+  if (!p) { el.hidden = true; tab.hidden = !(S && (canAdopt2() && !SOLO[S.breed])); paintTabs(); return; }
+  el.hidden = false; tab.hidden = false;
+  $("ham2Flip").innerHTML = p.sleeping ? sprA(p.breed, true, p.acc) : liveA(p.breed, p.acc);
+  el.classList.toggle("inHouse", !!p.sleeping || !!S.explore);
+  paintTabs();
+}
+function paintTabs() {
+  const t = $("petTabs"); if (!S) return;
+  t.innerHTML = S.pet2
+    ? `<button class="on" aria-pressed="true"><span>${sprA(S.breed, false, S.acc)}</span>${esc(S.name)}</button><button data-swap aria-pressed="false"><span>${sprA(S.pet2.breed, false, S.pet2.acc)}</span>${esc(S.pet2.name)}</button>`
+    : `<button class="adoptMore" data-adopt2>🐣 둘째 입양하기</button>`;
+}
+function walk2() {
+  clearTimeout(walk2T);
+  const el = $("ham2");
+  if (!S?.pet2 || S.pet2.sleeping || S.explore || el.hidden || fighting) { walk2T = setTimeout(walk2, 3000); return; }
+  let x = 8 + Math.random() * 68;
+  if (Math.abs(x - last2) < 8) x = last2 + (x > last2 ? 12 : -12);
+  x = Math.max(6, Math.min(78, x));
+  const dur = Math.max(2.5, Math.abs(x - last2) / 4);
+  el.style.transitionDuration = dur + "s"; el.classList.add("walk"); el.style.left = x + "%"; last2 = x;
+  walk2T = setTimeout(() => { el.classList.remove("walk"); walk2T = setTimeout(walk2, 3500 + Math.random() * 6000); }, dur * 1000);
+}
+walk2T = setTimeout(walk2, 4000);
+$("ham2").addEventListener("click", () => { if (S?.pet2) swapPets(); });
+$("petTabs").addEventListener("click", e => {
+  if (e.target.closest("[data-swap]")) swapPets();
+  if (e.target.closest("[data-adopt2]")) openAdopt2();
+});
+
+/* =========================================================
+   💢 가끔 티격태격 (둘 다 깨어 있고 바닥에 있을 때)
+   행복이 낮을수록 더 자주 싸움 · 싸우면 둘 다 행복 -5 + 기록
+   ========================================================= */
+let lastFight = 0, fighting = false;
+const FIGHT_LINES = ["간식 내 거야!", "자리 비켜!", "흥!", "내가 먼저 왔거든?", "쳇바퀴 내 차례야!"];
+function canFight() {
+  const h = $("ham"), h2 = $("ham2");
+  if (!S?.pet2 || fighting || editing || S.sleeping || S.pet2.sleeping || S.explore || !walking) return false;
+  if (h.classList.contains("running") || h.classList.contains("inHouse") || h2.hidden) return false;
+  if ((parseFloat(h.style.bottom) || HOME_B) > HOME_B + 1) return false;        // 다락·쳇바퀴 위면 패스
+  return Date.now() - lastFight > 5 * 60 * 1000;                                 // 최소 5분 간격
+}
+function fightCheck() {
+  if (!canFight()) return;
+  const avg = (S.happy + S.pet2.happy) / 2;
+  const chance = avg < 40 ? .35 : avg < 70 ? .18 : .08;                          // 1분마다 확률 체크
+  if (Math.random() < chance) startFight();
+}
+setInterval(fightCheck, 60 * 1000);
+function startFight() {
+  fighting = true; lastFight = Date.now();
+  clearTimeout(walkT); clearTimeout(walk2T);
+  const h = $("ham"), h2 = $("ham2");
+  const a = parseFloat(h.style.left) || 50, b = parseFloat(h2.style.left) || 30;
+  const mid = Math.max(14, Math.min(70, (a + b) / 2)), left = a <= b;
+  h.classList.add("walk"); h2.classList.add("walk");
+  moveHam(mid + (left ? -5 : 5), HOME_B, 1.6);
+  h2.style.transitionDuration = "1.6s"; h2.style.left = (mid + (left ? 5 : -5)) + "%";
+  setTimeout(() => {
+    h.classList.remove("walk"); h2.classList.remove("walk");
+    h.classList.add("fighting"); h2.classList.add("fighting");
+    const fx = $("fightFx");
+    fx.style.left = `calc(${mid}% + ${h.getBoundingClientRect().width / 2}px)`; fx.hidden = false;
+    fx.querySelector("b").textContent = FIGHT_LINES[Math.floor(Math.random() * FIGHT_LINES.length)];
+    setTimeout(() => {
+      fx.hidden = true; h.classList.remove("fighting"); h2.classList.remove("fighting");
+      S.happy = clamp(S.happy - 5); S.pet2.happy = clamp(S.pet2.happy - 5);
+      addLog(`💢 ${S.name}랑 ${S.pet2.name}가 티격태격 싸웠어요… 둘 다 행복 -5`);
+      toast(`💢 ${S.name}랑 ${S.pet2.name}가 싸웠어! 쓰다듬어서 달래줘`);
+      render(); save();
+      h.classList.add("walk"); h2.classList.add("walk");                          // 삐져서 서로 반대쪽으로
+      moveHam(Math.max(6, mid + (left ? -22 : 22)), HOME_B, 2.5);
+      h2.style.transitionDuration = "2.5s"; last2 = Math.min(78, Math.max(6, mid + (left ? 22 : -22))); h2.style.left = last2 + "%";
+      setTimeout(() => {
+        h.classList.remove("walk"); h2.classList.remove("walk"); fighting = false;
+        walkT = setTimeout(walkLoop, 4000); walk2T = setTimeout(walk2, 6000);
+      }, 2500);
+    }, 2600);
+  }, 1600);
+}
+
+/* 둘째 입양 화면 */
+function openAdopt2() {
+  if (S.pet2) return;
+  if (SOLO[S.breed]) { openModal("🐣 둘째 입양", `<p class="mnote">${SOLO[S.breed]}. 그래서 ${esc(S.name)}랑은 다른 친구를 같이 키울 수 없어 🥲</p><p class="mnote">✨ 특별 상점의 <b>동물 변경권</b>으로 같이 살 수 있는 동물로 바꾸면 둘째를 들일 수 있어.</p>`); return; }
+  if (!canAdopt2()) {
+    openModal("🐣 둘째 입양", `<p class="mnote">둘째는 <b>Lv.${ADOPT2_LV}</b>이 되거나, ✨ 특별 상점의 <b>둘째 입양권</b>(🏅${SPECIALS.adopt2.badges} 또는 🌻${SPECIALS.adopt2.seeds})이 있으면 데려올 수 있어.</p>
+      <div class="mrow"><button class="go" id="toSpecial">✨ 특별 상점 가기</button></div>`);
+    $("toSpecial").onclick = () => openShop("special"); return;
+  }
+  const g = groupOf(S.breed), list = BUDDY[g].list;
+  let pick2 = list[0];
+  const draw = () => {
+    openModal("🐣 둘째 입양", `<p class="mnote">${esc(S.name)}(${sp(S.breed).n})랑은 <b>${BUDDY[g].n}</b>끼리만 같이 살 수 있어. ${BUDDY[g].why}!</p>
+      <div class="devGrid">${list.map(k => `<button data-k2="${k}" class="${k === pick2 ? "on" : ""}"><span>${spr(k)}</span>${sp(k).short}</button>`).join("")}</div>
+      <div class="noteRow" style="margin-top:12px"><input id="name2" maxlength="10" placeholder="둘째 이름 (최대 10자)"><button class="go" id="adopt2Go">입양하기</button></div>
+      <p class="mnote" style="margin-top:8px">씨앗·레벨·가구는 같이 쓰고, 배부름·행복 같은 상태랑 성격은 따로야. 케이지에서 아이를 누르면 돌볼 아이가 바뀌어.</p>`);
+    $("mBody").querySelectorAll("[data-k2]").forEach(b => b.onclick = () => { const nm = $("name2").value; pick2 = b.dataset.k2; draw(); $("name2").value = nm; });
+    $("adopt2Go").onclick = () => {
+      const nm = $("name2").value.trim().slice(0, 10);
+      if (!nm) { toast("둘째 이름을 지어줘!"); $("name2").focus(); return; }
+      const ks = Object.keys(TRAITS);
+      S.pet2 = { name: nm, breed: pick2, trait: ks[Math.floor(Math.random() * ks.length)], hunger: 80, happy: 90, clean: 90, energy: 100, born: Date.now(), sleeping: false, acc: {} };
+      if (lvl(S.exp).l < ADOPT2_LV) S.adopt2Ticket = false;   // 입양권 사용
+      addLog(`🐣 둘째 ${nm}(이)가 가족이 됐어요! 성격은 ${S.pet2.trait}`);
+      closeModal(); render(); save(true); drawRank();
+      toast(`🐣 ${nm}(이)가 왔어! ${S.name}랑 사이좋게 지낼 거야`);
+    };
+  };
+  draw();
+}
+
+/* =========================================================
+   v14 🆕 업데이트 소식 (지금 버전 내용만)
+   ========================================================= */
+const APP_VERSION = "v14";
+let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
+const CHANGELOG = [
+  "🐣 둘째 입양! Lv.10이 되거나 ✨ 특별 상점의 둘째 입양권(🏅30 / 🌻400)으로 데려올 수 있어",
+  "💢 같이 살다 보면 가끔 티격태격 싸워! 싸우면 둘 다 행복이 조금 떨어지니까 쓰다듬어서 달래줘",
+  "🤝 같이 살 수 있는 동물끼리만: 드워프 햄스터(정글리안·푸딩·판다·초코)끼리, 기니피그끼리, 날다람쥐끼리, 개구리끼리 (골든 햄스터·고슴도치는 혼자 살아야 해)",
+  "🐾 케이지에서 다른 아이를 누르거나 패널 위 탭을 누르면 돌볼 아이가 바뀌어",
+  "🏆 랭킹이랑 친구 집에서도 두 아이가 같이 보여",
+  "🆕 이 업데이트 소식 창 추가 (오른쪽 위 버전 칩을 누르면 다시 볼 수 있어)"
+];
+function openChangelog() {
+  pendingCL = false;
+  openModal(`🆕 ${APP_VERSION} 업데이트 소식`, `<ul class="chlog">${CHANGELOG.map(c => `<li>${c}</li>`).join("")}</ul>`);
+  try { localStorage.setItem("seenVersion", APP_VERSION); } catch (e) {}
+  $("verChip").classList.remove("new");
+}
+$("verChip").textContent = "🆕 " + APP_VERSION;
+$("verChip").addEventListener("click", openChangelog);
+function maybeShowChangelog() {
+  let seen = null; try { seen = localStorage.getItem("seenVersion"); } catch (e) {}
+  if (seen !== APP_VERSION) { $("verChip").classList.add("new"); pendingCL = true; setTimeout(() => { if (pendingCL && $("modal").hidden) { pendingCL = false; openChangelog(); } }, 1500); }
 }
 
 /* =========================================================
@@ -1835,7 +2035,7 @@ function openDev() {
       <button data-t="sleep">${S.sleeping ? "깨우기" : "재우기"}</button><button data-t="wheel">쳇바퀴 타기</button>
       <button data-t="prologue">프롤로그 보기</button><button data-t="trait">성격 바꾸기</button>
       <button data-t="explore">탐험 즉시 완료</button><button data-t="cage">케이지 단계 바꾸기 (${S.cage || 1})</button>
-      <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>`);
+      <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="fight">싸움 보기</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>`);
   $("mBody").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.breed = b.dataset.sp; render(); save(); openDev(); });
   $("mBody").querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
     const t = b.dataset.t;
@@ -1849,6 +2049,10 @@ function openDev() {
     if (t === "wx") { const ks = Object.keys(WX_LABEL); WX = ks[(ks.indexOf(WX) + 1) % ks.length]; $("wxChip").textContent = WX_LABEL[WX]; winKey = null; drawWin(document.body.classList.contains("night")); }
     if (t === "all") { S.owned = DECOS.map(d => d.k); S.accOwned = Object.keys(ACCS); S.themes = [...Object.keys(WALLS).map(k => "wall:" + k), ...Object.keys(FLOORS).map(k => "floor:" + k)]; }
     if (t === "badge") S.badges = (S.badges || 0) + 5;
+    if (t === "adopt2") S.adopt2Ticket = true;
+    if (t === "nopet2") delete S.pet2;
+    if (t === "chlog") { closeModal(); openChangelog(); return; }
+    if (t === "fight") { closeModal(); lastFight = 0; if (canFight()) startFight(); else toast("지금은 못 싸워 (둘째가 없거나 자는 중/다른 곳에 있음)"); return; }
     if (t === "mission") S.mission = null;
     if (t === "update") { buildSig = -1; updateShown = false; closeModal(); checkUpdate(); return; }
     render(); save();

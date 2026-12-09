@@ -493,3 +493,38 @@ body.editing #ham{pointer-events:none;opacity:.5}
 
 /* ===== v13 방문 남은 횟수 ===== */
 .vLeft{font-style:normal;font-family:"Gowun Dodum";font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 6px;margin-left:4px;vertical-align:middle}
+
+/* ===== v14 둘째 · 업데이트 소식 ===== */
+#ham2{position:absolute;bottom:11%;left:30%;width:clamp(62px,9.5vw,92px);z-index:3;cursor:pointer;transition-property:left,opacity,transform;transition-timing-function:ease-in-out;transition-duration:4s}
+#ham2 .flip{transform-origin:50% 100%;position:relative;z-index:1}
+#ham2 svg{display:block;width:100%;height:auto}
+#ham2 .lv2{animation:bob 1.3s ease-in-out infinite}
+#ham2.walk .flip{animation:waddle .7s ease-in-out infinite}
+#ham2 .shadow{position:absolute;left:15%;right:15%;bottom:-4px;height:8px;border-radius:50%;background:rgb(0 0 0/.15)}
+#ham2.inHouse,.cage.away #ham2{opacity:0!important;transform:scale(.4) translateY(10px);pointer-events:none;transition:opacity .6s,transform .6s!important}
+body.editing #ham2{pointer-events:none;opacity:.5}
+.petTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--wall);padding:5px;border-radius:16px}
+.petTabs button{display:flex;align-items:center;justify-content:center;gap:6px;background:transparent;color:var(--soft);font-size:16px;min-height:44px;padding:0 8px;overflow:hidden;white-space:nowrap}
+.petTabs button span{width:30px;flex:none}
+.petTabs button span svg{display:block;width:100%}
+.petTabs button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 0 var(--line)}
+.petTabs .adoptMore{grid-column:1/-1;background:var(--card);color:var(--coral);border:2px dashed var(--coral)}
+.rkArt{position:relative;display:block}
+.rk2{position:absolute;right:-10px;bottom:-4px;width:30px;display:block}
+.rk2 svg{display:block;width:100%}
+.vham2{left:60%;width:clamp(56px,8.5vw,84px);animation:stroll2 30s ease-in-out infinite;cursor:default}
+@keyframes stroll2{0%,10%{left:62%}35%,45%{left:22%}70%,80%{left:48%}100%{left:62%}}
+.verChip{cursor:pointer;font-family:Jua;position:relative}
+.verChip.new::after{content:"";position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 2px var(--card);animation:bob 1.2s infinite}
+.chlog{margin:0;padding-left:20px;font-size:15px;display:grid;gap:8px}
+
+/* 💢 싸움 */
+#ham.fighting .flip,#ham2.fighting .flip{animation:scuffle .16s linear infinite}
+@keyframes scuffle{0%{transform:translate(-2px,0) rotate(-6deg)}50%{transform:translate(2px,-3px) rotate(6deg)}100%{transform:translate(-2px,0) rotate(-6deg)}}
+.fightFx{position:absolute;bottom:13%;width:0;z-index:4;pointer-events:none}
+.fightFx .dust{position:absolute;left:-36px;bottom:-6px;width:72px;height:44px;border-radius:50%;background:radial-gradient(circle at 30% 50%,#fff8 0 30%,transparent 31%),radial-gradient(circle at 65% 40%,#f3e2cf 0 34%,transparent 35%),radial-gradient(circle at 50% 70%,#ead2b8 0 38%,transparent 39%);animation:dust .5s steps(2) infinite}
+.fightFx .d2{left:-48px;bottom:10px;width:48px;height:30px;animation-delay:.15s}
+.fightFx .d3{left:4px;bottom:14px;width:44px;height:28px;animation-delay:.3s}
+@keyframes dust{50%{transform:scale(1.15) rotate(8deg)}}
+.fightFx i{position:absolute;left:-12px;bottom:60px;font-style:normal;font-size:26px;animation:bob .4s infinite}
+.fightFx b{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);white-space:nowrap;background:#fff;border:2px solid #f29aa0;color:#c2414f;border-radius:10px;padding:1px 10px;font:14px Jua,sans-serif}
