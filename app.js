@@ -2272,7 +2272,7 @@ const CHANGELOGS = [
     "🎮 미니게임 5개 추가! (전부 연타 없음)",
     "🥕 간식 순서 기억하기 · 🔍 다른 그림 찾기 · 🗼 해바라기씨 쌓기",
     "🥤 컵 섞기 · ✊ 가위바위보 (성격마다 잘 내는 손이 달라!)",
-    "📬 내 선물함: 운영자한테 받은 선물·복원 아이템을 모아서 볼 수 있어 (⚡ 기운 충전 선물도 추가)"] },
+    "📬 내 선물함: 운영자한테 받은 선물·복원 아이템을 모아서 볼 수 있어 (⚡ 기운 선물도 추가)"] },
   { v: "v20", items: [
     "🙋 문의 게시판: 복원 요청·버그 신고·건의를 남기면 운영자가 답장해줘 (내 문의는 나랑 운영자만 볼 수 있어)",
     "📬 운영자 선물함: 복원 아이템이나 선물이 오면 접속할 때 편지랑 같이 도착해",
@@ -2694,15 +2694,15 @@ $("aPlaza")?.addEventListener("click", openPlaza);
    ========================================================= */
 const isDev = () => { const e = auth.currentUser?.email; return !!(e && DEV_EMAILS.includes(e.toLowerCase())); };
 const ASK_CATS = { restore: "🔧 복원 요청", bug: "🐞 버그 신고", idea: "💡 건의", etc: "💬 기타" };
-const GIFT_NUMS = [["seeds", "🌻 씨앗", 0, 9999], ["badges", "🏅 뱃지", 0, 99], ["xp", "⭐ 경험치", 0, 9999]];
-const GIFT_FLAGS = { energy: "⚡ 기운 가득 충전 (둘째도)", full: "💊 상태 전부 회복 (배·행복·청결·기운, 둘째도)", adopt2: "🐣 둘째 입양권", reset: "🎁 오늘 보물 상자·룰렛 다시 하기" };
+const GIFT_NUMS = [["seeds", "🌻 씨앗", 0, 9999], ["badges", "🏅 뱃지", 0, 99], ["xp", "⭐ 경험치", 0, 9999], ["energy", "⚡ 기운 (+0~100)", 0, 100]];
+const GIFT_FLAGS = { full: "💊 상태 전부 회복 (배·행복·청결·기운, 둘째도)", adopt2: "🐣 둘째 입양권", reset: "🎁 오늘 보물 상자·룰렛 다시 하기" };
 
 function giftLines(it = {}) {
   const out = [];
   if (it.seeds) out.push(`🌻 씨앗 +${it.seeds}`);
   if (it.badges) out.push(`🏅 뱃지 +${it.badges}`);
   if (it.xp) out.push(`⭐ 경험치 +${it.xp}`);
-  if (it.energy) out.push("⚡ 기운 가득 충전");
+  if (it.energy) out.push(it.energy === true ? "⚡ 기운 가득 충전" : `⚡ 기운 +${it.energy}`);
   if (it.full) out.push("💊 상태 전부 회복");
   if (it.adopt2) out.push("🐣 둘째 입양권");
   if (it.reset) out.push("🎁 보물 상자·룰렛 다시 하기");
@@ -2715,7 +2715,7 @@ function applyGift(it = {}) {
   if (it.seeds) S.seeds += +it.seeds;
   if (it.badges) S.badges = (S.badges || 0) + +it.badges;
   if (it.xp) gain(+it.xp);
-  if (it.energy) { S.energy = 100; if (S.pet2) S.pet2.energy = 100; }
+  if (it.energy) { const n = it.energy === true ? 100 : +it.energy; S.energy = clamp(S.energy + n); if (S.pet2) S.pet2.energy = clamp((S.pet2.energy ?? 0) + n); }
   if (it.full) { BARS.forEach(([k]) => S[k] = 100); if (S.pet2) BARS.forEach(([k]) => S.pet2[k] = 100); }
   if (it.adopt2) S.adopt2Ticket = true;
   if (it.reset) { S.chest = null; S.rouletteDay = null; }
