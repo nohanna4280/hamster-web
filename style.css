@@ -803,3 +803,6 @@ body.inPlaza .mailChip{display:none}
 .pzPond em{position:absolute;left:50%;top:-6px;transform:translateX(-50%);font-style:normal;white-space:nowrap;background:#fff8f2;color:#a0573f;border:2px solid #c98a6b;border-radius:10px;padding:0 8px;font-size:12px;font-family:Jua}
 .pzPond:hover{filter:brightness(1.05)}
 @media(max-width:600px){.fiDex{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 넓은 케이지 친구 집 구경할 때 너무 커지던 문제 */
+.visitScene .vcage.big{height:min(clamp(300px,46vw,440px),52vh)}
+.visitScene .vcage{max-height:52vh}
