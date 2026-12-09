@@ -528,3 +528,6 @@ body.editing #ham2{pointer-events:none;opacity:.5}
 @keyframes dust{50%{transform:scale(1.15) rotate(8deg)}}
 .fightFx i{position:absolute;left:-12px;bottom:60px;font-style:normal;font-size:26px;animation:bob .4s infinite}
 .fightFx b{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);white-space:nowrap;background:#fff;border:2px solid #f29aa0;color:#c2414f;border-radius:10px;padding:1px 10px;font:14px Jua,sans-serif}
+
+/* v15 이름 변경권 */
+.rnTabs{margin-top:4px}

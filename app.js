@@ -872,7 +872,7 @@ function openShop(tab) {
       <h4 class="shopSub">🟫 바닥</h4><div class="decoGrid">${Object.entries(FLOORS).map(([k, t]) => tcard("floor", k, t)).join("")}`;
   }
   if (shopTab === "special") body = `</div><p class="mnote">미니게임에서 좋은 기록을 내면 <b>🏅 뱃지</b>를 받아. 씨앗이나 뱃지로 살 수 있어! (내 뱃지 <b>🏅 ${S.badges || 0}</b>)</p><div class="decoGrid">${Object.entries(SPECIALS).map(([k, it]) => `<div class="dItem"><span class="dArt"><span class="upIcon">${it.i}</span></span><b>${it.n}</b><small class="ud">${it.d}</small>
-      <button data-sp3="${k}" data-pay="seeds">🌻 ${it.seeds}</button><button data-sp3="${k}" data-pay="badges" class="bBadge">🏅 ${it.badges}</button></div>`).join("")}`;
+      <button data-sp3="${k}" data-pay="seeds">🌻 ${it.seeds}</button>${it.badges ? `<button data-sp3="${k}" data-pay="badges" class="bBadge">🏅 ${it.badges}</button>` : ""}</div>`).join("")}`;
   if (shopTab === "up") body = UPGRADES.map(u => card(`<span class="upIcon">${u.k === 2 ? "🪜" : "🏠"}</span>`, u.n, u.lv, u.price, (S.cage || 1) >= u.k, u.k, "up")
     .replace("</b>", `</b><small class="ud">${u.d}</small>`)).join("");
   openModal("🛒 씨앗 상점", `<div class="shopTop"><div class="tabs" id="shopTabs">
@@ -995,7 +995,7 @@ function openGuide() {
       <li>한 번 사면 언제든 상점에서 다시 바꿀 수 있어.</li></ul></section>
     <section><h4>🏅 뱃지 · ✨ 특별 상점</h4><ul>
       <li>뱃지 받는 법: 타이밍 7점↑, 짝 맞추기 9번 이내, 씨앗 18개↑, 미로 20초 이내, OX 3문제 다 맞히기, 3시간 탐험 완주</li>
-      <li>${Object.values(SPECIALS).map(it => `${it.i} ${it.n} (🌻${it.seeds} 또는 🏅${it.badges}) — ${it.d}`).join("<br>")}</li></ul></section>
+      <li>${Object.values(SPECIALS).map(it => `${it.i} ${it.n} (🌻${it.seeds}${it.badges ? ` 또는 🏅${it.badges}` : ""}) — ${it.d}`).join("<br>")}</li></ul></section>
     <section><h4>🖥 데스크톱 펫 (윈도우)</h4><ul>
       <li>패널의 <b>🖥 데스크톱 펫</b>에서 설치 파일을 받고 연결 코드를 넣으면, 작업표시줄 위를 내 아이가 돌아다녀.</li></ul></section>
     <section><h4>🏆 랭킹 · 🏠 친구 집</h4><ul>
@@ -1775,6 +1775,7 @@ document.addEventListener("visibilitychange", checkUpdate);
 const SPECIALS = {
   potion: { n: "성격 바꾸기 물약", i: "🧪", d: "성격을 원하는 걸로 바꿔줘", seeds: 150, badges: 5 },
   ticket: { n: "동물 변경권",     i: "🎫", d: "이름·레벨·가구는 그대로, 동물 종류만 바꿔", seeds: 300, badges: 10 },
+  rename: { n: "이름 변경권",     i: "🏷️", d: "우리 아이 이름을 새로 지어줘 (둘째가 있으면 골라서)", seeds: 100, badges: null },
   adopt2: { n: "둘째 입양권",     i: "🐣", d: "Lv.10 전에도 둘째를 데려올 수 있어 (같이 살 수 있는 동물만)", seeds: 400, badges: 30 }
 };
 function giveBadge(why) {
@@ -1790,6 +1791,27 @@ function buySpecial(k, pay) {
     if (pay === "seeds") S.seeds -= it.seeds; else S.badges -= it.badges;
     mission("shop"); render(); save(true); drawRank();
   };
+  if (k === "rename") {
+    const pets = [{ who: "main", p: S }, ...(S.pet2 ? [{ who: "pet2", p: S.pet2 }] : [])];
+    let who = "main";
+    const draw = () => {
+      openModal("🏷️ 이름 변경권", `<p class="mnote">새 이름을 지어줘! (최대 10자 · 🌻${it.seeds})</p>
+        ${pets.length > 1 ? `<div class="petTabs rnTabs">${pets.map(x => `<button data-who="${x.who}" class="${who === x.who ? "on" : ""}"><span>${sprA(x.p.breed, false, x.p.acc)}</span>${esc(x.p.name)}</button>`).join("")}</div>` : ""}
+        <div class="noteRow" style="margin-top:12px"><input id="newName" maxlength="10" value="${esc(pets.find(x => x.who === who).p.name)}"><button class="go" id="renameGo">바꾸기</button></div>`);
+      $("mBody").querySelectorAll("[data-who]").forEach(b => b.onclick = () => { who = b.dataset.who; draw(); });
+      $("newName").focus(); $("newName").select();
+      const go = () => {
+        const target = pets.find(x => x.who === who).p, nm = $("newName").value.trim().slice(0, 10);
+        if (!nm) { toast("새 이름을 적어줘!"); return; }
+        if (nm === target.name) { toast("지금 이름이랑 똑같아!"); return; }
+        const old = target.name; target.name = nm; done();
+        addLog(`🏷️ ${old} → ${nm}(으)로 이름이 바뀌었어요`); toast(`🏷️ 이제 ${nm}(이)야!`); closeModal();
+      };
+      $("renameGo").onclick = go;
+      $("newName").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+    };
+    draw(); return;
+  }
   if (k === "adopt2") {
     if (S.pet2 || S.adopt2Ticket || lvl(S.exp).l >= ADOPT2_LV) { toast(S.pet2 ? "이미 둘째가 있어!" : "벌써 둘째를 데려올 수 있어! 패널 위 🐣 버튼을 눌러봐"); return; }
     if (SOLO[S.breed]) { toast(SOLO[S.breed]); return; }
@@ -1976,15 +1998,11 @@ function openAdopt2() {
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v14";
+const APP_VERSION = "v15";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = [
-  "🐣 둘째 입양! Lv.10이 되거나 ✨ 특별 상점의 둘째 입양권(🏅30 / 🌻400)으로 데려올 수 있어",
-  "💢 같이 살다 보면 가끔 티격태격 싸워! 싸우면 둘 다 행복이 조금 떨어지니까 쓰다듬어서 달래줘",
-  "🤝 같이 살 수 있는 동물끼리만: 드워프 햄스터(정글리안·푸딩·판다·초코)끼리, 기니피그끼리, 날다람쥐끼리, 개구리끼리 (골든 햄스터·고슴도치는 혼자 살아야 해)",
-  "🐾 케이지에서 다른 아이를 누르거나 패널 위 탭을 누르면 돌볼 아이가 바뀌어",
-  "🏆 랭킹이랑 친구 집에서도 두 아이가 같이 보여",
-  "🆕 이 업데이트 소식 창 추가 (오른쪽 위 버전 칩을 누르면 다시 볼 수 있어)"
+  "🏷️ 이름 변경권 추가! ✨ 특별 상점에서 🌻100으로 살 수 있어 (둘째가 있으면 누구 이름을 바꿀지 골라)",
+  "🏆 바꾼 이름은 랭킹이랑 친구 집에도 바로 반영돼"
 ];
 function openChangelog() {
   pendingCL = false;
