@@ -439,7 +439,9 @@ body.editing #ham{pointer-events:none;opacity:.5}
 .missions .mp{height:8px;border-radius:4px;background:var(--card);overflow:hidden}
 .missions .mp i{display:block;height:100%;background:var(--mint)}
 .missions b{font-weight:400;font-size:12px;color:var(--soft);text-align:right;font-variant-numeric:tabular-nums}
-.mClaim{width:100%;margin-top:8px;font-size:15px;min-height:42px;animation:bob 1.6s ease-in-out infinite}
+.mClaim{width:100%;margin-top:8px;padding:9px 14px;display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1.2;animation:bob 1.6s ease-in-out infinite}
+.missions .mClaim b{font-size:16px;font-weight:700;color:#fff;text-align:center;white-space:nowrap}
+.missions .mClaim small{color:#fff;font-size:12px;font-weight:600;opacity:.92;background:rgba(255,255,255,.22);padding:2px 10px;border-radius:99px;white-space:nowrap}
 .mHint,.mDone{margin:6px 0 0;font-size:12px;color:var(--soft)}
 /* 접속 중 */
 .onl{font-size:12px;color:#2f9d7e;white-space:nowrap}

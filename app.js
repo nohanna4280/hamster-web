@@ -1673,7 +1673,7 @@ function renderMissions() {
   $("missions").innerHTML = `<h3>📋 오늘의 미션 <small>${S.mission.list.filter(m => m.p >= MISSIONS[m.k].goal).length}/3</small></h3>
     <ul>${S.mission.list.map(m => { const g = MISSIONS[m.k].goal, ok = m.p >= g;
       return `<li class="${ok ? "ok" : ""}"><span>${ok ? "✅" : "⬜"} ${MISSIONS[m.k].n}</span><span class="mp"><i style="width:${m.p / g * 100}%"></i></span><b>${m.p}/${g}</b></li>`; }).join("")}</ul>
-    ${all ? (S.mission.claimed ? `<p class="mDone">오늘 미션 끝! 내일 또 만나 🌙</p>` : `<button class="go mClaim" id="mClaim">🎁 3개 다 했다! 보너스 받기 (🌻+15 · XP+20)</button>`) : `<p class="mHint">미션 1개마다 🌻+5 · 3개 다 하면 보너스!</p>`}`;
+    ${all ? (S.mission.claimed ? `<p class="mDone">오늘 미션 끝! 내일 또 만나 🌙</p>` : `<button class="go mClaim" id="mClaim"><b>🎁 미션 완료! 보너스 받기</b><small>🌻 씨앗 +15 · ⭐ 경험치 +20</small></button>`) : `<p class="mHint">미션 1개마다 🌻+5 · 3개 다 하면 보너스!</p>`}`;
   $("mClaim")?.addEventListener("click", () => {
     if (S.mission.claimed) return;
     S.mission.claimed = true; S.seeds += 15; gain(20); addLog("📋 오늘의 미션 올클리어! 🌻+15 XP+20");
