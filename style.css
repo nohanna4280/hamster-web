@@ -758,3 +758,14 @@ body.inPlaza .mailChip{display:none}
 .mailCard{position:relative}
 .mailCard.isNew{border-style:solid;box-shadow:0 0 0 3px rgb(239 111 92/.18)}
 .mailRibbon{position:absolute;top:-9px;left:12px;background:#ef4f5a;color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:1px 9px;box-shadow:0 2px 0 #b8323d}
+/* ===== v22 ===== */
+.nextRw{margin:4px 0 0;font-size:12.5px;color:var(--soft)}
+.nextRw b{color:var(--coral)}
+.lvRw{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.lvRw li{display:flex;align-items:center;gap:8px;background:var(--wall);border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-size:15px}
+.lvRw li span{font-size:26px}.lvRw li b{color:var(--coral)}
+.dItem.exItem{border-color:#ffcf3f;background:light-dark(#fffbe8,#3a3424)}
+.dItem.exItem small{color:#c9902a;font-weight:700}
+.badgeGet.done{opacity:.7}
+.pzPet.petted .pzSpr{animation:pzPetted .5s ease-out}
+@keyframes pzPetted{30%{transform:scale(1.15,.88)}60%{transform:scale(.95,1.06)}}
