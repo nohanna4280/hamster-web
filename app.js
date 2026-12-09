@@ -1801,6 +1801,7 @@ document.addEventListener("visibilitychange", checkUpdate);
 const SPECIALS = {
   potion: { n: "성격 바꾸기 물약", i: "🧪", d: "성격을 원하는 걸로 바꿔줘", seeds: 150, badges: 5 },
   ticket: { n: "동물 변경권",     i: "🎫", d: "이름·레벨·가구는 그대로, 동물 종류만 바꿔", seeds: 300, badges: 10 },
+  drink:  { n: "에너지 드링크",   i: "🥤", d: "지금 돌보는 아이 기운 +10 (사자마자 바로 마셔)", seeds: 100, badges: null },
   rename: { n: "이름 변경권",     i: "🏷️", d: "우리 아이 이름을 새로 지어줘 (둘째가 있으면 골라서). 내 닉네임(ㅇㅇ네)은 무료!", seeds: 200, badges: null },
   adopt2: { n: "둘째 입양권",     i: "🐣", d: "Lv.10 전에도 둘째를 데려올 수 있어 (같이 살 수 있는 동물만)", seeds: 400, badges: 30 }
 };
@@ -1817,6 +1818,16 @@ function buySpecial(k, pay) {
     if (pay === "seeds") S.seeds -= it.seeds; else S.badges -= it.badges;
     mission("shop"); render(); save(true); drawRank();
   };
+  if (k === "drink") {
+    if (S.sleeping) { toast("자는 중이라 못 마셔 💤 깨우고 줘!"); return; }
+    if (S.explore) { toast("탐험 중이라 집에 없어 🎒"); return; }
+    if (S.energy >= 100) { toast("기운이 벌써 꽉 찼어! ⚡"); return; }
+    const before = S.energy; S.energy = clamp(S.energy + 10); done();
+    addLog(`🥤 ${S.name}가 에너지 드링크를 마셨어요 ⚡ ${Math.round(before)} → ${Math.round(S.energy)}`);
+    toast(`🥤 꿀꺽! ${S.name} 기운 +10 ⚡`); openShop("special");
+    if ($("cage")) fx("⚡");
+    return;
+  }
   if (k === "rename") {
     const pets = [{ who: "main", p: S }, ...(S.pet2 ? [{ who: "pet2", p: S.pet2 }] : [])];
     let who = "main";
@@ -2025,13 +2036,10 @@ function openAdopt2() {
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v15";
+const APP_VERSION = "v16";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = [
-  "🏷️ 이름 변경권 추가! ✨ 특별 상점에서 🌻200으로 살 수 있어 (둘째가 있으면 누구 이름을 바꿀지 골라)",
-  "✏️ 내 닉네임(ㅇㅇ네)은 무료로 바꿀 수 있어! 오른쪽 위 내 이름이나 프로필의 \"ㅇㅇ네 ✏️\"를 눌러봐",
-  "🏆 바꾼 이름은 랭킹이랑 친구 집에도 바로 반영돼",
-  "🎒 탐험을 중간에 불러올 수 있어! 탐험한 시간만큼만 보상을 받아 (케이지의 \"탐험 중\" 표시를 눌러봐)"
+  "🥤 에너지 드링크 추가! ✨ 특별 상점에서 🌻100 → 지금 돌보는 아이 기운 +10 (기운이 모자라서 미니게임·탐험을 못 할 때!)"
 ];
 function openChangelog() {
   pendingCL = false;
