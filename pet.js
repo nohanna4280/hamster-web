@@ -77,6 +77,17 @@ const SPECIES = {
   chiplt:   { face: 14, cat: "odd", fam: "chipmunk", n: "연한 다람쥐", short: "연한 다람쥐", ds: "살금살금 도토리 탐험가", spr: SPR_HAM, food: "🌰",
               pal: { b: "#e0b07a", w: "#fff6e8", o: "#7a5530", e: "#f0b090", K: "#8a5a30", s: "#fff0d8" } }
 };
+/* v34 🌟 희귀 아기 색 (가족 방 아기 5% 확률) — "희귀 ○○" */
+const RARE_PAL = {
+  golden: { b: "#f7efe4", w: "#ffffff", o: "#a08a74" },  jungle: { b: "#d9b99b", w: "#fff6ec", o: "#7a5a40" },
+  choco: { b: "#4a2e22", w: "#c9a07a", o: "#1e120c" },   panda: { b: "#3a3a3a", w: "#ffffff", o: "#111111", e: "#f8f5ef" },
+  pudding: { b: "#ffc9dc", w: "#fff0f6", o: "#b0607e" }, guinea: { b: "#f4eee6", w: "#ffffff", o: "#9a8a7a", s: "#ffd1dc" },
+  frog: { b: "#ffd04a", w: "#fff6c9", o: "#8a6a10", s: "#ffb020", f: "#ffe27a" }, hedgehog: { b: "#fdf6f0", w: "#ffffff", o: "#b8a89a", q: "#e8dcd4" },
+  sugar: { b: "#f4f0ea", w: "#ffffff", o: "#a09a92" },   rabbit: { b: "#f6dfb8", w: "#fff8ec", o: "#a0784a" },
+  rabbitbr: { b: "#d9b0d0", w: "#fbeef8", o: "#7a4a6a" }, rabbitgr: { b: "#9fb4c9", w: "#eef4fa", o: "#4a5a6a" },
+  chipmunk: { b: "#f8f4ee", w: "#ffffff", o: "#a09080", K: "#d9c8b8", s: "#ffffff" }, chiplt: { b: "#f8f4ee", w: "#ffffff", o: "#a09080", K: "#d9c8b8", s: "#ffffff" }
+};
+for (const [k, pal] of Object.entries(RARE_PAL)) if (SPECIES[k]) SPECIES[k + "_r"] = { ...SPECIES[k], rare: true, base: k, n: "희귀 " + SPECIES[k].short.replace(/^(갈색|회색|하양|연한) /, ""), short: "희귀 " + SPECIES[k].short.replace(/^(갈색|회색|하양|연한) /, ""), pal: { ...SPECIES[k].pal, ...pal } };
 const sp = k => SPECIES[k] || SPECIES.golden;
 
 /* =========================================================
@@ -103,6 +114,7 @@ function scale2x(g) {
 }
 /* 모찌 스타일: 모든 동물을 도형으로 직접 그리는 32x28 픽셀 (큰 눈, 볼터치, ω 입, 모은 앞발) */
 const SHAPE = { guinea: "guinea", frog: "frog", hedgehog: "hedge", sugar: "sugar", rabbit: "rabbit", rabbitbr: "rabbit", rabbitgr: "rabbit", chipmunk: "chip", chiplt: "chip" };
+for (const k of Object.keys(SHAPE)) SHAPE[k + "_r"] = SHAPE[k];
 function mochiGrid(sleep, S_, kind) {
   const W = 32, H = 28, g = Array.from({ length: H }, () => Array(W).fill("."));
   const inE = (x, y, cx, cy, rx, ry) => ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1;

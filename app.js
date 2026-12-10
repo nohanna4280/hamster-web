@@ -77,6 +77,17 @@ const SPECIES = {
   chiplt:   { face: 14, cat: "odd", fam: "chipmunk", n: "연한 다람쥐", short: "연한 다람쥐", ds: "살금살금 도토리 탐험가", spr: SPR_HAM, food: "🌰",
               pal: { b: "#e0b07a", w: "#fff6e8", o: "#7a5530", e: "#f0b090", K: "#8a5a30", s: "#fff0d8" } }
 };
+/* v34 🌟 희귀 아기 색 (가족 방 아기 5% 확률) — "희귀 ○○" */
+const RARE_PAL = {
+  golden: { b: "#f7efe4", w: "#ffffff", o: "#a08a74" },  jungle: { b: "#d9b99b", w: "#fff6ec", o: "#7a5a40" },
+  choco: { b: "#4a2e22", w: "#c9a07a", o: "#1e120c" },   panda: { b: "#3a3a3a", w: "#ffffff", o: "#111111", e: "#f8f5ef" },
+  pudding: { b: "#ffc9dc", w: "#fff0f6", o: "#b0607e" }, guinea: { b: "#f4eee6", w: "#ffffff", o: "#9a8a7a", s: "#ffd1dc" },
+  frog: { b: "#ffd04a", w: "#fff6c9", o: "#8a6a10", s: "#ffb020", f: "#ffe27a" }, hedgehog: { b: "#fdf6f0", w: "#ffffff", o: "#b8a89a", q: "#e8dcd4" },
+  sugar: { b: "#f4f0ea", w: "#ffffff", o: "#a09a92" },   rabbit: { b: "#f6dfb8", w: "#fff8ec", o: "#a0784a" },
+  rabbitbr: { b: "#d9b0d0", w: "#fbeef8", o: "#7a4a6a" }, rabbitgr: { b: "#9fb4c9", w: "#eef4fa", o: "#4a5a6a" },
+  chipmunk: { b: "#f8f4ee", w: "#ffffff", o: "#a09080", K: "#d9c8b8", s: "#ffffff" }, chiplt: { b: "#f8f4ee", w: "#ffffff", o: "#a09080", K: "#d9c8b8", s: "#ffffff" }
+};
+for (const [k, pal] of Object.entries(RARE_PAL)) if (SPECIES[k]) SPECIES[k + "_r"] = { ...SPECIES[k], rare: true, base: k, n: "희귀 " + SPECIES[k].short.replace(/^(갈색|회색|하양|연한) /, ""), short: "희귀 " + SPECIES[k].short.replace(/^(갈색|회색|하양|연한) /, ""), pal: { ...SPECIES[k].pal, ...pal } };
 const sp = k => SPECIES[k] || SPECIES.golden;
 
 /* =========================================================
@@ -103,6 +114,7 @@ function scale2x(g) {
 }
 /* 모찌 스타일: 모든 동물을 도형으로 직접 그리는 32x28 픽셀 (큰 눈, 볼터치, ω 입, 모은 앞발) */
 const SHAPE = { guinea: "guinea", frog: "frog", hedgehog: "hedge", sugar: "sugar", rabbit: "rabbit", rabbitbr: "rabbit", rabbitgr: "rabbit", chipmunk: "chip", chiplt: "chip" };
+for (const k of Object.keys(SHAPE)) SHAPE[k + "_r"] = SHAPE[k];
 function mochiGrid(sleep, S_, kind) {
   const W = 32, H = 28, g = Array.from({ length: H }, () => Array(W).fill("."));
   const inE = (x, y, cx, cy, rx, ry) => ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1;
@@ -510,7 +522,7 @@ function startPrologue() { pIdx = 0; $("prologue").hidden = false; showScene(0);
    ========================================================= */
 let cat = "ham", pick = "golden";
 function drawSpecies() {
-  $("species").innerHTML = Object.entries(SPECIES).filter(([, v]) => v.cat === cat).map(([k, v]) =>
+  $("species").innerHTML = Object.entries(SPECIES).filter(([, v]) => v.cat === cat && !v.rare).map(([k, v]) =>
     `<button type="button" class="sp" data-k="${k}" aria-pressed="${k === pick}"><span class="art">${spr(k)}</span><span class="nm">${v.short}</span><span class="ds">${v.ds}</span></button>`).join("");
   const v = sp(pick);
   $("pickInfo").innerHTML = `<b>${v.n}</b> 선택됨 · ${v.terra ? "촉촉한 테라리움에서 살아요" : "아늑한 케이지에서 살아요"} · 좋아하는 간식 ${v.food || "🌻"}`;
@@ -546,6 +558,7 @@ async function flush() {
   if (!S || !ref || adopting || (maintLock && !maintSaveOK)) return;   // v31: 서버 점검 중엔 저장 멈춤 (점검 보상 기운만 따로 저장)
   if (writing) { pending = true; return; }
   writing = true;
+  if (S.pet2 || S.family) famTrack();                  // v34: 오늘 행복 기록 (아기 판정용)
   const next = noUndef({ ...S, rev: lastRev + 1, dev: DEV_ID, ver: APP_VERSION });
   try { await setDoc(ref, next); lastRev = next.rev; S.rev = next.rev; S.dev = DEV_ID; }
   catch (e) {
@@ -597,7 +610,7 @@ function addLog(m) { S.log = [{ t: Date.now(), m }, ...(S.log || [])].slice(0, 2
 const SEED_SRC = {
   game: "🎮 미니게임", fish: "🎣 낚시", explore: "🎒 탐험", chest: "🎁 보물 상자", cal: "📅 출석 달력", daily: "☀️ 출석 보너스",
   mission: "📋 미션", lvup: "🎉 레벨 업", visit: "🏠 친구 집", mail: "📬 선물함", event: "⛄ 이벤트",
-  shop: "🛋 가구·옷·벽지", bus: "🚌 버스비", toy: "🧸 장난감", snack: "🍪 간식", special: "🛒 특별 아이템", rod: "🛠 낚싯대", feed: "🍚 밥", gift: "🎁 친구 선물", hospital: "🏥 동물병원"
+  shop: "🛋 가구·옷·벽지", bus: "🚌 버스비", toy: "🧸 장난감", family: "🏡 독립 보상", snack: "🍪 간식", special: "🛒 특별 아이템", rod: "🛠 낚싯대", feed: "🍚 밥", gift: "🎁 친구 선물", hospital: "🏥 동물병원"
 };
 function seedLog(n, src) {
   n = Math.round(n); if (!n || !S) return;
@@ -631,12 +644,14 @@ function decay() {
   const fz = frozenMs(S.last, now), mBad = Math.max(0, m - fz / 60000), nowBad = now - fz;   // 점검 시간만큼 빼고 줄어들기
   const c0 = S.clean, rate = 0.07 * (T.clean || 1);
   S.hunger = clamp(S.hunger - mBad * (S.sleeping ? 0.07 : 0.14) * (T.hunger || 1));
-  S.happy = clamp(S.happy - mBad * (S.sick ? 0.2 : 0.1));                                  // 아프면 기분도 빨리 떨어져
-  S.clean = clamp(S.clean - mBad * rate);
+  const hMul = S.family && parenting() ? .6 : 1, cMul = S.family ? crowdClean() : 1;   // v34: 육아 중엔 행복 천천히 · 북적이면 청결 빨리
+  S.happy = clamp(S.happy - mBad * (S.sick ? 0.2 : 0.1) * hMul);                         // 아프면 기분도 빨리 떨어져
+  S.clean = clamp(S.clean - mBad * rate * cMul);
   S.energy = clamp(S.energy + m * (S.sleeping ? 1.2 * (T.sleep || 1) : 0.25) * (S.sick ? .5 : 1));   // 아프면 기운 반만
   if (fz && S.dirtySince) S.dirtySince += Math.min(fz, now - S.dirtySince);              // 감기 타이머도 점검 시간만큼 멈춤
   sickTick(S, S.last, nowBad, c0, rate);
   decayPet2(m, S.last, now, fz);
+  if (S.family) decayKids(mBad, crowdClean());
   S.last = now;
   if (S.sleeping && S.energy >= 100) { S.sleeping = false; addLog("푹 자고 일어났어요 ☀️"); }
 }
@@ -685,7 +700,7 @@ function render() {
   $("cage").classList.toggle("terra", !!v.terra);
   $("cage").classList.toggle("nowheel", !!v.noWheel);
   $("bowl").classList.toggle("empty", S.hunger < 30);
-  renderDeco(); applyTheme(); renderMissions(); renderPet2(); paintSickDot(); paintCalDot();
+  renderDeco(); applyTheme(); renderMissions(); renderPet2(); paintSickDot(); paintCalDot(); renderKids(); paintFamBar();
   $("badgeChip").textContent = "🏅 " + (S.badges || 0);
   $("dirt").style.opacity = S.clean < 60 ? ((60 - S.clean) / 60).toFixed(2) : 0;
   $("feedTxt").textContent = `${food} 밥주기`;
@@ -1122,7 +1137,7 @@ const STYLES = {        // v32: '누구의 방' 컨셉
 const SET_OFF = .9;                                    // 세트로 사면 10% 할인
 let styleSub = "gyaru";
 const SP_TAB = { ham: "🐹 햄스터", frog: "🐸 개구리", sugar: "🐿 날다람쥐", guinea: "🐹 기니피그", hedgehog: "🦔 고슴도치", rabbit: "🐰 토끼", chipmunk: "🌰 다람쥐" };
-const spGroup = b => sp(b).fam || (sp(b).cat === "ham" ? "ham" : b);
+const spGroup = b => sp(b).fam || (sp(b).cat === "ham" ? "ham" : sp(b).base || b);
 const mySpGroups = () => new Set([S?.breed && spGroup(S.breed), S?.pet2?.breed && spGroup(S.pet2.breed)].filter(Boolean));
 let furnSub = null;   // "common" | "ham" | "frog" | "sugar" | "guinea" | "hedgehog"
 /* v31 🐾 동물별 가구 그림 */
@@ -1326,7 +1341,8 @@ Object.assign(PROPS, {
 });
 const UPGRADES = [
   { k: 2, n: "2층 다락", d: "왼쪽 위에 다락이 생기고 사다리로 올라가 놀아", lv: 4, price: 80 },
-  { k: 3, n: "넓은 케이지", d: "케이지가 위아래로 넓어져서 가구 놓을 자리가 늘어", lv: 7, price: 150 }
+  { k: 3, n: "넓은 케이지", d: "케이지가 위아래로 넓어져서 가구 놓을 자리가 늘어", lv: 7, price: 150 },
+  { k: 4, n: "가족 방", d: "🍼 둘째가 있으면 아기가 생길 수 있어! (집 옆에 🧺 아기 바구니)", lv: 25, price: 400 }
 ];
 const decoOf = k => DECOS.find(d => d.k === k);
 const posOf = (d, pos) => ({ x: pos?.[d.k]?.x ?? d.x, y: pos?.[d.k]?.y ?? d.y });
@@ -1389,6 +1405,7 @@ function renderDeco() {
   const c = S?.cage || 1;
   $("cage").classList.toggle("loftOn", c >= 2);
   $("cage").classList.toggle("big", c >= 3);
+  $("cage").classList.toggle("famRoom", c >= 4);
 }
 
 /* ===== 배치 모드: 가구를 끌어서 옮기기 ===== */
@@ -1488,7 +1505,7 @@ function openShop(tab) {
       return `<div class="dItem snackItem${n.k === fav ? " fav" : ""}"><span class="dArt"><span class="upIcon">${n.i}</span></span><b>${n.k === fav ? "⭐ " : ""}${n.n}</b><small class="ud">${n.d}</small>
         <button data-snack="${n.k}" ${cakeDone ? "disabled" : ""}>${cakeDone ? "오늘 먹음" : `🌻 ${n.price}`}</button></div>`; }).join("")}`;
   }
-  if (shopTab === "up") body = UPGRADES.map(u => card(`<span class="upIcon">${u.k === 2 ? "🔝" : "🏠"}</span>`, u.n, u.lv, u.price, (S.cage || 1) >= u.k, u.k, "up")
+  if (shopTab === "up") body = UPGRADES.map(u => card(`<span class="upIcon">${u.k === 2 ? "🔝" : u.k === 4 ? "🏡" : "🏠"}</span>`, u.n, u.lv, u.price, (S.cage || 1) >= u.k, u.k, "up")
     .replace("</b>", `</b><small class="ud">${u.d}</small>`)).join("");
   openModal(shopOnly ? shopName : "🛒 씨앗 상점", `<div class="shopTop"><div class="tabs" id="shopTabs" ${tabList.length < 2 ? "hidden" : ""}>
       ${tabList.map(([k, n]) => `<button data-t="${k}" aria-selected="${shopTab === k}">${n}</button>`).join("")}</div>
@@ -1537,7 +1554,7 @@ function buy(kind, key) {
   addSeeds(-item.price, "shop");
   if (kind === "furn") { S.owned = [...new Set([...(S.owned || []), key])]; S.deco = [...new Set([...(S.deco || []), key])]; }
   if (kind === "acc") { S.accOwned = [...new Set([...(S.accOwned || []), key])]; S.acc = { ...(S.acc || {}), [item.slot]: key }; }
-  if (kind === "up") S.cage = Number(key);
+  if (kind === "up") { S.cage = Number(key); if (S.cage === 4) setTimeout(() => toast("🍼 가족 방 완성! 이제 첫째랑 둘째 사이에 아기가 생길 수도 있어"), 600); }
   addLog(`🛒 ${item.n} 구매! 🌻-${item.price}`); mission("shop");
   toast(kind === "furn" ? `${item.n} 구매! 케이지에 바로 놓았어` : kind === "acc" ? `${item.n} 구매! 바로 입혀줬어` : `${item.n} 완료! 🎉`);
   render(); save(true); drawRank(); openShop();
@@ -1836,7 +1853,7 @@ function pet() {
   if (S.explore) { toast("탐험 중이라 집에 없어 🎒"); return; }
   if (Date.now() < petCd) return;
   petCd = Date.now() + 600;
-  if (S.happy < 70) gain(2);                     // v22: 70 미만일 때만 경험치
+  if (S.happy < 70) gain(careXp(2));             // v22: 70 미만일 때만 경험치 · v34 육아 중 +20%
   S.happy = clamp(S.happy + 8 * (tr().pet || 1)); fx("💗"); mission("pet");
   if (++petCount % 5 === 0) addLog("쓰다듬어 줬더니 기분이 좋아졌어요");
   render(); save();
@@ -1848,14 +1865,14 @@ $("aFeed").addEventListener("click", () => {
   if (S.seeds < 3) { toast("씨앗이 부족해! 미니게임으로 벌어오자"); return; }
   if (S.hunger >= 98) { toast("배불러서 더 못 먹어~"); return; }
   const xpOk = S.hunger < 70;
-  addSeeds(-3, "feed"); S.hunger = clamp(S.hunger + 30); if (xpOk) gain(5); fx(food); fx("냠");
+  addSeeds(-3, "feed"); S.hunger = clamp(S.hunger + 30); if (xpOk) gain(careXp(5)); fx(food); fx("냠");
   addLog(`${food} 맛있게 먹었어요`); mission("feed"); render(); save();
 });
 $("aClean").addEventListener("click", () => {
   const left = Math.ceil((cleanCd - Date.now()) / 1000);
   if (left > 0) { toast(`${left}초 뒤에 또 청소할 수 있어`); return; }
   cleanCd = Date.now() + 30000;
-  if (S.clean < 70) gain(5);
+  if (S.clean < 70) gain(careXp(5));
   S.clean = clamp(S.clean + 40); fx("✨"); fx("🧼");
   addLog("집을 깨끗하게 청소했어요"); mission("clean"); render(); save();
 });
@@ -2226,7 +2243,7 @@ function drawRank() {
     const me = r.id === uid, sel = !me && r.id === rankSel, vc = S ? vCount(r.id) : { pet: 0, gift: 0 }, done = vc.pet + vc.gift > 0;
     const onl = me || (d.seen && Date.now() - d.seen < 3 * 60000);
     return `<li class="${me ? "me" : "friend"}${sel ? " sel" : ""}${onl ? " isOn" : ""}" ${me ? "" : `data-id="${esc(r.id)}" tabindex="0" role="button" aria-expanded="${sel}"`}><span class="n">${i + 1}</span><span class="rkArt">${onl ? `<i class="onDot" title="접속 중"></i>` : ""}${sprA(d.breed, !!d.sleeping, d.acc)}${d.pet2 ? `<i class="rk2">${sprA(d.pet2.breed, !!d.pet2.sleeping, d.pet2.acc)}</i>` : ""}</span>
-      <span><div class="nm">${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 💗${vc.pet} 🎁${vc.gift}</span>` : ""}</div><div class="ow"><span class="o1">${esc(d.owner || "친구")}네</span><span class="o2"> · ${v.short || v.n}${d.trait ? " · #" + esc(d.trait) : ""}</span><span class="stl"> · ${me ? `<span class="onl">🟢 접속 중</span>` : seenText(d.seen) || "-"}</span></div></span>
+      <span><div class="nm">${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""}${d.family?.kids?.length ? ` <small class="famN">👪+${d.family.kids.length}</small>` : ""}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 💗${vc.pet} 🎁${vc.gift}</span>` : ""}</div><div class="ow"><span class="o1">${esc(d.owner || "친구")}네</span><span class="o2"> · ${v.short || v.n}${d.trait ? " · #" + esc(d.trait) : ""}</span><span class="stl"> · ${me ? `<span class="onl">🟢 접속 중</span>` : seenText(d.seen) || "-"}</span></div></span>
       <span class="sc">${rm === "week" ? `${weekXp(d)} XP<small>이번 주 · Lv.${L.l}</small>` : rm === "like" ? `❤️ ${likesOf(r.id, d)}<small>Lv.${L.l}</small>` : rm === "fish" ? (bigScore(d) ? `<span class="rkFish">${fishArt(fishOf(d.bigFish.f))}</span>${fishOf(d.bigFish.f).n}<small>${fishOf(d.bigFish.f).r} · ${bigScore(d)}점</small>` : `-<small>이번 주 기록 없음</small>`) : `Lv.${L.l}<small>${Math.floor(d.exp || 0)} XP</small>`}</span>
       ${sel ? `<button class="visitBtn" data-visit="${esc(r.id)}">🏠 ${esc(d.owner || "친구")}네 놀러가기</button>` : ""}</li>`;
   }).join("") : `<li><span></span><span></span><span class="ow">아직 아무도 없어. 첫 번째가 되어줘!</span><span></span></li>`;
@@ -2242,7 +2259,7 @@ function startGame() {
   S.owned ??= [...(S.deco || [])]; S.pos ??= {}; S.acc ??= {}; S.accOwned ??= []; S.cage ??= 1;   // v8 이전 데이터 호환
   S.badges ??= 0; S.themes ??= []; S.wall ??= "basic"; S.floor ??= "basic"; S.seen = Date.now(); ensureMissions();
   $("badgeChip").hidden = false;
-  decay();
+  decay(); famDaily();
   if (S.lastDaily !== today()) {
     const y = new Date(); y.setDate(y.getDate() - 1);
     const yKey = y.getFullYear() + "-" + (y.getMonth() + 1) + "-" + y.getDate();
@@ -2259,7 +2276,7 @@ function startGame() {
   setTimeout(refreshLikeCounts, 3000); setInterval(() => rm === "like" && refreshLikeCounts(), 5 * 60 * 1000);
   setInterval(heartbeat, 60000);
   setInterval(() => drawRank(), 60000);
-  setInterval(() => { decay(); render(); }, 30000);
+  setInterval(() => { decay(); famDaily(); render(); }, 30000);
   setInterval(() => S && checkExplore(), 1000);
   setInterval(() => save(), 300000);
 }
@@ -2311,6 +2328,7 @@ function sceneHTML(d) {                                // 친구네 케이지 (�
     ${notes.length ? `<div class="vz${notes.length > 1 || p2 ? " vzS" : ""}">${notes.join("<br>")}</div>` : ""}
     ${showA ? petBtn(d.breed, d.acc) : ""}
     ${showB ? (showA ? petDiv(p2.breed, p2.acc) : petBtn(p2.breed, p2.acc)) : ""}
+    ${(d.family?.kids || []).map((k, i) => `<div class="vkid" style="left:${18 + i * 22}%;width:calc(clamp(64px,10vw,96px) * ${KID_SCALE[kidStage(k)]})">${(sp(k.breed).base || k.breed) === "frog" && kidStage(k) === "baby" ? tadArt(k.rare) : liveA(k.breed, k.acc)}</div>`).join("")}
     <div class="plate">${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""} · Lv.${L}</div>
   </div>`;
 }
@@ -2738,7 +2756,7 @@ function buySpecial(k, pay) {
   if (k === "ticket") {
     openModal("🎫 동물 변경권", `<p class="mnote">어떤 친구로 바꿀까? 이름·레벨·가구·액세서리는 그대로야.</p>
       ${S.pet2 ? `<p class="mnote">둘째 ${esc(S.pet2.name)}랑 같이 살 수 있는 동물로만 바꿀 수 있어.</p>` : ""}
-      <div class="devGrid">${Object.entries(SPECIES).map(([s, v]) => `<button data-sp2="${s}" ${s === S.breed || (S.pet2 && groupOf(s) !== groupOf(S.pet2.breed)) ? "disabled" : ""}><span>${spr(s)}</span>${v.short}</button>`).join("")}</div>`);
+      <div class="devGrid">${Object.entries(SPECIES).filter(([, v]) => !v.rare).map(([s, v]) => `<button data-sp2="${s}" ${s === S.breed || (S.pet2 && groupOf(s) !== groupOf(S.pet2.breed)) ? "disabled" : ""}><span>${spr(s)}</span>${v.short}</button>`).join("")}</div>`);
     $("mBody").querySelectorAll("[data-sp2]").forEach(b => b.onclick = () => {
       const old = sp(S.breed).n; S.breed = b.dataset.sp2; done();
       addLog(`🎫 ${old} → ${sp(S.breed).n}(으)로 변신!`); toast(`🎫 ${sp(S.breed).n}(으)로 바뀌었어!`); closeModal();
@@ -2791,8 +2809,8 @@ function decayPet2(m, from, now, fz = 0) {
   const p = S.pet2; if (!p || m <= 0) return;
   const T = TRAITS[p.trait] || {}, c0 = p.clean, rate = 0.07 * (T.clean || 1), mBad = Math.max(0, m - fz / 60000);
   p.hunger = clamp(p.hunger - mBad * (p.sleeping ? 0.07 : 0.14) * (T.hunger || 1));
-  p.happy = clamp(p.happy - mBad * (p.sick ? 0.2 : 0.1));
-  p.clean = clamp(p.clean - mBad * rate);
+  p.happy = clamp(p.happy - mBad * (p.sick ? 0.2 : 0.1) * (S.family && parenting() ? .6 : 1));
+  p.clean = clamp(p.clean - mBad * rate * (S.family ? crowdClean() : 1));
   p.energy = clamp(p.energy + m * (p.sleeping ? 1.2 * (T.sleep || 1) : 0.25) * (p.sick ? .5 : 1));
   if (fz && p.dirtySince) p.dirtySince += Math.min(fz, now - p.dirtySince);
   if (from) sickTick(p, from, now - fz, c0, rate);
@@ -2837,6 +2855,197 @@ $("petTabs").addEventListener("click", e => {
 });
 
 /* =========================================================
+   v34 🍼 아기 · 가족
+   시작: Lv.25 + 둘째 + 🏡 가족 방 · 매일 어제를 확인 → 둘 다 행복 80↑ + 안 싸움 → 1.5% (혼자 습성 0.75%)
+   한 번에 1마리 · 가족은 최대 2마리 · 🍼 아기 5일 → 🐣 꼬마 10일 → 다 큼 (접속한 날 기준, 배부름·청결 30 미만인 날은 성장 멈춤)
+   S.family = { kids: [], last: 판정한 날, day: { k, fought, h }, album: [] }
+   ========================================================= */
+const FAM_LV = 25, KID_MAX = 2, BABY_P = .015, GROW_BABY = 5, GROW_KID = 15, LEAVE_SEEDS = 100, LEAVE_BADGES = 5;
+const fam = () => (S.family ??= { kids: [], last: null, day: null, album: [] });
+const kids = () => S?.family?.kids || [];
+const growing = () => kids().find(k => !k.grown);
+const kidStage = k => k.grown ? "grown" : k.g >= GROW_BABY ? "kid" : "baby";
+const STAGE_N = { baby: "🍼 아기", kid: "🐣 꼬마", grown: "🌟 다 큼" };
+const isSoloPair = () => !!BUDDY[groupOf(sp(S.breed).base || S.breed)]?.solo;
+const babyP = () => BABY_P * (isSoloPair() ? .5 : 1);
+const yday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; };
+function famConds() {
+  const F = fam(), L = lvl(S.exp).l, h = S.pet2 ? Math.min(S.happy, S.pet2.happy) : 0;
+  return [
+    ["Lv." + FAM_LV + " 이상", L >= FAM_LV], ["둘째 있음", !!S.pet2], ["🏡 가족 방", (S.cage || 1) >= 4],
+    ["가족 자리 (최대 " + KID_MAX + "마리)", kids().length < KID_MAX], ["크고 있는 아기 없음", !growing()],
+    ["지금 둘 다 행복 80↑", h >= 80], ["오늘 안 싸움", !(F.day?.k === dayKey() && F.day.fought)]
+  ];
+}
+const babyReady = () => famConds().slice(0, 5).every(c => c[1]);
+function famTrack() {                               // 저장할 때마다: 오늘 기록 (마지막 상태 기준)
+  if (!S) return; const F = fam(), k = dayKey();
+  if (F.day?.k !== k) F.day = { k, fought: false, h: 0 };
+  F.day.h = S.pet2 ? Math.min(S.happy, S.pet2.happy) : 0;
+}
+function famFought() { if (!S) return; famTrack(); fam().day.fought = true; }
+function famDaily() {                               // 날짜가 바뀐 뒤 처음: 어제 판정 + 아기 성장
+  if (!S) return; const F = fam(), td = dayKey();
+  if (F.last === td) return;
+  const yd = yday(), rec = F.day?.k === yd ? F.day : null;
+  F.last = td;
+  growKids();
+  // 어제 판정 → 아기
+  if (rec && babyReady() && !rec.fought && rec.h >= 80 && Math.random() < babyP()) newBaby();
+}
+function growKids() {                               // 성장 (접속한 날 기준 · 배부름·청결 30 미만이면 그날은 멈춤)
+  for (const k of kids()) if (!k.grown) {
+    if ((k.hunger ?? 100) < 30 || (k.clean ?? 100) < 30) { addLog(`🍼 ${k.name}가 배고프거나 꼬질꼬질해서 오늘은 못 자랐어요`); continue; }
+    const before = kidStage(k); k.g = (k.g || 0) + 1;
+    if (k.g >= GROW_KID) k.grown = true;
+    const after = kidStage(k);
+    if (after !== before) { k.photos = [...(k.photos || []), { st: after, t: Date.now() }]; addLog(after === "kid" ? `🐣 ${k.name}가 꼬마가 됐어요!` : `🌟 ${k.name}가 다 컸어요!`); if (after === "grown") setTimeout(() => askGrown(k), 1500); }
+  }
+}
+function newBaby(force) {
+  if (!S?.pet2 && !force) return;
+  const par = [S.breed, S.pet2?.breed || S.breed].map(b => sp(b).base || b), b0 = par[Math.floor(Math.random() * 2)];
+  const rare = Math.random() < .05 && SPECIES[b0 + "_r"], breed = rare ? b0 + "_r" : b0;
+  const k = { id: Date.now().toString(36), name: "", breed, rare: !!rare, born: Date.now(), g: 0, hunger: 90, happy: 90, clean: 90, sleeping: false, acc: {}, photos: [{ st: "baby", t: Date.now() }], parents: [S.name, S.pet2?.name || ""] };
+  fam().kids.push(k);
+  if (rare) { S.rareKids = [...new Set([...(S.rareKids || []), breed])]; }
+  addLog(`🧺 ${S.name}랑 ${S.pet2?.name || ""} 사이에 ${rare ? "🌟 " + sp(breed).short + " " : ""}아기가 태어났어요!`);
+  render(); save(true);
+  setTimeout(() => nameBaby(k), 900);
+}
+function nameBaby(k) {
+  openModal("🧺 아기가 태어났어!", `<div class="babyHi"><div class="babyArt ${sp(k.breed).base === "frog" || k.breed === "frog" ? "tad" : ""}">${babyArt(k)}</div>
+    <p class="mnote"><b>${esc(S.name)}</b>랑 <b>${esc(S.pet2?.name || "")}</b> 사이에 ${k.rare ? `<b class="rareTxt">🌟 ${sp(k.breed).short}</b>가` : `<b>${sp(k.breed).short}</b> 아기가`} 태어났어! 이름을 지어줘 🍼</p>
+    <div class="noteRow"><input id="babyName" maxlength="10" placeholder="아기 이름 (최대 10자)"><button class="go" id="babyGo">이름 짓기</button></div>
+    <p class="mnote">🍼 아기 ${GROW_BABY}일 → 🐣 꼬마 ${GROW_KID - GROW_BABY}일 → 다 큼 · 아기를 누르면 밥·쓰다듬기·씻기·재우기를 할 수 있어</p></div>`);
+  const go = () => { const nm = $("babyName").value.trim().slice(0, 10); if (!nm) { toast("아기 이름을 지어줘!"); return; } k.name = nm; addLog(`🍼 아기 이름은 ${nm}!`); closeModal(); render(); save(true); };
+  $("babyGo").onclick = go; $("babyName").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+}
+function askGrown(k) {
+  if (!k || !k.grown || k.kept || !kids().includes(k)) return;
+  if (!$("modal").hidden || cityOn || plazaOn) { setTimeout(() => askGrown(k), 5000); return; }   // 다른 창이 열려 있으면 조금 뒤에 다시
+  openModal("🌟 다 컸어!", `<div class="babyHi"><div class="babyArt">${sprA(k.breed, false, k.acc)}</div>
+    <p class="mnote"><b>${esc(k.name)}</b>가 어엿한 어른이 됐어! 이제 어떻게 할까?</p>
+    <div class="grownPick"><button class="go" id="kidKeep">🏠 집에서 계속 키우기<small>가족으로 같이 살아 · 누르면 돌보기</small></button>
+    <button class="ghost" id="kidLeave">🏡 독립시키기<small>가족 앨범에 남고 🌻${LEAVE_SEEDS} · 🏅${LEAVE_BADGES}</small></button></div></div>`);
+  $("kidKeep").onclick = () => { k.kept = true; addLog(`🏠 ${k.name}는 계속 같이 살기로 했어요`); toast(`🏠 ${k.name}랑 계속 같이 살자!`); closeModal(); render(); save(true); };
+  $("kidLeave").onclick = () => {
+    const F = fam(); F.kids = F.kids.filter(x => x !== k);
+    F.album = [...(F.album || []), { name: k.name, breed: k.breed, born: k.born, t: Date.now() }].slice(-20);
+    addSeeds(LEAVE_SEEDS, "family"); S.badges = (S.badges || 0) + LEAVE_BADGES;
+    addLog(`🏡 ${k.name}가 독립했어요! 🌻+${LEAVE_SEEDS} 🏅+${LEAVE_BADGES}`); toast(`🏡 ${k.name} 독립! 가끔 놀러 올 거야 🌻+${LEAVE_SEEDS} 🏅+${LEAVE_BADGES}`);
+    closeModal(); render(); save(true);
+  };
+}
+/* 그림: 아기·꼬마는 작게 · 개구리 아기는 올챙이 */
+const tadArt = rare => art(24, 14, ({ E, R, P }) => { E(8, 7, 6.5, 5.5, "b"); for (let x = 13; x < 23; x++) { const w = Math.max(0, 3 - (x - 13) * .3); R(x, Math.round(7 - w + Math.sin(x * .8)), x, Math.round(7 + w + Math.sin(x * .8)), "t"); } E(6, 5, 1.6, 1.6, "w"); P(6, 5, "k"); E(10, 5, 1.6, 1.6, "w"); P(10, 5, "k"); P(8, 9, "p"); },
+  rare ? { b: "#ffd04a", t: "#ffe27a", w: "#ffffff", k: "#1d1d1d", p: "#ff9e9e" } : { b: "#4a6a3a", t: "#6a8a5a", w: "#ffffff", k: "#1d1d1d", p: "#ff9e9e" }, { flat: "wkp" });
+function babyArt(k, sleep) {
+  const base = sp(k.breed).base || k.breed;
+  if (base === "frog" && kidStage(k) === "baby") return tadArt(k.rare);
+  return sleep ? sprA(k.breed, true, k.acc) : liveA(k.breed, k.acc);
+}
+const KID_SCALE = { baby: .5, kid: .72, grown: .9 };
+/* 방에 그리기 + 돌아다니기 */
+const kidPos = {};
+function renderKids() {
+  const cage = $("cage"); if (!cage || !S) return;
+  let box = $("kidBox"); if (!box) { box = document.createElement("div"); box.id = "kidBox"; cage.appendChild(box); }
+  const list = kids(), keep = new Set();
+  for (const k of list) {
+    keep.add(k.id);
+    let el = box.querySelector(`[data-kid="${k.id}"]`);
+    if (!el) { el = document.createElement("div"); el.className = "kid"; el.dataset.kid = k.id; el.style.left = (kidPos[k.id] ??= 20 + Math.random() * 50) + "%"; box.appendChild(el); el.addEventListener("click", e => { e.stopPropagation(); openKidRing(k.id); }); }
+    const st = kidStage(k), sig = [k.breed, st, k.sleeping, JSON.stringify(k.acc || {})].join("|");
+    if (el.dataset.sig !== sig) { el.dataset.sig = sig; el.innerHTML = `<div class="kSpr">${babyArt(k, k.sleeping)}</div><span class="kTag">${st === "baby" ? "🍼" : st === "kid" ? "🐣" : k.rare ? "🌟" : "👪"} ${esc(k.name || "아기")}</span>`; }
+    el.style.width = `calc(clamp(64px,10vw,96px) * ${KID_SCALE[st]})`;
+    el.classList.toggle("sleep", !!k.sleeping); el.classList.toggle("needy", (k.hunger ?? 100) < 35 || (k.clean ?? 100) < 35 || (k.happy ?? 100) < 35);
+    el.classList.toggle("hidden2", !!S.explore && false);
+  }
+  box.querySelectorAll("[data-kid]").forEach(el => { if (!keep.has(el.dataset.kid)) el.remove(); });
+}
+let kidWalkT = 0;
+function kidWalk() {
+  clearTimeout(kidWalkT);
+  if (S && !editing) for (const k of kids()) {
+    if (k.sleeping || ringKid === k.id || Math.random() < .4) continue;
+    const el = document.querySelector(`[data-kid="${k.id}"]`); if (!el) continue;
+    const near = Math.random() < .55 ? (parseFloat($("ham").style.left) || 50) + (Math.random() * 16 - 8) : 8 + Math.random() * 70;   // 부모 근처를 졸졸
+    kidPos[k.id] = Math.max(4, Math.min(84, near)); el.classList.add("walk"); el.style.left = kidPos[k.id] + "%";
+    setTimeout(() => el.classList.remove("walk"), 2400);
+  }
+  kidWalkT = setTimeout(kidWalk, 3500 + Math.random() * 3500);
+}
+kidWalkT = setTimeout(kidWalk, 3000);
+/* 머리 위 동그라미 돌보기 메뉴 */
+let ringKid = null, kidCd = {};
+function openKidRing(id) {
+  closeKidRing();
+  const k = kids().find(x => x.id === id), el = document.querySelector(`[data-kid="${id}"]`); if (!k || !el) return;
+  if (!k.name) { nameBaby(k); return; }
+  ringKid = id;
+  const r = document.createElement("div"); r.className = "kRing"; r.id = "kRing";
+  const need = v => (v ?? 100) < 35 ? " need" : "";
+  r.innerHTML = `<button data-ka="feed" class="kb kFeed${need(k.hunger)}">🍚<i>밥</i></button><button data-ka="pet" class="kb kPet${need(k.happy)}">💗<i>쓰다듬기</i></button><button data-ka="wash" class="kb kWash${need(k.clean)}">🧼<i>씻기</i></button><button data-ka="sleep" class="kb kSleep">${k.sleeping ? "☀️" : "🌙"}<i>${k.sleeping ? "깨우기" : "재우기"}</i></button>
+    ${k.grown && !k.kept ? `<button data-ka="grown" class="kb kGrown">🎓<i>결정하기</i></button>` : ""}
+    <div class="kStat">${STAGE_N[kidStage(k)]}${k.grown ? "" : ` · ${kidStage(k) === "baby" ? GROW_BABY - (k.g || 0) : GROW_KID - (k.g || 0)}일 뒤 ${kidStage(k) === "baby" ? "꼬마" : "어른"}`}<br>🍚 ${Math.round(k.hunger ?? 100)} · 💗 ${Math.round(k.happy ?? 100)} · 🧼 ${Math.round(k.clean ?? 100)}</div>`;
+  el.appendChild(r); el.classList.add("ringOn");
+  r.querySelectorAll("[data-ka]").forEach(b => b.onclick = e => { e.stopPropagation(); kidAct(k, b.dataset.ka); });
+}
+function closeKidRing() { $("kRing")?.remove(); document.querySelectorAll(".kid.ringOn").forEach(x => x.classList.remove("ringOn")); ringKid = null; }
+document.addEventListener("click", e => { if (ringKid && !e.target.closest(".kid")) closeKidRing(); });
+function kidAct(k, a) {
+  const el = document.querySelector(`[data-kid="${k.id}"]`), pop = t => { if (!el) return; const f = document.createElement("div"); f.className = "kFx"; f.textContent = t; el.appendChild(f); setTimeout(() => f.remove(), 1000); };
+  if (a === "grown") { closeKidRing(); askGrown(k); return; }
+  if (a !== "sleep" && k.sleeping) { toast("쉿… 자고 있어"); return; }
+  if (a === "feed") {
+    if ((k.hunger ?? 100) >= 98) { toast("배불러서 더 못 먹어~"); return; }
+    if (S.seeds < 2) { toast("씨앗이 2개 필요해!"); return; }
+    addSeeds(-2, "feed"); if ((k.hunger ?? 100) < 70) gain(careXp(2)); k.hunger = clamp((k.hunger ?? 100) + 35); pop("냠"); mission("feed");
+  }
+  if (a === "pet") { if (Date.now() < (kidCd.pet || 0)) return; kidCd.pet = Date.now() + 600; if ((k.happy ?? 100) < 70) gain(careXp(1)); k.happy = clamp((k.happy ?? 100) + 10); pop("💗"); mission("pet"); }
+  if (a === "wash") { const left = Math.ceil(((kidCd["w" + k.id] || 0) - Date.now()) / 1000); if (left > 0) { toast(`${left}초 뒤에 또 씻길 수 있어`); return; } kidCd["w" + k.id] = Date.now() + 20000; if ((k.clean ?? 100) < 70) gain(careXp(2)); k.clean = clamp((k.clean ?? 100) + 40); pop("🫧"); }
+  if (a === "sleep") { k.sleeping = !k.sleeping; k.sleepAt = Date.now(); pop(k.sleeping ? "💤" : "☀️"); }
+  closeKidRing(); render(); save();
+}
+/* 시간 흐름 (아기도 배고파지고 꼬질해져 · 자는 건 1시간 뒤 일어나) */
+function decayKids(mBad, cleanMul) {
+  for (const k of kids()) {
+    k.hunger = clamp((k.hunger ?? 100) - mBad * (k.sleeping ? .05 : .1));
+    k.happy = clamp((k.happy ?? 100) - mBad * .08);
+    k.clean = clamp((k.clean ?? 100) - mBad * .05 * cleanMul);
+    if (k.sleeping && Date.now() - (k.sleepAt || 0) > 60 * 60000) k.sleeping = false;
+  }
+}
+/* 육아 중 보너스 · 북적이면 청결↓ 싸움↑ */
+const parenting = () => !!growing();
+const careXp = x => Math.round(x * (parenting() ? 1.2 : 1));
+const crowdClean = () => 1 + .15 * kids().length;
+const crowdFight = () => 1 + .2 * kids().length;
+function paintFamBar() {
+  const tabs = $("petTabs"); if (!tabs || !S) return;
+  let bar = $("famBar"); if (!bar) { bar = document.createElement("div"); bar.id = "famBar"; tabs.after(bar); }
+  const L = lvl(S.exp).l, n = kids().length;
+  if (!S.pet2 && !n) { bar.hidden = true; return; }
+  bar.hidden = false;
+  if ((S.cage || 1) < 4 && !n) { bar.innerHTML = L < FAM_LV ? `<span class="famHint">🏡 Lv.${FAM_LV}에 가족 방을 열면 아기가 생길 수 있어</span>` : `<button class="famBtn" id="famOpen">🏡 가족 방을 열면 아기가 생길 수 있어 · 조건 보기</button>`; }
+  else bar.innerHTML = `<button class="famBtn" id="famOpen">👪 우리 가족 ${n}${kids().some(k => k.grown && !k.kept) ? " · 🎓 다 큰 아이가 기다려!" : ""}${growing() ? " · 🍼 육아 중 (안 싸우고 돌보기 +20%)" : babyReady() ? " · 💞 아기가 올지도?" : ""} · 조건 보기</button>`;
+  $("famOpen")?.addEventListener("click", () => { const g = kids().find(k => k.grown && !k.kept); g ? askGrown(g) : openFamily(); });
+}
+/* 👪 가족 정보 */
+function openFamily() {
+  if (!S) return;
+  const conds = famConds(), ready = babyReady(), list = kids(), F = fam();
+  openModal("👪 우리 가족", `${list.length ? `<div class="famList">${list.map(k => `<div class="famK"><span class="famA">${babyArt(k)}</span><b>${esc(k.name || "아기")}${k.rare ? ` <i class="rareTxt">🌟 ${sp(k.breed).short}</i>` : ""}</b><small>${STAGE_N[kidStage(k)]}${k.grown ? "" : ` · 자란 날 ${k.g || 0}/${GROW_KID}`}</small>
+      <div class="famPh">${(k.photos || []).map(ph => `<span title="${new Date(ph.t).toLocaleDateString("ko-KR")}"><i style="width:${ph.st === "baby" ? 22 : ph.st === "kid" ? 30 : 38}px">${(sp(k.breed).base || k.breed) === "frog" && ph.st === "baby" ? tadArt(k.rare) : spr(k.breed)}</i><em>${{ baby: "아기", kid: "꼬마", grown: "어른" }[ph.st]}</em></span>`).join("")}</div></div>`).join("")}</div>` : `<p class="mnote">아직 아기가 없어 🍼</p>`}
+    <h4 class="fiH">🍼 아기가 생기는 조건 <small>매일 어제를 확인해서 ${(babyP() * 100).toFixed(2).replace(/\.?0+$/, "")}%</small></h4>
+    <ul class="famCond">${conds.map(([n, ok]) => `<li class="${ok ? "ok" : "no"}">${ok ? "✅" : "⬜"} ${n}</li>`).join("")}</ul>
+    <p class="mnote">${ready ? "지금 아기가 생길 수 있는 상태야! 오늘 둘 다 행복 80 이상으로 지내고 안 싸우면 내일 아침에 확률이 생겨 💞" : (S.cage || 1) < 4 ? `🏡 Lv.${FAM_LV}에 가족 방(🛒 상점 → 확장)을 열면 아기가 생길 수 있어` : growing() ? "지금 크고 있는 아기가 다 커야 다음 아기가 생겨" : kids().length >= KID_MAX ? "가족 자리가 꽉 찼어 · 다 큰 아이를 독립시키면 다시 생길 수 있어" : "위 조건을 채우면 아기가 생길 수 있어"}${isSoloPair() ? " · 혼자 지내는 습성이라 확률이 반이야" : ""}</p>
+    <h4 class="fiH">🌟 희귀 아기 도감 <small>${(S.rareKids || []).length} / ${Object.keys(RARE_PAL).length}</small></h4>
+    <div class="famAlbum">${Object.keys(RARE_PAL).map(b => (S.rareKids || []).includes(b + "_r") ? `<span><i>${spr(b + "_r")}</i>${sp(b + "_r").short}</span>` : `<span class="no"><i>${spr(b)}</i>???</span>`).join("")}</div>
+    ${(F.album || []).length ? `<h4 class="fiH">🏡 독립한 아이들</h4><div class="famAlbum">${F.album.map(a => `<span><i>${spr(a.breed)}</i>${esc(a.name)}</span>`).join("")}</div>` : ""}`);
+}
+/* =========================================================
    💢 가끔 티격태격 (둘 다 깨어 있고 바닥에 있을 때)
    행복이 낮을수록 더 자주 싸움 · 싸우면 둘 다 행복 -5 + 기록
    ========================================================= */
@@ -2853,7 +3062,8 @@ function canFight() {
 function fightCheck() {
   if (!canFight()) return;
   const avg = (S.happy + S.pet2.happy) / 2;
-  const chance = (avg < 40 ? .35 : avg < 70 ? .18 : .08) * (BUDDY[groupOf(S.breed)]?.solo ? 1.6 : 1);   // v33: 혼자 지내는 습성이면 더 자주                          // 1분마다 확률 체크
+  if (parenting()) return;                                                        // v34: 육아 중엔 안 싸워
+  const chance = (avg < 40 ? .35 : avg < 70 ? .18 : .08) * (BUDDY[groupOf(S.breed)]?.solo ? 1.6 : 1) * crowdFight();   // v33: 혼자 지내는 습성이면 더 자주                          // 1분마다 확률 체크
   if (Math.random() < chance) startFight();
 }
 setInterval(fightCheck, 60 * 1000);
@@ -2874,7 +3084,7 @@ function startFight() {
     fx.querySelector("b").textContent = FIGHT_LINES[Math.floor(Math.random() * FIGHT_LINES.length)];
     setTimeout(() => {
       fx.hidden = true; h.classList.remove("fighting"); h2.classList.remove("fighting");
-      S.happy = clamp(S.happy - 5); S.pet2.happy = clamp(S.pet2.happy - 5);
+      S.happy = clamp(S.happy - 5); S.pet2.happy = clamp(S.pet2.happy - 5); famFought();
       addLog(`💢 ${S.name}랑 ${S.pet2.name}가 티격태격 싸웠어요… 둘 다 행복 -5`);
       if ($("modal").hidden && !document.body.classList.contains("inCity")) toast(`💢 ${S.name}랑 ${S.pet2.name}가 싸웠어! 쓰다듬어서 달래줘`);   // 게임 중이면 기록에만
       render(); save();
@@ -3086,6 +3296,13 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v34", items: [
+    "🍼 아기가 생겨요! Lv.25 + 둘째 + 🏡 가족 방(상점 → 확장 · 🌻400)이 있으면, 짝꿍 둘 다 행복 80↑ + 안 싸운 날 다음 날 아침 1.5% (혼자 지내는 습성은 0.75%)",
+    "🐣 아기 5일 → 꼬마 10일 → 다 큼 (접속한 날 기준 · 배부름·청결 30 미만인 날은 성장 멈춤 · 개구리는 올챙이부터) · 단계마다 사진 기록",
+    "🍚 아기를 누르면 머리 위 동그라미 메뉴로 밥 · 쓰다듬기 · 씻기 · 재우기",
+    "💞 육아 중엔 부모 행복이 천천히 줄고 안 싸워 · 돌보기 경험치 +20% · 가족이 많을수록 청결 빨리 줄고 싸움 늘어",
+    "🌟 5% 확률로 '희귀 ○○' 아기 · 다 크면 계속 키우기 or 독립 (🌻100 · 🏅5) · 가족은 최대 2마리",
+    "📱 모바일: 미니게임 버튼을 빨리 두 번 눌러도 화면이 확대되지 않게 · 파랗게 글자 선택되던 것도 수정"] },
   { v: "v33", items: [
     "🐰 새 동물 토끼 (하양 · 갈색 · 회색) — 토끼끼리 둘째로 같이 살 수 있어",
     "🌰 새 동물 다람쥐 (갈색 줄무늬 · 연한색) — 혼자 지내는 습성이라 다람쥐끼리만",
@@ -3208,7 +3425,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v33";
+const APP_VERSION = "v34";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
 function openChangelog() {
@@ -3290,7 +3507,7 @@ function openDev() {
       <button data-t="sleep">${S.sleeping ? "깨우기" : "재우기"}</button><button data-t="wheel">쳇바퀴 타기</button>
       <button data-t="prologue">프롤로그 보기</button><button data-t="trait">성격 바꾸기</button>
       <button data-t="explore">탐험 즉시 완료</button><button data-t="cage">케이지 단계 바꾸기 (${S.cage || 1})</button>
-      <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="sick">감기 걸리기</button><button data-t="calreset">달력 오늘 초기화</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>
+      <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="baby">아기 바로 태어나게</button><button data-t="grow">아기 하루 자라기</button><button data-t="sick">감기 걸리기</button><button data-t="calreset">달력 오늘 초기화</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>
     <section><h4>운영</h4><div class="devTools">
       <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="maint" class="devHot">🛠 서버 점검 켜기/끄기</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
   $("mBody").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.breed = b.dataset.sp; render(); save(); openDev(); });
@@ -3302,11 +3519,13 @@ function openDev() {
     if (t === "sleep") { S.sleeping = !S.sleeping; S.last = Date.now(); }
     if (t === "trait") { const ks = Object.keys(TRAITS); S.trait = ks[(ks.indexOf(S.trait) + 1) % ks.length]; }
     if (t === "explore" && S.explore) S.explore.until = Date.now() - 1;
-    if (t === "cage") S.cage = (S.cage || 1) % 3 + 1;
+    if (t === "cage") S.cage = (S.cage || 1) % 4 + 1;
     if (t === "wx") { const ks = Object.keys(WX_LABEL); WX = ks[(ks.indexOf(WX) + 1) % ks.length]; $("wxChip").textContent = WX_LABEL[WX]; winKey = null; drawWin(document.body.classList.contains("night")); if (plazaOn) applyPlazaWx(); }
     if (t === "all") { S.owned = DECOS.map(d => d.k); S.accOwned = Object.keys(ACCS); S.themes = [...Object.keys(WALLS).map(k => "wall:" + k), ...Object.keys(FLOORS).map(k => "floor:" + k)]; }
     if (t === "badge") S.badges = (S.badges || 0) + 5;
     if (t === "chestreset") { S.chest = null; S.rouletteDay = null; }
+    if (t === "baby") { closeModal(); newBaby(true); return; }
+    if (t === "grow") { growKids(); }
     if (t === "sick") { S.sick = { t: Date.now() }; S.dirtySince = Date.now() - SICK_AFTER; S.vit = 0; }
     if (t === "calreset" && S.cal) S.cal.d = (S.cal.d || []).filter(x => x !== new Date().getDate());
     if (t === "adopt2") S.adopt2Ticket = true;
