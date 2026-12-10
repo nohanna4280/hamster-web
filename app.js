@@ -3030,7 +3030,7 @@ function gRoulette() {
    ========================================================= */
 const CHANGELOGS = [
   { v: "v32", items: [
-    "🚏 도시에 버스 정류장: 🚌 타고 🌊 바다 마을 · 🌲 숲 계곡으로 낚시 여행 (왕복 🌻5)",
+    "🚏 도시 길가에 버스 정류장: 🚌 타고 🌊 바다 마을 · 🌲 숲 계곡으로 낚시 여행 (왕복 🌻10)",
     "🐟 새 물고기 12종: 바다 6종(전설 황금 참치) · 숲 계곡 6종(전설 황쏘가리) · 거기서만 잡혀!",
     "🍳 새 요리: 고등어 구이 · 꽃게탕 · 다슬기국",
     "🐛 버그 제보 버튼: 화면 아래 · 우체국 — 기기 정보랑 최근 에러가 자동으로 같이 가",
@@ -5008,7 +5008,7 @@ const CITY = [
   { k: "fish",   n: "🎣 낚시 용품점", d: "낚싯대 · 요리",          wall: "#e8f4ff", roofc: "#5f8fb8", aw: "#6fb8e6", roof: "tri", menu: [["🛠 낚싯대 업그레이드", () => fishAt(["rod", "cook"], "🎣 낚시 용품점", "rod")], ["🍳 물고기 요리", () => fishAt(["rod", "cook"], "🎣 낚시 용품점", "cook")]], info: "낚싯대 업그레이드 · 잡은 물고기로 요리 (낚시는 광장 연못이나 오락실에서!)" },
   { k: "museum", n: "🏛 박물관",     d: "업적 · 물고기 도감",       wall: "#f2eee6", roofc: "#b8a68a", aw: "#d9c9a8", win2: true, top: 9, roof: "tri", menu: [["🏆 업적 도감", () => openAchBook()], ["🐟 물고기 도감", () => fishAt(["dex"], "🐟 물고기 도감")]], info: "지금까지 모은 업적 · 한정템 · 물고기 전시" },
   { k: "post",   n: "📮 우체국",     d: "선물함 · 방명록 · 문의",   wall: "#fff0e0", roofc: "#ef6f5c", aw: "#ef4f5a", menu: [["📬 선물함", () => openMailbox()], ["📒 방명록", () => S && openGuestbook()], ["🙋 문의 게시판", () => openAsk()], ["🐛 버그 제보", () => openBug()], ["📖 게임 설명서", () => openGuide()]], info: "운영자 선물 · 친구 한마디 · 문의 · 설명서" },
-  { k: "bus",    n: "🚏 버스 정류장", d: "바다 · 숲 낚시 여행",     wall: "#eef8ee", roofc: "#6fbf6a", aw: "#ffd04a", go: () => openBus(), info: "🚌 버스 타고 🌊 바다 마을 · 🌲 숲 계곡으로! 거기서만 잡히는 물고기가 있어" },
+  { k: "bus",    n: "🚏 버스 정류장", d: "바다 · 숲 낚시 여행",     stop: true, go: () => openBus(), info: "🚌 버스 타고 🌊 바다 마을 · 🌲 숲 계곡으로! 거기서만 잡히는 물고기가 있어" },
   { k: "hosp",   n: "🏥 동물병원",   d: "감기 진료 · 비타민",      wall: "#f4fbff", roofc: "#7cc6f0", aw: "#8fd9c9", roof: "tri", go: () => openHospital(), info: "감기 걸린 아이 진료 · 감기 예방 비타민" },
   { k: "arcade", n: "🎰 오락실",     d: "미니게임",                wall: "#efe6ff", roofc: "#8a6ad9", aw: "#b59af0", win2: true, go: () => { fishOnly = ["fish"]; fishName = "🎣 오락실 낚시터"; openGames(); }, info: "미니게임 · 낚시 · 보물 상자 · 📅 출석 달력" }
 ];
@@ -5028,7 +5028,19 @@ const bldArt = (w, h, c) => art(w, h, ({ R, P }) => {
   R(0, h - 2, w - 1, h - 1, "b");
 }, { w: c.wall, r: c.roofc, s: "#ffffff", a: c.aw, A: "#ffffff", k: "#6b5a50", g: "#bfe3f5", G: "#ffffff", d: "#8a5a3c", D: "#a8744e", y: "#ffd04a", b: "#c9b8ab" }, { flat: "sG" });
 /* v32 🚏 버스 정류장 → 🌊 바다 마을 · 🌲 숲 계곡 낚시 여행 */
-const BUS_FARE = 5;
+Object.assign(PROPS, {
+  busStop: () => art(40, 40, ({ R, E, P }) => {
+    R(2, 4, 29, 6, "r"); R(1, 3, 30, 4, "R");                       // 지붕
+    R(3, 7, 4, 37, "k"); R(27, 7, 28, 37, "k");                     // 기둥
+    R(5, 8, 26, 24, "g"); R(6, 9, 8, 15, "G");                      // 유리 벽
+    R(8, 11, 23, 18, "m"); R(9, 12, 22, 12, "M"); P(12, 15, "r"); P(19, 15, "r");   // 노선 지도
+    R(6, 27, 25, 28, "b"); R(7, 29, 8, 36, "k"); R(23, 29, 24, 36, "k");   // 벤치
+    R(34, 10, 35, 37, "k"); E(34.5, 6, 4.6, 4.6, "y"); E(34.5, 6, 3.2, 3.2, "w");   // 정류장 표지판
+    R(32, 5, 37, 7, "B"); P(32, 8, "k"); P(37, 8, "k");
+    R(0, 37, 39, 39, "s");
+  }, { r: "#6fbf6a", R: "#4a9a48", k: "#5a5a6a", g: "#d9f2ff", G: "#ffffff", m: "#fff8e0", M: "#ef6f5c", b: "#c98a6b", y: "#ffd04a", w: "#ffffff", B: "#4a8fd6", s: "#c9c3be" }, { flat: "GmMwB" })
+});
+const BUS_FARE = 10;
 const BUS_TRIPS = [
   { k: "sea", n: "🌊 바다 마을", d: "전갱이 · 고등어 · 꽃게 · 복어 · 참돔 · 전설의 황금 참치", c: "linear-gradient(#bfe6ff 0 40%,#f4e2b8 40% 52%,#5fb4e8 52%)" },
   { k: "forest", n: "🌲 숲 계곡", d: "버들치 · 꺽지 · 다슬기 · 열목어 · 어름치 · 전설의 황쏘가리", c: "linear-gradient(#d9f2d0 0 38%,#6fbf6a 38% 50%,#7ec8d9 50%)" }
@@ -5093,15 +5105,16 @@ function openCity() {
       <button class="pzBack cBtnR" id="cHome">🏠 우리 집으로</button><button class="pzBack" id="cPlaza">🏞 광장으로</button></div>
     <div class="cStreet" id="cStreet">
       ${winter ? `<div class="cIt" style="left:0;top:2%;width:7%">${prop("tree")}</div><div class="cIt" style="right:0;top:2%;width:7%">${prop("tree")}</div>` : ""}
-      <div class="cRow">${CITY.map((b, i) => `<button class="cB${i === citySel ? " on" : ""}" data-cb="${i}"><span class="cSign">${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}</span>${bldArt(40, b.top ? 50 : 46, b)}<small>${b.d}</small></button>`).join("")}</div>
-      ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => n * 100 / 11).map(x => `<div class="cIt cLamp" style="left:${x}%">${prop("lampPost")}</div>`).join("")}
+      <div class="cRow">${CITY.map((b, i) => b.stop ? "" : `<button class="cB${i === citySel ? " on" : ""}" data-cb="${i}"><span class="cSign">${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}</span>${bldArt(40, b.top ? 50 : 46, b)}<small>${b.d}</small></button>`).join("")}</div>
+      ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => n * 100 / 10).map(x => `<div class="cIt cLamp" style="left:${x}%">${prop("lampPost")}</div>`).join("")}
       <div class="cLane"></div>
+      ${CITY.map((b, i) => b.stop ? `<button class="cB cStop${i === citySel ? " on" : ""}" data-cb="${i}"><span class="cSign">🚏 버스 정류장</span>${prop("busStop")}</button>` : "").join("")}
       <div class="cCar up c1">${prop("cityBus")}</div><div class="cCar up c2">${prop("cityTaxi")}</div>
       <div class="cCar dn c3">${prop("cityCar")}</div><div class="cCar dn c4">${prop("cityTruck")}</div>
       <div class="cFrBox" id="cFr"></div>
       <div class="cMe" id="cMe"><div class="pzBub" id="cBub" hidden></div><div class="cSpr">${sprA(S.breed, false, S.acc)}</div><span class="pzTag">⭐ ${esc(S.name)} · ${esc(S.owner || "")}네</span></div>
     </div>
-    <div class="cGrid">${CITY.map((b, i) => `<button class="cCard" data-cb="${i}">${bldArt(40, b.top ? 50 : 46, b)}<b>${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}</b><small>${b.d}</small></button>`).join("")}
+    <div class="cGrid">${[...CITY.keys()].sort((a, b) => !!CITY[a].stop - !!CITY[b].stop).map(i => CITY[i]).map((b, _, __, i = CITY.indexOf(b)) => `<button class="cCard" data-cb="${i}">${(b.stop ? `<span class="cStopArt">${prop("busStop")}</span>` : bldArt(40, b.top ? 50 : 46, b))}<b>${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}</b><small>${b.d}</small></button>`).join("")}
 </div>
     <div class="cFrList" id="cFrList"></div>
     <div class="cPanel" id="cPanel"></div>
@@ -5118,13 +5131,13 @@ let cityArrived = false;
 function walkCity(i, enter) {
   if (citySel !== i || !S?.city) cityMark(i);
   citySel = i; cityArrived = false;
-  document.querySelectorAll(".cB").forEach((b, j) => b.classList.toggle("on", j === i));
+  document.querySelectorAll(".cB").forEach(b => b.classList.toggle("on", +b.dataset.cb === i));
   document.querySelectorAll(".cCard[data-cb]").forEach(b => b.classList.toggle("on", +b.dataset.cb === i));
   paintCityPanel();
   const me = $("cMe"), st = $("cStreet"), b = document.querySelector(`.cB[data-cb="${i}"]`);
   if (!me || !st || !b || getComputedStyle(st).display === "none") return;
   const r = st.getBoundingClientRect(), br = b.getBoundingClientRect(), cur = parseFloat(me.style.left || "8");
-  const x = ((br.left + br.width / 2) - r.left) / r.width * 100;
+  const x = ((br.left + br.width / 2) - r.left) / r.width * 100 - (CITY[i]?.stop ? 8 : 0);   // 정류장은 옆에 서서 버스 기다리기
   me.querySelector(".cSpr").style.transform = `scaleX(${x < cur ? 1 : -1})`;
   me.classList.add("walk"); me.style.left = x + "%";
   const bub = $("cBub"); bub.hidden = false; bub.textContent = `${CITY[i].n.split(" ").slice(1).join(" ")} 가자!`;
@@ -5155,7 +5168,7 @@ function paintCityFriends() {
   for (const r of fr) {
     const d = r.d, b = document.querySelector(`.cB[data-cb="${d.city.b}"]`); if (!b) continue;
     const br = b.getBoundingClientRect(), hh = hashN(r.id);
-    const x = ((br.left + br.width / 2) - r0.left) / r0.width * 100 + ((hh % 7) - 3) * 1.3, y = 80 + (hh % 3) * 3;
+    const x = ((br.left + br.width / 2) - r0.left) / r0.width * 100 + ((hh % 7) - 3) * 1.3, y = 77 + (hh % 3) * 2;
     let el = box.querySelector(`[data-fid="${r.id}"]`);
     if (!el) { el = document.createElement("button"); el.className = "cFriend"; el.dataset.fid = r.id; box.appendChild(el);
       el.onclick = () => { el.classList.remove("wave"); void el.offsetWidth; el.classList.add("wave"); toast(`👋 ${d.owner || "친구"}네 ${d.name}도 도시 구경 중!`); }; }
