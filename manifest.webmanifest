@@ -1,6 +1,6 @@
 {
   "name": "햄찌 키우기",
-  "short_name": "햄찌",
+  "short_name": "햄찌 키우기",
   "description": "친구들이랑 같이 키우는 픽셀 햄스터",
   "start_url": "/?app=1",
   "scope": "/",
