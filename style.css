@@ -1116,7 +1116,13 @@ body.hasNotice #city{top:var(--ntH,44px)}
   .cCard svg{width:78%;display:block;margin:0 auto}
   .cCard b{display:block;font-family:Jua;font-weight:400;font-size:15px;margin-top:4px}.cCard small{font-size:11px;color:var(--soft)}
   .cCard.soon{border-style:dashed;opacity:.7}.soonI{font-size:44px;padding:14px 0}
-  .cPanel{display:none}
+  .cCard.on{border-color:var(--coral);box-shadow:0 0 0 3px rgb(239 111 92/.25)}
+  .cPanel{position:fixed;left:8px;right:8px;bottom:54px;z-index:36;padding:10px 12px;gap:10px;box-shadow:0 6px 18px rgb(0 0 0/.15)}
+  .cPanel>div{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+  .cPanel .go{flex:none;min-height:42px;padding:0 14px;font-size:15px;margin-left:0}
+  .cWrap{padding-bottom:130px}
+  body.inCity .mailChip{display:none}
+  .cPanel .cpI{font-size:26px}.cPanel b{font-size:16px}.cPanel small{display:none}
   .cMenu{grid-template-columns:1fr}
 }
 /* v28 도시 차: 위 차선은 → , 아래 차선은 ← (차선 가운데로) */
@@ -1132,3 +1138,6 @@ body.hasNotice #city{top:var(--ntH,44px)}
 @keyframes cRight{from{left:-12%}to{left:104%}}
 @keyframes cLeft{from{left:104%}to{left:-12%}}
 @media(prefers-reduced-motion:reduce){.cCar{animation:none;display:none}}
+
+/* v28 둘째 보상 50% 안내 */
+.half2{margin:6px 0 0;padding:6px 10px;border-radius:10px;background:#fff3d6;color:#8a5a1c;font-size:13px;font-weight:700}
