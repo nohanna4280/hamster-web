@@ -554,7 +554,7 @@ function decay() {
 /* =========================================================
    화면 그리기
    ========================================================= */
-const BARS = [["hunger", "🍚 배부름", "#ffae5c"], ["happy", "💗 행복", "#ff8fa8"], ["clean", "🫧 청결", "#7cc6f0"], ["energy", "⚡ 기운", "#8bd17c"]];
+const BARS = [["hunger", "🍚 배부름", "#ffae5c"], ["happy", "💗 행복", "#ff8fa8"], ["clean", "🧼 청결", "#7cc6f0"], ["energy", "⚡ 기운", "#8bd17c"]];
 function mood() {
   if (S.explore) return "탐험 중 🎒";
   if (S.sleeping) return "쿨쿨 자는 중 💤";
@@ -1077,7 +1077,7 @@ function openShop(tab) {
       return `<div class="dItem snackItem${n.k === fav ? " fav" : ""}"><span class="dArt"><span class="upIcon">${n.i}</span></span><b>${n.k === fav ? "⭐ " : ""}${n.n}</b><small class="ud">${n.d}</small>
         <button data-snack="${n.k}" ${cakeDone ? "disabled" : ""}>${cakeDone ? "오늘 먹음" : `🌻 ${n.price}`}</button></div>`; }).join("")}`;
   }
-  if (shopTab === "up") body = UPGRADES.map(u => card(`<span class="upIcon">${u.k === 2 ? "🪜" : "🏠"}</span>`, u.n, u.lv, u.price, (S.cage || 1) >= u.k, u.k, "up")
+  if (shopTab === "up") body = UPGRADES.map(u => card(`<span class="upIcon">${u.k === 2 ? "🔝" : "🏠"}</span>`, u.n, u.lv, u.price, (S.cage || 1) >= u.k, u.k, "up")
     .replace("</b>", `</b><small class="ud">${u.d}</small>`)).join("");
   openModal(shopOnly ? shopName : "🛒 씨앗 상점", `<div class="shopTop"><div class="tabs" id="shopTabs" ${tabList.length < 2 ? "hidden" : ""}>
       ${tabList.map(([k, n]) => `<button data-t="${k}" aria-selected="${shopTab === k}">${n}</button>`).join("")}</div>
@@ -1351,7 +1351,7 @@ $("aClean").addEventListener("click", () => {
   if (left > 0) { toast(`${left}초 뒤에 또 청소할 수 있어`); return; }
   cleanCd = Date.now() + 30000;
   if (S.clean < 70) gain(5);
-  S.clean = clamp(S.clean + 40); fx("✨"); fx("🫧");
+  S.clean = clamp(S.clean + 40); fx("✨"); fx("🧼");
   addLog("집을 깨끗하게 청소했어요"); mission("clean"); render(); save();
 });
 $("aSleep").addEventListener("click", () => {
@@ -1496,7 +1496,7 @@ function gCatch() {
     if (spawn <= 0) {
       spawn = .55 + Math.random() * .4;
       const rock = Math.random() < .22, el = document.createElement("span");
-      el.className = "drop2"; el.textContent = rock ? "🪨" : "🌻";
+      el.className = "drop2"; el.textContent = rock ? "⚫" : "🌻";
       const it = { x: 5 + Math.random() * 90, y: -8, v: 26 + Math.random() * 16, rock, el }; box.appendChild(el); items.push(it);
     }
     for (const it of items) {
@@ -1789,7 +1789,7 @@ function sceneHTML(d) {                                // 친구네 케이지 (�
     <div class="dirt" style="opacity:${dirt}"></div>
     <div class="lightsDim"><i class="nightGlow"></i></div>
     ${d.sleeping ? `<div class="vz">Z z z</div>` : d.explore && d.explore.until > Date.now() ? `<div class="vz">🎒 탐험 중</div>` : `<button class="vham" id="vHam" aria-label="쓰다듬기">${liveA(d.breed, d.acc)}<span class="shadow"></span></button>`}
-    ${d.pet2 && !d.pet2.sleeping && !(d.explore && d.explore.until > Date.now()) ? `<div class="vham vham2">${liveA(d.pet2.breed, d.pet2.acc)}<span class="shadow"></span></div>` : ""}
+    ${d.pet2 && !d.pet2.sleeping && !(d.pet2.explore && d.pet2.explore.until > Date.now()) ? `<div class="vham vham2">${liveA(d.pet2.breed, d.pet2.acc)}<span class="shadow"></span></div>` : ""}
     <div class="plate">${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""} · Lv.${L}</div>
   </div>`;
 }
@@ -2217,7 +2217,7 @@ function buySpecial(k, pay) {
    - 아이를 바꾸면 두 아이의 개별 정보(PK)를 서로 맞바꿈 → 기존 기능이 전부 그대로 동작
    - 씨앗·레벨·가구·뱃지 등은 같이 씀
    ========================================================= */
-const PK = ["name", "breed", "trait", "hunger", "happy", "clean", "energy", "born", "sleeping", "acc"];
+const PK = ["name", "breed", "trait", "hunger", "happy", "clean", "energy", "born", "sleeping", "acc", "explore"];   // 탐험도 아이마다 따로
 const BUDDY = {                                         // 같이 살 수 있는 그룹 (실제 습성 기준)
   dwarf:  { n: "드워프 햄스터", list: ["jungle", "pudding", "panda", "choco"], why: "드워프 햄스터는 어릴 때부터 같이 지내면 둘이서도 잘 살아" },
   guinea: { n: "기니피그",     list: ["guinea"], why: "기니피그는 무리 생활을 좋아해서 친구가 있으면 더 행복해" },
@@ -2264,20 +2264,21 @@ function renderPet2() {
   if (!p) { el.hidden = true; tab.hidden = !(S && (canAdopt2() && !SOLO[S.breed])); paintTabs(); return; }
   el.hidden = false; tab.hidden = false;
   $("ham2Flip").innerHTML = p.sleeping ? sprA(p.breed, true, p.acc) : liveA(p.breed, p.acc);
-  el.classList.toggle("inHouse", !!p.sleeping || !!S.explore);
+  el.classList.toggle("inHouse", !!p.sleeping || !!p.explore);   // 둘째가 탐험 중이면 둘째만 안 보임
   paintTabs();
 }
 function paintTabs() {
   const t = $("petTabs"); if (!S) return;
   if (!S.pet2) { t.innerHTML = `<button class="adoptMore" data-adopt2>🐣 둘째 입양하기</button>`; return; }
   const cur = `<button class="on" aria-pressed="true"><span>${sprA(S.breed, false, S.acc)}</span>${esc(S.name)}</button>`;
-  const oth = `<button data-swap aria-pressed="false"><span>${sprA(S.pet2.breed, false, S.pet2.acc)}</span>${esc(S.pet2.name)}</button>`;
+  const ex2 = S.pet2.explore, exTag = ex2 ? (ex2.until > Date.now() ? ` <small class="tabEx">🎒 ${fmtLeft(ex2.until - Date.now())}</small>` : ` <small class="tabEx done">🎁 돌아왔어!</small>`) : "";
+  const oth = `<button data-swap aria-pressed="false"><span>${sprA(S.pet2.breed, false, S.pet2.acc)}</span>${esc(S.pet2.name)}${exTag}</button>`;
   t.innerHTML = isSecond() ? oth + cur : cur + oth;                 // v28: 고른 아이가 앞으로 튀어나오지 않게 자리 고정
 }
 function walk2() {
   clearTimeout(walk2T);
   const el = $("ham2");
-  if (!S?.pet2 || S.pet2.sleeping || S.explore || el.hidden || fighting) { walk2T = setTimeout(walk2, 3000); return; }
+  if (!S?.pet2 || S.pet2.sleeping || S.pet2.explore || el.hidden || fighting) { walk2T = setTimeout(walk2, 3000); return; }
   let x = 8 + Math.random() * 68;
   if (Math.abs(x - last2) < 8) x = last2 + (x > last2 ? 12 : -12);
   x = Math.max(6, Math.min(78, x));
@@ -2300,8 +2301,9 @@ let lastFight = 0, fighting = false;
 const FIGHT_LINES = ["간식 내 거야!", "자리 비켜!", "흥!", "내가 먼저 왔거든?", "쳇바퀴 내 차례야!"];
 function canFight() {
   const h = $("ham"), h2 = $("ham2");
-  if (!S?.pet2 || fighting || editing || S.sleeping || S.pet2.sleeping || S.explore || !walking) return false;
+  if (!S?.pet2 || fighting || editing || S.sleeping || S.pet2.sleeping || S.explore || S.pet2.explore || !walking) return false;
   if (h.classList.contains("running") || h.classList.contains("inHouse") || h2.hidden) return false;
+  if (!$("modal").hidden || document.hidden || (typeof cityOn !== "undefined" && cityOn) || (typeof plazaOn !== "undefined" && plazaOn)) return false;   // 미니게임·창 열려 있을 땐 안 싸움
   if ((parseFloat(h.style.bottom) || HOME_B) > HOME_B + 1) return false;        // 다락·쳇바퀴 위면 패스
   return Date.now() - lastFight > 30 * 60 * 1000;                                // v22: 싸운 뒤 30분은 안 싸움
 }
@@ -2331,7 +2333,7 @@ function startFight() {
       fx.hidden = true; h.classList.remove("fighting"); h2.classList.remove("fighting");
       S.happy = clamp(S.happy - 5); S.pet2.happy = clamp(S.pet2.happy - 5);
       addLog(`💢 ${S.name}랑 ${S.pet2.name}가 티격태격 싸웠어요… 둘 다 행복 -5`);
-      toast(`💢 ${S.name}랑 ${S.pet2.name}가 싸웠어! 쓰다듬어서 달래줘`);
+      if ($("modal").hidden && !document.body.classList.contains("inCity")) toast(`💢 ${S.name}랑 ${S.pet2.name}가 싸웠어! 쓰다듬어서 달래줘`);   // 게임 중이면 기록에만
       render(); save();
       h.classList.add("walk"); h2.classList.add("walk");                          // 삐져서 서로 반대쪽으로
       moveHam(Math.max(6, mid + (left ? -22 : 22)), HOME_B, 2.5);
@@ -2490,7 +2492,11 @@ const CHANGELOGS = [
     "🏙 도시 가게마다 파는 게 달라졌어! 🛋 가구점(가구·벽지·바닥·확장) · 🎀 옷가게(액세서리) · 🛒 씨앗 마트(특별 아이템) · 🍪 간식 가게(간식)",
     "🎣 낚시 용품점은 낚싯대·요리만, 🏛 박물관은 도감만 · 낚시는 광장 연못이나 🎰 오락실에서",
     "🛒 메인 화면 상점 버튼은 지금처럼 전부 다 살 수 있어",
-    "🏆 랭킹: 접속 중 · 몇 분 전 표시를 #성격 옆으로 옮겨서 한 줄로 · 둘째 있는 줄도 다른 줄이랑 같은 크기로"] },
+    "🏆 랭킹: 접속 중 · 몇 분 전 표시를 #성격 옆으로 옮겨서 한 줄로 · 둘째 있는 줄도 다른 줄이랑 같은 크기로",
+    "🐟 물고기 도감에서 겨울 물고기 카드가 화면 왼쪽 위로 튀어나가던 문제 수정",
+    "🎒 둘 중 한 마리가 탐험 가도 남은 아이는 집에서 그대로 돌볼 수 있게 (탐험은 아이마다 따로 · 탭에 남은 시간 표시)",
+    "🧼 청결 등 일부 이모지가 예전 윈도우에서 네모로 깨지던 문제 수정",
+    "💢 미니게임·창이 열려 있을 땐 둘이 안 싸워 (싸움 팝업이 게임 방해하던 문제)"] },
   { v: "v28", items: [
     "🏙 도시 오픈! 메인 '🏙 도시 가기' → 겨울 거리에 가게 7곳",
     "📸 사진관 · 🛒 씨앗 마트 · 🍪 간식 가게 · 🎣 낚시 용품점 · 🏛 박물관 · 📮 우체국 · 🎰 오락실",
@@ -2524,7 +2530,7 @@ const CHANGELOGS = [
     "🍳 물고기 요리: 잡은 물고기로 간식 만들어 먹이기 (붕어빵, 매운탕, 송어 스테이크…)",
     "🛠 낚싯대 업그레이드 4단계: 당길 시간 ↑ · 희귀 물고기 ↑",
     "🏆 랭킹에 🎣 주간 대어 탭 추가",
-    "🏞 광장에 🛝 그네(행복 +8) · ☕ 카페(앉아 있으면 기운이 천천히) 추가",
+    "🏞 광장에 🎠 그네(행복 +8) · ☕ 카페(앉아 있으면 기운이 천천히) 추가",
     "🌧 광장 날씨가 진짜 날씨랑 같아져! 비 오면 다 같이 우산 ☂️",
     "📢 운영자 실시간 공지"] },
   { v: "v23", items: [
@@ -2847,7 +2853,7 @@ function openPlaza() {
         <div class="pzIt" style="left:76%;top:22%;width:2.2%">${prop("lampPost")}</div>
         ${new Date().getMonth() === 11 ? `<div class="pzIt pzBigTree" style="left:40.5%;top:7%;width:19%">${prop("bigTree")}<i class="tw t1"></i><i class="tw t2"></i><i class="tw t3"></i><i class="tw t4"></i><i class="tw t5"></i></div>` : `<div class="pzIt" style="left:38%;top:30%;width:24%">${prop("fountain")}</div>`}
         <button class="pzSpot" id="spCafe" data-spot="cafe" style="left:3%;top:33%;width:18%"><span>${prop("cafeSet")}</span><em>☕ 광장 카페</em></button>
-        <button class="pzSpot" id="spSwing" data-spot="swing" style="left:73%;top:21%;width:16%"><span>${prop("swingSet")}</span><em>🛝 그네</em></button>
+        <button class="pzSpot" id="spSwing" data-spot="swing" style="left:73%;top:21%;width:16%"><span>${prop("swingSet")}</span><em>🎠 그네</em></button>
         <div class="pzIt" style="left:88%;top:62%;width:${winter ? 7 : 10}%">${prop(winter ? "snowman" : "bush")}</div>
         <button class="pzPond${icyNow() ? " ice" : ""}" id="pzPond" title="낚시하기"><span>${prop("pond")}</span><em>${icyNow() ? "❄️ 얼음 낚시" : "🎣 낚시터"}</em></button>
       </div>
@@ -3508,7 +3514,7 @@ const fishArt = f => f.boot
 
 /* 낚싯대: 반응 시간(ms) · 희귀 배율 · 전설 배율 */
 const RODS = [
-  { lv: 1, n: "나뭇가지 낚싯대", i: "🪵", win: 900,  rare: 1,   leg: 1,   price: 0,   need: 1 },
+  { lv: 1, n: "나뭇가지 낚싯대", i: "🌿", win: 900,  rare: 1,   leg: 1,   price: 0,   need: 1 },
   { lv: 2, n: "대나무 낚싯대",   i: "🎋", win: 1250, rare: 1.3, leg: 1.2, price: 150, need: 5 },
   { lv: 3, n: "카본 낚싯대",     i: "🎣", win: 1500, rare: 1.7, leg: 1.6, price: 350, need: 10 },
   { lv: 4, n: "황금 낚싯대",     i: "✨", win: 1750, rare: 2.2, leg: 2.5, price: 800, need: 15 }
@@ -3569,7 +3575,7 @@ function openFishing(tab = "fish") {
   const fTabs = [["fish", "🎣 낚시"], ["dex", "📖 도감"], ["cook", "🍳 요리"], ["rod", "🛠 낚싯대"]].filter(([k]) => !fishOnly || fishOnly.includes(k));
   const tabs = fTabs.length < 2 ? "" : `<div class="tabs fiTabs">${fTabs.map(([k, n]) => `<button data-ft="${k}" aria-selected="${tab === k}">${n}</button>`).join("")}</div>`;
   const dex = () => `<div class="fiDex">${FISH.map(f => { const n = S.fish?.[f.k] || 0;
-    return `<div class="fiCard ${n ? "" : "no"} r-${({ "흔함": "c", "꽝": "j", "희귀": "r", "전설": "l" })[f.r]}${f.win ? " win" : ""}"><span>${fishArt(f)}</span><b>${n ? f.n : "???"}</b><small>${n ? `${f.r} · ${n}마리` : f.r}${f.win ? " · ❄️겨울" : ""}</small></div>`; }).join("")}</div>`;
+    return `<div class="fiCard ${n ? "" : "no"} r-${({ "흔함": "c", "꽝": "j", "희귀": "r", "전설": "l" })[f.r]}${f.win ? " fiWin" : ""}"><span>${fishArt(f)}</span><b>${n ? f.n : "???"}</b><small>${n ? `${f.r} · ${n}마리` : f.r}${f.win ? " · ❄️겨울" : ""}</small></div>`; }).join("")}</div>`;
   let body = "";
   if (tab === "fish") {
     const rd = rodOf(), bf = S.bigFish?.k === weekKey() ? fishOf(S.bigFish.f) : null;
@@ -3715,21 +3721,21 @@ Object.assign(PROPS, {
 function goSpot(s) {
   const me = plazaPets.get(uid); if (!me || !S) return;
   if (S.sleeping) { toast("자고 있어 💤"); return; }
-  if (me.spot === s) { leaveSpot(me, true); toast(s === "cafe" ? "☕ 잘 쉬었다! 일어나자" : "🛝 그네에서 내렸어"); return; }
+  if (me.spot === s) { leaveSpot(me, true); toast(s === "cafe" ? "☕ 잘 쉬었다! 일어나자" : "🎠 그네에서 내렸어"); return; }
   if (s === "swing" && Date.now() - (S.swingT || 0) < 10 * 60 * 1000) {
-    const m = Math.ceil((10 * 60 * 1000 - (Date.now() - S.swingT)) / 60000); toast(`그네는 ${m}분 뒤에 또 탈 수 있어 🛝`); return;
+    const m = Math.ceil((10 * 60 * 1000 - (Date.now() - S.swingT)) / 60000); toast(`그네는 ${m}분 뒤에 또 탈 수 있어 🎠`); return;
   }
   if (me.spot) leaveSpot(me);
   me.spot = s; me.at = false; me.wait = 0;
   S.plazaSpot = { s, t: Date.now() }; save(true);
-  toast(s === "swing" ? "🛝 그네 타러 가자!" : "☕ 카페에서 쉬자 (기운이 천천히 차, 다시 누르면 일어나)");
+  toast(s === "swing" ? "🎠 그네 타러 가자!" : "☕ 카페에서 쉬자 (기운이 천천히 차, 다시 누르면 일어나)");
 }
 function arriveSpot(p) {
   if (p.spot === "swing") {
     S.swingT = Date.now(); showPzEmo(p, "🎶");
     setTimeout(() => {
       if (!plazaOn || p.spot !== "swing") return;
-      S.happy = clamp(S.happy + 8); addLog("🛝 광장 그네를 탔어요! 행복 +8"); toast("🛝 신난다! 행복 +8");
+      S.happy = clamp(S.happy + 8); addLog("🎠 광장 그네를 탔어요! 행복 +8"); toast("🎠 신난다! 행복 +8");
       leaveSpot(p, true); render(); save(true);
     }, SWING_MS);
   }
@@ -3952,7 +3958,7 @@ async function openRestore(id) {
    v25 ⛄ 다 같이 눈사람 만들기 (12월~1월, 비·천둥 오는 날 제외)
    snowman/{YYYYMMDD} : body·head(0~100) · who{uid: 굴린 횟수} · votes{uid: hat|bucket|santa}
    ========================================================= */
-const SN_COST = 3, SN_STEP = 4, SN_MAX_ROLL = 20, SN_HATS = { hat: "🎩 신사 모자", bucket: "🪣 양동이", santa: "🎅 산타 모자" };
+const SN_COST = 3, SN_STEP = 4, SN_MAX_ROLL = 20, SN_HATS = { hat: "🎩 신사 모자", bucket: "🧺 양동이", santa: "🎅 산타 모자" };
 let snUnsub = null, snNow = null, snBusy = false;
 const snSeason = () => { const m = new Date().getMonth(); return m === 11 || m === 0; };
 const snRainy = () => WX === "rain" || WX === "storm";
@@ -4097,6 +4103,8 @@ setInterval(() => {
   if (S.hunger > 40) nState.hungry = false;
   if (S.sleeping && S.energy >= 99 && !nState.full) { nState.full = true; notify(`⚡ ${nm} 기운 다 찼어!`, "깨워서 같이 놀자 ☀️", "energy"); }
   if (!S.sleeping) nState.full = false;
+  const ex2 = S.pet2?.explore;
+  if (ex2?.until && ex2.until <= Date.now() && nState.explore2 !== ex2.until) { nState.explore2 = ex2.until; notify(`🎒 ${S.pet2.name} 탐험 끝!`, "탭을 눌러서 보상 받아가!", "explore"); }
   const ex = S.explore;
   if (ex?.until && ex.until <= Date.now() && nState.explore !== ex.until) { nState.explore = ex.until; notify(`🎒 ${nm} 탐험 끝!`, "돌아왔어! 보상 받으러 가자", "explore"); }
 }, 30000);

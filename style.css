@@ -503,7 +503,7 @@ body.editing #ham{pointer-events:none;opacity:.5}
 #ham2 .lv2{animation:bob 1.3s ease-in-out infinite}
 #ham2.walk .flip{animation:waddle .7s ease-in-out infinite}
 #ham2 .shadow{position:absolute;left:15%;right:15%;bottom:-4px;height:8px;border-radius:50%;background:rgb(0 0 0/.15)}
-#ham2.inHouse,.cage.away #ham2{opacity:0!important;transform:scale(.4) translateY(10px);pointer-events:none;transition:opacity .6s,transform .6s!important}
+#ham2.inHouse{opacity:0!important;transform:scale(.4) translateY(10px);pointer-events:none;transition:opacity .6s,transform .6s!important}
 body.editing #ham2{pointer-events:none;opacity:.5}
 .petTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--wall);padding:5px;border-radius:16px}
 .petTabs button{display:flex;align-items:center;justify-content:center;gap:6px;background:transparent;color:var(--soft);font-size:16px;min-height:44px;padding:0 8px;overflow:hidden;white-space:nowrap}
@@ -1020,8 +1020,8 @@ body.hasNotice #plaza{top:var(--ntH,44px)}
 .fiPond.ice::before{content:"";position:absolute;inset:34% 0 0 0;background:repeating-linear-gradient(115deg,transparent 0 40px,rgb(255 255 255/.55) 40px 42px,transparent 42px 90px);pointer-events:none}
 .fiPond.ice .fiRip{display:none}
 .iceHole{position:absolute;left:48%;top:56%;width:22%;height:22%;border-radius:50%;background:radial-gradient(ellipse,#2f6fa8 0 55%,#5f9fcf 62%,#e8f4ff 70%);box-shadow:0 0 0 4px rgb(255 255 255/.7)}
-.fiCard.win{border-color:#9fd0f2}
-.fiCard.win small{color:#3b6ea8}
+.fiCard.fiWin{border-color:#9fd0f2}
+.fiCard.fiWin small{color:#3b6ea8}
 .pzPond.ice span{filter:hue-rotate(-10deg) saturate(.35) brightness(1.25)}
 /* ===== v27 눈싸움 ===== */
 .pzEmo.snowMode{background:#e8f4ff;border-color:#9fd0f2}
@@ -1149,3 +1149,7 @@ body.hasNotice #city{top:var(--ntH,44px)}
 @media (min-width:601px){#rankList li{grid-template-columns:2.4em 56px minmax(0,1fr) auto}}
 .rkArt:has(.rk2) .onDot{right:auto;left:-2px}
 @media (max-width:600px){#rankList .rkArt,#rankList .rkArt>svg{width:42px}.rkArt:has(.rk2) .onDot{left:auto;right:-2px}}
+
+/* 둘째 탐험 상태 (탭) */
+.tabEx{font-size:11px;color:var(--soft);margin-left:2px}
+.tabEx.done{color:#e8783f;font-weight:700;animation:bob 1.6s infinite}
