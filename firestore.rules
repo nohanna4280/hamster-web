@@ -160,7 +160,9 @@ service cloud.firestore {
         && request.resource.data.cat in ["restore", "bug", "idea", "etc"]
         && request.resource.data.text is string
         && request.resource.data.text.size() >= 5 && request.resource.data.text.size() <= 300
-        && request.resource.data.keys().hasOnly(["uid", "owner", "name", "breed", "lv", "seeds", "cat", "text", "t", "status"]);
+        && request.resource.data.keys().hasOnly(["uid", "owner", "name", "breed", "lv", "seeds", "cat", "text", "t", "status", "diag"])
+        // v32 🐛 버그 제보: 기기 정보·최근 에러 (선택, 1500자까지)
+        && (!("diag" in request.resource.data) || (request.resource.data.diag is string && request.resource.data.diag.size() <= 1500));
       allow update: if isDev();
       allow delete: if isDev() || (request.auth != null && resource.data.uid == request.auth.uid);
     }
