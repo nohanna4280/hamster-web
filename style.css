@@ -956,7 +956,7 @@ body.hasNotice #plaza{top:var(--ntH,44px)}
   .vActs{grid-template-columns:1fr 1fr;gap:8px}
 }
 /* ===== v25 랭킹 정리 ===== */
-#rankList .stl{font-size:12px;line-height:1.3}
+#rankList .stl{font-size:12px}
 #rankList .stl .onl{color:light-dark(#2f8a77,#8fe0c9);font-weight:700}
 #rankList .stl .offl{color:var(--soft)}
 .rkArt .onDot{position:absolute;right:-2px;bottom:2px;width:12px;height:12px;border-radius:50%;background:#3fcf8e;border:2px solid var(--card);z-index:2;box-shadow:0 0 0 2px rgb(63 207 142/.25)}
