@@ -1142,9 +1142,10 @@ body.hasNotice #city{top:var(--ntH,44px)}
 /* v28 둘째 보상 50% 안내 */
 .half2{margin:6px 0 0;padding:6px 10px;border-radius:10px;background:#fff3d6;color:#8a5a1c;font-size:13px;font-weight:700}
 
-/* v29 랭킹: 둘째 있는 줄은 글씨랑 간격 띄우기 + 접속 점은 왼쪽 아래로 */
-#rankList li:has(.rk2){grid-template-columns:2.4em 48px minmax(0,1fr) auto;column-gap:10px}
-#rankList li:has(.rk2) .rkArt{margin-right:-14px}
-#rankList li:has(.rk2)>span:nth-child(3){padding-left:16px}
+/* v29 랭킹: 한 마리든 두 마리든 같은 크기 · 같은 줄 맞춤 */
+#rankList .rkArt{width:48px}
+#rankList .rkArt>svg{width:48px}
+#rankList .rk2{right:-9px;bottom:-3px;width:24px}
+@media (min-width:601px){#rankList li{grid-template-columns:2.4em 56px minmax(0,1fr) auto}}
 .rkArt:has(.rk2) .onDot{right:auto;left:-2px}
-@media (max-width:600px){#rankList li:has(.rk2)>span:nth-child(3){padding-left:0}.rkArt:has(.rk2) .onDot{left:auto;right:-2px}}
+@media (max-width:600px){#rankList .rkArt,#rankList .rkArt>svg{width:42px}.rkArt:has(.rk2) .onDot{left:auto;right:-2px}}
