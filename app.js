@@ -518,7 +518,7 @@ function save(now) { clearTimeout(saveT); if (now) flush(); else saveT = setTime
 // Firestore는 값이 undefined인 칸이 있으면 저장을 통째로 거부 → 저장 전에 빼기
 const noUndef = o => Array.isArray(o) ? o.map(noUndef) : o && typeof o === "object" && o.constructor === Object ? Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => [k, noUndef(v)])) : o;
 async function flush() {
-  if (!S || !ref || adopting) return;
+  if (!S || !ref || adopting || maintLock) return;            // v31: 서버 점검 중엔 저장 멈춤
   if (writing) { pending = true; return; }
   writing = true;
   const next = noUndef({ ...S, rev: lastRev + 1, dev: DEV_ID, ver: APP_VERSION });
@@ -545,6 +545,18 @@ function adoptRemote(d) {               // 더 최신 기록(다른 기기·탭)
   render(); drawRank();
   toast("🔄 다른 기기에서 플레이한 최신 기록으로 불러왔어!");
 }
+/* v31 🌗 화면 모드 */
+const THEMES = [["light", "☀️ 밝게"], ["dark", "🌙 어둡게"], ["auto", "📱 기기 따라"]];
+function paintTheme() {
+  const cur = document.documentElement.dataset.theme || "light", t = THEMES.find(x => x[0] === cur) || THEMES[0];
+  const b = document.getElementById("themeBtn"); if (b) b.textContent = t[1];
+}
+document.getElementById("themeBtn")?.addEventListener("click", () => {
+  const cur = document.documentElement.dataset.theme || "light", i = THEMES.findIndex(x => x[0] === cur), nx = THEMES[(i + 1) % THEMES.length];
+  document.documentElement.dataset.theme = nx[0]; try { localStorage.setItem("theme", nx[0]); } catch (e) { }
+  paintTheme(); toast(`화면 모드: ${nx[1]}`);
+});
+paintTheme();
 function addLog(m) { S.log = [{ t: Date.now(), m }, ...(S.log || [])].slice(0, 20); }
 
 /* v30 🌻 씨앗 통계: 어디서 벌고 어디에 썼는지 (최근 14일 · 운영자 대시보드에서 합산) */
@@ -975,10 +987,107 @@ const DECOS = [
   { k: "clock",   n: "벽시계",      lv: 3, price: 28, x: 79, y: 24, w: 7,   layer: "wall" },
   { k: "sofa",    n: "미니 소파",   lv: 4, price: 50, x: 44, y: 59, w: 18,  layer: "floor" },
   { k: "rainbow", n: "무지개 그림", lv: 5, price: 32, x: 64, y: 22, w: 13,  layer: "wall" },
-  { k: "tent",    n: "꼬마 텐트",   lv: 6, price: 55, x: 30, y: 46, w: 15,  layer: "floor" },
+  { k: "tent",    n: "꼬마 텐트",   lv: 6, price: 55, x: 57, y: 56, w: 15,  layer: "floor" },
   { k: "shelf",   n: "작은 책장",   lv: 7, price: 60, x: 84, y: 40, w: 11,  layer: "floor" },
-  { k: "trophy",  n: "황금 트로피", lv: 18, price: 0, x: 48, y: 64, w: 8, layer: "front", ex: true }   // v22 Lv.18 보상
+  { k: "trophy",  n: "황금 트로피", lv: 18, price: 0, x: 48, y: 64, w: 8, layer: "front", ex: true },  // v22 Lv.18 보상
+  // v31 🐾 동물별 가구 (sp: 그 동물을 키우는 친구만 살 수 있어 · 산 뒤엔 어디든 놓을 수 있어)
+  { k: "seedpile",   n: "해바라기씨 더미", sp: "ham",      lv: 2, price: 22, x: 22, y: 84, w: 10, layer: "front" },
+  { k: "hamslide",   n: "햄찌 미끄럼틀",   sp: "ham",      lv: 4, price: 45, x: 36, y: 52, w: 17, layer: "floor" },
+  { k: "vending",    n: "씨앗 자판기",     sp: "ham",      lv: 7, price: 70, x: 86, y: 34, w: 9,  layer: "floor" },
+  { k: "lilypad",    n: "연잎 쿠션",       sp: "frog",     lv: 2, price: 20, x: 30, y: 85, w: 13, layer: "front" },
+  { k: "mushroom",   n: "버섯 우산",       sp: "frog",     lv: 4, price: 38, x: 40, y: 46, w: 12, layer: "floor" },
+  { k: "raindrop",   n: "빗방울 모빌",     sp: "frog",     lv: 5, price: 32, x: 38, y: 4,  w: 14, layer: "wall" },
+  { k: "branch",     n: "나뭇가지 횃대",   sp: "sugar",    lv: 2, price: 22, x: 6,  y: 30, w: 20, layer: "wall" },
+  { k: "moonlamp",   n: "달님 조명",       sp: "sugar",    lv: 4, price: 38, x: 46, y: 0,  w: 9,  layer: "wall" },
+  { k: "pouch",      n: "꿀잠 주머니",     sp: "sugar",    lv: 6, price: 48, x: 86, y: 14, w: 10, layer: "wall" },
+  { k: "carrotcush", n: "당근 쿠션",       sp: "guinea",   lv: 2, price: 20, x: 30, y: 85, w: 13, layer: "front" },
+  { k: "veggie",     n: "채소 바구니",     sp: "guinea",   lv: 4, price: 30, x: 86, y: 80, w: 11, layer: "front" },
+  { k: "haycabin",   n: "건초 오두막",     sp: "guinea",   lv: 6, price: 55, x: 38, y: 44, w: 16, layer: "floor" },
+  { k: "leafbed",    n: "낙엽 침대",       sp: "hedgehog", lv: 2, price: 22, x: 28, y: 85, w: 14, layer: "front" },
+  { k: "applecush",  n: "사과 쿠션",       sp: "hedgehog", lv: 3, price: 25, x: 86, y: 80, w: 9,  layer: "front" },
+  { k: "acornhut",   n: "도토리 오두막",   sp: "hedgehog", lv: 6, price: 55, x: 40, y: 45, w: 14, layer: "floor" }
 ];
+const SP_TAB = { ham: "🐹 햄스터", frog: "🐸 개구리", sugar: "🐿 날다람쥐", guinea: "🐹 기니피그", hedgehog: "🦔 고슴도치" };
+const spGroup = b => sp(b).cat === "ham" ? "ham" : b;
+const mySpGroups = () => new Set([S?.breed && spGroup(S.breed), S?.pet2?.breed && spGroup(S.pet2.breed)].filter(Boolean));
+let furnSub = null;   // "common" | "ham" | "frog" | "sugar" | "guinea" | "hedgehog"
+/* v31 🐾 동물별 가구 그림 */
+Object.assign(PROPS, {
+  // 🐹 햄스터
+  seedpile: () => art(26, 14, ({ E, P }) => {
+    E(13, 12, 12, 7, "b", (x, y) => y <= 13);
+    for (const [x, y] of [[5, 10], [8, 7], [12, 6], [16, 8], [19, 10], [10, 10], [14, 11], [21, 12], [3, 12], [17, 12], [12, 9]]) { P(x, y, "s"); P(x + 1, y, "S"); }
+  }, { b: "#f4d39b", s: "#4a3426", S: "#f2efe6" }, { flat: "sS" }),
+  hamslide: () => art(40, 30, ({ R, P }) => {
+    R(3, 4, 4, 29, "k"); R(10, 4, 11, 29, "k"); for (let y = 7; y < 29; y += 5) R(4, y, 10, y, "k");
+    R(2, 3, 13, 5, "p");
+    for (let x = 13; x < 39; x++) { const y = Math.round(4 + (x - 13) * .92); R(x, y, x, y + 2, "y"); P(x, y + 3, "Y"); }
+  }, { k: "#c98a6b", p: "#ff9f7a", y: "#7ec8ff", Y: "#4a8fd6" }, { flat: "" }),
+  vending: () => art(22, 34, ({ R, P, E }) => {
+    R(1, 1, 20, 33, "r"); R(3, 3, 18, 22, "g");
+    for (let yy = 5; yy < 21; yy += 5) for (let xx = 5; xx < 17; xx += 4) { E(xx + .5, yy + 1, 1.4, 1.6, "s"); }
+    R(3, 25, 12, 30, "d"); R(14, 25, 18, 27, "y"); P(16, 29, "w"); R(0, 0, 21, 1, "R");
+  }, { r: "#ef6f5c", R: "#c9503a", g: "#dff4ff", s: "#f2c94c", d: "#4a3426", y: "#ffe27a", w: "#ffffff" }, { flat: "gsyw" }),
+  // 🐸 개구리
+  lilypad: () => art(30, 12, ({ E, R, P }) => {
+    E(15, 7, 14, 5, "g"); R(15, 2, 16, 7, "G"); E(15, 7, 10, 3, "l", (x, y) => y >= 7);
+    E(21, 4, 2.5, 2, "f"); P(21, 3, "y");
+  }, { g: "#6fbf6a", G: "#4a9a48", l: "#8fd18a", f: "#ff9fc0", y: "#ffe27a" }, { flat: "y" }),
+  mushroom: () => art(30, 30, ({ E, R, P }) => {
+    E(15, 11, 14, 10, "r", (x, y) => y <= 12); R(1, 12, 28, 13, "R");
+    for (const [x, y, r] of [[8, 6, 2], [17, 4, 1.6], [22, 8, 2], [12, 10, 1.4]]) E(x, y, r, r, "w");
+    R(12, 14, 17, 28, "s"); R(13, 14, 14, 28, "S"); R(8, 28, 21, 29, "g");
+  }, { r: "#ef6f5c", R: "#c9503a", w: "#ffffff", s: "#fff1dc", S: "#f2d9b8", g: "#6fbf6a" }, { flat: "wS" }),
+  raindrop: () => art(34, 26, ({ R, E }) => {
+    R(2, 1, 31, 2, "k"); for (const x of [5, 13, 21, 29]) R(x, 2, x, 8 + (x % 3) * 3, "t");
+    for (const [x, y, c] of [[5, 11, "b"], [13, 14, "B"], [21, 12, "b"], [29, 17, "B"]]) { E(x + .5, y, 2.6, 3, c); R(x, y - 4, x, y - 3, c); }
+    E(17, 22, 6, 3.2, "c"); E(13, 21, 3, 2.4, "c"); E(21, 21, 3, 2.4, "c");
+  }, { k: "#a0745a", t: "#c9b8ab", b: "#7ec8ff", B: "#4fb4e8", c: "#ffffff" }, { flat: "t" }),
+  // 🐿 날다람쥐
+  branch: () => art(44, 14, ({ R, E, P }) => {
+    R(0, 6, 43, 8, "b"); R(8, 3, 9, 6, "b"); R(9, 2, 13, 3, "b"); R(30, 8, 31, 11, "b"); R(31, 11, 35, 12, "b");
+    E(13, 1.5, 2.5, 1.5, "g"); E(36, 12, 2.5, 1.5, "g"); E(22, 5, 2.4, 1.4, "g"); P(0, 7, "B"); P(43, 7, "B");
+  }, { b: "#8a5a3c", B: "#6b4231", g: "#6fbf6a" }, {}),
+  moonlamp: () => art(22, 30, ({ E, R, P }) => {
+    R(10, 0, 11, 7, "k");
+    E(11, 18, 10, 10, "m", (x, y) => Math.hypot(x + .5 - 16, y + .5 - 14) > 8.2);
+    for (const [x, y] of [[4, 16], [6, 22], [8, 12]]) P(x, y, "M");
+    P(18, 26, "s"); P(2, 9, "s"); P(19, 8, "s");
+  }, { k: "#8a6a52", m: "#ffe27a", M: "#f2c94c", s: "#fff7c2" }, { flat: "sM" }),
+  pouch: () => art(26, 30, ({ E, R, P }) => {
+    R(12, 0, 13, 5, "k"); R(6, 5, 19, 6, "k");
+    E(13, 18, 11, 12, "p", (x, y) => y >= 7); R(2, 7, 23, 10, "p");
+    R(3, 8, 22, 9, "P"); E(13, 18, 6, 5, "d", (x, y) => y >= 13 && y <= 19);
+    for (const x of [5, 11, 17]) P(x, 22, "h");
+  }, { k: "#8a6a52", p: "#b59af0", P: "#8a6ad9", d: "#4d3a6a", h: "#ffffff" }, { flat: "h" }),
+  // 🐹 기니피그
+  carrotcush: () => art(30, 14, ({ E, R, P }) => {
+    E(13, 8, 12, 5.5, "o"); for (const x of [6, 11, 16, 20]) R(x, 4, x, 12, "O");
+    R(25, 5, 28, 6, "g"); R(25, 8, 29, 9, "g"); R(26, 3, 27, 4, "g"); R(26, 10, 27, 11, "g");
+  }, { o: "#ffa64d", O: "#e8862a", g: "#6fbf6a" }, { flat: "O" }),
+  haycabin: () => art(40, 32, ({ R, P }) => {
+    for (let y = 0; y < 12; y++) { const hw = y * 1.7 + 2; R(Math.round(20 - hw), y, Math.round(20 + hw), y, y % 3 ? "h" : "H"); }
+    R(3, 12, 36, 31, "w"); for (let x = 4; x < 36; x += 4) R(x, 12, x, 31, "W");
+    R(15, 18, 24, 31, "d"); R(16, 17, 23, 17, "d"); R(6, 16, 11, 21, "g"); R(28, 16, 33, 21, "g");
+  }, { h: "#f2d27a", H: "#d9b25a", w: "#c98a6b", W: "#a8744e", d: "#4a3426", g: "#bfe3f5" }, { flat: "HWg" }),
+  veggie: () => art(26, 22, ({ R, E, P }) => {
+    E(13, 9, 3, 6, "l"); E(8, 9, 4, 4, "c"); E(18, 8, 3, 4, "r"); R(17, 3, 19, 5, "g"); E(13, 4, 2, 3, "L");
+    R(2, 11, 23, 21, "b"); for (let x = 3; x < 23; x += 3) R(x, 12, x, 20, "B"); R(1, 10, 24, 12, "B");
+  }, { l: "#8fd18a", L: "#6fbf6a", c: "#c9e8a0", r: "#ef6f5c", g: "#6fbf6a", b: "#e2b77a", B: "#c99a5a" }, { flat: "B" }),
+  // 🦔 고슴도치
+  leafbed: () => art(32, 14, ({ E, P }) => {
+    E(16, 9, 15, 5, "b"); E(16, 8, 12, 3.5, "B");
+    for (const [x, y, c] of [[6, 7, "o"], [11, 5, "r"], [17, 6, "y"], [23, 5, "o"], [27, 8, "r"], [14, 9, "y"], [20, 9, "r"]]) { P(x, y, c); P(x + 1, y, c); P(x, y + 1, c); }
+  }, { b: "#a8744e", B: "#c98a6b", o: "#ff9f4a", r: "#ef6f5c", y: "#f2c94c" }, { flat: "ory" }),
+  applecush: () => art(22, 20, ({ E, R, P }) => {
+    E(11, 12, 10, 8, "r"); E(7, 9, 3, 2.5, "R"); R(10, 1, 11, 5, "k"); E(15, 3, 3, 1.6, "g"); P(6, 8, "w");
+  }, { r: "#ef4f5a", R: "#ff7f8a", k: "#6b4231", g: "#6fbf6a", w: "#ffffff" }, { flat: "w" }),
+  acornhut: () => art(34, 34, ({ E, R, P }) => {
+    E(17, 21, 15, 13, "a"); E(17, 9, 16, 8, "c", (x, y) => y <= 12); R(16, 0, 17, 3, "k");
+    for (let x = 4; x < 31; x += 3) for (let y = 3; y < 12; y += 3) P(x + (y % 2), y, "C");
+    E(17, 25, 5, 7, "d", (x, y) => y >= 21); R(12, 25, 22, 33, "d"); P(20, 28, "y");
+  }, { a: "#c98a4a", c: "#8a5a3c", C: "#6b4231", k: "#6b4231", d: "#4a3426", y: "#ffe27a" }, { flat: "Cy" })
+});
 const UPGRADES = [
   { k: 2, n: "2층 다락", d: "왼쪽 위에 다락이 생기고 사다리로 올라가 놀아", lv: 4, price: 80 },
   { k: 3, n: "넓은 케이지", d: "케이지가 위아래로 넓어져서 가구 놓을 자리가 늘어", lv: 7, price: 150 }
@@ -1096,7 +1205,18 @@ function openShop(tab) {
   };
   let body = "";
   const exCard = (art, name, lv, has, note) => `<div class="dItem exItem${has ? " owned" : " locked"}"><span class="dArt">${art}</span><b>${name}</b><small>${note || `🎁 Lv.${lv} 보상 한정`}</small><button disabled>${has ? "보유 중" : "레벨 보상"}</button></div>`;
-  if (shopTab === "furn") body = DECOS.map(d => d.ex ? exCard(prop(d.k), d.n, d.lv, owned.has(d.k)) : card(prop(d.k), d.n, d.lv, d.price, owned.has(d.k), d.k, "furn")).join("");
+  if (shopTab === "furn") {                       // v31: 🏠 공용 · 🐹 햄스터 · 🐾 다른 동물(개구리·날다람쥐·기니피그·고슴도치)
+    const mine = mySpGroups();
+    if (!furnSub) furnSub = [...mine].find(g => g !== "ham") || "common";
+    const odd = ["frog", "sugar", "guinea", "hedgehog"], isOdd = odd.includes(furnSub);
+    const list = DECOS.filter(d => furnSub === "common" ? !d.sp : d.sp === furnSub);
+    const spCard = d => { const ok = mine.has(d.sp) || owned.has(d.k);
+      return ok ? card(prop(d.k), d.n, d.lv, d.price, owned.has(d.k), d.k, "furn") : `<div class="dItem locked spLock"><span class="dArt">${prop(d.k)}</span><b>${d.n}</b><small>🔒 ${SP_TAB[d.sp].split(" ")[1]} 키우는 친구만</small><button disabled>잠김</button></div>`; };
+    body = `</div><div class="furnTabs"><button data-fs="common" aria-selected="${furnSub === "common"}">🏠 공용</button><button data-fs="ham" aria-selected="${furnSub === "ham"}">🐹 햄스터</button><button data-fs="${isOdd ? furnSub : (odd.find(g => mine.has(g)) || "frog")}" aria-selected="${isOdd}">🐾 다른 동물</button></div>
+      ${isOdd ? `<div class="furnTabs sub">${odd.map(g => `<button data-fs="${g}" aria-selected="${furnSub === g}">${SP_TAB[g]}${mine.has(g) ? " ⭐" : ""}</button>`).join("")}</div>` : ""}
+      ${furnSub !== "common" ? `<p class="mnote">${SP_TAB[furnSub]} 전용 가구야 · ${mine.has(furnSub) ? "우리 집 아이 거라 살 수 있어! ⭐" : "이 동물을 키우는 친구만 살 수 있어 (둘째도 OK)"}</p>` : `<p class="mnote">어떤 동물이든 다 쓸 수 있는 가구야</p>`}
+      <div class="decoGrid">${list.map(d => d.ex ? exCard(prop(d.k), d.n, d.lv, owned.has(d.k)) : d.sp ? spCard(d) : card(prop(d.k), d.n, d.lv, d.price, owned.has(d.k), d.k, "furn")).join("")}`;
+  }
   const achCard = (k, a) => { const [n, need] = ACH_ACC[k].prog(), has = aOwned.has(k);
     return `<div class="dItem exItem achItem${has ? " owned" : " locked"}"><span class="dArt">${sprA(S.breed, false, { [a.slot]: k })}</span><b>${a.n}</b><small>🏆 업적: ${ACH_ACC[k].ach}</small><small class="achProg">${has ? "✅ 달성!" : `진행 ${Math.min(n, need)} / ${need}`}</small><button disabled>${has ? "보유 중" : "업적 보상"}</button></div>`; };
   if (shopTab === "acc") body = Object.entries(ACCS).map(([k, a]) => a.ach ? achCard(k, a) : a.ex ? exCard(sprA(S.breed, false, { [a.slot]: k }), a.n, a.lv, aOwned.has(k), a.note) : card(sprA(S.breed, false, { [a.slot]: k }), a.n, a.lv, a.price, aOwned.has(k), k, "acc")).join("");
@@ -1126,6 +1246,7 @@ function openShop(tab) {
     <div class="decoGrid">${body}</div>
     <p class="mnote" style="margin-top:12px">산 가구는 <b>🎨 꾸미기</b>에서 놓고, 액세서리는 <b>🎀 옷장</b>에서 입혀줘.</p>`);
   $("shopTabs").onclick = e => { const b = e.target.closest("button"); if (b) openShop(b.dataset.t); };
+  $("mBody").querySelectorAll("[data-fs]").forEach(b => b.onclick = () => { furnSub = b.dataset.fs; openShop("furn"); });
   $("mBody").querySelectorAll("[data-buy]").forEach(b => b.onclick = () => buy(b.dataset.kind, b.dataset.buy));
   $("mBody").querySelectorAll("[data-sp3]").forEach(b => b.onclick = () => buySpecial(b.dataset.sp3, b.dataset.pay));
   $("mBody").querySelectorAll("[data-snack]").forEach(b => b.onclick = () => buySnack(b.dataset.snack));
@@ -1700,7 +1821,7 @@ function checkExplore() {
   let found = "";
   if (Math.random() < .35) {                             // 가끔 아이템 발견
     const L = lvl(S.exp).l;
-    const pool = [...DECOS.filter(d => !d.ex && d.lv <= L && !(S.owned || []).includes(d.k)).map(d => ({ kind: "furn", k: d.k, n: d.n })),
+    const pool = [...DECOS.filter(d => !d.ex && (!d.sp || mySpGroups().has(d.sp)) && d.lv <= L && !(S.owned || []).includes(d.k)).map(d => ({ kind: "furn", k: d.k, n: d.n })),
                   ...Object.entries(ACCS).filter(([k, a]) => !a.ex && a.lv <= L && !(S.accOwned || []).includes(k)).map(([k, a]) => ({ kind: "acc", k, n: a.n }))];
     const it = pool[Math.floor(Math.random() * pool.length)];
     if (it) {
@@ -1791,7 +1912,7 @@ function startGame() {
     addLog(`오늘도 출석! (연속 ${S.streak}일) 🌻+10${extra}`);
     setTimeout(() => toast(msg + extra), 400);
   }
-  grantLvRewards(true); render(); save(true); setTimeout(autoBackup, 4000); setInterval(autoBackup, 30 * 60 * 1000); drawRank(); listenVisits(); listenNotes(); listenMail(); listenLikes(); listenNotice(); maybeShowChangelog();
+  grantLvRewards(true); render(); save(true); setTimeout(autoBackup, 4000); setInterval(autoBackup, 30 * 60 * 1000); drawRank(); listenVisits(); listenNotes(); listenMail(); listenLikes(); listenNotice(); paintMaint(); maybeShowChangelog();
   setTimeout(refreshLikeCounts, 3000); setInterval(() => rm === "like" && refreshLikeCounts(), 5 * 60 * 1000);
   setInterval(heartbeat, 60000);
   setInterval(() => drawRank(), 60000);
@@ -1821,7 +1942,16 @@ function sceneHTML(d) {                                // 친구네 케이지 (�
     return `<div class="dk" style="left:${p.x}%;top:${p.y}%;width:${x.w}%">${prop(x.k)}</div>`; }).join("")}</div>`;
   const dirt = (d.clean ?? 100) < 60 ? ((60 - d.clean) / 60).toFixed(2) : 0;
   const cg = d.cage || 1;
-  return `<div class="cage vcage${d.sleeping ? " lightsOff" : ""}${themeCls(d)}${v.terra ? " terra" : ""}${v.noWheel ? " nowheel" : ""}${cg >= 2 ? " loftOn" : ""}${cg >= 3 ? " big" : ""}">
+  // v31: 둘 다 있으면 둘 다 보여줌 · 자거나 탐험 간 아이는 빠지고 · 친구가 지금 접속해서 노는 중이면 그 아이(주인이랑 노는 중)는 빠짐
+  const now = Date.now(), p2 = d.pet2, exA = d.explore && d.explore.until > now, exB = p2?.explore && p2.explore.until > now;
+  let showA = !d.sleeping && !exA; const showB = !!p2 && !p2.sleeping && !exB;
+  const busyA = showA && showB && now - (d.seen || 0) < PLAZA_ON_MS; if (busyA) showA = false;
+  const allSleep = d.sleeping && (!p2 || p2.sleeping);
+  const notes = [busyA ? `🎮 ${esc(d.name)}는 주인이랑 노는 중` : d.sleeping ? `💤 ${p2 ? esc(d.name) + " " : ""}Z z z` : exA ? `🎒 ${p2 ? esc(d.name) + " " : ""}탐험 중` : "",
+    p2 && p2.sleeping && showA ? `💤 ${esc(p2.name)} Z z z` : p2 && exB ? `🎒 ${esc(p2.name)} 탐험 중` : ""].filter(Boolean);
+  const petBtn = (breed, acc, two) => `<button class="vham${two ? " vham2" : ""}" id="vHam" aria-label="쓰다듬기">${liveA(breed, acc)}<span class="shadow"></span></button>`;
+  const petDiv = (breed, acc) => `<div class="vham vham2">${liveA(breed, acc)}<span class="shadow"></span></div>`;
+  return `<div class="cage vcage${allSleep ? " lightsOff" : ""}${themeCls(d)}${v.terra ? " terra" : ""}${v.noWheel ? " nowheel" : ""}${cg >= 2 ? " loftOn" : ""}${cg >= 3 ? " big" : ""}">
     ${lay("wall")}
     <div class="win">${prop("win", WX + "|" + (night ? 1 : 0))}</div>
     <div class="shelf"><span class="plant">${prop("plant")}</span><span class="frame">${sprA(d.breed, false, d.acc)}</span></div>
@@ -1835,8 +1965,9 @@ function sceneHTML(d) {                                // 친구네 케이지 (�
     ${lay("front")}
     <div class="dirt" style="opacity:${dirt}"></div>
     <div class="lightsDim"><i class="nightGlow"></i></div>
-    ${d.sleeping ? `<div class="vz">Z z z</div>` : d.explore && d.explore.until > Date.now() ? `<div class="vz">🎒 탐험 중</div>` : `<button class="vham" id="vHam" aria-label="쓰다듬기">${liveA(d.breed, d.acc)}<span class="shadow"></span></button>`}
-    ${d.pet2 && !d.pet2.sleeping && !(d.pet2.explore && d.pet2.explore.until > Date.now()) ? `<div class="vham vham2">${liveA(d.pet2.breed, d.pet2.acc)}<span class="shadow"></span></div>` : ""}
+    ${notes.length ? `<div class="vz${notes.length > 1 || p2 ? " vzS" : ""}">${notes.join("<br>")}</div>` : ""}
+    ${showA ? petBtn(d.breed, d.acc) : ""}
+    ${showB ? (showA ? petDiv(p2.breed, p2.acc) : petBtn(p2.breed, p2.acc)) : ""}
     <div class="plate">${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""} · Lv.${L}</div>
   </div>`;
 }
@@ -2044,8 +2175,8 @@ function renderMissions() {
    v9 ② 지금 접속 중 (1분마다 내 접속 시간 기록)
    ========================================================= */
 function heartbeat() {
-  if (!S || document.visibilityState !== "visible") return;
-  S.seen = Date.now(); if (plazaOn) S.plaza = S.seen; save();
+  if (!S || document.visibilityState !== "visible" || maintLock) return;
+  S.seen = Date.now(); if (plazaOn) S.plaza = S.seen; if (cityOn) S.city = { t: S.seen, b: citySel }; save();
 }
 function seenText(t) {
   if (!t) return "";
@@ -2445,7 +2576,7 @@ function rollChest() {                                   // 상자 1개 안에 �
   if (r < .76) { const n = [8, 10, 15][Math.floor(Math.random() * 3)]; return { t: "xp", n, txt: `⭐ 경험치 ${n}` }; }
   if (r < .90) return { t: "seed", n: 25, txt: "🌻 씨앗 25개! 대박" };
   if (r < .96) return { t: "energy", n: 10, txt: "🥤 기운 +10" };
-  const pool = [...DECOS.filter(d => !d.ex && d.lv <= L && !(S.owned || []).includes(d.k)).map(d => ({ kind: "furn", k: d.k, n: d.n })),
+  const pool = [...DECOS.filter(d => !d.ex && (!d.sp || mySpGroups().has(d.sp)) && d.lv <= L && !(S.owned || []).includes(d.k)).map(d => ({ kind: "furn", k: d.k, n: d.n })),
                 ...Object.entries(ACCS).filter(([k, a]) => !a.ex && a.lv <= L && !(S.accOwned || []).includes(k)).map(([k, a]) => ({ kind: "acc", k, n: a.n }))];
   const it = pool[Math.floor(Math.random() * pool.length)];
   return it ? { t: "item", it, txt: `✨ ${it.n} 발견!!` } : { t: "seed", n: 30, txt: "🌻 씨앗 30개! 초대박" };
@@ -2592,6 +2723,13 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v31", items: [
+    "👥 도시에서도 같은 시간에 온 친구들이 보여 (어느 가게 앞에 있는지도!)",
+    "🌗 화면 모드 버튼: ☀️ 밝게 · 🌙 어둡게 · 📱 기기 따라 (기본은 밝게 · 휴대폰 다크모드에서 글씨 안 보이던 문제)",
+    "🐾 동물별 가구 15종: 상점 가구 탭이 🏠 공용 · 🐹 햄스터 · 🐾 다른 동물(개구리·날다람쥐·기니피그·고슴도치)로 나뉘어 · 우리 집 동물 가구만 살 수 있어",
+    "🏠 친구 집에 놀러 가면 두 마리 다 보여 (자거나 탐험 간 아이, 주인이랑 노는 중인 아이는 빠짐)",
+    "⛺ 꼬마 텐트 기본 위치를 바닥 위로",
+    "🛠 서버 점검 모드: 점검할 땐 '서버 점검 중' 화면 · 뭔가 하고 있으면 10초 알려주고 저장한 뒤 멈춰"] },
   { v: "v30", items: [
     "📅 출석 달력: 하루 1번 그날 칸에 도장 쾅! (🌻 해바라기 룰렛 대신) · 12월은 크리스마스 특별판 — 24일 🎄 한정 트리 머리띠, 25일 씨앗 100개",
     "🤒 감기: 청결 20 밑으로 6시간 넘게 두면 감기에 걸려 (기운 반만 참 · 미니게임·낚시·탐험 못 함)",
@@ -2692,7 +2830,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v30";
+const APP_VERSION = "v31";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
 function openChangelog() {
@@ -2776,7 +2914,7 @@ function openDev() {
       <button data-t="explore">탐험 즉시 완료</button><button data-t="cage">케이지 단계 바꾸기 (${S.cage || 1})</button>
       <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="sick">감기 걸리기</button><button data-t="calreset">달력 오늘 초기화</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>
     <section><h4>운영</h4><div class="devTools">
-      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
+      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="maint" class="devHot">🛠 서버 점검 켜기/끄기</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
   $("mBody").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.breed = b.dataset.sp; render(); save(); openDev(); });
   $("mBody").querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
     const t = b.dataset.t;
@@ -2799,6 +2937,7 @@ function openDev() {
     if (t === "gift") { openGiftSend(); return; }
     if (t === "asks") { openAskAdmin(); return; }
     if (t === "notice") { openNoticeAdmin(); return; }
+    if (t === "maint") { openMaintAdmin(); return; }
     if (t === "dash") { openDashboard(); return; }
     if (t === "fight") { closeModal(); lastFight = 0; if (canFight()) startFight(); else toast("지금은 못 싸워 (둘째가 없거나 자는 중/다른 곳에 있음)"); return; }
     if (t === "mission") S.mission = null;
@@ -2848,6 +2987,7 @@ $("logoutBtn").addEventListener("click", async () => {
 const bootTimer = setTimeout(() => { $("status").textContent = "연결이 느려… 새로고침해줘"; }, 10000);
 onAuthStateChanged(auth, async user => {
   clearTimeout(bootTimer);
+  authKnown = true; paintMaint();
   if (!user) {
     $("status").textContent = "로그인하면 친구들과 랭킹으로 겨룰 수 있어";
     $("login").hidden = false;
@@ -2867,7 +3007,7 @@ onAuthStateChanged(auth, async user => {
       rows = q.docs.map(d => ({ id: d.id, d: d.data() }));
       const mine = rows.find(r => r.id === uid)?.d;            // 다른 기기·탭에서 저장한 게 더 최신이면 바로 가져오기
       if (S && mine && (mine.rev || 0) > lastRev && mine.dev !== DEV_ID) adoptRemote(mine);
-      drawRank(); if (plazaOn) plazaSync();
+      drawRank(); if (plazaOn) plazaSync(); if (cityOn) paintCityFriends();
     },
     e => console.error(e));
   try {
@@ -3883,6 +4023,81 @@ function applyPlazaWx() {
    ========================================================= */
 const NOTICE_KIND = { info: "📢 공지", fix: "🔧 점검", event: "🎉 이벤트", update: "🆕 업데이트" };
 let noticeUnsub = null, noticeNow = null;
+/* =========================================================
+   v31 🛠 서버 점검 모드 (notice/maint) — 운영자가 켜면 모두 잠깐 못 들어와
+   뭔가 하고 있으면(미니게임·낚시·광장·도시) 10초 카운트다운만 살짝 띄우고, 끝나면 저장 후 점검 화면
+   ========================================================= */
+let maintLock = false, maintNow = null, maintT = 0, maintUnsub = null, authKnown = false;
+const maintBusy = () => !$("modal").hidden || (typeof plazaOn !== "undefined" && plazaOn) || (typeof cityOn !== "undefined" && cityOn);
+function listenMaint() {
+  if (maintUnsub) return;
+  maintUnsub = onSnapshot(doc(db, "notice", "maint"), snap => {
+    const m = snap.exists?.() ? snap.data() : null, was = !!maintNow;
+    maintNow = m && m.on ? m : null;
+    if (!maintNow && was) endMaint(); else paintMaint();
+  }, e => console.error(e));
+}
+function paintMaint() {
+  const m = maintNow; let bar = $("maintBar");
+  if (!m || !authKnown) { bar?.remove(); return; }
+  if (isDev()) {
+    if (maintLock) { maintLock = false; $("maintScreen")?.remove(); }                                       // 운영자는 그대로 쓸 수 있어 (테스트용)
+    if (!bar) { bar = document.createElement("div"); bar.id = "maintBar"; bar.className = "mtDev"; document.body.appendChild(bar); }
+    bar.innerHTML = `🛠 점검 모드 켜짐 · 친구들은 지금 못 들어와 (운영자는 그대로 사용 가능) <button id="mtOffQuick">점검 끝내기</button>`;
+    $("mtOffQuick").onclick = () => setMaint(false);
+    return;
+  }
+  if (maintLock) return showMaintScreen();
+  if (maintT) return;
+  if (!maintBusy()) { lockMaint(); return; }
+  let left = 10;                                       // 하던 건 가리지 않게 위에 작은 띠만
+  if (!bar) { bar = document.createElement("div"); bar.id = "maintBar"; document.body.appendChild(bar); }
+  const tick = () => {
+    if (!maintNow) { bar?.remove(); maintT = 0; return; }
+    bar.innerHTML = `🛠 <b>${left}초 뒤에 서버 점검</b>으로 잠깐 멈춰요! 하던 건 저장해둘게 🙏`;
+    if (left-- <= 0) { maintT = 0; lockMaint(); return; }
+    maintT = setTimeout(tick, 1000);
+  };
+  tick();
+}
+async function lockMaint() {
+  if (!maintNow || isDev()) return;
+  try { clearTimeout(saveT); await flush(); } catch (e) { }       // 마지막으로 저장
+  maintLock = true;
+  if (gameCleanup) { try { gameCleanup(); } catch (e) { } gameCleanup = null; }
+  $("maintBar")?.remove();
+  showMaintScreen();
+}
+function showMaintScreen() {
+  let el = $("maintScreen");
+  if (!el) { el = document.createElement("div"); el.id = "maintScreen"; document.body.appendChild(el); }
+  const m = maintNow || {};
+  el.innerHTML = `<div class="mtBox"><div class="mtSpr">${sprA(S?.breed || "golden", true, S?.acc)}</div><h2>🛠 서버 점검 중입니다…</h2>
+    <p>${esc(m.text || "더 재밌게 만드는 중이야! 조금만 기다려줘")}</p><small>점검이 끝나면 자동으로 새로고침돼 · ${m.t ? new Date(m.t).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) + " 시작" : ""}</small></div>`;
+}
+function endMaint() {
+  clearTimeout(maintT); maintT = 0; $("maintBar")?.remove();
+  if (!maintLock) return;
+  const el = $("maintScreen"); if (el) el.querySelector("h2").textContent = "✅ 점검 끝! 새로고침할게…";
+  setTimeout(() => location.reload(), 1500);
+}
+async function setMaint(on, text) {
+  try {
+    await setDoc(doc(db, "notice", "maint"), { text: (text || maintNow?.text || "더 재밌게 만드는 중이야! 조금만 기다려줘 🙏").slice(0, 120), kind: "fix", on, t: Date.now(), by: S?.owner || "" });
+    toast(on ? "🛠 점검 시작! 친구들 화면이 곧 멈춰" : "✅ 점검 끝! 친구들 화면이 새로고침돼"); closeModal();
+  } catch (e) { console.error(e); toast("실패… Firestore 규칙을 확인해줘"); }
+}
+function openMaintAdmin() {
+  if (!isDev()) return;
+  openModal("🛠 서버 점검", `<p class="mnote">켜면 접속한 친구들 화면이 <b>점검 중</b>으로 바뀌어. 뭔가 하고 있던 친구는 <b>10초 카운트다운</b> 뒤에 저장하고 멈춰. 끄면 다들 자동 새로고침돼서 새 버전을 받아. (운영자는 계속 쓸 수 있어)</p>
+    <p class="mnote">지금: <b>${maintNow ? "🛠 점검 중" : "✅ 정상"}</b></p>
+    <textarea id="mtText" maxlength="120" rows="2" class="ntText" placeholder="예) v31 업데이트 중! 5분이면 끝나요 🙏">${esc(maintNow?.text || "")}</textarea>
+    <div class="mrow"><button class="go" id="mtOn">🛠 점검 시작</button><button class="ghost" id="mtOff" ${maintNow ? "" : "disabled"}>✅ 점검 끝내기</button></div>
+    <p class="mnote">💡 순서: 점검 시작 → git push → Vercel 배포 끝나면 → 점검 끝내기</p>`);
+  $("mtOn").onclick = () => setMaint(true, $("mtText").value.trim());
+  $("mtOff").onclick = () => setMaint(false);
+}
+setTimeout(listenMaint, 0);       // 모듈이 다 읽힌 다음에 시작
 function listenNotice() {
   if (noticeUnsub) return;
   noticeUnsub = onSnapshot(doc(db, "notice", "current"), snap => {
@@ -4475,21 +4690,25 @@ function openCity() {
       <div class="cLane"></div>
       <div class="cCar up c1">${prop("cityBus")}</div><div class="cCar up c2">${prop("cityTaxi")}</div>
       <div class="cCar dn c3">${prop("cityCar")}</div><div class="cCar dn c4">${prop("cityTruck")}</div>
+      <div class="cFrBox" id="cFr"></div>
       <div class="cMe" id="cMe"><div class="pzBub" id="cBub" hidden></div><div class="cSpr">${sprA(S.breed, false, S.acc)}</div><span class="pzTag">⭐ ${esc(S.name)} · ${esc(S.owner || "")}네</span></div>
     </div>
     <div class="cGrid">${CITY.map((b, i) => `<button class="cCard" data-cb="${i}">${bldArt(40, b.top ? 50 : 46, b)}<b>${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}</b><small>${b.d}</small></button>`).join("")}
 </div>
+    <div class="cFrList" id="cFrList"></div>
     <div class="cPanel" id="cPanel"></div>
-    <p class="pzTip">💡 건물을 누르면 ${esc(S.name)}${ig(S.name)} 그 앞으로 걸어가 · 🚪 들어가기를 누르면 가게로 들어가 · 상점·미니게임은 메인 화면에도 있어</p></div>`;
+    <p class="pzTip">💡 건물을 누르면 ${esc(S.name)}${ig(S.name)} 그 앞으로 걸어가 · 🚪 들어가기를 누르면 가게로 들어가 · 같은 시간에 도시에 온 친구도 보여!</p></div>`;
   el.hidden = false; document.body.classList.add("inCity");
   $("cHome").onclick = closeCity; $("cPlaza").onclick = () => { closeCity(); openPlaza(); };
   // v28: 건물을 누르면 걸어가서 고르기만 → 아래 '들어가기'를 눌러야 들어감
   el.querySelectorAll(".cB").forEach(b => b.onclick = () => walkCity(+b.dataset.cb, false));
   el.querySelectorAll(".cCard[data-cb]").forEach(b => b.onclick = () => { walkCity(+b.dataset.cb, false); $("cPanel")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
   paintMailBtn(); paintCityPanel(); walkCity(citySel, false);
+  S.city = { t: Date.now(), b: citySel }; save(true); setTimeout(paintCityFriends, 300);
 }
 let cityArrived = false;
 function walkCity(i, enter) {
+  if (citySel !== i || !S?.city) cityMark(i);
   citySel = i; cityArrived = false;
   document.querySelectorAll(".cB").forEach((b, j) => b.classList.toggle("on", j === i));
   document.querySelectorAll(".cCard[data-cb]").forEach(b => b.classList.toggle("on", +b.dataset.cb === i));
@@ -4515,8 +4734,33 @@ function enterCity(i) {
   openModal(b.n, `<p class="mnote">${b.info}</p><div class="cMenu">${b.menu.map((m, j) => `<button data-cm="${j}">${m[0]}${b.k === "post" && j === 0 && mailQueue.length ? ` <span class="mailNew">새 선물 ${mailQueue.length}</span>` : ""}</button>`).join("")}</div>`);
   $("mBody").querySelectorAll("[data-cm]").forEach(x => x.onclick = () => b.menu[+x.dataset.cm][1]());
 }
+/* v31 👥 도시에도 친구들 보이기 (S.city = { t, b }: 언제·어느 건물 앞) */
+const cityNow = d => d?.city && Date.now() - (d.city.t || 0) < PLAZA_ON_MS && Date.now() - (d.seen || 0) < PLAZA_ON_MS;
+function cityMark(i) { if (!S) return; S.city = { t: Date.now(), b: i ?? citySel }; save(); }
+const hashN = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+function paintCityFriends() {
+  if (!cityOn) return;
+  const fr = rows.filter(r => r.id !== uid && cityNow(r.d)), box = $("cFr"), list = $("cFrList"), st = $("cStreet");
+  if (list) list.innerHTML = fr.length ? `<b>👥 지금 도시에 ${fr.length}명</b>${fr.map(r => `<span>${sprA(r.d.breed, false, r.d.acc)}${esc(r.d.name)} <small>${CITY[r.d.city.b]?.n || ""}</small></span>`).join("")}` : `<b>👥 지금 도시엔 나 혼자야</b><small>친구가 오면 여기 떠!</small>`;
+  if (!box || !st) return;
+  const r0 = st.getBoundingClientRect(), keep = new Set();
+  for (const r of fr) {
+    const d = r.d, b = document.querySelector(`.cB[data-cb="${d.city.b}"]`); if (!b) continue;
+    const br = b.getBoundingClientRect(), hh = hashN(r.id);
+    const x = ((br.left + br.width / 2) - r0.left) / r0.width * 100 + ((hh % 7) - 3) * 1.3, y = 80 + (hh % 3) * 3;
+    let el = box.querySelector(`[data-fid="${r.id}"]`);
+    if (!el) { el = document.createElement("button"); el.className = "cFriend"; el.dataset.fid = r.id; box.appendChild(el);
+      el.onclick = () => { el.classList.remove("wave"); void el.offsetWidth; el.classList.add("wave"); toast(`👋 ${d.owner || "친구"}네 ${d.name}도 도시 구경 중!`); }; }
+    el.innerHTML = `<span class="cSpr">${sprA(d.breed, false, d.acc)}</span><span class="pzTag">${esc(d.name)} · ${esc(d.owner || "")}네</span>`;
+    const old = parseFloat(el.style.left || x);
+    el.querySelector(".cSpr").style.transform = `scaleX(${x < old ? 1 : -1})`;
+    el.style.left = x + "%"; el.style.top = y + "%"; keep.add(r.id);
+  }
+  box.querySelectorAll("[data-fid]").forEach(el => { if (!keep.has(el.dataset.fid)) el.remove(); });
+}
 function closeCity() {
   if (!cityOn) return; cityOn = false; clearTimeout(cityWalkT);
+  if (S) { S.city = null; save(true); }
   const el = $("city"); if (el) { el.hidden = true; el.innerHTML = ""; }
   document.body.classList.remove("inCity");
 }

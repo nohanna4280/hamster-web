@@ -1204,3 +1204,53 @@ body.hasNotice #city{top:var(--ntH,44px)}
 @keyframes calPulse{50%{box-shadow:0 0 0 6px rgb(255 159 122/.15)}}
 @media(max-width:600px){.calW,.calG{gap:3px}.calC{min-height:58px;border-radius:9px}.calC small{display:none}.calC .cdI{font-size:17px}.calC .stamp{font-size:26px}}
 @keyframes sickBob{0%,100%{transform:translateX(-50%)}50%{transform:translateX(-50%) translateY(-4px)}}
+
+/* v31 친구 집: 둘 다 보이기 · 상태 메모 */
+.vz.vzS{font-size:14px;line-height:1.5;text-align:right;background:rgb(255 248 242/.85);color:#7d5e55;padding:4px 10px;border-radius:10px;bottom:auto;top:6%;right:4%}
+.cage.lightsOff .vz.vzS{background:rgb(40 30 40/.7)}
+
+/* v31 🌗 화면 모드 (☀️ 밝게 · 🌙 어둡게 · 📱 기기 따라) — 기본 밝게 */
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=auto]{color-scheme:light dark}
+.themeChip{cursor:pointer;color:var(--ink)}
+/* 어두운 모드에서 흰 바탕에 흰 글씨가 되던 곳들 */
+.calC,.cal{background:light-dark(#fff,#2f2530);border-color:light-dark(#f0e0d4,#5a4048)}
+.cal.xmas{background:light-dark(linear-gradient(#fff,#f3fbf5),#24302a)}
+.calC small{color:light-dark(#7a5a4c,#e8d3c8)}
+.calC.big{background:light-dark(#f3fff5,#22362a)}.calC.got{background:light-dark(#fff8ec,#3a2e26)}
+.calNudge{background:light-dark(#fff4ee,#3a2622);color:light-dark(#c9503a,#ffb6a3)}
+.ckItem.hosp.sick{background:light-dark(#fff4ee,#3a2622)}
+.sstSum .up b{color:light-dark(#2f9d7e,#8fe0c9)}
+.vz.vzS{background:light-dark(rgb(255 248 242/.85),rgb(40 30 40/.8));color:light-dark(#7d5e55,#f0dcd2)}
+.calDot{background:light-dark(#fff,#3a2a31)}
+.sickDot{background:light-dark(#fff,#3a2a31)}
+
+/* v31 👥 도시 친구 */
+.cFrBox{position:absolute;inset:0;pointer-events:none;z-index:5}
+.cFriend{position:absolute;width:clamp(44px,5.5%,64px);transform:translateX(-50%);background:none;padding:0;min-height:0;border:0;pointer-events:auto;transition:left 1.6s ease-in-out,top 1.6s;cursor:pointer}
+.cFriend .cSpr svg{width:100%;display:block}
+.cFriend .pzTag{font-size:10px;opacity:.9}
+.cFriend.wave .cSpr{animation:pzHop .45s ease-in-out 2}
+.cFrList{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 0;font-size:13px}
+.cFrList span{display:inline-flex;align-items:center;gap:4px;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:2px 10px 2px 4px}
+.cFrList span svg{width:24px;height:auto}
+.cFrList small{color:var(--soft)}
+
+/* v31 🛠 서버 점검 */
+#maintBar{position:fixed;left:50%;top:calc(var(--ntH,0px) + 8px);transform:translateX(-50%);z-index:90;background:#4a2c25;color:#fff;border-radius:999px;padding:8px 18px;font-size:14px;box-shadow:0 6px 18px rgb(0 0 0/.25);white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none;animation:fadein .3s}
+#maintBar b{color:#ffd27a}
+#maintBar.mtDev{background:#2f8a77;pointer-events:auto;white-space:normal;text-align:center}
+#maintBar.mtDev button{min-height:28px;margin-left:8px;padding:0 10px;border-radius:999px;background:#fff;color:#2f8a77;font-size:13px}
+#maintScreen{position:fixed;inset:0;z-index:200;background:rgb(42 29 36/.92);display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
+#maintScreen .mtBox{background:#fff8f2;color:#4a2c25;border-radius:22px;padding:28px 26px;max-width:380px;text-align:center;box-shadow:0 10px 0 #d9b8a8}
+#maintScreen .mtSpr{width:96px;margin:0 auto 6px}#maintScreen .mtSpr svg{width:100%;display:block}
+#maintScreen h2{margin:6px 0;color:#ef6f5c}#maintScreen p{margin:6px 0 10px}#maintScreen small{color:#7d5e55}
+
+/* v31 🐾 동물별 가구 탭 */
+.furnTabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.furnTabs button{min-height:34px;padding:0 12px;border-radius:999px;background:var(--card);border:2px solid var(--line);color:var(--ink);font-size:14px}
+.furnTabs button[aria-selected=true]{background:var(--coral);border-color:var(--coral);color:#fff}
+.furnTabs.sub button{min-height:30px;font-size:13px}
+.furnTabs.sub button[aria-selected=true]{background:#7cc6b0;border-color:#7cc6b0}
+.spLock .dArt{filter:grayscale(.6);opacity:.7}

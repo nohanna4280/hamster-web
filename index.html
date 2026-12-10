@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script>/* v31 화면 모드: 기본은 밝게 (휴대폰이 다크모드여도) */try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
 
@@ -39,6 +40,7 @@
     <div class="logo"><span class="logoSpr" id="logoSpr"></span><h1>햄찌 키우기</h1></div>
     <div class="hud">
       <button class="chip verChip" id="verChip">🆕</button>
+      <button class="chip themeChip" id="themeBtn" title="화면 모드 바꾸기">☀️ 밝게</button>
       <span class="chip" id="clock">🕒 --:--</span>
       <span class="chip" id="wxChip" hidden>☀️ 맑음</span>
       <span class="chip" id="dayChip" hidden>📅 1일째</span>
