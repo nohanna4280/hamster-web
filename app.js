@@ -1031,13 +1031,57 @@ const DECOS = [
   { k: "poster",      n: "미니멀 포스터",  st: "simple",  lv: 2, price: 25, x: 57, y: 8, w: 8,  layer: "wall" },
   { k: "monstera",    n: "몬스테라 화분",  st: "natural", lv: 3, price: 38, x: 86, y: 68, w: 11, layer: "front" },
   { k: "rattanchair", n: "라탄 의자",      st: "natural", lv: 5, price: 52, x: 44, y: 55, w: 13, layer: "floor" },
-  { k: "wreath",      n: "드라이플라워 리스", st: "natural", lv: 4, price: 34, x: 56, y: 8, w: 10, layer: "wall" }
+  { k: "wreath",      n: "드라이플라워 리스", st: "natural", lv: 4, price: 34, x: 56, y: 8, w: 10, layer: "wall" },
+  // v32 인테리어 +3씩
+  { k: "lipstick",    n: "립스틱 무드등",  st: "gyaru",   lv: 3, price: 30, x: 88, y: 66, w: 5,  layer: "front" },
+  { k: "vanity",      n: "핑크 화장대",    st: "gyaru",   lv: 5, price: 65, x: 64, y: 42, w: 13, layer: "floor" },
+  { k: "heartballoon", n: "하트 풍선",     st: "gyaru",   lv: 2, price: 25, x: 6,  y: 6,  w: 8,  layer: "wall" },
+  { k: "bunnyplush",  n: "토끼 인형",      st: "cute",    lv: 2, price: 30, x: 4,  y: 76, w: 9,  layer: "front" },
+  { k: "dollhouse",   n: "인형의 집",      st: "cute",    lv: 6, price: 70, x: 64, y: 40, w: 14, layer: "floor" },
+  { k: "ribboncush",  n: "리본 쿠션",      st: "cute",    lv: 3, price: 28, x: 28, y: 86, w: 12, layer: "front" },
+  { k: "whiteshelf",  n: "화이트 선반",    st: "simple",  lv: 3, price: 35, x: 4,  y: 14, w: 16, layer: "wall" },
+  { k: "roundrug",    n: "동그란 러그",    st: "simple",  lv: 2, price: 28, x: 26, y: 87, w: 30, layer: "front" },
+  { k: "diffuser",    n: "디퓨저",         st: "simple",  lv: 4, price: 30, x: 89, y: 72, w: 5,  layer: "front" },
+  { k: "easel",       n: "이젤",           st: "natural", lv: 5, price: 55, x: 64, y: 36, w: 12, layer: "floor" },
+  { k: "hangplant",   n: "행잉 화분",      st: "natural", lv: 3, price: 32, x: 6,  y: 2,  w: 9,  layer: "wall" },
+  { k: "woodstool",   n: "통나무 의자",    st: "natural", lv: 2, price: 25, x: 28, y: 82, w: 9,  layer: "front" },
+  // v32 🌙 천문학자의 다락방
+  { k: "telescope",   n: "망원경",         st: "astro",   lv: 5, price: 60, x: 62, y: 38, w: 14, layer: "floor" },
+  { k: "globe",       n: "별자리 지구본",  st: "astro",   lv: 4, price: 45, x: 87, y: 72, w: 9,  layer: "front" },
+  { k: "planetmobile", n: "행성 모빌",     st: "astro",   lv: 3, price: 35, x: 54, y: 2,  w: 16, layer: "wall" },
+  { k: "starlamp",    n: "별 무드등",      st: "astro",   lv: 2, price: 28, x: 4,  y: 80, w: 7,  layer: "front" },
+  { k: "bookstack",   n: "책 더미",        st: "astro",   lv: 2, price: 25, x: 28, y: 82, w: 9,  layer: "front" },
+  { k: "starmap",     n: "별자리 액자",    st: "astro",   lv: 4, price: 40, x: 6,  y: 10, w: 11, layer: "wall" },
+  // v32 🎮 게이머의 방
+  { k: "gamedesk",    n: "모니터 책상",    st: "gamer",   lv: 5, price: 75, x: 58, y: 40, w: 19, layer: "floor" },
+  { k: "gamechair",   n: "게이밍 의자",    st: "gamer",   lv: 4, price: 55, x: 44, y: 46, w: 10, layer: "floor" },
+  { k: "arcade",      n: "미니 오락기",    st: "gamer",   lv: 6, price: 70, x: 88, y: 24, w: 9,  layer: "floor" },
+  { k: "neonsign",    n: "네온 하트",      st: "gamer",   lv: 3, price: 40, x: 56, y: 6,  w: 11, layer: "wall" },
+  { k: "padcush",     n: "게임패드 쿠션",  st: "gamer",   lv: 2, price: 30, x: 28, y: 85, w: 12, layer: "front" },
+  { k: "speaker",     n: "스피커",         st: "gamer",   lv: 3, price: 35, x: 4,  y: 72, w: 6,  layer: "front" },
+  // v32 공용 · 동물별 추가
+  { k: "piano",       n: "미니 피아노",    lv: 6, price: 70, x: 62, y: 42, w: 17, layer: "floor" },
+  { k: "fishbowl",    n: "금붕어 어항",    lv: 4, price: 45, x: 87, y: 70, w: 10, layer: "front" },
+  { k: "snowglobe",   n: "스노우볼",       lv: 3, price: 35, x: 4,  y: 78, w: 8,  layer: "front" },
+  { k: "lantern",     n: "꼬마 랜턴",      lv: 2, price: 22, x: 90, y: 76, w: 6,  layer: "front" },
+  { k: "sunpot",      n: "해바라기 화분",  sp: "ham",      lv: 2, price: 25, x: 3,  y: 68, w: 8,  layer: "front" },
+  { k: "hamcastle",   n: "햄찌 성",        sp: "ham",      lv: 8, price: 90, x: 60, y: 38, w: 17, layer: "floor" },
+  { k: "waterlily",   n: "수련 연못",      sp: "frog",     lv: 3, price: 30, x: 26, y: 86, w: 17, layer: "front" },
+  { k: "leafumbrella", n: "잎사귀 우산",   sp: "frog",     lv: 5, price: 45, x: 64, y: 40, w: 14, layer: "floor" },
+  { k: "nutjar",      n: "도토리 병",      sp: "sugar",    lv: 2, price: 22, x: 88, y: 74, w: 7,  layer: "front" },
+  { k: "starhammock", n: "별 해먹",        sp: "sugar",    lv: 5, price: 50, x: 36, y: 30, w: 18, layer: "wall" },
+  { k: "lettucebed",  n: "양상추 침대",    sp: "guinea",   lv: 3, price: 30, x: 26, y: 86, w: 15, layer: "front" },
+  { k: "vegtunnel",   n: "당근 터널",      sp: "guinea",   lv: 5, price: 45, x: 52, y: 80, w: 18, layer: "front" },
+  { k: "mushlamp",    n: "버섯 램프",      sp: "hedgehog", lv: 3, price: 30, x: 4,  y: 76, w: 8,  layer: "front" },
+  { k: "pinecone",    n: "솔방울 장식",    sp: "hedgehog", lv: 2, price: 20, x: 90, y: 76, w: 6,  layer: "front" }
 ];
-const STYLES = {
-  gyaru:   { n: "💖 갸루틱",  d: "핑크 호피 · 반짝반짝 · 하트 가득", wall: "gyaru",   floor: "fur" },
-  cute:    { n: "🎀 귀여움",  d: "파스텔 · 곰돌이 · 딸기 케이크",     wall: "cutie",   floor: "candy" },
-  simple:  { n: "🤍 심플",    d: "화이트 · 원목 · 깔끔하게",          wall: "simple",  floor: "oak" },
-  natural: { n: "🌿 내추럴",  d: "세이지 그린 · 라탄 · 식물",          wall: "natural", floor: "rattan" }
+const STYLES = {        // v32: '누구의 방' 컨셉
+  gyaru:   { n: "💖 갸루틱 파티걸의 방", d: "갸루틱 감성 그대로! 핑크 호피에 하트 거울, 미러볼까지 반짝반짝 ✨", wall: "gyaru",   floor: "fur" },
+  cute:    { n: "🎀 인형 수집가의 방",  d: "곰돌이·토끼 인형이랑 딸기 케이크 의자 · 파스텔 가득",     wall: "cutie",   floor: "candy" },
+  simple:  { n: "🤍 깔끔쟁이 원룸",     d: "하얀 벽, 원목 협탁, 딱 필요한 것만 · 정리 끝!",          wall: "simple",  floor: "oak" },
+  natural: { n: "🌿 숲속 화가의 오두막", d: "라탄 의자에 앉아 이젤에 그림 그리기 · 식물 한가득",      wall: "natural", floor: "rattan" },
+  astro:   { n: "🌙 천문학자의 다락방", d: "망원경으로 별 보기 · 별자리 지도랑 행성 모빌",           wall: "astro",   floor: "navy" },
+  gamer:   { n: "🎮 게이머의 방",       d: "네온 불빛 아래 모니터 책상 · 오락기까지 풀세팅",         wall: "neon",    floor: "mat" }
 };
 const SET_OFF = .9;                                    // 세트로 사면 10% 할인
 let styleSub = "gyaru";
@@ -1182,6 +1226,56 @@ Object.assign(PROPS, {
     for (const [x, y, c] of [[5, 6, "p"], [17, 5, "y"], [20, 13, "p"], [15, 20, "w"], [6, 17, "y"], [3, 12, "w"], [11, 2, "w"]]) { P(x, y, c); P(x + 1, y, c); P(x, y + 1, c); }
     P(12, 21, "b"); P(11, 22, "b"); P(13, 22, "b");
   }, { g: "#8faf78", p: "#f2b8c8", y: "#f2d27a", w: "#ffffff", b: "#c98a6b" }, { flat: "pywb" })
+});
+/* v32 가구 추가 그림 (인테리어 +3씩 · 새 방 2개 · 공용/동물별) */
+Object.assign(PROPS, {
+  // 💖 파티걸의 방
+  lipstick: () => art(12, 30, ({ R, E }) => { R(2, 14, 9, 29, "g"); R(1, 12, 10, 14, "G"); R(3, 4, 8, 11, "r"); E(5.5, 4, 2.5, 3, "r", (x, y) => y <= 4 && x >= 3 && x <= 8); R(4, 5, 4, 10, "R"); }, { g: "#ffd04a", G: "#e0a92a", r: "#ef3f6a", R: "#ff8fb0" }, { flat: "R" }),
+  vanity: () => art(30, 34, ({ R, E }) => { E(15, 7, 8, 7, "p"); E(15, 7, 6, 5, "m"); R(11, 3, 12, 5, "w"); R(1, 14, 28, 17, "p"); R(3, 18, 26, 25, "P"); R(13, 20, 16, 21, "g"); R(3, 26, 4, 33, "P"); R(25, 26, 26, 33, "P"); R(20, 11, 22, 13, "r"); R(6, 11, 8, 13, "g"); }, { p: "#ffb3d4", P: "#ff8fc0", m: "#d9f2ff", w: "#ffffff", g: "#ffd04a", r: "#ef3f6a" }, { flat: "wgr" }),
+  heartballoon: () => art(20, 36, ({ E, R, P }) => { E(6, 6, 5, 5, "r"); E(14, 6, 5, 5, "r"); for (let y = 7; y < 18; y++) { const hw = Math.max(0, 9.5 - (y - 7) * .9); R(Math.round(10 - hw), y, Math.round(10 + hw) - 1, y, "r"); } P(5, 4, "w"); P(6, 3, "w"); for (let y = 18; y < 36; y++) P(10 + Math.round(Math.sin(y / 2)), y, "k"); }, { r: "#ff5fa8", w: "#ffffff", k: "#c9a0b8" }, { flat: "wk" }),
+  // 🎀 인형 수집가의 방
+  bunnyplush: () => art(20, 28, ({ E, P, R }) => { E(6, 5, 2.4, 5.5, "w"); E(14, 5, 2.4, 5.5, "w"); E(6, 5, 1.1, 4, "p"); E(14, 5, 1.1, 4, "p"); E(10, 14, 7, 6, "w"); E(10, 23, 6.5, 5, "w"); P(7, 13, "k"); P(13, 13, "k"); P(10, 16, "p"); E(4, 22, 2, 2, "w"); E(16, 22, 2, 2, "w"); R(7, 19, 13, 19, "r"); }, { w: "#fff6f2", p: "#ffb3c1", k: "#3a2a24", r: "#a8d8f0" }, { flat: "kpr" }),
+  dollhouse: () => art(32, 34, ({ R, P }) => { for (let y = 0; y < 12; y++) { const hw = y * 1.35 + 2; R(Math.round(16 - hw), y, Math.round(16 + hw) - 1, y, "r"); } R(3, 12, 28, 33, "w"); R(6, 15, 12, 21, "g"); R(19, 15, 25, 21, "g"); R(13, 24, 18, 33, "d"); P(17, 28, "y"); R(9, 18, 9, 18, "k"); R(6, 22, 12, 22, "p"); R(19, 22, 25, 22, "p"); }, { r: "#ff8fb0", w: "#fff1dc", g: "#bfe3f5", d: "#c98a6b", y: "#ffd04a", k: "#26202a", p: "#ffb3c8" }, { flat: "gyk" }),
+  ribboncush: () => art(28, 16, ({ E, R, P }) => { E(14, 10, 12, 5.5, "p"); E(9, 4, 4.5, 3, "r"); E(19, 4, 4.5, 3, "r"); R(12, 2, 16, 6, "R"); R(11, 6, 12, 9, "r"); R(16, 6, 17, 9, "r"); }, { p: "#ffd1e0", r: "#ff7f9f", R: "#ef5f80" }, {}),
+  // 🤍 깔끔쟁이 원룸
+  whiteshelf: () => art(34, 18, ({ R, E }) => { R(0, 8, 33, 10, "w"); R(2, 11, 3, 14, "k"); R(30, 11, 31, 14, "k"); R(4, 1, 9, 7, "b"); R(10, 3, 14, 7, "B"); E(24, 5, 3.5, 3, "g"); R(23, 6, 25, 7, "p"); }, { w: "#ffffff", k: "#c9c9c9", b: "#b8c4d6", B: "#e8d8c8", g: "#8fbf8a", p: "#e8dcc8" }, {}),
+  roundrug: () => art(36, 12, ({ E }) => { E(18, 6, 17, 5.5, "r"); E(18, 6, 13, 3.8, "R"); E(18, 6, 8, 2.2, "r"); }, { r: "#ece6dc", R: "#f8f4ee" }, { flat: "rR" }),
+  diffuser: () => art(12, 24, ({ R, E }) => { R(2, 13, 9, 23, "g"); R(4, 11, 7, 12, "g"); R(5, 0, 5, 10, "k"); R(7, 1, 7, 10, "k"); R(3, 2, 3, 10, "k"); E(5.5, 18, 2.5, 3, "G"); }, { g: "#e8f0f2", G: "#c9dce0", k: "#8a6a4a" }, { flat: "k" }),
+  // 🌿 숲속 화가의 오두막
+  easel: () => art(28, 38, ({ R, P }) => { for (let y = 0; y < 38; y++) { P(Math.round(10 - y * .2), y, "w"); P(Math.round(18 + y * .2), y, "w"); } R(5, 6, 23, 22, "c"); R(7, 8, 21, 20, "C"); R(9, 14, 19, 20, "g"); R(11, 10, 14, 13, "y"); R(4, 23, 24, 24, "w"); }, { w: "#a8744e", c: "#f4efe6", C: "#d9ecf5", g: "#8fbf78", y: "#ffd04a" }, { flat: "Cgy" }),
+  hangplant: () => art(20, 32, ({ R, E, P }) => { R(9, 0, 10, 4, "k"); for (let y = 4; y < 11; y++) { P(Math.round(9 - (y - 4) * .8), y, "k"); P(Math.round(10 + (y - 4) * .8), y, "k"); } R(3, 11, 16, 17, "p"); E(9.5, 11, 7.5, 3, "g", (x, y) => y <= 11); for (const vx of [4, 15]) { R(vx, 17, vx, 29, "g"); for (let y = 19; y < 30; y += 3) { P(vx - 1, y, "G"); P(vx + 1, y + 1, "G"); } } }, { k: "#c9a87a", p: "#f4efe6", g: "#4fa060", G: "#86d27f" }, {}),
+  woodstool: () => art(22, 16, ({ E, R }) => { R(4, 4, 17, 15, "b"); E(10.5, 4, 9, 3, "t"); E(10.5, 4, 5.5, 1.8, "T"); E(10.5, 4, 2, .8, "t"); R(7, 8, 7, 14, "B"); R(14, 7, 14, 13, "B"); }, { b: "#a8744e", B: "#8a5a3c", t: "#e8c89a", T: "#d4b080" }, { flat: "B" }),
+  // 🌙 천문학자의 다락방
+  telescope: () => art(30, 34, ({ R, P }) => { for (let i = 0; i < 18; i++) R(6 + i, 12 - Math.round(i * .5), 7 + i, 15 - Math.round(i * .5), i > 13 ? "B" : "b"); R(4, 13, 6, 16, "B"); R(14, 12, 15, 33, "k"); P(13, 33, "k"); R(8, 18, 8, 33, "k"); R(20, 18, 20, 33, "k"); P(26, 2, "y"); P(28, 5, "y"); }, { b: "#3f5f9a", B: "#ffd04a", k: "#6b4a3a", y: "#fff2a8" }, { flat: "y" }),
+  globe: () => art(20, 24, ({ E, R, P }) => { E(10, 9, 8, 8, "n"); for (const [x, y] of [[6, 5], [9, 7], [13, 4], [12, 11], [7, 12], [15, 9]]) P(x, y, "y"); R(6, 7, 9, 7, "w"); R(9, 7, 12, 11, "w"); R(9, 18, 10, 20, "g"); R(5, 21, 14, 23, "g"); }, { n: "#2c3c7a", y: "#fff2a8", w: "#8fa8e0", g: "#c9a03a" }, { flat: "yw" }),
+  planetmobile: () => art(36, 28, ({ R, E }) => { R(2, 1, 33, 2, "k"); for (const [x, len] of [[6, 8], [14, 14], [22, 6], [30, 11]]) R(x, 3, x, 3 + len, "t"); E(6, 14, 3, 3, "o"); E(14, 21, 4, 4, "b"); R(8, 21, 20, 21, "y"); E(22, 12, 2.5, 2.5, "r"); E(30, 18, 3.5, 3.5, "y"); }, { k: "#8a6a52", t: "#c9b8ab", o: "#ff9f4a", b: "#8fa8e0", y: "#ffd04a", r: "#ef6f5c" }, { flat: "t" }),
+  starlamp: () => art(18, 18, ({ R, P }) => { R(7, 0, 10, 17, "y"); R(0, 5, 17, 9, "y"); R(3, 10, 6, 14, "y"); R(11, 10, 14, 14, "y"); R(2, 15, 4, 17, "y"); R(13, 15, 15, 17, "y"); R(7, 6, 10, 9, "Y"); }, { y: "#ffe27a", Y: "#fff8d0" }, { flat: "Y" }),
+  bookstack: () => art(22, 20, ({ R }) => { R(1, 15, 20, 19, "b"); R(3, 10, 18, 14, "g"); R(2, 5, 17, 9, "r"); R(5, 0, 16, 4, "y"); R(3, 16, 18, 16, "w"); R(5, 11, 16, 11, "w"); R(4, 6, 15, 6, "w"); }, { b: "#3f5f9a", g: "#6fbf6a", r: "#ef6f5c", y: "#ffd04a", w: "#fff1dc" }, {}),
+  starmap: () => art(24, 20, ({ R, P }) => { R(0, 0, 23, 19, "f"); R(2, 2, 21, 17, "n"); const pts = [[5, 5], [9, 8], [13, 6], [17, 10], [12, 13], [7, 14]]; pts.forEach(([x, y]) => P(x, y, "y")); for (let i = 0; i < pts.length - 1; i++) { const [a, b] = pts[i], [c, d] = pts[i + 1]; for (let t = .25; t < 1; t += .25) P(Math.round(a + (c - a) * t), Math.round(b + (d - b) * t), "l"); } }, { f: "#c9a03a", n: "#1f2a5a", y: "#fff2a8", l: "#6f80c0" }, { flat: "nyl" }),
+  // 🎮 게이머의 방
+  gamedesk: () => art(40, 30, ({ R, P }) => { R(8, 0, 31, 13, "k"); R(10, 2, 29, 11, "s"); R(13, 5, 17, 8, "p"); R(21, 4, 26, 9, "c"); R(18, 14, 21, 16, "k"); R(0, 17, 39, 19, "d"); R(2, 20, 3, 29, "d"); R(36, 20, 37, 29, "d"); R(10, 15, 22, 16, "K"); P(30, 15, "p"); P(32, 15, "c"); }, { k: "#2a2a3a", s: "#3a3f6a", p: "#ff5fd0", c: "#4ff0e0", d: "#5a5a6a", K: "#4a4a5a" }, { flat: "pc" }),
+  gamechair: () => art(24, 34, ({ R, E }) => { R(5, 0, 18, 18, "r"); R(7, 2, 16, 16, "k"); R(10, 3, 13, 14, "r"); R(3, 17, 20, 21, "r"); R(1, 14, 3, 20, "k"); R(20, 14, 22, 20, "k"); R(11, 22, 12, 28, "k"); R(4, 29, 19, 30, "k"); E(4, 32, 1.5, 1.5, "k"); E(19, 32, 1.5, 1.5, "k"); E(11.5, 32, 1.5, 1.5, "k"); }, { r: "#ef3f6a", k: "#2a2a3a" }, {}),
+  arcade: () => art(24, 40, ({ R, E }) => { R(2, 0, 21, 6, "p"); R(3, 2, 20, 4, "y"); R(2, 7, 21, 39, "b"); R(4, 9, 19, 20, "k"); R(6, 11, 17, 18, "s"); R(1, 21, 22, 25, "B"); E(8, 23, 1.6, 1.6, "r"); R(8, 20, 8, 22, "k"); E(14, 23, 1.2, 1.2, "c"); E(18, 23, 1.2, 1.2, "y"); R(9, 30, 14, 34, "k"); }, { p: "#ff5fd0", y: "#fff2a8", b: "#5a3fa8", B: "#3f2a80", k: "#1a1a2a", s: "#4ff0e0", r: "#ef3f6a", c: "#4ff0e0" }, { flat: "ysc" }),
+  neonsign: () => art(26, 22, ({ E, R }) => { E(8, 8, 6, 6, "n"); E(18, 8, 6, 6, "n"); for (let y = 9; y < 21; y++) { const hw = Math.max(0, 11.5 - (y - 9) * 1); R(Math.round(13 - hw), y, Math.round(13 + hw) - 1, y, "n"); } E(8, 8, 4, 4, "x"); E(18, 8, 4, 4, "x"); for (let y = 9; y < 18; y++) { const hw = Math.max(0, 8.5 - (y - 9) * 1); R(Math.round(13 - hw), y, Math.round(13 + hw) - 1, y, "x"); } }, { n: "#ff5fd0", x: "#ffd1f2" }, { flat: "nx" }),
+  padcush: () => art(30, 16, ({ E, R, P }) => { E(7, 9, 6.5, 6, "g"); E(23, 9, 6.5, 6, "g"); R(7, 4, 23, 13, "g"); R(4, 8, 9, 9, "k"); R(6, 6, 7, 11, "k"); E(21, 7, 1.3, 1.3, "r"); E(24, 9, 1.3, 1.3, "c"); E(18, 9, 1.3, 1.3, "y"); E(21, 11, 1.3, 1.3, "b"); }, { g: "#8a7ad9", k: "#2a2a3a", r: "#ef3f6a", c: "#4ff0e0", y: "#ffd04a", b: "#7ec8ff" }, { flat: "rcyb" }),
+  speaker: () => art(14, 24, ({ R, E }) => { R(0, 0, 13, 23, "k"); E(7, 7, 4, 4, "g"); E(7, 7, 2, 2, "K"); E(7, 17, 5, 5, "g"); E(7, 17, 2.5, 2.5, "K"); R(0, 23, 13, 23, "p"); }, { k: "#2a2a3a", g: "#4a4a5a", K: "#1a1a2a", p: "#4ff0e0" }, { flat: "p" }),
+  // 🏠 공용 추가
+  piano: () => art(36, 30, ({ R }) => { R(0, 0, 35, 13, "k"); R(2, 2, 33, 4, "K"); R(0, 14, 35, 19, "w"); for (let x = 2; x < 35; x += 3) R(x, 14, x, 19, "g"); for (const x of [3, 6, 12, 15, 18, 24, 27, 33]) R(x, 14, x + 1, 16, "k"); R(2, 20, 4, 29, "k"); R(31, 20, 33, 29, "k"); }, { k: "#2a2228", K: "#4a3a42", w: "#ffffff", g: "#c9c9c9" }, { flat: "wg" }),
+  fishbowl: () => art(24, 22, ({ E, R, P }) => { E(12, 12, 10.5, 9.5, "g"); E(12, 13, 9, 7.5, "w", (x, y) => y >= 8); R(6, 2, 17, 3, "g"); E(9, 13, 2.5, 1.5, "o"); P(12, 13, "o"); P(8, 12, "k"); E(15, 17, 2, 1.2, "o"); R(5, 20, 18, 21, "s"); P(10, 8, "W"); }, { g: "#d9f2ff", w: "#7ec8f0", o: "#ff8f4a", k: "#26202a", s: "#f4e2b8", W: "#ffffff" }, { flat: "okW" }),
+  snowglobe: () => art(20, 22, ({ E, R, P }) => { E(10, 8, 8, 8, "g"); R(3, 15, 16, 20, "b"); R(2, 17, 17, 18, "B"); E(10, 12, 3, 2.5, "w"); E(10, 8.5, 2, 2, "w"); P(9, 8, "k"); P(11, 8, "k"); for (const [x, y] of [[5, 5], [14, 4], [7, 10], [15, 10], [11, 3]]) P(x, y, "w"); }, { g: "#d9f2ff", b: "#c9503a", B: "#ffd04a", w: "#ffffff", k: "#26202a" }, { flat: "wk" }),
+  lantern: () => art(14, 24, ({ R, E }) => { R(5, 0, 8, 2, "k"); R(2, 3, 11, 4, "k"); R(3, 5, 10, 19, "g"); E(6.5, 12, 2.5, 4, "y"); R(2, 20, 11, 22, "k"); R(3, 5, 3, 19, "k"); R(10, 5, 10, 19, "k"); }, { k: "#4a3a32", g: "#fff6d0", y: "#ffc94a" }, { flat: "y" }),
+  // 🐹 햄스터 추가
+  sunpot: () => art(18, 34, ({ R, E, P }) => { for (let a = 0; a < 12; a++) { const t = a / 12 * Math.PI * 2; E(9 + Math.cos(t) * 5.5, 7 + Math.sin(t) * 5.5, 2, 2, "y"); } E(9, 7, 3.8, 3.8, "b"); R(8, 13, 9, 25, "g"); E(5, 19, 3, 1.5, "g"); E(13, 22, 3, 1.5, "g"); R(3, 25, 14, 26, "P"); R(4, 27, 13, 33, "p"); P(8, 6, "B"); P(10, 8, "B"); }, { y: "#ffd04a", b: "#7a4a24", B: "#4a2a14", g: "#6fbf6a", p: "#ef8f6c", P: "#d9734f" }, { flat: "B" }),
+  hamcastle: () => art(36, 34, ({ R, P }) => { R(2, 10, 33, 33, "c"); for (const x of [2, 8, 14, 20, 26, 32]) R(x, 6, x + 1, 9, "c"); R(0, 2, 7, 33, "C"); R(28, 2, 35, 33, "C"); for (const x of [0, 3, 6, 28, 31, 34]) R(x, 0, x, 1, "C"); R(14, 20, 21, 33, "d"); R(15, 18, 20, 19, "d"); R(3, 10, 4, 14, "w"); R(31, 10, 32, 14, "w"); R(30, -1, 30, 0, "k"); R(31, -1, 33, 0, "r"); P(16, 26, "y"); }, { c: "#f4d39b", C: "#e8b878", d: "#8a5a3c", w: "#bfe3f5", k: "#6b4231", r: "#ef6f5c", y: "#ffd04a" }, { flat: "wy" }),
+  // 🐸·🐿·🐹·🦔 추가
+  waterlily: () => art(34, 14, ({ E, R, P }) => { E(17, 8, 16, 5.5, "w"); E(17, 8, 13, 4, "W"); E(10, 8, 4.5, 2, "g"); E(24, 9, 4, 1.8, "g"); for (const [dx, dy] of [[0, -2], [2, -1], [-2, -1], [1, 1], [-1, 1]]) E(23 + dx, 6 + dy, 1.2, 1.2, "p"); P(23, 6, "y"); }, { w: "#4fa8e0", W: "#7ec8f0", g: "#6fbf6a", p: "#ffb3d4", y: "#ffe27a" }, { flat: "y" }),
+  leafumbrella: () => art(30, 34, ({ E, R, P }) => { E(15, 9, 14, 8, "g", (x, y) => y <= 10); for (let x = 3; x < 28; x += 4) P(x, 10, "G"); R(14, 2, 15, 10, "G"); R(14, 10, 15, 30, "s"); R(11, 30, 14, 31, "s"); P(11, 29, "s"); }, { g: "#6fbf6a", G: "#4a9a48", s: "#8a5a3c" }, {}),
+  nutjar: () => art(16, 20, ({ R, E }) => { R(2, 4, 13, 19, "g"); R(3, 1, 12, 3, "l"); E(6, 13, 2.5, 3, "n"); E(10, 15, 2.5, 3, "n"); E(8, 9, 2.5, 3, "n"); R(5, 10, 7, 10, "N"); R(9, 12, 11, 12, "N"); }, { g: "#e8f4f8", l: "#c98a6b", n: "#c98a4a", N: "#8a5a3c" }, { flat: "N" }),
+  starhammock: () => art(34, 18, ({ R, P }) => { for (let x = 0; x < 34; x++) { const t = (x - 17) / 17, y = Math.round(2 + 10 * (1 - t * t)); R(x, y, x, y + 3, "n"); if (x % 5 === 2) P(x, y + 1, "y"); } R(0, 0, 1, 3, "k"); R(32, 0, 33, 3, "k"); }, { n: "#5a6ac9", y: "#fff2a8", k: "#8a6a52" }, { flat: "y" }),
+  lettucebed: () => art(32, 14, ({ E, P }) => { E(16, 8, 15, 5.5, "g"); E(16, 7, 12, 4, "l"); E(16, 7, 7, 2.2, "L"); for (const x of [4, 10, 16, 22, 28]) P(x, 4, "g"); }, { g: "#6fbf6a", l: "#a8e08a", L: "#d8f4c0" }, { flat: "L" }),
+  vegtunnel: () => art(40, 18, ({ E, R }) => { R(4, 2, 35, 15, "o"); for (let x = 7; x < 34; x += 5) R(x, 2, x, 15, "O"); E(4, 8.5, 3.5, 6.5, "o"); E(4, 8.5, 2, 4.5, "d"); E(36, 8.5, 3, 6.5, "O"); R(34, 0, 38, 2, "g"); }, { o: "#ffa64d", O: "#e8862a", d: "#5a3a2a", g: "#6fbf6a" }, { flat: "O" }),
+  mushlamp: () => art(18, 22, ({ E, R, P }) => { E(9, 8, 8, 6.5, "r", (x, y) => y <= 9); for (const [x, y] of [[5, 5], [11, 4], [13, 7]]) P(x, y, "w"); R(6, 10, 11, 20, "y"); R(3, 21, 14, 21, "g"); }, { r: "#ff8f6a", w: "#fff8e0", y: "#fff2b8", g: "#6fbf6a" }, { flat: "w" }),
+  pinecone: () => art(14, 20, ({ E, P }) => { E(7, 11, 5.5, 8, "b"); for (let y = 5; y < 19; y += 3) for (let x = 3; x < 12; x += 3) P(x + (y % 2), y, "B"); P(7, 2, "g"); P(6, 1, "g"); P(8, 1, "g"); }, { b: "#a8744e", B: "#6b4231", g: "#6fbf6a" }, { flat: "B" })
 });
 const UPGRADES = [
   { k: 2, n: "2층 다락", d: "왼쪽 위에 다락이 생기고 사다리로 올라가 놀아", lv: 4, price: 80 },
@@ -2402,7 +2496,9 @@ const WALLS = {
   gyaru:   { n: "핑크 호피",     lv: 4, price: 50, st: "gyaru" },
   cutie:   { n: "파스텔 하트",   lv: 2, price: 40, st: "cute" },
   simple:  { n: "화이트 라인",   lv: 2, price: 35, st: "simple" },
-  natural: { n: "세이지 그린",   lv: 3, price: 40, st: "natural" }
+  natural: { n: "세이지 그린",   lv: 3, price: 40, st: "natural" },
+  astro:   { n: "밤하늘 지도",   lv: 4, price: 50, st: "astro" },
+  neon:    { n: "네온 그리드",   lv: 4, price: 50, st: "gamer" }
 };
 const FLOORS = {
   basic: { n: "기본 톱밥",   lv: 1, price: 0 },
@@ -2417,7 +2513,9 @@ const FLOORS = {
   fur:    { n: "복슬 퍼 러그",  lv: 4, price: 50, st: "gyaru" },
   candy:  { n: "캔디 스트라이프", lv: 2, price: 40, st: "cute" },
   oak:    { n: "밝은 오크 마루", lv: 2, price: 35, st: "simple" },
-  rattan: { n: "라탄 매트",     lv: 3, price: 40, st: "natural" }
+  rattan: { n: "라탄 매트",     lv: 3, price: 40, st: "natural" },
+  navy:   { n: "별빛 카펫",     lv: 4, price: 45, st: "astro" },
+  mat:    { n: "게이밍 매트",   lv: 4, price: 45, st: "gamer" }
 };
 const themeCls = d => `${d.wall && d.wall !== "basic" ? " wl-" + d.wall : ""}${d.floor && d.floor !== "basic" ? " fl-" + d.floor : ""}`;
 function applyTheme() {
@@ -2937,7 +3035,8 @@ const CHANGELOGS = [
     "🍳 새 요리: 고등어 구이 · 꽃게탕 · 다슬기국",
     "🐛 버그 제보 버튼: 화면 아래 · 우체국 — 기기 정보랑 최근 에러가 자동으로 같이 가",
     "🧸 장난감: 방에 놓은 공·쿠션·해먹·미끄럼틀·터널(+동물별 가구)을 누르면 아이가 가서 놀아 · 장난감마다 하루 5번 행복 +3",
-    "🏠 인테리어 스타일: 💖 갸루틱 · 🎀 귀여움 · 🤍 심플 · 🌿 내추럴 — 벽지·바닥·가구 3개 세트 (세트로 사면 10% 할인, 한 번에 방 꾸미기)",
+    "🏠 인테리어: 💖 갸루틱 파티걸의 방 · 🎀 인형 수집가의 방 · 🤍 깔끔쟁이 원룸 · 🌿 숲속 화가의 오두막 · 🌙 천문학자의 다락방 · 🎮 게이머의 방 — 방마다 벽지·바닥 + 가구 6개 (세트로 사면 10% 할인, 한 번에 꾸미기)",
+    "🛋 가구 14종 추가: 공용(미니 피아노·금붕어 어항·스노우볼·꼬마 랜턴) + 햄스터·개구리·날다람쥐·기니피그·고슴도치 전용 2개씩",
     "⚖️ 서버 점검 시간엔 배부름·행복·청결이 안 줄고 감기 타이머도 멈춰 (잠 회복·탐험은 그대로) · 카페에 앉아 있던 아이는 점검 때 일어나"] },
   { v: "v31", items: [
     "👥 도시에서도 같은 시간에 온 친구들이 보여 (어느 가게 앞에 있는지도!)",
@@ -4902,7 +5001,7 @@ $("photoBtn")?.addEventListener("click", openPhoto);
    ========================================================= */
 const CITY = [
   { k: "photo",  n: "📸 사진관",     d: "아이 사진 찍기",          wall: "#fff3e3", roofc: "#8fb8de", aw: "#7ea9e8", roof: "tri", go: () => openPhoto(), info: "배경 · 포즈 · 이름표 골라서 사진 저장하고 공유하기" },
-  { k: "furn",   n: "🛋 가구점",     d: "가구 · 벽지 · 확장", wall: "#f6efe4", roofc: "#a8744e", aw: "#d9a06a", win2: true, go: () => shopAt(["furn", "style", "theme", "up"], "🛋 가구점"), info: "가구 · 🏠 인테리어 스타일(갸루틱·귀여움·심플·내추럴) · 벽지·바닥 · 집 확장" },
+  { k: "furn",   n: "🛋 가구점",     d: "가구 · 벽지 · 확장", wall: "#f6efe4", roofc: "#a8744e", aw: "#d9a06a", win2: true, go: () => shopAt(["furn", "style", "theme", "up"], "🛋 가구점"), info: "가구 · 🏠 인테리어(누구의 방 6가지) · 벽지·바닥 · 집 확장" },
   { k: "cloth",  n: "🎀 옷가게",     d: "액세서리",                wall: "#fff0f6", roofc: "#c97ab8", aw: "#e8a0d9", roof: "tri", go: () => shopAt(["acc"], "🎀 옷가게"), info: "모자 · 안경 · 리본 · 한정 액세서리" },
   { k: "mart",   n: "🛒 씨앗 마트",  d: "특별 아이템",             wall: "#fff8d6", roofc: "#ef9f5c", aw: "#ff9f7a", go: () => shopAt(["special"], "🛒 씨앗 마트"), info: "에너지 드링크 · 둘째 입양권 · 특별 아이템" },
   { k: "snack",  n: "🍪 간식 가게",  d: "최애 간식 사기",          wall: "#ffe9f0", roofc: "#e88aa8", aw: "#ff8fb0", go: () => shopAt(["snack"], "🍪 간식 가게"), info: "8가지 간식 · ⭐ 최애 간식은 행복 보너스" },

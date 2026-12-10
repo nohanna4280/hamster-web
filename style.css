@@ -1326,3 +1326,12 @@ body.hasNotice #city{top:var(--ntH,44px)}
 .styInfo b{font-family:Jua;font-size:20px}.styInfo small{color:var(--soft);font-size:12px}
 .styInfo .go{font-size:15px;padding:0 14px;min-height:44px}.styInfo .go s{opacity:.7;font-size:12px;margin-left:4px}
 @media(max-width:600px){.styHero{grid-template-columns:1fr}.styPrev{height:150px}}
+
+/* v32 새 방: 천문학자 · 게이머 */
+.cage.wl-astro,.sw.wl-astro{background:#1f2a5a}
+.cage.wl-astro::before,.sw.wl-astro::before{background:radial-gradient(#fff2a8 1.5px,transparent 2px) 6px 8px/46px 40px,radial-gradient(#ffffff 1px,transparent 1.5px) 25px 22px/38px 34px,linear-gradient(32deg,transparent 48%,rgb(143 168 224/.35) 49% 51%,transparent 52%) 0 0/90px 70px;opacity:1}
+.cage.wl-neon,.sw.wl-neon{background:#2a1f4a}
+.cage.wl-neon::before,.sw.wl-neon::before{background:linear-gradient(90deg,rgb(255 95 208/.35) 1px,transparent 1px) 0 0/30px 30px,linear-gradient(rgb(79 240 224/.3) 1px,transparent 1px) 0 0/30px 30px;opacity:1}
+.cage.fl-navy .floor,.sw.fl-navy .floor{background:radial-gradient(#fff2a8 1.2px,transparent 1.8px) 0 0/16px 12px,#2c3c7a;border-top-color:#1f2a5a}
+.cage.fl-mat .floor,.sw.fl-mat .floor{background:conic-gradient(#3a3a4a 25%,#2a2a36 0 50%,#3a3a4a 0 75%,#2a2a36 0) 0 0/20px 20px;border-top-color:#ff5fd0}
+.furnTabs button{white-space:nowrap}
