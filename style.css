@@ -1096,14 +1096,8 @@ body.hasNotice #city{top:var(--ntH,44px)}
 .cB small{display:block;font-size:11px;color:#7a5a4a;margin-top:3px;background:rgb(255 255 255/.75);border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bPostDot{position:absolute;top:-10px;right:-12px;min-width:18px;height:18px;border-radius:9px;background:#ef4f5a;color:#fff;font-size:11px;font-style:normal;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
 .bPostDot[hidden]{display:none}
-.cCard .bPostDot{position:static;margin-left:4px}
 .cLane{position:absolute;left:0;right:0;top:72%;height:4px;background:repeating-linear-gradient(90deg,#fff 0 40px,transparent 40px 80px);opacity:.8}
-.cCar{position:absolute;font-size:clamp(20px,3vw,34px);z-index:4;pointer-events:none}
-.cCar.bus{top:67%;animation:cDrive 14s linear infinite}
-.cCar.car{top:74%;animation:cDrive2 9s linear infinite;animation-delay:-3s}
-@keyframes cDrive{from{left:-8%}to{left:105%}}
-@keyframes cDrive2{from{left:105%;transform:scaleX(1)}to{left:-8%;transform:scaleX(1)}}
-.cMe{position:absolute;left:8%;top:76%;width:clamp(50px,6.5%,74px);transform:translateX(-50%);z-index:6;transition:left 1.2s ease-in-out}
+.cMe{position:absolute;left:8%;top:84.5%;width:clamp(50px,6.5%,74px);transform:translateX(-50%);z-index:6;transition:left 1.2s ease-in-out}
 .cMe .cSpr svg{width:100%;display:block}
 .cMe.walk .cSpr{animation:pzHop .45s ease-in-out infinite}
 .cMe .pzTag{font-size:11px}
@@ -1125,3 +1119,16 @@ body.hasNotice #city{top:var(--ntH,44px)}
   .cPanel{display:none}
   .cMenu{grid-template-columns:1fr}
 }
+/* v28 도시 차: 위 차선은 → , 아래 차선은 ← (차선 가운데로) */
+.cCar{position:absolute;z-index:4;pointer-events:none;width:7%}
+.cCar svg{width:100%;display:block}
+.cCar.up{top:63.2%;animation:cRight linear infinite}
+.cCar.dn{top:76.4%;animation:cLeft linear infinite}
+.cCar.dn svg{transform:scaleX(-1)}
+.cCar.c1{width:10%;animation-duration:16s}
+.cCar.c2{width:6%;animation-duration:11s;animation-delay:-6s}
+.cCar.c3{width:6%;animation-duration:10s;animation-delay:-2s}
+.cCar.c4{width:9%;animation-duration:14s;animation-delay:-9s}
+@keyframes cRight{from{left:-12%}to{left:104%}}
+@keyframes cLeft{from{left:104%}to{left:-12%}}
+@media(prefers-reduced-motion:reduce){.cCar{animation:none;display:none}}

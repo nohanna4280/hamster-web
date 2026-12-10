@@ -4266,7 +4266,9 @@ function openCity() {
       ${winter ? `<div class="cIt" style="left:0;top:2%;width:7%">${prop("tree")}</div><div class="cIt" style="right:0;top:2%;width:7%">${prop("tree")}</div>` : ""}
       <div class="cRow">${CITY.map((b, i) => `<button class="cB${i === citySel ? " on" : ""}" data-cb="${i}"><span class="cSign">${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}</span>${bldArt(40, b.top ? 50 : 46, b)}<small>${b.d}</small></button>`).join("")}</div>
       ${[14.2, 28.4, 42.6, 56.8, 71, 85.2].map(x => `<div class="cIt cLamp" style="left:${x}%">${prop("lampPost")}</div>`).join("")}
-      <div class="cLane"></div><div class="cCar bus">🚌</div><div class="cCar car">🚗</div>
+      <div class="cLane"></div>
+      <div class="cCar up c1">${prop("cityBus")}</div><div class="cCar up c2">${prop("cityTaxi")}</div>
+      <div class="cCar dn c3">${prop("cityCar")}</div><div class="cCar dn c4">${prop("cityTruck")}</div>
       <div class="cMe" id="cMe"><div class="pzBub" id="cBub" hidden></div><div class="cSpr">${sprA(S.breed, false, S.acc)}</div><span class="pzTag">⭐ ${esc(S.name)} · ${esc(S.owner || "")}네</span></div>
     </div>
     <div class="cGrid">${CITY.map((b, i) => `<button class="cCard" data-cb="${i}">${bldArt(40, b.top ? 50 : 46, b)}<b>${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}</b><small>${b.d}</small></button>`).join("")}
@@ -4313,3 +4315,21 @@ function closeCity() {
 $("aCity")?.addEventListener("click", openCity);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && cityOn && $("modal").hidden) closeCity(); });
 setInterval(() => { if (cityOn && $("cSeeds") && S) $("cSeeds").textContent = `🌻 ${S.seeds} · 🏅 ${S.badges || 0}`; }, 2000);
+
+/* v28 도시 자동차 (모두 오른쪽을 보고 그림 → 왼쪽으로 가는 차는 CSS로 뒤집기) */
+const carArt = (w, body, dark, roof, opt = {}) => art(w, 14, ({ R, E, P }) => {
+  const h = opt.tall ? 2 : 4;
+  R(1, h, w - 2, 10, "b"); R(0, 6, w - 1, 10, "b"); R(0, 10, w - 1, 11, "d");
+  if (opt.cab) { R(w - 9, h, w - 2, 10, "c"); R(w - 7, h + 1, w - 3, 6, "g"); R(1, h - 1, w - 11, 10, "b"); }
+  else for (let x = 3; x < w - 5; x += opt.win || 6) R(x, h + 1, x + (opt.ww || 4), h + 3, "g");
+  if (!opt.cab) R(w - 4, h + 1, w - 2, h + 4, "g");
+  if (opt.sign) { R(Math.round(w / 2) - 3, h - 2, Math.round(w / 2) + 2, h - 1, "y"); }
+  P(w - 1, 8, "l"); P(0, 8, "t");
+  for (const cx of opt.wheels || [4, w - 6]) { E(cx + .5, 11.5, 2.2, 2.2, "k"); P(cx, 11, "w"); }
+}, { b: body, d: dark, c: roof || dark, g: "#bfe3f5", y: "#ffe27a", l: "#fff6b0", t: "#ef4f5a", k: "#2a2a3a", w: "#9a9aa6" }, { flat: "gylt" });
+Object.assign(PROPS, {
+  cityBus:   () => carArt(34, "#ffb347", "#e0902a", null, { tall: true, win: 6, wheels: [5, 26] }),
+  cityTaxi:  () => carArt(20, "#ffd04a", "#d9a62a", null, { sign: true, win: 7, ww: 5 }),
+  cityCar:   () => carArt(20, "#ef6f8a", "#c9506a", null, { win: 7, ww: 5 }),
+  cityTruck: () => carArt(30, "#7ec8ff", "#4a8fd6", "#5aa0e0", { cab: true, wheels: [4, 22] })
+});
