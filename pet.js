@@ -64,7 +64,18 @@ const SPECIES = {
   hedgehog: { face: 14, faceFill: "b", cat: "odd", n: "고슴도치",        short: "고슴도치", ds: "가시는 있지만 마음은 말랑", spr: SPR_HEDGE, food: "🐛",
               pal: { b: "#f1d9b8", w: "#fff1dc", o: "#4a3426", q: "#8a6a52", n: "#2a1d18", f: "#f1c2a8" } },
   sugar:    { face: 12, stripe: true, cat: "odd", n: "날다람쥐",        short: "날다람쥐", ds: "밤만 되면 신나서 날아다녀", spr: SPR_SUGAR, food: "🌰",
-              pal: { b: "#a59a8f", w: "#fbf6ee", o: "#4d443d", e: "#f6b8b0" } }
+              pal: { b: "#a59a8f", w: "#fbf6ee", o: "#4d443d", e: "#f6b8b0" } },
+  // v33 🐰 토끼 (토끼끼리 같이 살 수 있어) · 🐿 다람쥐 (혼자 지내는 습성 → 다람쥐끼리만)
+  rabbit:   { face: 14, cat: "odd", fam: "rabbit", n: "하양 토끼", short: "토끼", ds: "깡총깡총 호기심쟁이", spr: SPR_HAM, food: "🥕", noWheel: true,
+              pal: { b: "#fbf6f0", w: "#ffffff", o: "#8a776c", e: "#ffb3c1" } },
+  rabbitbr: { face: 14, cat: "odd", fam: "rabbit", n: "갈색 토끼", short: "갈색 토끼", ds: "포근포근 낮잠 대장", spr: SPR_HAM, food: "🥕", noWheel: true,
+              pal: { b: "#c99a6e", w: "#f6e8d6", o: "#5a3e2a", e: "#f6b8b0" } },
+  rabbitgr: { face: 14, cat: "odd", fam: "rabbit", n: "회색 토끼", short: "회색 토끼", ds: "조용조용 귀 쫑긋", spr: SPR_HAM, food: "🥕", noWheel: true,
+              pal: { b: "#b9b4b0", w: "#f4f2f0", o: "#5a5552", e: "#f6b8b0" } },
+  chipmunk: { face: 14, cat: "odd", fam: "chipmunk", n: "다람쥐", short: "다람쥐", ds: "볼에 도토리 가득 저장왕", spr: SPR_HAM, food: "🌰",
+              pal: { b: "#d08a48", w: "#fbefdc", o: "#5a3a1c", e: "#e8a080", K: "#4a2e18", s: "#f4dcb0" } },
+  chiplt:   { face: 14, cat: "odd", fam: "chipmunk", n: "연한 다람쥐", short: "연한 다람쥐", ds: "살금살금 도토리 탐험가", spr: SPR_HAM, food: "🌰",
+              pal: { b: "#e0b07a", w: "#fff6e8", o: "#7a5530", e: "#f0b090", K: "#8a5a30", s: "#fff0d8" } }
 };
 const sp = k => SPECIES[k] || SPECIES.golden;
 
@@ -91,7 +102,7 @@ function scale2x(g) {
   return out;
 }
 /* 모찌 스타일: 모든 동물을 도형으로 직접 그리는 32x28 픽셀 (큰 눈, 볼터치, ω 입, 모은 앞발) */
-const SHAPE = { guinea: "guinea", frog: "frog", hedgehog: "hedge", sugar: "sugar" };
+const SHAPE = { guinea: "guinea", frog: "frog", hedgehog: "hedge", sugar: "sugar", rabbit: "rabbit", rabbitbr: "rabbit", rabbitgr: "rabbit", chipmunk: "chip", chiplt: "chip" };
 function mochiGrid(sleep, S_, kind) {
   const W = 32, H = 28, g = Array.from({ length: H }, () => Array(W).fill("."));
   const inE = (x, y, cx, cy, rx, ry) => ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1;
@@ -111,6 +122,8 @@ function mochiGrid(sleep, S_, kind) {
     if (kind === "frog") on ||= inE(x, y, 16, 17.6, 14.8, 9.4) || two(x, y, 9.4, 7.4, 4.8, 4.6);
     if (kind === "hedge") on ||= spiky(x, y);
     if (kind === "sugar") on ||= inE(x, y, 16, 16.4, 14, 10.3) || two(x, y, 5.6, 6, 3.6, 4.8) || inE(x, y, 16, 19.6, 15.8, 6.6);
+    if (kind === "rabbit") on ||= inE(x, y, 16, 17, 14, 9.8) || two(x, y, 10.6, 5.2, 2.7, 6.2);                       // 쫑긋 긴 귀
+    if (kind === "chip") on ||= inE(x, y, 16, 16.6, 14.4, 10.2) || two(x, y, 7.2, 7.4, 2.8, 2.8) || inE(x, y, 28.2, 6.6, 3.4, 6.4);   // 복슬 꼬리
     if (on) g[y][x] = "b";
   }
   // 2) 색 영역
@@ -132,6 +145,17 @@ function mochiGrid(sleep, S_, kind) {
     } else if (kind === "hedge") {
       if (inE(x, y, 16, 22.8, 8, 4.4)) c = "w";
       else if (!inE(x, y, 16, 18.8, 10.6, 8)) c = "q";                                       // 가시
+    } else if (kind === "rabbit") {
+      if (inE(x, y, 16, 22, 9.4, 5.8) || inE(x, y, 16, 17.4, 4.6, 2.8)) c = "w";
+      if (two(x, y, 10.6, 5.6, 1.2, 4.6) && !inE(x, y, 16, 17, 14, 9.8)) c = "e";
+    } else if (kind === "chip") {
+      const inBody = inE(x, y, 16, 16.6, 14.4, 10.2), inEar = two(x, y, 7.2, 7.4, 2.8, 2.8);
+      if (!inBody && !inEar) c = inE(x, y, 28.2, 6.6, 1.6, 5) ? "K" : "s";
+      else if (inE(x, y, 16, 21.8, 9.4, 6) || inE(x, y, 16, 17.4, 4.4, 2.6)) c = "w";
+      else if (inE(x, y, 4.4, 17.4, 3.4, 2.8) || inE(x, y, 27.6, 17.4, 3.4, 2.8)) c = "w";                        // 볼 빵빵
+      else if (inBody && y <= 10 && (Math.abs(x + .5 - 16) < 1 || Math.abs(x + .5 - 12.2) < .7 || Math.abs(x + .5 - 19.8) < .7)) c = "K";
+      else if (inBody && y <= 10 && (Math.abs(x + .5 - 14.1) < .7 || Math.abs(x + .5 - 17.9) < .7)) c = "s";
+      if (two(x, y, 7.2, 7.6, 1.4, 1.4)) c = "e";
     } else if (kind === "sugar") {
       if (inE(x, y, 16, 21.6, 9, 6) || inE(x, y, 16, 17.2, 4.4, 2.6)) c = "w";
       else if (!inE(x, y, 16, 16.4, 14, 10.3) && !two(x, y, 5.6, 6, 3.6, 4.8)) c = "M";       // 활공막
@@ -293,7 +317,7 @@ const ACCS = {
   treeband:    { n: "트리 머리띠", slot: "hat", lv: 1, price: 0, ex: true, note: "📅 12월 24일 출석 한정" }
 };
 const SLOT_N = { hat: "모자 칸", face: "얼굴 칸", neck: "목 칸" };
-const HEAD = { ham: 7, guinea: 7, frog: 9, hedge: 6, sugar: 7 };
+const HEAD = { ham: 7, guinea: 7, frog: 9, hedge: 6, sugar: 7, rabbit: 8, chip: 7 };
 const EYES = k => SHAPE[k] === "frog" ? { y: 7.5, l: 9.5, r: 22.5 } : { y: 13.5, l: 9, r: 23 };
 function accRects(k, id) {
   if (!ACCS[id]) return "";

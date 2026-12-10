@@ -64,7 +64,18 @@ const SPECIES = {
   hedgehog: { face: 14, faceFill: "b", cat: "odd", n: "고슴도치",        short: "고슴도치", ds: "가시는 있지만 마음은 말랑", spr: SPR_HEDGE, food: "🐛",
               pal: { b: "#f1d9b8", w: "#fff1dc", o: "#4a3426", q: "#8a6a52", n: "#2a1d18", f: "#f1c2a8" } },
   sugar:    { face: 12, stripe: true, cat: "odd", n: "날다람쥐",        short: "날다람쥐", ds: "밤만 되면 신나서 날아다녀", spr: SPR_SUGAR, food: "🌰",
-              pal: { b: "#a59a8f", w: "#fbf6ee", o: "#4d443d", e: "#f6b8b0" } }
+              pal: { b: "#a59a8f", w: "#fbf6ee", o: "#4d443d", e: "#f6b8b0" } },
+  // v33 🐰 토끼 (토끼끼리 같이 살 수 있어) · 🐿 다람쥐 (혼자 지내는 습성 → 다람쥐끼리만)
+  rabbit:   { face: 14, cat: "odd", fam: "rabbit", n: "하양 토끼", short: "토끼", ds: "깡총깡총 호기심쟁이", spr: SPR_HAM, food: "🥕", noWheel: true,
+              pal: { b: "#fbf6f0", w: "#ffffff", o: "#8a776c", e: "#ffb3c1" } },
+  rabbitbr: { face: 14, cat: "odd", fam: "rabbit", n: "갈색 토끼", short: "갈색 토끼", ds: "포근포근 낮잠 대장", spr: SPR_HAM, food: "🥕", noWheel: true,
+              pal: { b: "#c99a6e", w: "#f6e8d6", o: "#5a3e2a", e: "#f6b8b0" } },
+  rabbitgr: { face: 14, cat: "odd", fam: "rabbit", n: "회색 토끼", short: "회색 토끼", ds: "조용조용 귀 쫑긋", spr: SPR_HAM, food: "🥕", noWheel: true,
+              pal: { b: "#b9b4b0", w: "#f4f2f0", o: "#5a5552", e: "#f6b8b0" } },
+  chipmunk: { face: 14, cat: "odd", fam: "chipmunk", n: "다람쥐", short: "다람쥐", ds: "볼에 도토리 가득 저장왕", spr: SPR_HAM, food: "🌰",
+              pal: { b: "#d08a48", w: "#fbefdc", o: "#5a3a1c", e: "#e8a080", K: "#4a2e18", s: "#f4dcb0" } },
+  chiplt:   { face: 14, cat: "odd", fam: "chipmunk", n: "연한 다람쥐", short: "연한 다람쥐", ds: "살금살금 도토리 탐험가", spr: SPR_HAM, food: "🌰",
+              pal: { b: "#e0b07a", w: "#fff6e8", o: "#7a5530", e: "#f0b090", K: "#8a5a30", s: "#fff0d8" } }
 };
 const sp = k => SPECIES[k] || SPECIES.golden;
 
@@ -91,7 +102,7 @@ function scale2x(g) {
   return out;
 }
 /* 모찌 스타일: 모든 동물을 도형으로 직접 그리는 32x28 픽셀 (큰 눈, 볼터치, ω 입, 모은 앞발) */
-const SHAPE = { guinea: "guinea", frog: "frog", hedgehog: "hedge", sugar: "sugar" };
+const SHAPE = { guinea: "guinea", frog: "frog", hedgehog: "hedge", sugar: "sugar", rabbit: "rabbit", rabbitbr: "rabbit", rabbitgr: "rabbit", chipmunk: "chip", chiplt: "chip" };
 function mochiGrid(sleep, S_, kind) {
   const W = 32, H = 28, g = Array.from({ length: H }, () => Array(W).fill("."));
   const inE = (x, y, cx, cy, rx, ry) => ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1;
@@ -111,6 +122,8 @@ function mochiGrid(sleep, S_, kind) {
     if (kind === "frog") on ||= inE(x, y, 16, 17.6, 14.8, 9.4) || two(x, y, 9.4, 7.4, 4.8, 4.6);
     if (kind === "hedge") on ||= spiky(x, y);
     if (kind === "sugar") on ||= inE(x, y, 16, 16.4, 14, 10.3) || two(x, y, 5.6, 6, 3.6, 4.8) || inE(x, y, 16, 19.6, 15.8, 6.6);
+    if (kind === "rabbit") on ||= inE(x, y, 16, 17, 14, 9.8) || two(x, y, 10.6, 5.2, 2.7, 6.2);                       // 쫑긋 긴 귀
+    if (kind === "chip") on ||= inE(x, y, 16, 16.6, 14.4, 10.2) || two(x, y, 7.2, 7.4, 2.8, 2.8) || inE(x, y, 28.2, 6.6, 3.4, 6.4);   // 복슬 꼬리
     if (on) g[y][x] = "b";
   }
   // 2) 색 영역
@@ -132,6 +145,17 @@ function mochiGrid(sleep, S_, kind) {
     } else if (kind === "hedge") {
       if (inE(x, y, 16, 22.8, 8, 4.4)) c = "w";
       else if (!inE(x, y, 16, 18.8, 10.6, 8)) c = "q";                                       // 가시
+    } else if (kind === "rabbit") {
+      if (inE(x, y, 16, 22, 9.4, 5.8) || inE(x, y, 16, 17.4, 4.6, 2.8)) c = "w";
+      if (two(x, y, 10.6, 5.6, 1.2, 4.6) && !inE(x, y, 16, 17, 14, 9.8)) c = "e";
+    } else if (kind === "chip") {
+      const inBody = inE(x, y, 16, 16.6, 14.4, 10.2), inEar = two(x, y, 7.2, 7.4, 2.8, 2.8);
+      if (!inBody && !inEar) c = inE(x, y, 28.2, 6.6, 1.6, 5) ? "K" : "s";
+      else if (inE(x, y, 16, 21.8, 9.4, 6) || inE(x, y, 16, 17.4, 4.4, 2.6)) c = "w";
+      else if (inE(x, y, 4.4, 17.4, 3.4, 2.8) || inE(x, y, 27.6, 17.4, 3.4, 2.8)) c = "w";                        // 볼 빵빵
+      else if (inBody && y <= 10 && (Math.abs(x + .5 - 16) < 1 || Math.abs(x + .5 - 12.2) < .7 || Math.abs(x + .5 - 19.8) < .7)) c = "K";
+      else if (inBody && y <= 10 && (Math.abs(x + .5 - 14.1) < .7 || Math.abs(x + .5 - 17.9) < .7)) c = "s";
+      if (two(x, y, 7.2, 7.6, 1.4, 1.4)) c = "e";
     } else if (kind === "sugar") {
       if (inE(x, y, 16, 21.6, 9, 6) || inE(x, y, 16, 17.2, 4.4, 2.6)) c = "w";
       else if (!inE(x, y, 16, 16.4, 14, 10.3) && !two(x, y, 5.6, 6, 3.6, 4.8)) c = "M";       // 활공막
@@ -293,7 +317,7 @@ const ACCS = {
   treeband:    { n: "트리 머리띠", slot: "hat", lv: 1, price: 0, ex: true, note: "📅 12월 24일 출석 한정" }
 };
 const SLOT_N = { hat: "모자 칸", face: "얼굴 칸", neck: "목 칸" };
-const HEAD = { ham: 7, guinea: 7, frog: 9, hedge: 6, sugar: 7 };
+const HEAD = { ham: 7, guinea: 7, frog: 9, hedge: 6, sugar: 7, rabbit: 8, chip: 7 };
 const EYES = k => SHAPE[k] === "frog" ? { y: 7.5, l: 9.5, r: 22.5 } : { y: 13.5, l: 9, r: 23 };
 function accRects(k, id) {
   if (!ACCS[id]) return "";
@@ -1076,7 +1100,16 @@ const DECOS = [
   { k: "lettucebed",  n: "양상추 침대",    sp: "guinea",   lv: 3, price: 30, x: 26, y: 86, w: 15, layer: "front" },
   { k: "vegtunnel",   n: "당근 터널",      sp: "guinea",   lv: 5, price: 45, x: 52, y: 80, w: 18, layer: "front" },
   { k: "mushlamp",    n: "버섯 램프",      sp: "hedgehog", lv: 3, price: 30, x: 4,  y: 76, w: 8,  layer: "front" },
-  { k: "pinecone",    n: "솔방울 장식",    sp: "hedgehog", lv: 2, price: 20, x: 90, y: 76, w: 6,  layer: "front" }
+  { k: "pinecone",    n: "솔방울 장식",    sp: "hedgehog", lv: 2, price: 20, x: 90, y: 76, w: 6,  layer: "front" },
+  // v33 🐰 토끼 · 🌰 다람쥐 전용
+  { k: "carrotfield", n: "당근 밭",        sp: "rabbit",   lv: 2, price: 25, x: 3,  y: 78, w: 14, layer: "front" },
+  { k: "haybed",      n: "건초 침대",      sp: "rabbit",   lv: 3, price: 30, x: 26, y: 84, w: 15, layer: "front" },
+  { k: "clovercush",  n: "클로버 쿠션",    sp: "rabbit",   lv: 4, price: 32, x: 86, y: 78, w: 10, layer: "front" },
+  { k: "burrow",      n: "토끼 굴",        sp: "rabbit",   lv: 6, price: 55, x: 40, y: 56, w: 17, layer: "floor" },
+  { k: "acornbank",   n: "도토리 저금통",  sp: "chipmunk", lv: 2, price: 25, x: 88, y: 74, w: 8,  layer: "front" },
+  { k: "seedsack",    n: "해바라기씨 자루", sp: "chipmunk", lv: 3, price: 28, x: 4,  y: 76, w: 9,  layer: "front" },
+  { k: "pineball",    n: "솔방울 공",      sp: "chipmunk", lv: 2, price: 20, x: 30, y: 86, w: 6,  layer: "front" },
+  { k: "treehole",    n: "나무 구멍 집",   sp: "chipmunk", lv: 6, price: 55, x: 40, y: 34, w: 14, layer: "floor" }
 ];
 const STYLES = {        // v32: '누구의 방' 컨셉
   gyaru:   { n: "💖 갸루틱 파티걸의 방", d: "갸루틱 감성 그대로! 핑크 호피에 하트 거울, 미러볼까지 반짝반짝 ✨", wall: "gyaru",   floor: "fur" },
@@ -1088,8 +1121,8 @@ const STYLES = {        // v32: '누구의 방' 컨셉
 };
 const SET_OFF = .9;                                    // 세트로 사면 10% 할인
 let styleSub = "gyaru";
-const SP_TAB = { ham: "🐹 햄스터", frog: "🐸 개구리", sugar: "🐿 날다람쥐", guinea: "🐹 기니피그", hedgehog: "🦔 고슴도치" };
-const spGroup = b => sp(b).cat === "ham" ? "ham" : b;
+const SP_TAB = { ham: "🐹 햄스터", frog: "🐸 개구리", sugar: "🐿 날다람쥐", guinea: "🐹 기니피그", hedgehog: "🦔 고슴도치", rabbit: "🐰 토끼", chipmunk: "🌰 다람쥐" };
+const spGroup = b => sp(b).fam || (sp(b).cat === "ham" ? "ham" : b);
 const mySpGroups = () => new Set([S?.breed && spGroup(S.breed), S?.pet2?.breed && spGroup(S.pet2.breed)].filter(Boolean));
 let furnSub = null;   // "common" | "ham" | "frog" | "sugar" | "guinea" | "hedgehog"
 /* v31 🐾 동물별 가구 그림 */
@@ -1181,7 +1214,7 @@ Object.assign(PROPS, {
     E(22, 7, 17, 6, "s", (x, y) => y <= 11); R(5, 7, 38, 13, "s"); R(2, 12, 41, 19, "s"); R(0, 9, 5, 19, "S"); R(38, 9, 43, 19, "S");
     for (const [x, y] of [[9, 8], [16, 5], [24, 7], [31, 5], [35, 10], [12, 15], [20, 13], [28, 16], [36, 15], [6, 16], [3, 11], [40, 12]]) { P(x, y, "k"); P(x + 1, y, "K"); P(x, y + 1, "K"); }
     R(3, 20, 5, 25, "g"); R(38, 20, 40, 25, "g");
-  }, { s: "#ff8fc8", S: "#ff5fa8", k: "#7a2a4a", K: "#ffd1ea", g: "#ffd04a" }, { flat: "kKg" }),
+  }, { s: "#d93a86", S: "#a8205e", k: "#4a1030", K: "#ffb3dc", g: "#ffd04a" }, { flat: "kKg" }),
   discoball: () => art(20, 30, ({ R, E, P }) => {
     R(9, 0, 10, 9, "k"); E(10, 19, 9, 9, "s");
     for (let y = 11; y < 29; y += 3) for (let x = 2; x < 19; x += 3) P(x + (y % 2), y, "w");
@@ -1279,6 +1312,17 @@ Object.assign(PROPS, {
   vegtunnel: () => art(40, 18, ({ E, R }) => { R(4, 2, 35, 15, "o"); for (let x = 7; x < 34; x += 5) R(x, 2, x, 15, "O"); E(4, 8.5, 3.5, 6.5, "o"); E(4, 8.5, 2, 4.5, "d"); E(36, 8.5, 3, 6.5, "O"); R(34, 0, 38, 2, "g"); }, { o: "#ffa64d", O: "#e8862a", d: "#5a3a2a", g: "#6fbf6a" }, { flat: "O" }),
   mushlamp: () => art(18, 22, ({ E, R, P }) => { E(9, 8, 8, 6.5, "r", (x, y) => y <= 9); for (const [x, y] of [[5, 5], [11, 4], [13, 7]]) P(x, y, "w"); R(6, 10, 11, 20, "y"); R(3, 21, 14, 21, "g"); }, { r: "#ff8f6a", w: "#fff8e0", y: "#fff2b8", g: "#6fbf6a" }, { flat: "w" }),
   pinecone: () => art(14, 20, ({ E, P }) => { E(7, 11, 5.5, 8, "b"); for (let y = 5; y < 19; y += 3) for (let x = 3; x < 12; x += 3) P(x + (y % 2), y, "B"); P(7, 2, "g"); P(6, 1, "g"); P(8, 1, "g"); }, { b: "#a8744e", B: "#6b4231", g: "#6fbf6a" }, { flat: "B" })
+});
+/* v33 🐰 토끼 · 🌰 다람쥐 가구 */
+Object.assign(PROPS, {
+  carrotfield: () => art(34, 18, ({ R, E }) => { E(17, 13, 16.5, 5, "d"); E(17, 12, 14, 3, "D"); for (const x of [6, 13, 20, 27]) { R(x, 6, x, 11, "g"); R(x - 2, 4, x - 1, 8, "g"); R(x + 1, 3, x + 2, 8, "g"); R(x - 1, 11, x + 1, 13, "o"); } }, { d: "#8a5a3c", D: "#a8744e", g: "#6fbf6a", o: "#ff9f4a" }, {}),
+  haybed: () => art(32, 14, ({ E, P }) => { E(16, 8, 15.5, 5.5, "h"); E(16, 7, 12, 3.4, "H"); for (let x = 3; x < 30; x += 3) { P(x, 3 + (x % 2), "h"); P(x + 1, 12, "y"); } }, { h: "#e8c46a", H: "#f4dc94", y: "#c9a04a" }, {}),
+  clovercush: () => art(22, 20, ({ E, R }) => { for (const [cx, cy] of [[7, 7], [15, 7], [7, 14], [15, 14]]) E(cx, cy, 5.2, 5.2, "g"); E(11, 10.5, 2.5, 2.5, "G"); R(10, 16, 11, 19, "G"); }, { g: "#8fd18a", G: "#5fae5a" }, {}),
+  burrow: () => art(40, 26, ({ E, R, P }) => { E(20, 20, 19.5, 12, "g", (x, y) => y <= 25); E(20, 22, 15, 9, "d", (x, y) => y <= 25); E(20, 22, 9, 7, "k", (x, y) => y <= 25); for (const x of [6, 13, 27, 34]) P(x, 9, "f"); P(30, 8, "w"); P(9, 10, "w"); }, { g: "#6fbf6a", d: "#a8744e", k: "#3a2a20", f: "#ffb3d4", w: "#ffffff" }, { flat: "fw" }),
+  acornbank: () => art(18, 22, ({ E, R }) => { E(9, 14, 8, 7.5, "a"); E(9, 6, 8.5, 4.6, "c", (x, y) => y <= 8); R(8, 0, 9, 2, "k"); R(6, 6, 11, 6, "k"); E(6, 13, 1.4, 2.2, "w"); }, { a: "#d9a05a", c: "#8a5a3c", k: "#4a2e18", w: "#f4dcb0" }, { flat: "w" }),
+  seedsack: () => art(22, 24, ({ E, R, P }) => { E(11, 15, 10, 8.5, "s"); R(7, 3, 15, 7, "s"); R(6, 7, 16, 8, "r"); for (const [x, y] of [[8, 2], [11, 1], [14, 2], [10, 3], [13, 3]]) { P(x, y, "k"); P(x + 1, y, "w"); } E(11, 16, 3.5, 3.5, "y"); E(11, 16, 1.5, 1.5, "b"); }, { s: "#e8d4a8", r: "#c9503a", k: "#3a2a20", w: "#f4f0e6", y: "#ffd04a", b: "#7a4a24" }, { flat: "kwyb" }),
+  pineball: () => art(14, 16, ({ E, P }) => { E(7, 8.5, 6, 7, "b"); for (let y = 3; y < 15; y += 2) for (let x = 2; x < 13; x += 3) P(x + (y % 4 ? 1 : 0), y, "B"); P(7, 1, "g"); }, { b: "#a8744e", B: "#6b4231", g: "#6fbf6a" }, { flat: "B" }),
+  treehole: () => art(34, 44, ({ E, R, P }) => { E(17, 9, 16, 9, "l"); E(10, 6, 7, 5, "L"); E(25, 7, 7, 5, "L"); R(9, 14, 25, 43, "t"); for (let y = 16; y < 43; y += 4) P(11 + (y % 3), y, "T"); E(17, 30, 5, 6, "k"); E(17, 30, 3, 4, "K"); R(13, 36, 21, 37, "T"); P(22, 22, "a"); E(28, 40, 3, 3, "a"); }, { l: "#6fbf6a", L: "#86d27f", t: "#a8744e", T: "#8a5a3c", k: "#3a2a20", K: "#2a1d16", a: "#d9a05a" }, {})
 });
 const UPGRADES = [
   { k: 2, n: "2층 다락", d: "왼쪽 위에 다락이 생기고 사다리로 올라가 놀아", lv: 4, price: 80 },
@@ -1400,7 +1444,7 @@ function openShop(tab) {
   if (shopTab === "furn") {                       // v31: 🏠 공용 · 🐹 햄스터 · 🐾 다른 동물(개구리·날다람쥐·기니피그·고슴도치)
     const mine = mySpGroups();
     if (!furnSub) furnSub = [...mine].find(g => g !== "ham") || "common";
-    const odd = ["frog", "sugar", "guinea", "hedgehog"], isOdd = odd.includes(furnSub);
+    const odd = ["frog", "sugar", "guinea", "hedgehog", "rabbit", "chipmunk"], isOdd = odd.includes(furnSub);
     const list = DECOS.filter(d => furnSub === "common" ? !d.sp && !d.st : d.sp === furnSub);
     const spCard = d => { const ok = mine.has(d.sp) || owned.has(d.k);
       return ok ? card(prop(d.k), d.n, d.lv, d.price, owned.has(d.k), d.k, "furn") : `<div class="dItem locked spLock"><span class="dArt">${prop(d.k)}</span><b>${d.n}</b><small>🔒 ${SP_TAB[d.sp].split(" ")[1]} 키우는 친구만</small><button disabled>잠김</button></div>`; };
@@ -1696,7 +1740,12 @@ const TOYS = {
   lilypad:    { n: "연잎 쿠션",     act: "hop",   e: "💧", say: "폴짝!" },
   branch:     { n: "나뭇가지 횃대", act: "glide", e: "🍃", say: "날아간다~", fy: .2, up: true },
   carrotcush: { n: "당근 쿠션",     act: "munch", e: "🥕", say: "냠냠" },
-  leafbed:    { n: "낙엽 침대",     act: "roll",  e: "🍂", say: "데굴데굴" }
+  leafbed:    { n: "낙엽 침대",     act: "roll",  e: "🍂", say: "데굴데굴" },
+  haybed:     { n: "건초 침대",     act: "flop",  e: "🌾", say: "폭신폭신~" },
+  clovercush: { n: "클로버 쿠션",   act: "hop",   e: "🍀", say: "깡총!" },
+  burrow:     { n: "토끼 굴",       act: "hide",  e: "🕳", say: "빼꼼!", seed: .2 },
+  pineball:   { n: "솔방울 공",     act: "kick",  e: "🌰", say: "데굴!" },
+  treehole:   { n: "나무 구멍 집",  act: "hide",  e: "🌰", say: "도토리 찾았다!", seed: .35 }
 };
 let toyBusy = false;
 function toyLeft(k) { if (S.toy?.day !== today()) S.toy = { day: today(), n: {} }; return TOY_MAX - (S.toy.n[k] || 0); }
@@ -2708,9 +2757,14 @@ const BUDDY = {                                         // 같이 살 수 있는
   dwarf:  { n: "드워프 햄스터", list: ["jungle", "pudding", "panda", "choco"], why: "드워프 햄스터는 어릴 때부터 같이 지내면 둘이서도 잘 살아" },
   guinea: { n: "기니피그",     list: ["guinea"], why: "기니피그는 무리 생활을 좋아해서 친구가 있으면 더 행복해" },
   sugar:  { n: "날다람쥐",     list: ["sugar"],  why: "날다람쥐는 사회성이 강해서 같이 사는 게 좋아" },
-  frog:   { n: "개구리",       list: ["frog"],   why: "개구리는 넓은 테라리움에서 여럿이 같이 살 수 있어" }
+  frog:   { n: "개구리",       list: ["frog"],   why: "개구리는 넓은 테라리움에서 여럿이 같이 살 수 있어" },
+  // v33 🐰 토끼끼리 · 혼자 지내는 습성(골든·고슴도치·다람쥐)은 같은 종끼리만 + 가끔 더 자주 티격태격
+  rabbit:   { n: "토끼",        list: ["rabbit", "rabbitbr", "rabbitgr"], why: "토끼는 외로움을 많이 타서 짝꿍이 있으면 더 행복해" },
+  golden:   { n: "골든 햄스터", list: ["golden"],   solo: true, why: "골든 햄스터는 원래 혼자 지내는 걸 좋아해서 가끔 티격태격할 수 있어. 그래도 같은 골든끼리는 짝꿍이 될 수 있어" },
+  hedgehog: { n: "고슴도치",    list: ["hedgehog"], solo: true, why: "고슴도치는 원래 혼자 지내는 걸 좋아해서 가끔 티격태격할 수 있어. 그래도 고슴도치끼리는 짝꿍이 될 수 있어" },
+  chipmunk: { n: "다람쥐",      list: ["chipmunk", "chiplt"], solo: true, why: "다람쥐는 자기 도토리 창고를 지키느라 혼자 지내는 걸 좋아해서 가끔 티격태격해. 그래도 다람쥐끼리는 짝꿍이 될 수 있어" }
 };
-const SOLO = { golden: "골든 햄스터는 영역 다툼이 심해서 꼭 혼자 살아야 해", hedgehog: "고슴도치는 혼자 지내는 걸 좋아하는 동물이야" };
+const SOLO = {};   // v33: '혼자만'은 없어지고 → 같은 종끼리만 (BUDDY.solo)
 const groupOf = k => Object.keys(BUDDY).find(g => BUDDY[g].list.includes(k)) || null;
 const ADOPT2_LV = 15;
 // v28: 나중에 데려온 아이(둘째)인지 — 태어난 시각으로 판단 (기존 친구들도 자동으로 맞음)
@@ -2799,7 +2853,7 @@ function canFight() {
 function fightCheck() {
   if (!canFight()) return;
   const avg = (S.happy + S.pet2.happy) / 2;
-  const chance = avg < 40 ? .35 : avg < 70 ? .18 : .08;                          // 1분마다 확률 체크
+  const chance = (avg < 40 ? .35 : avg < 70 ? .18 : .08) * (BUDDY[groupOf(S.breed)]?.solo ? 1.6 : 1);   // v33: 혼자 지내는 습성이면 더 자주                          // 1분마다 확률 체크
   if (Math.random() < chance) startFight();
 }
 setInterval(fightCheck, 60 * 1000);
@@ -3032,6 +3086,12 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v33", items: [
+    "🐰 새 동물 토끼 (하양 · 갈색 · 회색) — 토끼끼리 둘째로 같이 살 수 있어",
+    "🌰 새 동물 다람쥐 (갈색 줄무늬 · 연한색) — 혼자 지내는 습성이라 다람쥐끼리만",
+    "🏡 둘째 규칙: 골든 · 고슴도치 · 다람쥐도 이제 같은 종끼리는 둘째 OK (대신 가끔 더 자주 티격태격)",
+    "🛋 토끼 · 다람쥐 전용 가구 4개씩 (건초 침대 · 클로버 쿠션 · 토끼 굴 · 솔방울 공 · 나무 구멍 집은 장난감!)",
+    "💖 갸루틱 파티걸의 방: 호피 소파를 진한 핑크로 바꿔서 벽지랑 안 겹치게"] },
   { v: "v32", items: [
     "🚏 도시 길가에 버스 정류장: 🚌 타고 🌊 바다 마을 · 🌲 숲 계곡으로 낚시 여행 (왕복 🌻10)",
     "🐟 새 물고기 12종: 바다 6종(전설 황금 참치) · 숲 계곡 6종(전설 황쏘가리) · 거기서만 잡혀!",
@@ -3148,7 +3208,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v32";
+const APP_VERSION = "v33";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
 function openChangelog() {
