@@ -389,6 +389,10 @@ let toastT;
 function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2200); }
 
 let uid = null, ref = null, S = null, writing = false, pending = false, saveT, started = false;
+/* v25 여러 기기·탭 충돌 방지: 저장할 때마다 rev(버전 번호)를 1씩 올리고,
+   서버(규칙)는 "지금 서버 rev + 1" 인 저장만 받아줘 → 예전 화면이 최신 기록을 덮어쓰지 못함 */
+const DEV_ID = Math.random().toString(36).slice(2, 8);
+let lastRev = 0, adopting = false;
 
 $("logoSpr").innerHTML = spr("golden");
 
@@ -484,13 +488,32 @@ $("adoptForm").addEventListener("submit", e => {
 /* ===== 저장 ===== */
 function save(now) { clearTimeout(saveT); if (now) flush(); else saveT = setTimeout(flush, 1200); }
 async function flush() {
-  if (!S || !ref) return;
+  if (!S || !ref || adopting) return;
   if (writing) { pending = true; return; }
   writing = true;
-  try { await setDoc(ref, { ...S }); }
-  catch (e) { console.error(e); toast("저장 실패… 잠시 후 다시 시도할게"); }
+  const next = { ...S, rev: lastRev + 1, dev: DEV_ID };
+  try { await setDoc(ref, next); lastRev = next.rev; S.rev = next.rev; S.dev = DEV_ID; }
+  catch (e) {
+    console.error(e);
+    if (e.code === "permission-denied") await syncFromServer();     // 다른 기기에서 더 최신 기록이 저장됨
+    else toast("저장 실패… 잠시 후 다시 시도할게");
+  }
   writing = false;
   if (pending) { pending = false; flush(); }
+}
+async function syncFromServer() {
+  try {
+    const snap = await getDoc(ref);
+    if (snap.exists() && (snap.data().rev || 0) !== lastRev) adoptRemote(snap.data());
+    else toast("저장 실패… Firestore 규칙을 새로 게시했는지 확인해줘");
+  } catch (e) { console.error(e); }
+}
+function adoptRemote(d) {               // 더 최신 기록(다른 기기·탭)으로 바꾸기
+  adopting = true; clearTimeout(saveT); pending = false;
+  S = { ...d }; lastRev = d.rev || 0;
+  adopting = false;
+  render(); drawRank();
+  toast("🔄 다른 기기에서 플레이한 최신 기록으로 불러왔어!");
 }
 function addLog(m) { S.log = [{ t: Date.now(), m }, ...(S.log || [])].slice(0, 20); }
 
@@ -2414,6 +2437,10 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v25", items: [
+    "🛡 회사·집 등 여러 기기에서 할 때, 켜둔 예전 화면이 최신 기록을 덮어써서 되돌아가던 문제 고침",
+    "🔄 다른 기기에서 플레이하면 지금 화면도 자동으로 최신 기록으로 바뀌어",
+    "🎣 그래서 대어·주간 경험치가 랭킹에서 사라지던 문제도 같이 해결"] },
   { v: "v24", items: [
     "🎣 물고기 6종 추가 (총 14종) · 전설의 철갑상어 등장!",
     "🍳 물고기 요리: 잡은 물고기로 간식 만들어 먹이기 (붕어빵, 매운탕, 송어 스테이크…)",
@@ -2470,7 +2497,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v24";
+const APP_VERSION = "v25";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
 function openChangelog() {
@@ -2638,11 +2665,16 @@ onAuthStateChanged(auth, async user => {
   if (!$("ownerIn").value) $("ownerIn").value = (user.displayName || "").slice(0, 10);
   $("status").textContent = "랭킹 연결됨 · 친구들과 실시간으로 겨루는 중";
   onSnapshot(collection(db, "hamsters"),
-    q => { rows = q.docs.map(d => ({ id: d.id, d: d.data() })); drawRank(); if (plazaOn) plazaSync(); },
+    q => {
+      rows = q.docs.map(d => ({ id: d.id, d: d.data() }));
+      const mine = rows.find(r => r.id === uid)?.d;            // 다른 기기·탭에서 저장한 게 더 최신이면 바로 가져오기
+      if (S && mine && (mine.rev || 0) > lastRev && mine.dev !== DEV_ID) adoptRemote(mine);
+      drawRank(); if (plazaOn) plazaSync();
+    },
     e => console.error(e));
   try {
     const snap = await getDoc(ref);
-    if (snap.exists()) { S = { ...snap.data() }; startGame(); }
+    if (snap.exists()) { S = { ...snap.data() }; lastRev = S.rev || 0; startGame(); }
     else {
       let seen = false; try { seen = !!localStorage.getItem("seenPrologue"); } catch (e) {}
       seen ? ($("adopt").hidden = false) : startPrologue();
