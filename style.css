@@ -1340,8 +1340,8 @@ body.hasNotice #city{top:var(--ntH,44px)}
 .cB.cStop{position:absolute;right:2.5%;bottom:1.5%;width:10%;flex:none;z-index:5}
 .cB.cStop svg{width:100%}
 .cB.cStop .cSign{top:-18px;font-size:12px}
-.cStopArt{display:flex;align-items:flex-end;justify-content:center;height:100%}.cStopArt svg{width:72%}
-@media(min-width:601px){.cTop .cBtnR~.pzBack{margin-left:0}}   /* v32: 데스크톱에서 우리 집으로·광장으로 나란히 */
+.cStopArt{display:block}.cCard .cStopArt svg{width:66%;margin:6px auto 4px}
+.cTop .cBtnR~.pzBack{margin-left:0}   /* v32: 데스크톱에서 우리 집으로·광장으로 나란히 */
 
 /* v32 🌗 화면 모드: 옆 칩들이랑 같은 모양 + 안에 스위치 (맨 끝) */
 .chip.themeSw{min-height:0;height:40px;gap:8px;padding:3px 14px 0 8px;color:var(--ink);cursor:pointer;border-radius:999px}
