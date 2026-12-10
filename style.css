@@ -1014,3 +1014,114 @@ body.hasNotice #plaza{top:var(--ntH,44px)}
 .kbd{display:inline-block;border:2px solid var(--line);border-radius:8px;padding:0 6px;background:var(--wall)}
 .askFoot #notifBtn.on{border-style:solid;border-color:#3fa58b}
 .askFoot [hidden]{display:none}
+/* ===== v27 얼음 낚시 ===== */
+.fiIce{margin:8px 0 6px;font-size:13px;background:light-dark(#e8f4ff,#24324a);border:2px solid #9fd0f2;border-radius:12px;padding:6px 10px;color:light-dark(#2a5a8a,#bfe0ff)}
+.fiPond.ice{background:linear-gradient(#dbeeff 0 26%,#f4f8fb 26% 34%,#cfe6f5 34%)}
+.fiPond.ice::before{content:"";position:absolute;inset:34% 0 0 0;background:repeating-linear-gradient(115deg,transparent 0 40px,rgb(255 255 255/.55) 40px 42px,transparent 42px 90px);pointer-events:none}
+.fiPond.ice .fiRip{display:none}
+.iceHole{position:absolute;left:48%;top:56%;width:22%;height:22%;border-radius:50%;background:radial-gradient(ellipse,#2f6fa8 0 55%,#5f9fcf 62%,#e8f4ff 70%);box-shadow:0 0 0 4px rgb(255 255 255/.7)}
+.fiCard.win{border-color:#9fd0f2}
+.fiCard.win small{color:#3b6ea8}
+.pzPond.ice span{filter:hue-rotate(-10deg) saturate(.35) brightness(1.25)}
+/* ===== v27 눈싸움 ===== */
+.pzEmo.snowMode{background:#e8f4ff;border-color:#9fd0f2}
+.pzEmo.snowMode.on{background:#6fb8ff;border-color:#4a8fd6;box-shadow:0 0 0 4px rgb(111 184 255/.35);animation:bob 1s ease-in-out infinite}
+.pzField.aiming,.pzField.aiming .pzPet{cursor:crosshair}
+.pzField.aiming .pzPet:not(.me):hover .pzSpr{filter:drop-shadow(0 0 6px #6fb8ff)}
+.snowFly{position:absolute;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#dbeaf7);box-shadow:0 2px 4px rgb(0 0 0/.18);transform:translate(-50%,-50%);transition:left .6s ease-out,top .6s cubic-bezier(.3,-0.6,.7,1);z-index:2200;pointer-events:none}
+.pzPet.snowHit .pzSpr{filter:brightness(1.25) saturate(.4)}
+.pzPet.snowHit .pzSpr::after{content:""}
+.pzPet.snowHit::after{content:"";position:absolute;left:18%;top:18%;width:64%;height:34%;border-radius:50% 50% 40% 40%;background:radial-gradient(circle at 30% 40%,#fff 0 30%,transparent 32%),radial-gradient(circle at 65% 50%,#fff 0 26%,transparent 28%),radial-gradient(circle at 48% 25%,#fff 0 22%,transparent 24%);pointer-events:none;animation:sfSplat .3s ease-out}
+@keyframes sfSplat{from{transform:scale(.3);opacity:0}}
+.sfInfo{margin:8px 2px 0;font-size:13px;color:var(--soft)}.sfInfo b{color:#3b6ea8}
+/* ===== v27 업적 도감 ===== */
+.abSum{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.abSum span{background:var(--wall);border:2px solid var(--line);border-radius:99px;padding:3px 11px;font-size:13px}.abSum b{color:var(--coral)}
+#abTabs{margin-bottom:10px}
+.abList{display:flex;flex-direction:column;gap:7px}
+.abItem{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--wall);border:2px solid var(--line);border-radius:14px;padding:8px 12px;opacity:.75}
+.abItem.ok{opacity:1;border-color:#ffcf3f;background:light-dark(#fffbe8,#3a3424)}
+.abI{font-size:26px;text-align:center}
+.abItem b{display:block;font-family:Jua;font-weight:400;font-size:15px}.abItem small{font-size:12px;color:var(--soft)}
+.abItem em{font-style:normal;font-size:12px;color:var(--soft);white-space:nowrap}.abItem.ok em{color:#c9902a;font-weight:700}
+.abGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.abCard{background:var(--wall);border:2px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}
+.abCard.ok{border-color:#c9a6ff;background:light-dark(#f6f0ff,#302a3a)}
+.abCard span{width:90px}.abCard svg{width:100%;display:block}
+.abCard:not(.ok) span{filter:grayscale(.8);opacity:.6}
+.abCard b{font-family:Jua;font-weight:400}.abCard small{font-size:11px;color:var(--soft)}.abCard em{font-style:normal;font-size:12px;font-weight:700;color:#8a5ad9}
+.abBar{width:100%;height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:4px}.abBar i{display:block;height:100%;background:linear-gradient(90deg,#c9a6ff,#8a5ad9)}
+.abBar.big{height:14px;margin:10px 0 14px}
+.abFish{text-align:center;padding:10px}.abFish b{font-family:Jua;font-size:30px;color:var(--coral)}
+/* ===== v27 사진관 ===== */
+.phWrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+#phCv{width:100%;height:auto;border-radius:16px;border:3px solid var(--line);image-rendering:auto}
+.phOpts h4{margin:4px 0 6px;font-family:Jua;font-weight:400;font-size:15px}
+.phRow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.phRow button{background:var(--wall);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:4px 10px;min-height:34px;font-size:13px;box-shadow:none}
+.phRow button.on{border-color:var(--coral);background:light-dark(#ffe1d6,#5a3a3a);font-weight:700}
+.mbox:has(.phWrap){width:min(820px,100%)}
+@media(max-width:600px){.phWrap{grid-template-columns:1fr}.abGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ===== v28 메인 버튼 ===== */
+.acts .big.half{grid-column:auto}
+.acts .shopBig{background:#ffb347;box-shadow:0 3px 0 #e0902a}
+.acts .cityBtn{background:#b59af0;box-shadow:0 3px 0 #8a6ad9;position:relative}
+.acts .cityBtn small{color:#f6f0ff}
+.cityDot{position:absolute;top:-8px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:#ef4f5a;color:#fff;font-size:12px;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px;box-shadow:0 2px 0 #b8323d}
+.cityDot[hidden]{display:none}
+.tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tools [hidden]{display:none}
+/* ===== v28 도시 ===== */
+body.inCity{overflow:hidden}
+#city{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto}
+body.hasNotice #city{top:var(--ntH,44px)}
+#city[hidden]{display:none}
+.cWrap{max-width:1120px;margin:0 auto;padding:18px 18px 28px}
+.cTop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.cTop h2{font-family:Jua;font-size:30px;margin:0;color:var(--coral)}
+.cTop .cBtnR{margin-left:auto}
+.cStreet{position:relative;aspect-ratio:2.15/1;border-radius:22px;overflow:hidden;border:6px solid #c98a6b;background:linear-gradient(#cfe6ff 0 52%,#e9e4de 52% 58%,#cfc6be 58% 61%,#9a9aa6 61% 86%,#e9e4de 86%)}
+.cWinter .cStreet{background:linear-gradient(#bcd7ff 0 52%,#f4f6f8 52% 58%,#dcd6d0 58% 61%,#9a9aa6 61% 86%,#f4f6f8 86%)}
+.cWinter .cStreet::before{content:"";position:absolute;inset:0;background:radial-gradient(#fff 1.6px,transparent 2.2px) 0 0/34px 30px,radial-gradient(#fff 1.2px,transparent 1.7px) 17px 15px/26px 24px;opacity:.9;z-index:8;pointer-events:none;animation:pzFall 7s linear infinite}
+.wx-rain .cStreet::before,.wx-storm .cStreet::before{content:"";position:absolute;inset:0;z-index:8;pointer-events:none;opacity:.5;background:repeating-linear-gradient(105deg,transparent 0 14px,rgb(120 160 210/.8) 14px 15px,transparent 15px 34px);animation:pzRain .5s linear infinite}
+.cIt{position:absolute;pointer-events:none}.cIt svg{width:100%;display:block}
+.cLamp{top:49%;width:1.4%;z-index:3}
+.cRow{position:absolute;left:1.5%;right:1.5%;bottom:39%;display:flex;align-items:flex-end;gap:1.2%;z-index:2}
+.cB{position:relative;flex:1;padding:0;background:none;border:0;box-shadow:none;text-align:center;cursor:pointer;color:var(--ink)}
+.cB svg{width:100%;height:auto;display:block;transition:transform .2s}
+.cB:hover svg{transform:translateY(-3px)}
+.cB.on svg{filter:drop-shadow(0 0 8px #ffe27a)}
+.cSign{position:absolute;left:50%;top:-14px;transform:translateX(-50%);white-space:nowrap;background:#fff8f2;color:#5a3a2c;border:2px solid #c98a6b;border-radius:10px;padding:1px 8px;font-family:Jua;font-size:13px;box-shadow:0 2px 0 #c98a6b;z-index:3}
+.cB.on .cSign{background:#ef6f5c;color:#fff;border-color:#b8402a}
+.cB small{display:block;font-size:11px;color:#7a5a4a;margin-top:3px;background:rgb(255 255 255/.75);border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bPostDot{position:absolute;top:-10px;right:-12px;min-width:18px;height:18px;border-radius:9px;background:#ef4f5a;color:#fff;font-size:11px;font-style:normal;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
+.bPostDot[hidden]{display:none}
+.cCard .bPostDot{position:static;margin-left:4px}
+.cLane{position:absolute;left:0;right:0;top:72%;height:4px;background:repeating-linear-gradient(90deg,#fff 0 40px,transparent 40px 80px);opacity:.8}
+.cCar{position:absolute;font-size:clamp(20px,3vw,34px);z-index:4;pointer-events:none}
+.cCar.bus{top:67%;animation:cDrive 14s linear infinite}
+.cCar.car{top:74%;animation:cDrive2 9s linear infinite;animation-delay:-3s}
+@keyframes cDrive{from{left:-8%}to{left:105%}}
+@keyframes cDrive2{from{left:105%;transform:scaleX(1)}to{left:-8%;transform:scaleX(1)}}
+.cMe{position:absolute;left:8%;top:76%;width:clamp(50px,6.5%,74px);transform:translateX(-50%);z-index:6;transition:left 1.2s ease-in-out}
+.cMe .cSpr svg{width:100%;display:block}
+.cMe.walk .cSpr{animation:pzHop .45s ease-in-out infinite}
+.cMe .pzTag{font-size:11px}
+.cGrid{display:none}
+.cPanel{margin-top:12px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:12px}
+.cpI{font-size:32px}.cPanel b{font-family:Jua;font-weight:400;font-size:18px}.cPanel small{color:var(--soft);font-size:12px}
+.cPanel .go{margin-left:auto;white-space:nowrap}
+.cMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cMenu button{min-height:64px;background:var(--wall);color:var(--ink);border:2px solid var(--line);border-radius:16px;font-family:Jua;font-size:17px;box-shadow:0 3px 0 var(--line)}
+@media(max-width:700px){
+  .cWrap{padding:10px 10px 20px}
+  .cTop h2{font-size:24px}.cTop{gap:6px}
+  .cStreet{display:none}
+  .cGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:linear-gradient(#bcd7ff,#eef5ff);border:5px solid #c98a6b;border-radius:20px;padding:10px}
+  .cCard{background:rgb(255 248 242/.96);border:2px solid var(--line);border-radius:16px;padding:8px 8px 10px;text-align:center;color:var(--ink);box-shadow:none}
+  .cCard svg{width:78%;display:block;margin:0 auto}
+  .cCard b{display:block;font-family:Jua;font-weight:400;font-size:15px;margin-top:4px}.cCard small{font-size:11px;color:var(--soft)}
+  .cCard.soon{border-style:dashed;opacity:.7}.soonI{font-size:44px;padding:14px 0}
+  .cPanel{display:none}
+  .cMenu{grid-template-columns:1fr}
+}

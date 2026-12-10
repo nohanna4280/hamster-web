@@ -2475,6 +2475,16 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v28", items: [
+    "🏙 도시 오픈! 메인 '🏙 도시 가기' → 겨울 거리에 가게 7곳",
+    "📸 사진관 · 🛒 씨앗 마트 · 🍪 간식 가게 · 🎣 낚시 용품점 · 🏛 박물관 · 📮 우체국 · 🎰 오락실",
+    "🧹 메인 화면 정리: 돌보기 · 미니게임 · 상점 · 광장 · 도시 · 꾸미기 · 옷장만 남김",
+    "📮 선물함 · 방명록 · 문의 · 설명서는 우체국으로, 업적 도감은 박물관으로 이사 (새 선물 오면 도시 버튼에 빨간 숫자)"] },
+  { v: "v27", items: [
+    "❄️ 얼음 낚시 (12~1월): 겨울 한정 빙어 · 산천어 · 전설의 황금 빙어",
+    "☃️ 광장 눈싸움: 눈싸움 모드 켜고 친구 아이를 누르면 눈덩이 발사! (하루 10개, 오늘의 눈싸움 왕)",
+    "📸 아이 사진관: 배경 · 포즈 · 이름표 골라서 사진 저장하고 공유하기",
+    "🏆 업적 도감: 업적 · 레벨 보상 · 한정 액세서리 · 물고기를 한눈에"] },
   { v: "v26", items: [
     "📲 앱처럼 설치: 휴대폰 홈 화면에 햄찌 아이콘 (맨 아래 버튼)",
     "🔔 알림: 배고플 때 · 탐험 끝 · 기운 다 참 · 선물·공지·좋아요 도착",
@@ -2546,7 +2556,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v26";
+const APP_VERSION = "v28";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
 function openChangelog() {
@@ -2771,6 +2781,7 @@ function plazaMisState() {
 /* v22: 광장에 같이 있는 친구 아이를 톡 터치 → 쓰다듬기 */
 let lastTouch = 0;
 function plazaTouch(id, p) {
+  if (snowArmed) return throwSnow(id, p);
   if (Date.now() - lastTouch < 800) return; lastTouch = Date.now();
   const f = p.el.querySelector(".pzEmoF"); showPzEmo(p, "💗");
   p.el.classList.remove("petted"); void p.el.offsetWidth; p.el.classList.add("petted");
@@ -2796,6 +2807,7 @@ function paintPlazaMis() {
 function openPlaza() {
   if (!S || !uid) { toast("로그인하면 광장에 갈 수 있어!"); return; }
   if (plazaOn) return;
+  if (typeof cityOn !== "undefined" && cityOn) closeCity();
   plazaOn = true;
   let el = $("plaza");
   if (!el) {
@@ -2818,10 +2830,11 @@ function openPlaza() {
         <button class="pzSpot" id="spCafe" data-spot="cafe" style="left:3%;top:33%;width:18%"><span>${prop("cafeSet")}</span><em>☕ 광장 카페</em></button>
         <button class="pzSpot" id="spSwing" data-spot="swing" style="left:73%;top:21%;width:16%"><span>${prop("swingSet")}</span><em>🛝 그네</em></button>
         <div class="pzIt" style="left:88%;top:62%;width:${winter ? 7 : 10}%">${prop(winter ? "snowman" : "bush")}</div>
-        <button class="pzPond" id="pzPond" title="낚시하기"><span>${prop("pond")}</span><em>🎣 낚시터</em></button>
+        <button class="pzPond${icyNow() ? " ice" : ""}" id="pzPond" title="낚시하기"><span>${prop("pond")}</span><em>${icyNow() ? "❄️ 얼음 낚시" : "🎣 낚시터"}</em></button>
       </div>
       <div class="snBox" id="snBox" hidden></div>
-      <div class="pzEmos"><span class="lb">빠른 반응</span>${["👋", "😆", "❤️", "😴", "🎉"].map(e => `<button class="pzEmo" data-e="${e}">${e}</button>`).join("")}<span class="pzMis" id="pzMis"></span></div>
+      <div class="pzEmos"><span class="lb">빠른 반응</span>${["👋", "😆", "❤️", "😴", "🎉"].map(e => `<button class="pzEmo" data-e="${e}">${e}</button>`).join("")}${snowFightOn() ? `<button class="pzEmo snowMode" id="snowMode" title="눈싸움">☃️</button>` : ""}<span class="pzMis" id="pzMis"></span></div>
+      ${snowFightOn() ? `<p class="sfInfo" id="sfInfo"></p>` : ""}
     </div>
     <div class="pzChat"><div class="hd">💬 광장 수다<small>오늘 대화 · 최근 ${PLAZA_MAX_MSG}개</small></div>
       <div class="pzLog" id="pzLog"><div class="pzSys">불러오는 중…</div></div>
@@ -2835,7 +2848,9 @@ function openPlaza() {
   applyPlazaWx(); startSnowman();
   $("pzSend").onclick = sendPlaza;
   $("pzIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) sendPlaza(); });
-  el.querySelectorAll(".pzEmo").forEach(b => b.onclick = () => plazaEmo(b.dataset.e));
+  el.querySelectorAll(".pzEmo[data-e]").forEach(b => b.onclick = () => plazaEmo(b.dataset.e));
+  if ($("snowMode")) $("snowMode").onclick = toggleSnowMode;
+  snowArmed = false; paintSnowFight();
   plazaPets.clear(); plazaSys = [];
   S.plaza = Date.now(); S.seen = S.plaza; save(true);
   paintPlazaMis(); plazaSync();
@@ -2876,7 +2891,7 @@ function plazaSync() {
     const key = `${d.breed}|${!!d.sleeping}|${JSON.stringify(d.acc || {})}|${d.name}|${d.owner}`;
     if (!p) {
       const x = 12 + Math.random() * 76, y = 62 + Math.random() * 26;
-      p = { x, y, tx: x, ty: y, wait: Math.random() * 2, dir: 1, key: "", el: document.createElement("div"), emoSeen: d.plazaEmo?.t || 0 };
+      p = { x, y, tx: x, ty: y, wait: Math.random() * 2, dir: 1, key: "", el: document.createElement("div"), emoSeen: d.plazaEmo?.t || 0, sbSeen: d.snowball?.t || 0 };
       p.el.className = "pzPet" + (me ? " me" : "");
       p.el.innerHTML = `<div class="pzEmoF"></div><div class="pzBub" hidden></div><div class="pzUmb">${prop("umbrella")}</div><div class="pzSpr"></div><div class="pzSh"></div><div class="pzTag"></div>`;
       if (!me) p.el.onclick = () => plazaTouch(id, p);
@@ -2898,6 +2913,8 @@ function plazaSync() {
       if (S.fishing && p.spot !== "fish") { p.spot = "fish"; p.at = false; }
       else if (!S.fishing && p.spot === "fish") leaveSpot(p);
     }
+    const sb = d.snowball;   // v27 친구가 던진 눈덩이
+    if (!me && sb?.t > (p.sbSeen || 0)) { p.sbSeen = sb.t; if (Date.now() - sb.t < 15000) { const tg = plazaPets.get(sb.to); if (tg) { flySnow(p, tg); if (sb.to === uid) toast(`❄️ ${d.name}${ig(d.name)} 나한테 눈덩이를 던졌어!`); } } }
     const em = d.plazaEmo;   // 이모티콘 반응: 새로 들어온 것만 4초 보여주기
     if (em && em.t > p.emoSeen) { p.emoSeen = em.t; if (Date.now() - em.t < 15000) showPzEmo(p, em.e); }
   }
@@ -3060,6 +3077,8 @@ let mailSeenN = 0;
 function paintMailBtn() {
   const n = mailQueue.length, b = $("mailBtn");
   if (b) { b.innerHTML = `📬 선물함${n ? `<span class="mailDot">${n}</span>` : ""}`; b.classList.toggle("hasNew", n > 0); }
+  if ($("cityDot")) { $("cityDot").hidden = !n; $("cityDot").textContent = n; }          // v28 도시 버튼에도 표시
+  document.querySelectorAll(".bPostDot").forEach(e => { e.hidden = !n; e.textContent = n; });
   // 화면 위쪽 알림 칩
   let c = $("mailChip");
   if (n && !c) {
@@ -3445,8 +3464,13 @@ const FISH = [
   { k: "trout",    n: "무지개송어", r: "희귀", w: 4,  s: 10, pt: 6,  pal: { b: "#9fd0a8", B: "#6aa877", f: "#ff8fb0" }, stripe: true },
   { k: "mandarin", n: "쏘가리",     r: "희귀", w: 3,  s: 12, pt: 7,  pal: { b: "#d6b25c", B: "#8a6a2a", f: "#f2d27a" }, spots: true },
   { k: "koi",      n: "황금 잉어",  r: "전설", w: 1,  s: 25, pt: 15, pal: { b: "#ffd04a", B: "#e0a92a", f: "#fff2a8" } },
-  { k: "sturgeon", n: "철갑상어",   r: "전설", w: .6, s: 30, pt: 20, pal: { b: "#8fa3b8", B: "#5f7388", f: "#c9d6e3" }, plates: true }
+  { k: "sturgeon", n: "철갑상어",   r: "전설", w: .6, s: 30, pt: 20, pal: { b: "#8fa3b8", B: "#5f7388", f: "#c9d6e3" }, plates: true },
+  // v27 ❄️ 얼음 낚시 한정 (12~1월)
+  { k: "smelt",    n: "빙어",       r: "흔함", w: 24, s: 3,  pt: 2,  win: true, pal: { b: "#d6e6f2", B: "#9fb8cc", f: "#eef6fc" }, stripe: true },
+  { k: "masu",     n: "산천어",     r: "희귀", w: 6,  s: 10, pt: 6,  win: true, pal: { b: "#c9b6d6", B: "#8a6aa3", f: "#ffb3c8" }, spots: true },
+  { k: "goldsmelt", n: "황금 빙어", r: "전설", w: .8, s: 28, pt: 18, win: true, pal: { b: "#ffe27a", B: "#e0b02a", f: "#fff6c9" }, stripe: true }
 ];
+const icyNow = () => { const m = new Date().getMonth(); return m === 11 || m === 0; };
 const fishOf = k => FISH.find(f => f.k === k);
 const fishArt = f => f.boot
   ? art(22, 16, ({ R }) => { R(6, 0, 13, 10, "b"); R(6, 10, 19, 14, "b"); R(5, 0, 14, 1, "B"); R(6, 15, 20, 15, "k"); R(15, 11, 17, 12, "B"); }, { b: "#7a5a3c", B: "#5a3e28", k: "#3a2a1c" }, {})
@@ -3472,7 +3496,7 @@ const RODS = [
 ];
 const rodOf = () => RODS[Math.max(0, Math.min(RODS.length - 1, (S.rod || 1) - 1))];
 function rollFish() {
-  const rd = rodOf(), wt = f => f.w * (f.r === "희귀" ? rd.rare : f.r === "전설" ? rd.leg : 1);
+  const rd = rodOf(), wt = f => (f.win && !icyNow()) ? 0 : f.w * (f.r === "희귀" ? rd.rare : f.r === "전설" ? rd.leg : 1);
   let r = Math.random() * FISH.reduce((a, f) => a + wt(f), 0);
   for (const f of FISH) { r -= wt(f); if (r < 0) return f; }
   return FISH[0];
@@ -3522,12 +3546,13 @@ function openFishing(tab = "fish") {
   const tok = { on: true }; let st = "idle", timer = 0;
   const tabs = `<div class="tabs fiTabs">${[["fish", "🎣 낚시"], ["dex", "📖 도감"], ["cook", "🍳 요리"], ["rod", "🛠 낚싯대"]].map(([k, n]) => `<button data-ft="${k}" aria-selected="${tab === k}">${n}</button>`).join("")}</div>`;
   const dex = () => `<div class="fiDex">${FISH.map(f => { const n = S.fish?.[f.k] || 0;
-    return `<div class="fiCard ${n ? "" : "no"} r-${({ "흔함": "c", "꽝": "j", "희귀": "r", "전설": "l" })[f.r]}"><span>${fishArt(f)}</span><b>${n ? f.n : "???"}</b><small>${n ? `${f.r} · ${n}마리` : f.r}</small></div>`; }).join("")}</div>`;
+    return `<div class="fiCard ${n ? "" : "no"} r-${({ "흔함": "c", "꽝": "j", "희귀": "r", "전설": "l" })[f.r]}${f.win ? " win" : ""}"><span>${fishArt(f)}</span><b>${n ? f.n : "???"}</b><small>${n ? `${f.r} · ${n}마리` : f.r}${f.win ? " · ❄️겨울" : ""}</small></div>`; }).join("")}</div>`;
   let body = "";
   if (tab === "fish") {
     const rd = rodOf(), bf = S.bigFish?.k === weekKey() ? fishOf(S.bigFish.f) : null;
     body = `<p class="mnote">던지고 기다리다가 <b>찌가 쏙 들어가면</b> 한 번만 당겨! (클릭/스페이스 · 기운 ${FISH_COST}) · ${rd.i} ${rd.n}</p>
-      <div class="fiPond" id="fiPond"><div class="fiRip"></div><div class="fiRip r2"></div><div class="fiAnglers" id="fiAng"></div><div class="fiLine" id="fiLine" hidden></div><div class="fiBob" id="fiBob" hidden></div><div class="fiGot" id="fiGot" hidden></div></div>
+      ${icyNow() ? `<p class="fiIce">❄️ <b>얼음 낚시 시즌!</b> 12~1월에만 빙어 · 산천어 · 황금 빙어가 잡혀</p>` : ""}
+      <div class="fiPond${icyNow() ? " ice" : ""}" id="fiPond">${icyNow() ? `<i class="iceHole"></i>` : ""}<div class="fiRip"></div><div class="fiRip r2"></div><div class="fiAnglers" id="fiAng"></div><div class="fiLine" id="fiLine" hidden></div><div class="fiBob" id="fiBob" hidden></div><div class="fiGot" id="fiGot" hidden></div></div>
       <p class="fiWith" id="fiWith"></p>
       <div class="fiStat"><span>⚡ 내 기운 <b id="fiEn">${Math.floor(S.energy)}</b> / 100</span><span>던지기 ${FISH_COST}씩 · 앞으로 <b id="fiLeft">${Math.floor(S.energy / FISH_COST)}</b>번</span></div>
       <p class="tMsg" id="fiMsg">어디 던져볼까? 🎣</p>
@@ -3603,6 +3628,7 @@ function openFishing(tab = "fish") {
     const b0 = S.badges || 0;
     if (f.k === "koi") giveBadge("황금 잉어 낚기");
     if (f.k === "sturgeon") giveBadge("철갑상어 낚기");
+    if (f.k === "goldsmelt") giveBadge("황금 빙어 낚기");
     if (Object.keys(S.fish).length === FISH.length) giveBadge("물고기 도감 완성");
     checkAchAcc();
     if ((S.badges || 0) > b0) extra += ` · 🏅 뱃지 +${S.badges - b0}`;
@@ -3764,7 +3790,7 @@ function openNoticeAdmin() {
    v25 🏆 업적 한정 액세서리
    ========================================================= */
 const ACH_ACC = {
-  antlers: { i: "🦌", ach: "물고기 도감 14종 다 모으기", prog: () => [Object.keys(S.fish || {}).length, FISH.length] },
+  antlers: { i: "🦌", ach: "물고기 도감 다 모으기 (겨울 한정 포함)", prog: () => [Object.keys(S.fish || {}).length, FISH.length] },
   beard:   { i: "🎅", ach: "씨앗 쌓기 한 판에 🎯 딱 맞춤 5번 이상 × 3판", prog: () => [S.stackPerf || 0, 3] },
   snowscarf: { i: "⛄", ach: "광장에서 친구들이랑 눈사람 완성하기 (12~1월)", prog: () => [(S.accOwned || []).includes("snowscarf") ? 1 : 0, 1] }
 };
@@ -4051,3 +4077,239 @@ setInterval(() => {
   if (ex?.until && ex.until <= Date.now() && nState.explore !== ex.until) { nState.explore = ex.until; notify(`🎒 ${nm} 탐험 끝!`, "돌아왔어! 보상 받으러 가자", "explore"); }
 }, 30000);
 paintAppBtns();
+
+
+/* =========================================================
+   v27 ☃️ 광장 눈싸움 (12~1월, 비 오는 날 X) — 하루 10번
+   ========================================================= */
+const SF_MAX = 10;
+let snowArmed = false;
+const snowFightOn = () => icyNow();
+const sfCount = d => d?.snowFight?.day === today() ? d.snowFight.n : 0;
+function toggleSnowMode() {
+  if (WX === "rain" || WX === "storm") { toast("☔ 비가 와서 눈이 다 녹았어…"); return; }
+  if (sfCount(S) >= SF_MAX) { toast(`오늘 눈덩이는 ${SF_MAX}개 다 던졌어! 내일 또 ☃️`); return; }
+  snowArmed = !snowArmed;
+  $("snowMode")?.classList.toggle("on", snowArmed); $("pzField")?.classList.toggle("aiming", snowArmed);
+  toast(snowArmed ? "☃️ 눈싸움 모드! 친구 아이를 누르면 눈덩이 발사" : "눈싸움 모드 끝");
+}
+function throwSnow(id, p) {
+  const me = plazaPets.get(uid); if (!me || !S) return;
+  if (sfCount(S) >= SF_MAX) { snowArmed = false; toggleSnowMode(); return; }
+  S.snowFight = { day: today(), n: sfCount(S) + 1 };
+  S.snowball = { to: id, t: Date.now() };
+  flySnow(me, p); plazaMis("greet"); save(true);
+  if (S.snowFight.n >= SF_MAX) { giveBadge("눈덩이 10개 던지기"); snowArmed = false; $("snowMode")?.classList.remove("on"); $("pzField")?.classList.remove("aiming"); toast("☃️ 오늘 눈덩이 다 던졌어! 🏅"); }
+  paintSnowFight();
+}
+function flySnow(from, to) {
+  const f = $("pzField"); if (!f) return;
+  const b = document.createElement("i"); b.className = "snowFly";
+  b.style.left = from.x + "%"; b.style.top = (from.y - 6) + "%"; f.appendChild(b);
+  requestAnimationFrame(() => requestAnimationFrame(() => { b.style.left = to.x + "%"; b.style.top = (to.y - 6) + "%"; }));
+  setTimeout(() => {
+    b.remove();
+    to.el.classList.remove("snowHit"); void to.el.offsetWidth; to.el.classList.add("snowHit");
+    showPzEmo(to, "❄️"); clearTimeout(to.sfT); to.sfT = setTimeout(() => to.el.classList.remove("snowHit"), 6000);
+  }, 620);
+}
+function paintSnowFight() {
+  const el = $("sfInfo"); if (!el || !S) return;
+  const top = [...rows.map(r => r.id === uid ? { id: uid, d: S } : r)].filter(r => sfCount(r.d) > 0).sort((a, b) => sfCount(b.d) - sfCount(a.d)).slice(0, 3);
+  el.innerHTML = `☃️ 눈덩이 오늘 <b>${sfCount(S)}</b>/${SF_MAX} · 오늘의 눈싸움 왕 ${top.length ? top.map((r, i) => `${["🥇", "🥈", "🥉"][i]} ${esc(r.d.name)} ${sfCount(r.d)}`).join("  ") : "아직 없음"}`;
+}
+setInterval(() => { if (plazaOn) paintSnowFight(); }, 15000);
+
+/* =========================================================
+   v27 🏆 업적 도감
+   ========================================================= */
+const ACHS = [
+  ["타이밍 7점 이상", "🎡", "쳇바퀴 타이밍 7점 이상"], ["짝 맞추기 9번 이내", "🃏", "짝 맞추기 9번 안에 다 찾기"],
+  ["씨앗 18개 이상", "🌻", "씨앗 받기 18개 이상"], ["미로 20초 이내", "🧀", "미로 20초 안에 탈출"],
+  ["OX 퀴즈 만점", "⭕", "동물 상식 OX 3문제 다 맞히기"], ["간식 순서 7단계", "🥕", "간식 순서 7단계 성공"],
+  ["다른 그림 실수 없이", "🔍", "다른 그림 3개를 실수 없이"], ["씨앗 탑 10층", "🗼", "해바라기씨 탑 10층"],
+  ["컵 섞기 3/3", "🥤", "컵 섞기 3판 다 맞히기"], ["가위바위보 2:0 완승", "✊", "우리 아이한테 2:0 완승"],
+  ["황금 잉어 낚기", "🌟", "전설의 황금 잉어 낚기"], ["철갑상어 낚기", "🐟", "전설의 철갑상어 낚기"],
+  ["황금 빙어 낚기", "❄️", "얼음 낚시에서 황금 빙어 낚기 (12~1월)"], ["물고기 도감 완성", "📖", "물고기 도감 전부 모으기"],
+  ["눈덩이 10개 던지기", "☃️", "광장 눈싸움에서 하루 10개 던지기 (12~1월)"]
+];
+function openAchBook(tab = "badge") {
+  if (!S) return;
+  const got = new Set(S.achieved || []), L = lvl(S.exp).l, accs = new Set(S.accOwned || []);
+  const nB = ACHS.filter(a => got.has(a[0])).length, nL = LV_REWARDS.filter(r => (S.lvGot || []).includes(r.lv)).length, nA = Object.keys(ACH_ACC).filter(k => accs.has(k)).length;
+  const nF = Object.keys(S.fish || {}).length;
+  let body = "";
+  if (tab === "badge") body = `<div class="abList">${ACHS.map(([k, i, d]) => `<div class="abItem ${got.has(k) ? "ok" : ""}"><span class="abI">${got.has(k) ? i : "🔒"}</span><div><b>${k}</b><small>${d}</small></div><em>${got.has(k) ? "🏅 +1 받음" : "도전!"}</em></div>`).join("")}</div>`;
+  if (tab === "lv") body = `<div class="abList">${LV_REWARDS.map(r => { const ok = (S.lvGot || []).includes(r.lv);
+    return `<div class="abItem ${ok ? "ok" : ""}"><span class="abI">${ok ? r.i : "🔒"}</span><div><b>Lv.${r.lv} 보상</b><small>${r.n}</small></div><em>${ok ? "✅ 받음" : `Lv.${L} / ${r.lv}`}</em></div>`; }).join("")}</div>`;
+  if (tab === "acc") body = `<div class="abGrid">${Object.entries(ACH_ACC).map(([k, a]) => { const [n, need] = a.prog(), ok = accs.has(k);
+    return `<div class="abCard ${ok ? "ok" : ""}"><span>${sprA(S.breed, false, { [ACCS[k].slot]: k })}</span><b>${a.i} ${ACCS[k].n}</b><small>${a.ach}</small><div class="abBar"><i style="width:${Math.min(100, n / need * 100)}%"></i></div><em>${ok ? "✅ 획득!" : `${Math.min(n, need)} / ${need}`}</em></div>`; }).join("")}</div>`;
+  if (tab === "fish") body = `<div class="abFish"><b>${nF} / ${FISH.length}</b> 종 모았어<div class="abBar big"><i style="width:${nF / FISH.length * 100}%"></i></div><button class="go" id="abGoFish">📖 물고기 도감 보러 가기</button></div>`;
+  openModal("🏆 업적 도감", `<div class="abSum"><span>🏅 업적 <b>${nB}</b>/${ACHS.length}</span><span>🎁 레벨 보상 <b>${nL}</b>/${LV_REWARDS.length}</span><span>🏆 한정템 <b>${nA}</b>/${Object.keys(ACH_ACC).length}</span><span>🐟 도감 <b>${nF}</b>/${FISH.length}</span></div>
+    <div class="tabs" id="abTabs">${[["badge", "🏅 업적"], ["lv", "🎁 레벨 보상"], ["acc", "🏆 한정 액세서리"], ["fish", "🐟 물고기"]].map(([k, n]) => `<button data-ab="${k}" aria-selected="${tab === k}">${n}</button>`).join("")}</div>${body}
+    <p class="mnote" style="margin-top:10px">업적은 처음 달성할 때 한 번만 🏅 뱃지를 줘. (v22 이전 기록은 다시 달성하면 표시돼)</p>`);
+  $("abTabs").onclick = e => { const b = e.target.closest("button"); if (b) openAchBook(b.dataset.ab); };
+  if ($("abGoFish")) $("abGoFish").onclick = () => openFishing("dex");
+}
+$("achBtn")?.addEventListener("click", () => openAchBook());
+
+/* =========================================================
+   v27 📸 아이 사진관 (배경·포즈·스티커 → PNG 저장/공유)
+   ========================================================= */
+const PH_BG = { room: "🏠 우리 방", winter: "❄️ 눈 오는 날", beach: "🏖 바닷가", night: "🌙 밤하늘", heart: "💕 하트", mint: "🌿 민트", peach: "🍑 피치", lilac: "💜 라벤더" };
+const PH_POSE = { stand: "🙂 기본", sleep: "😴 쿨쿨", jump: "🦘 점프", duo: "👯 둘이 같이" };
+let ph = { bg: "room", pose: "stand", tag: true, deco: true };
+const svgImg = (svg, w, h) => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); let sv = svg.replace(/<svg([^>]*)>/, (m, at) => `<svg${at.replace(/\s(width|height)="[^"]*"/g, "")}${/xmlns=/.test(at) ? "" : ' xmlns="http://www.w3.org/2000/svg"'} width="${w}" height="${h}">`);
+  im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(sv); });
+async function drawPhoto(cv) {
+  const c = cv.getContext("2d"), W = cv.width, H = cv.height;
+  c.imageSmoothingEnabled = false;
+  const g = (a, b) => { const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, a); gr.addColorStop(1, b); return gr; };
+  const dots = (col, n, r, maxY = H) => { c.fillStyle = col; for (let i = 0; i < n; i++) { const x = (i * 97) % W, y = (i * 61 + (i % 7) * 13) % maxY; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } };
+  switch (ph.bg) {
+    case "room": c.fillStyle = "#fff3e3"; c.fillRect(0, 0, W, H); for (let x = 0; x < W; x += 40) { c.fillStyle = "#f6e2cf"; c.fillRect(x, 0, 18, H * .66); } c.fillStyle = "#f2d6a8"; c.fillRect(0, H * .66, W, H); c.fillStyle = "#d9b07a"; c.fillRect(0, H * .66, W, 6); break;
+    case "winter": c.fillStyle = g("#bcd7ff", "#eef5ff"); c.fillRect(0, 0, W, H); c.fillStyle = "#ffffff"; c.fillRect(0, H * .68, W, H); dots("#ffffff", 60, 4); break;
+    case "beach": c.fillStyle = g("#9fd4ff", "#dff1ff"); c.fillRect(0, 0, W, H * .5); c.fillStyle = "#5fb8e6"; c.fillRect(0, H * .5, W, H * .2); c.fillStyle = "#f2dca6"; c.fillRect(0, H * .68, W, H); c.fillStyle = "#ffe27a"; c.beginPath(); c.arc(W * .82, H * .16, 40, 0, 7); c.fill(); break;
+    case "night": c.fillStyle = g("#1f2a5a", "#3a3f78"); c.fillRect(0, 0, W, H); dots("#fff6b0", 40, 2.2, H * .6); c.fillStyle = "#fff2a8"; c.beginPath(); c.arc(W * .8, H * .18, 34, 0, 7); c.fill(); c.fillStyle = "#3a3f78"; c.beginPath(); c.arc(W * .8 + 14, H * .18 - 8, 30, 0, 7); c.fill(); c.fillStyle = "#2c3268"; c.fillRect(0, H * .7, W, H); break;
+    case "heart": c.fillStyle = "#ffe1e8"; c.fillRect(0, 0, W, H); c.font = "34px serif"; c.globalAlpha = .35; for (let i = 0; i < 24; i++) c.fillText("💗", (i * 131) % W, 40 + (i * 89) % H); c.globalAlpha = 1; break;
+    default: c.fillStyle = { mint: "#d8f3e9", peach: "#ffe1d0", lilac: "#ebe2ff" }[ph.bg]; c.fillRect(0, 0, W, H);
+  }
+  // 그림자 + 아이
+  const one = async (breed, acc, sleep, cx, size, lift) => {
+    const im = await svgImg(sprA(breed, sleep, acc), size, size * 28 / 32); if (!im) return;
+    c.fillStyle = "rgba(60,40,30,.18)"; c.beginPath(); c.ellipse(cx, H * .8, size * .32 * (lift ? .7 : 1), size * .06, 0, 0, 7); c.fill();
+    c.drawImage(im, cx - size / 2, H * .8 - size * 28 / 32 - lift, size, size * 28 / 32);
+  };
+  if (ph.pose === "duo" && S.pet2) { await one(S.breed, S.acc, false, W * .29, W * .4, 0); await one(S.pet2.breed, S.pet2.acc, false, W * .71, W * .4, 0); }
+  else await one(S.breed, S.acc, ph.pose === "sleep", W / 2, W * .58, ph.pose === "jump" ? H * .12 : 0);
+  if (ph.pose === "sleep") { c.font = "bold 40px Jua, sans-serif"; c.fillStyle = "#8a9ad0"; c.fillText("Z z z", W * .66, H * .3); }
+  if (ph.deco) { c.font = "40px serif"; [["✨", .1, .14], ["💕", .86, .3], ["⭐", .14, .5], ["✨", .82, .62]].forEach(([e, x, y]) => c.fillText(e, W * x, H * y)); }
+  if (ph.tag) {
+    const L = lvl(S.exp).l, d = new Date(), txt = `${ph.pose === "duo" && S.pet2 ? `${S.name} & ${S.pet2.name}` : S.name} · Lv.${L}`;
+    c.font = "bold 34px Jua, sans-serif"; const tw = c.measureText(txt).width;
+    c.fillStyle = "rgba(255,255,255,.92)"; const bx = W / 2 - tw / 2 - 24, by = H * .86; c.beginPath(); c.roundRect(bx, by, tw + 48, 56, 28); c.fill();
+    c.strokeStyle = "#ef9f8c"; c.lineWidth = 4; c.stroke();
+    c.fillStyle = "#5a3a2c"; c.textAlign = "center"; c.fillText(txt, W / 2, by + 40);
+    c.font = "20px Jua, sans-serif"; c.fillStyle = ph.bg === "night" ? "#fff" : "#9a7a6a"; c.fillText(`${S.owner || ""}네 · ${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} · 🐹 햄찌 키우기`, W / 2, H - 14); c.textAlign = "left";
+  }
+}
+async function openPhoto() {
+  if (!S) return;
+  if (ph.pose === "duo" && !S.pet2) ph.pose = "stand";
+  const opt = (obj, key) => Object.entries(obj).filter(([k]) => !(key === "pose" && k === "duo" && !S.pet2)).map(([k, n]) => `<button data-ph="${key}:${k}" class="${ph[key] === k ? "on" : ""}">${n}</button>`).join("");
+  openModal("📸 아이 사진관", `<div class="phWrap"><canvas id="phCv" width="640" height="640"></canvas>
+    <div class="phOpts"><h4>배경</h4><div class="phRow">${opt(PH_BG, "bg")}</div>
+      <h4>포즈</h4><div class="phRow">${opt(PH_POSE, "pose")}</div>
+      <h4>꾸미기</h4><div class="phRow"><button data-ph="tag" class="${ph.tag ? "on" : ""}">🏷 이름표</button><button data-ph="deco" class="${ph.deco ? "on" : ""}">✨ 반짝이</button></div>
+      <p class="mnote">액세서리는 🎀 옷장에서 입힌 그대로 찍혀!</p>
+      <div class="mrow"><button class="go" id="phSave">📥 사진 저장</button><button class="ghost" id="phShare">📤 공유</button></div></div></div>`);
+  await drawPhoto($("phCv"));
+  $("mBody").querySelectorAll("[data-ph]").forEach(b => b.onclick = () => {
+    const [k, v] = b.dataset.ph.split(":");
+    if (v) ph[k] = v; else ph[k] = !ph[k];
+    openPhoto();
+  });
+  const blob = () => new Promise(r => $("phCv").toBlob(r, "image/png"));
+  $("phSave").onclick = async () => {
+    const b = await blob(), a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = `${S.name}_사진관.png`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast("📥 사진 저장했어!");
+  };
+  $("phShare").onclick = async () => {
+    const b = await blob(), file = new File([b], `${S.name}.png`, { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: "햄찌 키우기", text: `우리 ${S.name} 보러 와! 🐹` }); } catch (e) { } }
+    else toast("이 기기에선 공유가 안 돼서, 저장해서 보내줘!");
+  };
+}
+$("photoBtn")?.addEventListener("click", openPhoto);
+
+
+/* =========================================================
+   v28 🏙 해바라기 도시 — 가게들 (혼자 볼일 보는 곳)
+   ========================================================= */
+const CITY = [
+  { k: "photo",  n: "📸 사진관",     d: "아이 사진 찍기",          wall: "#fff3e3", roofc: "#8fb8de", aw: "#7ea9e8", roof: "tri", go: () => openPhoto(), info: "배경 · 포즈 · 이름표 골라서 사진 저장하고 공유하기" },
+  { k: "mart",   n: "🛒 씨앗 마트",  d: "가구 · 액세서리 · 벽지",  wall: "#fff8d6", roofc: "#ef9f5c", aw: "#ff9f7a", win2: true, go: () => openShop("furn"), info: "가구 · 액세서리 · 벽지 · 확장 · 특별 아이템" },
+  { k: "snack",  n: "🍪 간식 가게",  d: "최애 간식 사기",          wall: "#ffe9f0", roofc: "#e88aa8", aw: "#ff8fb0", go: () => openShop("snack"), info: "8가지 간식 · ⭐ 최애 간식은 행복 보너스" },
+  { k: "fish",   n: "🎣 낚시 용품점", d: "낚싯대 · 요리",          wall: "#e8f4ff", roofc: "#5f8fb8", aw: "#6fb8e6", roof: "tri", menu: [["🛠 낚싯대 업그레이드", () => openFishing("rod")], ["🍳 물고기 요리", () => openFishing("cook")], ["🎣 바로 낚시하기", () => openFishing("fish")]], info: "낚싯대 업그레이드 · 잡은 물고기로 요리" },
+  { k: "museum", n: "🏛 박물관",     d: "업적 · 물고기 도감",       wall: "#f2eee6", roofc: "#b8a68a", aw: "#d9c9a8", win2: true, top: 9, roof: "tri", menu: [["🏆 업적 도감", () => openAchBook()], ["🐟 물고기 도감", () => openFishing("dex")]], info: "지금까지 모은 업적 · 한정템 · 물고기 전시" },
+  { k: "post",   n: "📮 우체국",     d: "선물함 · 방명록 · 문의",   wall: "#fff0e0", roofc: "#ef6f5c", aw: "#ef4f5a", menu: [["📬 선물함", () => openMailbox()], ["📒 방명록", () => S && openGuestbook()], ["🙋 문의 게시판", () => openAsk()], ["📖 게임 설명서", () => openGuide()]], info: "운영자 선물 · 친구 한마디 · 문의 · 설명서" },
+  { k: "arcade", n: "🎰 오락실",     d: "미니게임",                wall: "#efe6ff", roofc: "#8a6ad9", aw: "#b59af0", win2: true, go: () => openGames(), info: "미니게임 13종 · 낚시 · 보물 상자 · 룰렛" }
+];
+const bldArt = (w, h, c) => art(w, h, ({ R, P }) => {
+  const top = c.top || 6;
+  R(1, top, w - 2, h - 1, "w");
+  if (c.roof === "tri") { for (let y = 0; y < top + 2; y++) { const hw = Math.round((y / (top + 1)) * (w / 2)); R(Math.round(w / 2 - hw), y, Math.round(w / 2 + hw) - 1, y, "r"); } }
+  else R(0, top - 2, w - 1, top, "r");
+  R(0, top - 3, w - 1, top - 2, "s"); for (let x = 2; x < w - 2; x += 5) P(x, top - 1, "s");
+  const ay = Math.round(h * .55);
+  for (let x = 1; x < w - 1; x++) R(x, ay, x, ay + 3, Math.floor(x / 3) % 2 ? "a" : "A");
+  for (let x = 1; x < w - 1; x += 3) P(x, ay + 4, "a");
+  const wy = top + 3, wh = ay - wy - 3;
+  for (const wx of c.win2 ? [4, w - 12] : [Math.round(w / 2) - 5]) { R(wx, wy, wx + 7, wy + wh, "k"); R(wx + 1, wy + 1, wx + 6, wy + wh - 1, "g"); R(wx + 1, wy + 1, wx + 2, wy + 2, "G"); R(wx + 4, wy + 1, wx + 4, wy + wh - 1, "k"); }
+  const dx = Math.round(w / 2) - 4; R(dx, ay + 6, dx + 7, h - 1, "d"); R(dx + 1, ay + 7, dx + 6, h - 1, "D"); P(dx + 5, ay + 12, "y");
+  R(3, ay + 7, dx - 3, h - 5, "k"); R(4, ay + 8, dx - 4, h - 6, "g"); R(dx + 11, ay + 7, w - 4, h - 5, "k"); R(dx + 12, ay + 8, w - 5, h - 6, "g");
+  R(0, h - 2, w - 1, h - 1, "b");
+}, { w: c.wall, r: c.roofc, s: "#ffffff", a: c.aw, A: "#ffffff", k: "#6b5a50", g: "#bfe3f5", G: "#ffffff", d: "#8a5a3c", D: "#a8744e", y: "#ffd04a", b: "#c9b8ab" }, { flat: "sG" });
+let cityOn = false, citySel = 0, cityWalkT = 0;
+function openCity() {
+  if (!S) { toast("로그인하면 도시에 갈 수 있어!"); return; }
+  if (plazaOn) closePlaza();
+  cityOn = true;
+  let el = $("city"); if (!el) { el = document.createElement("section"); el.id = "city"; document.body.appendChild(el); }
+  const winter = icyNow(), wx = WX_LABEL[WX] || "";
+  el.className = "wx-" + WX + (winter ? " cWinter" : "");
+  el.innerHTML = `<div class="cWrap">
+    <div class="cTop"><h2>🏙 해바라기 도시</h2><span class="pzChip">${winter ? "❄️ 겨울 거리" : "🌳 거리"}</span><span class="pzChip">${wx}</span><span class="pzChip" id="cSeeds">🌻 ${S.seeds} · 🏅 ${S.badges || 0}</span>
+      <button class="pzBack cBtnR" id="cHome">🏠 우리 집으로</button><button class="pzBack" id="cPlaza">🏞 광장으로</button></div>
+    <div class="cStreet" id="cStreet">
+      ${winter ? `<div class="cIt" style="left:0;top:2%;width:7%">${prop("tree")}</div><div class="cIt" style="right:0;top:2%;width:7%">${prop("tree")}</div>` : ""}
+      <div class="cRow">${CITY.map((b, i) => `<button class="cB${i === citySel ? " on" : ""}" data-cb="${i}"><span class="cSign">${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}</span>${bldArt(40, b.top ? 50 : 46, b)}<small>${b.d}</small></button>`).join("")}</div>
+      ${[14.2, 28.4, 42.6, 56.8, 71, 85.2].map(x => `<div class="cIt cLamp" style="left:${x}%">${prop("lampPost")}</div>`).join("")}
+      <div class="cLane"></div><div class="cCar bus">🚌</div><div class="cCar car">🚗</div>
+      <div class="cMe" id="cMe"><div class="pzBub" id="cBub" hidden></div><div class="cSpr">${sprA(S.breed, false, S.acc)}</div><span class="pzTag">⭐ ${esc(S.name)} · ${esc(S.owner || "")}네</span></div>
+    </div>
+    <div class="cGrid">${CITY.map((b, i) => `<button class="cCard" data-cb="${i}">${bldArt(40, b.top ? 50 : 46, b)}<b>${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}</b><small>${b.d}</small></button>`).join("")}
+      <div class="cCard soon"><div class="soonI">🚧</div><b>공사 중</b><small>다음 업데이트에 새 가게!</small></div></div>
+    <div class="cPanel" id="cPanel"></div>
+    <p class="pzTip">💡 건물을 누르면 ${esc(S.name)}${ig(S.name)} 걸어가서 들어가 · 상점·미니게임은 메인 화면에도 있어</p></div>`;
+  el.hidden = false; document.body.classList.add("inCity");
+  $("cHome").onclick = closeCity; $("cPlaza").onclick = () => { closeCity(); openPlaza(); };
+  el.querySelectorAll(".cB").forEach(b => b.onclick = () => { const i = +b.dataset.cb; if (i === citySel && b.classList.contains("on") && cityArrived) enterCity(i); else walkCity(i, true); });
+  el.querySelectorAll(".cCard[data-cb]").forEach(b => b.onclick = () => enterCity(+b.dataset.cb));
+  paintMailBtn(); paintCityPanel(); walkCity(citySel, false);
+}
+let cityArrived = false;
+function walkCity(i, enter) {
+  citySel = i; cityArrived = false;
+  document.querySelectorAll(".cB").forEach((b, j) => b.classList.toggle("on", j === i));
+  paintCityPanel();
+  const me = $("cMe"), st = $("cStreet"), b = document.querySelector(`.cB[data-cb="${i}"]`);
+  if (!me || !st || !b || getComputedStyle(st).display === "none") return;
+  const r = st.getBoundingClientRect(), br = b.getBoundingClientRect(), cur = parseFloat(me.style.left || "8");
+  const x = ((br.left + br.width / 2) - r.left) / r.width * 100;
+  me.querySelector(".cSpr").style.transform = `scaleX(${x < cur ? 1 : -1})`;
+  me.classList.add("walk"); me.style.left = x + "%";
+  const bub = $("cBub"); bub.hidden = false; bub.textContent = `${CITY[i].n.split(" ").slice(1).join(" ")} 가자!`;
+  clearTimeout(cityWalkT);
+  cityWalkT = setTimeout(() => { me.classList.remove("walk"); cityArrived = true; bub.hidden = true; if (enter) enterCity(i); }, Math.min(1400, 300 + Math.abs(x - cur) * 14));
+}
+function paintCityPanel() {
+  const p = $("cPanel"), b = CITY[citySel]; if (!p) return;
+  p.innerHTML = `<span class="cpI">${b.n.split(" ")[0]}</span><div><b>${b.n.split(" ").slice(1).join(" ")}</b> · ${b.info}<br><small>${b.menu ? b.menu.map(m => m[0]).join(" · ") : "건물을 한 번 더 누르거나 들어가기"}</small></div><button class="go" id="cEnter">들어가기</button>`;
+  $("cEnter").onclick = () => enterCity(citySel);
+}
+function enterCity(i) {
+  const b = CITY[i]; citySel = i;
+  if (b.go) return b.go();
+  openModal(b.n, `<p class="mnote">${b.info}</p><div class="cMenu">${b.menu.map((m, j) => `<button data-cm="${j}">${m[0]}${b.k === "post" && j === 0 && mailQueue.length ? ` <span class="mailNew">새 선물 ${mailQueue.length}</span>` : ""}</button>`).join("")}</div>`);
+  $("mBody").querySelectorAll("[data-cm]").forEach(x => x.onclick = () => b.menu[+x.dataset.cm][1]());
+}
+function closeCity() {
+  if (!cityOn) return; cityOn = false; clearTimeout(cityWalkT);
+  const el = $("city"); if (el) { el.hidden = true; el.innerHTML = ""; }
+  document.body.classList.remove("inCity");
+}
+$("aCity")?.addEventListener("click", openCity);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && cityOn && $("modal").hidden) closeCity(); });
+setInterval(() => { if (cityOn && $("cSeeds") && S) $("cSeeds").textContent = `🌻 ${S.seeds} · 🏅 ${S.badges || 0}`; }, 2000);
