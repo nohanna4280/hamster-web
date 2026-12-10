@@ -2990,6 +2990,9 @@ function openKidRing(id) {
     ${k.grown && !k.kept ? `<button data-ka="grown" class="kb kGrown">🎓<i>결정하기</i></button>` : ""}
     <div class="kStat">${STAGE_N[kidStage(k)]}${k.grown ? "" : ` · ${kidStage(k) === "baby" ? GROW_BABY - (k.g || 0) : GROW_KID - (k.g || 0)}일 뒤 ${kidStage(k) === "baby" ? "꼬마" : "어른"}`}<br>🍚 ${Math.round(k.hunger ?? 100)} · 💗 ${Math.round(k.happy ?? 100)} · 🧼 ${Math.round(k.clean ?? 100)}</div>`;
   el.appendChild(r); el.classList.add("ringOn");
+  { const cr = $("cage").getBoundingClientRect(), rr = r.getBoundingClientRect(), pad = 10; let dx = 0;   // 방 모서리에서 잘리지 않게 안쪽으로 밀기
+    if (rr.left < cr.left + pad) dx = cr.left + pad - rr.left; else if (rr.right > cr.right - pad) dx = cr.right - pad - rr.right;
+    if (dx) r.style.transform = `translateX(calc(-50% + ${dx}px))`; }
   r.querySelectorAll("[data-ka]").forEach(b => b.onclick = e => { e.stopPropagation(); kidAct(k, b.dataset.ka); });
 }
 function closeKidRing() { $("kRing")?.remove(); document.querySelectorAll(".kid.ringOn").forEach(x => x.classList.remove("ringOn")); ringKid = null; }
