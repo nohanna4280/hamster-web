@@ -583,6 +583,19 @@ function adoptRemote(d) {               // 더 최신 기록(다른 기기·탭)
   render(); drawRank();
   toast("🔄 다른 기기에서 플레이한 최신 기록으로 불러왔어!");
 }
+/* v35 📶 저데이터 모드 (이 기기에만 저장) */
+let lowData = (() => { try { return localStorage.getItem("lowData") === "1"; } catch (e) { return false; } })();
+function paintLow() {
+  const b = document.getElementById("lowBtn"); if (!b) return;
+  b.dataset.on = lowData ? "1" : "0";
+  b.innerHTML = `<span class="ldIco">📶</span><span>${lowData ? "저데이터 ON" : "저데이터"}</span>`;
+  const r = document.getElementById("rankRefresh"); if (r) r.hidden = !lowData;
+}
+document.getElementById("lowBtn")?.addEventListener("click", () => {
+  lowData = !lowData; try { localStorage.setItem("lowData", lowData ? "1" : "0"); } catch (e) { }
+  paintLow(); syncRowsMode();
+  toast(lowData ? "📶 저데이터 모드 ON · 랭킹은 5분마다 새로고침돼요 (광장·도시·낚시터는 들어가 있는 동안만 실시간)" : "📶 저데이터 모드 OFF · 다시 실시간이에요");
+});
 /* v31 🌗 화면 모드 */
 const THEMES = [["light", "☀️ 밝게"], ["dark", "🌙 어둡게"], ["auto", "📱 기기 따라"]];
 function paintTheme() {
@@ -597,7 +610,7 @@ document.getElementById("themeBtn")?.addEventListener("click", () => {
   document.documentElement.dataset.theme = nx[0]; try { localStorage.setItem("theme", nx[0]); } catch (e) { }
   paintTheme(); toast(`화면 모드: ${nx[1]}`);
 });
-paintTheme();
+paintTheme(); setTimeout(paintLow, 0);
 /* v32 🐛 버그 제보: 최근 에러 기억해두기 (제보할 때 자동으로 붙음) */
 const ERRS = [];
 const pushErr = m => { ERRS.unshift(`${new Date().toLocaleTimeString("ko-KR", { hour12: false })} ${String(m).slice(0, 160)}`); ERRS.length = Math.min(ERRS.length, 6); };
@@ -682,7 +695,7 @@ function render() {
   $("xpTxt").textContent = `${L.cur}/${L.need} XP`;
   const nr = nextLvReward(), nh = $("nextRw"); if (nh) nh.innerHTML = nr ? `🎁 다음 보상 <b>Lv.${nr.lv}</b> ${nr.i} ${nr.n}` : "🎁 레벨 보상 다 받았어! 🎉";
   $("bars").innerHTML = BARS.map(([k, l, c]) =>
-    `<div class="bar${S[k] < 25 ? " low" : ""}"><span>${l}</span><span class="t"><i style="width:${S[k]}%;background:${c}"></i></span><b>${Math.round(S[k])}</b></div>`).join("");
+    `<div class="bar${S[k] < 25 ? " low" : ""}"><span>${l}</span><span class="t"><i style="width:${S[k]}%;background:${c}"></i></span><b>${Math.floor(S[k])}</b></div>`).join("");   // v35: 내림으로 통일 (4.6을 5로 보여주면 낚시·게임에서 모자라서 헷갈림)
   $("seeds").textContent = "🌻 " + S.seeds;
   $("dayChip").textContent = `📅 ${Math.floor((Date.now() - S.born) / 86400000) + 1}일째`;
   $("mood").textContent = mood();
@@ -1376,7 +1389,10 @@ function wxFromCode(c) {
   if ((c >= 71 && c <= 77) || c === 85 || c === 86) return "snow"; if (c >= 95) return "storm";
   if (c >= 51) return "rain"; return "cloudy";
 }
+let wxAt = 0;
 async function loadWeather() {
+  if (lowData && wxAt && Date.now() - wxAt < 60 * 60 * 1000) return;           // v35 저데이터: 1시간에 한 번
+  wxAt = Date.now();
   try {
     const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=weather_code&timezone=Asia%2FSeoul");
     const j = await r.json();
@@ -2535,8 +2551,11 @@ function renderMissions() {
 /* =========================================================
    v9 ② 지금 접속 중 (1분마다 내 접속 시간 기록)
    ========================================================= */
+let lastBeat = 0;
 function heartbeat() {
   if (!S || document.visibilityState !== "visible" || maintLock) return;
+  if (lowData && Date.now() - lastBeat < 3 * 60 * 1000 && !plazaOn && !cityOn) return;   // v35 저데이터: 3분마다 (광장·도시에선 평소대로)
+  lastBeat = Date.now();
   S.seen = Date.now(); if (plazaOn) S.plaza = S.seen; if (cityOn) S.city = { t: S.seen, b: citySel }; save();
 }
 function seenText(t) {
@@ -2712,7 +2731,7 @@ function buySpecial(k, pay) {
     if (drinkLeft() <= 0) { toast(`에너지 드링크는 하루 ${DRINK_MAX}개까지야! 내일 또 🥤`); return; }
     S.drinkDay = { day: today(), n: (S.drinkDay?.day === today() ? S.drinkDay.n : 0) + 1 };
     const before = S.energy; S.energy = clamp(S.energy + 10); done();
-    addLog(`🥤 ${S.name}가 에너지 드링크를 마셨어요 ⚡ ${Math.round(before)} → ${Math.round(S.energy)}`);
+    addLog(`🥤 ${S.name}가 에너지 드링크를 마셨어요 ⚡ ${Math.floor(before)} → ${Math.floor(S.energy)}`);
     toast(`🥤 꿀꺽! ${S.name} 기운 +10 ⚡`); openShop("special");
     if ($("cage")) fx("⚡");
     return;
@@ -3299,6 +3318,10 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v35", items: [
+    "📶 저데이터 모드 (위쪽 📶 버튼): 랭킹은 5분마다 새로고침 · 내 접속 표시는 3분마다 · 날씨는 1시간마다 · 광장·도시·낚시터는 들어가 있는 동안만 실시간",
+    "🐛 메인 화면 기운이 낚시터보다 1 높게 보이던 문제 수정 (4.6을 5로 반올림 → 이제 모두 내림으로 같게)",
+    "⚡ 게임 파일을 버전별로 기억해서 다시 열 때 덜 받아 (업데이트 후 화면이 꼬이던 것도 줄어)"] },
   { v: "v34", items: [
     "🍼 아기가 생겨요! Lv.25 + 둘째 + 🏡 가족 방(상점 → 확장 · 🌻400)이 있으면, 짝꿍 둘 다 행복 80↑ + 안 싸운 날 다음 날 아침 1.5% (혼자 지내는 습성은 0.75%)",
     "🐣 아기 5일 → 꼬마 10일 → 다 큼 (접속한 날 기준 · 배부름·청결 30 미만인 날은 성장 멈춤 · 개구리는 올챙이부터) · 단계마다 사진 기록",
@@ -3428,7 +3451,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v34";
+const APP_VERSION = "v35";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
 function openChangelog() {
@@ -3594,6 +3617,37 @@ $("logoutBtn").addEventListener("click", async () => {
 });
 
 const bootTimer = setTimeout(() => { $("status").textContent = "연결이 느려… 새로고침해줘"; }, 10000);
+/* v35: 친구 목록(랭킹) 받기 — 평소엔 실시간, 저데이터 모드면 5분마다 한 번 (광장·도시·낚시터 안에선 실시간) */
+let rowsReady = false, rowsUnsub = null, rowsPollT = 0, rowsAt = 0;
+function applyRows(q) {
+  rows = q.docs.map(d => ({ id: d.id, d: d.data() })); rowsAt = Date.now();
+  const mine = rows.find(r => r.id === uid)?.d;            // 다른 기기·탭에서 저장한 게 더 최신이면 바로 가져오기
+  if (S && mine && (mine.rev || 0) > lastRev && mine.dev !== DEV_ID) adoptRemote(mine);
+  drawRank(); if (plazaOn) plazaSync(); if (cityOn) paintCityFriends();
+  paintRankAge();
+}
+async function pollRows() {
+  try { applyRows(await getDocs(collection(db, "hamsters"))); } catch (e) { console.error(e); }
+}
+function wantLive() { return !lowData || plazaOn || cityOn || fishingOpen; }
+function syncRowsMode() {
+  if (!rowsReady) return;
+  if (wantLive()) {
+    clearInterval(rowsPollT); rowsPollT = 0;
+    if (!rowsUnsub) rowsUnsub = onSnapshot(collection(db, "hamsters"), applyRows, e => console.error(e));
+  } else {
+    if (rowsUnsub) { rowsUnsub(); rowsUnsub = null; }
+    if (!rowsPollT) { if (Date.now() - rowsAt > 60000) pollRows(); rowsPollT = setInterval(() => { if (document.visibilityState === "visible") pollRows(); }, 5 * 60 * 1000); }
+  }
+  paintRankAge();
+}
+function paintRankAge() {
+  const el = $("rankAge"); if (!el) return;
+  el.hidden = !lowData || wantLive();
+  if (!el.hidden) { const m = Math.floor((Date.now() - rowsAt) / 60000); el.textContent = `📶 ${m < 1 ? "방금" : m + "분 전"} 기준`; }
+}
+setInterval(paintRankAge, 60000);
+$("rankRefresh")?.addEventListener("click", async () => { const b = $("rankRefresh"); b.disabled = true; await pollRows(); b.disabled = false; toast("🔄 랭킹 새로고침!"); });
 onAuthStateChanged(auth, async user => {
   clearTimeout(bootTimer);
   authKnown = true; paintMaint();
@@ -3611,14 +3665,7 @@ onAuthStateChanged(auth, async user => {
   if (user.email && DEV_EMAILS.includes(user.email.toLowerCase())) $("devBtn").hidden = false;
   if (!$("ownerIn").value) $("ownerIn").value = (user.displayName || "").slice(0, 10);
   $("status").textContent = "랭킹 연결됨 · 친구들과 실시간으로 겨루는 중";
-  onSnapshot(collection(db, "hamsters"),
-    q => {
-      rows = q.docs.map(d => ({ id: d.id, d: d.data() }));
-      const mine = rows.find(r => r.id === uid)?.d;            // 다른 기기·탭에서 저장한 게 더 최신이면 바로 가져오기
-      if (S && mine && (mine.rev || 0) > lastRev && mine.dev !== DEV_ID) adoptRemote(mine);
-      drawRank(); if (plazaOn) plazaSync(); if (cityOn) paintCityFriends();
-    },
-    e => console.error(e));
+  rowsReady = true; syncRowsMode();
   try {
     const snap = await getDoc(ref);
     try { const ms = await getDoc(doc(db, "notice", "maint")); setMaintWin(ms.exists() ? ms.data() : null); } catch (e) { }   // v32: 점검 시간 먼저 알고 계산
@@ -3693,6 +3740,7 @@ function paintPlazaMis() {
 }
 
 function openPlaza() {
+  setTimeout(syncRowsMode, 0);
   if (!S || !uid) { toast("로그인하면 광장에 갈 수 있어!"); return; }
   if (plazaOn) return;
   if (typeof cityOn !== "undefined" && cityOn) closeCity();
@@ -3752,6 +3800,7 @@ function openPlaza() {
   plazaRaf = requestAnimationFrame(loop);
 }
 function closePlaza() {
+  setTimeout(syncRowsMode, 0);
   if (!plazaOn) return;
   plazaOn = false;
   cancelAnimationFrame(plazaRaf); plazaUnsub?.(); plazaUnsub = null;
@@ -4463,7 +4512,7 @@ const bigScore = d => d?.bigFish?.k === weekKey() ? (d.bigFish.pt || 0) : 0;
 
 let fishingOpen = false, fishBeat = 0;
 function fishingPresence(on) {
-  fishingOpen = on;
+  fishingOpen = on; setTimeout(syncRowsMode, 450);
   if (on) {
     if (!S.fishing || Date.now() - S.fishing > 60000 || (S.fishLoc || "pond") !== fishLoc) { S.fishing = Date.now(); S.fishLoc = fishLoc; save(true); }
     clearInterval(fishBeat);
@@ -5388,6 +5437,7 @@ function openHospital() {
 }
 let cityOn = false, citySel = 0, cityWalkT = 0;
 function openCity() {
+  setTimeout(syncRowsMode, 0);
   if (!S) { toast("로그인하면 도시에 갈 수 있어!"); return; }
   if (plazaOn) closePlaza();
   cityOn = true;
@@ -5474,7 +5524,7 @@ function paintCityFriends() {
   box.querySelectorAll("[data-fid]").forEach(el => { if (!keep.has(el.dataset.fid)) el.remove(); });
 }
 function closeCity() {
-  if (!cityOn) return; cityOn = false; clearTimeout(cityWalkT);
+  if (!cityOn) return; cityOn = false; clearTimeout(cityWalkT); setTimeout(syncRowsMode, 0);
   if (S) { S.city = null; save(true); }
   const el = $("city"); if (el) { el.hidden = true; el.innerHTML = ""; }
   document.body.classList.remove("inCity");

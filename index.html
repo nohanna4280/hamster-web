@@ -15,7 +15,7 @@
 <meta name="description" content="친구들이랑 랭킹으로 겨루는 픽셀 햄스터 · 작은 동물 키우기">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=35">
 <script>/* v31 화면 모드: 기본은 밝게 (휴대폰이 다크모드여도) */try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
@@ -46,6 +46,7 @@
       <span class="chip seed" id="seeds" hidden>🌻 0</span>
       <span class="chip" id="badgeChip" hidden>🏅 0</span>
       <span class="chip user" id="userChip" hidden><span id="userName"></span><button id="logoutBtn" class="mini">로그아웃</button></span>
+      <button class="chip lowSw" id="lowBtn" title="저데이터 모드 (랭킹 5분마다 새로고침)" aria-label="저데이터 모드"></button>
       <button class="chip themeSw" id="themeBtn" title="화면 모드 바꾸기 (밝게 · 어둡게 · 기기 따라)" aria-label="화면 모드"></button>
     </div>
   </header>
@@ -161,7 +162,7 @@
   <!-- ===== 랭킹 ===== -->
   <section id="rank" hidden>
     <div class="rankHead">
-      <div><h2>🏆 랭킹</h2><p id="rankDesc">누적 경험치 순서. 링크 받은 친구들이 입양하면 여기 같이 떠!</p>
+      <div><h2>🏆 랭킹 <small id="rankAge" class="rankAge" hidden></small> <button id="rankRefresh" class="mini rankRf" hidden>🔄 새로고침</button></h2><p id="rankDesc">누적 경험치 순서. 링크 받은 친구들이 입양하면 여기 같이 떠!</p>
         <div class="tabs rankMode" id="rankMode">
           <button data-m="total" aria-selected="true">🏆 누적</button>
           <button data-m="week" aria-selected="false">📅 주간</button>
@@ -198,6 +199,6 @@
 <div id="toast"></div>
 <button id="devBtn" hidden>🛠 개발자</button>
 
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=35"></script>
 </body>
 </html>
