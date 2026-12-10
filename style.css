@@ -1150,6 +1150,57 @@ body.hasNotice #city{top:var(--ntH,44px)}
 .rkArt:has(.rk2) .onDot{right:auto;left:-2px}
 @media (max-width:600px){#rankList .rkArt,#rankList .rkArt>svg{width:42px}.rkArt:has(.rk2) .onDot{left:auto;right:-2px}}
 
+/* v30 🌻 씨앗 통계 */
+.dbTabs{margin-top:14px}
+.sstSum{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.sstSum span{background:var(--wall);border-radius:10px;padding:6px 10px;font-size:13px}
+.sstSum .up b{color:#2f9d7e}.sstSum .dn b{color:#d9534f}
+.sstCols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sstCols h4,.sstH{margin:8px 0 6px;font-size:14px}
+.sstBars{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.sstBars li{display:grid;grid-template-columns:7.5em 1fr 3em 2.6em;align-items:center;gap:6px;font-size:12px}
+.sstBars i{display:block;height:10px;border-radius:6px}
+.sstBars i.e{background:#8bd17c}.sstBars i.s{background:#ff9f7a}
+.sstBars b{text-align:right}.sstBars small{color:var(--soft)}
+.sstTop{margin:0;padding-left:1.4em;display:grid;gap:3px;font-size:13px}
+.sstTop li span{float:right;color:var(--soft)}
+@media(max-width:600px){.sstCols{grid-template-columns:1fr}}
+
 /* 둘째 탐험 상태 (탭) */
 .tabEx{font-size:11px;color:var(--soft);margin-left:2px}
 .tabEx.done{color:#e8783f;font-weight:700;animation:bob 1.6s infinite}
+
+/* v30 🤒 감기 */
+#aGame{position:relative}
+.calDot{background:#fff;color:#ef4f5a;box-shadow:0 2px 0 #e0b7a8;font-size:13px;animation:bob 1.6s infinite}
+.sickDot{position:absolute;top:-10px;left:-6px;font-style:normal;font-size:18px;background:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #c9b8ab;animation:bob 1.8s infinite}
+.sickDot[hidden]{display:none}
+#ham.sick::after,#ham2.sick::after{content:"🤒";position:absolute;left:50%;top:-22px;transform:translateX(-50%);font-size:20px;animation:sickBob 2s infinite;pointer-events:none}
+#ham.sick .flip svg,#ham2.sick svg{filter:saturate(.75) brightness(.97)}
+.ckItem.hosp.sick{border-color:#ff9f7a;background:#fff4ee}
+/* v30 📅 출석 달력 */
+.calNudge{width:100%;margin:0 0 10px;padding:10px;border-radius:12px;border:2px dashed #ff9f7a;background:#fff4ee;color:#c9503a;font-family:Jua;font-size:15px;cursor:pointer}
+.cal{background:#fffaf3;border:3px solid #f2cdb8;border-radius:16px;padding:10px}
+.cal.xmas{background:linear-gradient(#fff,#f3fbf5);border-color:#9fd4a8}
+.calW,.calG{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.calW b{text-align:center;font-size:12px;color:var(--soft);padding-bottom:4px}
+.calW b:first-child{color:#ef4f5a}.calW b:last-child{color:#4a8fd6}
+.calC{position:relative;min-height:74px;border-radius:12px;background:#fff;border:2px solid #f0e0d4;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:4px 2px;text-align:center;overflow:hidden}
+.calC.empty{background:none;border:0}
+.calC .cdN{align-self:flex-start;font-size:11px;font-weight:700;color:var(--soft);padding-left:3px}
+.calC .cdI{font-size:20px;line-height:1.2;width:30px;display:flex;justify-content:center}
+.calC .cdI svg{width:30px;height:auto}
+.calC small{font-size:10px;line-height:1.15;color:#7a5a4c;word-break:keep-all}
+.calC.big{border-color:#9fd4a8;background:#f3fff5}
+.calC.miss{opacity:.38}
+.calC.today{border-color:#ff9f7a;box-shadow:0 0 0 3px rgb(255 159 122/.3)}
+.calC.can{cursor:pointer;animation:calPulse 1.4s infinite}
+.calC.got{background:#fff8ec}
+.calC .stamp{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:34px;color:#ef4f5a;background:radial-gradient(circle,rgb(239 79 90/.16) 0 45%,transparent 46%);transform:rotate(-12deg);pointer-events:none}
+.calC .stamp.pop{animation:stampIn .45s cubic-bezier(.2,1.6,.4,1) both}
+.calC.got:has(.stamp.pop){animation:stampShake .3s .35s}
+@keyframes stampIn{0%{opacity:0;transform:scale(2.6) rotate(-35deg)}60%{opacity:1;transform:scale(.85) rotate(-8deg)}100%{transform:scale(1) rotate(-12deg)}}
+@keyframes stampShake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@keyframes calPulse{50%{box-shadow:0 0 0 6px rgb(255 159 122/.15)}}
+@media(max-width:600px){.calW,.calG{gap:3px}.calC{min-height:58px;border-radius:9px}.calC small{display:none}.calC .cdI{font-size:17px}.calC .stamp{font-size:26px}}
+@keyframes sickBob{0%,100%{transform:translateX(-50%)}50%{transform:translateX(-50%) translateY(-4px)}}

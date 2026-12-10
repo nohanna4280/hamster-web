@@ -288,7 +288,9 @@ const ACCS = {
   // v25 업적 보상 한정
   antlers:     { n: "루돌프 뿔",  slot: "hat",  lv: 1, price: 0, ex: true, ach: "antlers" },
   beard:       { n: "산타 수염",  slot: "face", lv: 1, price: 0, ex: true, ach: "beard" },
-  snowscarf:   { n: "눈사람 목도리", slot: "neck", lv: 1, price: 0, ex: true, ach: "snowscarf" }
+  snowscarf:   { n: "눈사람 목도리", slot: "neck", lv: 1, price: 0, ex: true, ach: "snowscarf" },
+  // v30 출석 달력 한정
+  treeband:    { n: "트리 머리띠", slot: "hat", lv: 1, price: 0, ex: true, note: "📅 12월 24일 출석 한정" }
 };
 const SLOT_N = { hat: "모자 칸", face: "얼굴 칸", neck: "목 칸" };
 const HEAD = { ham: 7, guinea: 7, frog: 9, hedge: 6, sugar: 7 };
@@ -332,6 +334,11 @@ function accRects(k, id) {
         R(bx, h - 6, bx, h, "a"); R(bx + dx, h - 4, bx + dx * 3, h - 4, "a"); P(bx + dx * 3, h - 5, "a"); R(bx + dx, h - 7, bx + dx * 2, h - 7, "a"); P(bx + dx * 2, h - 8, "a");
       }
       P(16, h, "r"); P(15, h, "r"); P(17, h, "r"); P(16, h - 1, "y");
+    }
+    if (id === "treeband") {                              // 머리띠 위에 작은 크리스마스 트리
+      R(9, h, 23, h, "r"); R(9, h - 1, 10, h, "r"); R(22, h - 1, 23, h, "r");
+      for (let y = 0; y < 7; y++) { const hw = Math.floor(y * .6) + 1; R(16 - hw, h - 8 + y, 15 + hw, h - 8 + y, "v"); }
+      R(15, h - 1, 16, h - 1, "a"); P(15, h - 9, "y"); P(16, h - 9, "y"); P(14, h - 5, "r"); P(17, h - 3, "j"); P(16, h - 6, "c"); P(13, h - 3, "y");
     }
     if (id === "snowscarf") {
       const n = Math.round(ey.y + (SHAPE[k] === "frog" ? 9 : 10));
