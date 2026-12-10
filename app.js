@@ -550,7 +550,10 @@ function adoptRemote(d) {               // 더 최신 기록(다른 기기·탭)
 const THEMES = [["light", "☀️ 밝게"], ["dark", "🌙 어둡게"], ["auto", "📱 기기 따라"]];
 function paintTheme() {
   const cur = document.documentElement.dataset.theme || "light", t = THEMES.find(x => x[0] === cur) || THEMES[0];
-  const b = document.getElementById("themeBtn"); if (b) b.textContent = t[1];
+  const b = document.getElementById("themeBtn"); if (!b) return;
+  const [ic, ...rest] = t[1].split(" "), nm = rest.join(" ");
+  b.dataset.mode = cur;
+  b.innerHTML = `<span class="tsLbl">화면</span><span class="tsTrack"><i class="tsKnob">${ic}</i></span><span class="tsName">${nm}</span>`;
 }
 document.getElementById("themeBtn")?.addEventListener("click", () => {
   const cur = document.documentElement.dataset.theme || "light", i = THEMES.findIndex(x => x[0] === cur), nx = THEMES[(i + 1) % THEMES.length];
@@ -3040,7 +3043,7 @@ const CHANGELOGS = [
     "⚖️ 서버 점검 시간엔 배부름·행복·청결이 안 줄고 감기 타이머도 멈춰 (잠 회복·탐험은 그대로) · 카페에 앉아 있던 아이는 점검 때 일어나"] },
   { v: "v31", items: [
     "👥 도시에서도 같은 시간에 온 친구들이 보여 (어느 가게 앞에 있는지도!)",
-    "🌗 화면 모드 버튼: ☀️ 밝게 · 🌙 어둡게 · 📱 기기 따라 (기본은 밝게 · 휴대폰 다크모드에서 글씨 안 보이던 문제)",
+    "🌗 화면 모드 스위치(위쪽 맨 끝): ☀️ 밝게 · 🌙 어둡게 · 📱 기기 따라 (기본은 밝게 · 휴대폰 다크모드에서 글씨 안 보이던 문제)",
     "🐾 동물별 가구 15종: 상점 가구 탭이 🏠 공용 · 🐹 햄스터 · 🐾 다른 동물(개구리·날다람쥐·기니피그·고슴도치)로 나뉘어 · 우리 집 동물 가구만 살 수 있어",
     "🏠 친구 집에 놀러 가면 두 마리 다 보여 (자거나 탐험 간 아이, 주인이랑 노는 중인 아이는 빠짐)",
     "⛺ 꼬마 텐트 기본 위치를 바닥 위로",
