@@ -999,3 +999,18 @@ body.hasNotice #plaza{top:var(--ntH,44px)}
   .snT{font-size:16px}
   .pzSnow{width:13%}
 }
+/* ===== v26 ===== */
+.lightsDim{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity 1.4s ease;background:linear-gradient(rgb(12 16 44/.62),rgb(18 20 48/.58))}
+.cage.lightsOff .lightsDim{opacity:1}
+.lightsDim .nightGlow{position:absolute;right:6%;bottom:18%;width:38%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgb(255 214 140/.55),rgb(255 190 120/.18) 40%,transparent 70%);mix-blend-mode:screen;animation:glow 4s ease-in-out infinite}
+@keyframes glow{50%{opacity:.7;transform:scale(.94)}}
+.cage.lightsOff #zzz{z-index:7;color:#ffe9a8;text-shadow:0 0 8px rgb(255 220 120/.7)}
+.cage.lightsOff .vz{z-index:7;color:#ffe9a8;text-shadow:0 0 8px rgb(255 220 120/.7)}
+.fiStat{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:8px 0 0;font-size:13px;color:var(--soft)}
+.fiStat span:first-child{background:var(--wall);border:2px solid var(--line);border-radius:99px;padding:2px 12px;color:var(--ink)}
+.fiStat b{color:#3fa58b;font-size:15px}
+.fiStat .low{border-color:#ef4f5a}.fiStat .low b{color:#ef4f5a}
+.howto{margin:0;padding-left:22px;line-height:2;font-size:15px}
+.kbd{display:inline-block;border:2px solid var(--line);border-radius:8px;padding:0 6px;background:var(--wall)}
+.askFoot #notifBtn.on{border-style:solid;border-color:#3fa58b}
+.askFoot [hidden]{display:none}

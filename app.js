@@ -586,6 +586,8 @@ function render() {
   $("logoSpr").innerHTML = sprA(S.breed, false, A);
   $("hamFlip").innerHTML = S.sleeping ? sprA(S.breed, true, A) : liveA(S.breed, A);
   $("ham").classList.toggle("sleep", S.sleeping);
+  if (!$("lightsDim")) $("cage").insertAdjacentHTML("beforeend", `<div id="lightsDim" class="lightsDim"><i class="nightGlow"></i></div>`);
+  $("cage").classList.toggle("lightsOff", !!S.sleeping);                     // v26: 재우면 방 불 끄기
   if (shownSleep !== S.sleeping) { const first = shownSleep === null; shownSleep = S.sleeping; S.sleeping ? goHouse(first) : leaveHouse(); }
   $("cage").classList.toggle("terra", !!v.terra);
   $("cage").classList.toggle("nowheel", !!v.noWheel);
@@ -1768,7 +1770,7 @@ function sceneHTML(d) {                                // 친구네 케이지 (�
     return `<div class="dk" style="left:${p.x}%;top:${p.y}%;width:${x.w}%">${prop(x.k)}</div>`; }).join("")}</div>`;
   const dirt = (d.clean ?? 100) < 60 ? ((60 - d.clean) / 60).toFixed(2) : 0;
   const cg = d.cage || 1;
-  return `<div class="cage vcage${themeCls(d)}${v.terra ? " terra" : ""}${v.noWheel ? " nowheel" : ""}${cg >= 2 ? " loftOn" : ""}${cg >= 3 ? " big" : ""}">
+  return `<div class="cage vcage${d.sleeping ? " lightsOff" : ""}${themeCls(d)}${v.terra ? " terra" : ""}${v.noWheel ? " nowheel" : ""}${cg >= 2 ? " loftOn" : ""}${cg >= 3 ? " big" : ""}">
     ${lay("wall")}
     <div class="win">${prop("win", WX + "|" + (night ? 1 : 0))}</div>
     <div class="shelf"><span class="plant">${prop("plant")}</span><span class="frame">${sprA(d.breed, false, d.acc)}</span></div>
@@ -1781,6 +1783,7 @@ function sceneHTML(d) {                                // 친구네 케이지 (�
     <div class="obj vbo">${prop("bottle")}</div>
     ${lay("front")}
     <div class="dirt" style="opacity:${dirt}"></div>
+    <div class="lightsDim"><i class="nightGlow"></i></div>
     ${d.sleeping ? `<div class="vz">Z z z</div>` : d.explore && d.explore.until > Date.now() ? `<div class="vz">🎒 탐험 중</div>` : `<button class="vham" id="vHam" aria-label="쓰다듬기">${liveA(d.breed, d.acc)}<span class="shadow"></span></button>`}
     ${d.pet2 && !d.pet2.sleeping && !(d.explore && d.explore.until > Date.now()) ? `<div class="vham vham2">${liveA(d.pet2.breed, d.pet2.acc)}<span class="shadow"></span></div>` : ""}
     <div class="plate">${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""} · Lv.${L}</div>
@@ -1939,6 +1942,7 @@ function listenLikes() {
     render(); save(true); drawRank();
     for (const { ref: r } of fresh) updateDoc(r, { applied: true }).catch(console.error);
     toast(fresh.length > 1 ? `❤️ 우리 방 좋아요 +${fresh.length}!` : `❤️ ${fresh[0].v.owner}네가 우리 방에 좋아요!`);
+    notify("❤️ 우리 방 좋아요!", fresh.length > 1 ? `친구 ${fresh.length}명이 좋아요를 눌렀어` : `${fresh[0].v.owner}네가 좋아요를 눌렀어`, "like");
   }, e => console.error(e));
 }
 
@@ -2471,6 +2475,11 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v26", items: [
+    "📲 앱처럼 설치: 휴대폰 홈 화면에 햄찌 아이콘 (맨 아래 버튼)",
+    "🔔 알림: 배고플 때 · 탐험 끝 · 기운 다 참 · 선물·공지·좋아요 도착",
+    "🌙 재우면 방 불이 꺼지고 집에 작은 무드등이 켜져",
+    "🎣 낚시할 때 내 기운이랑 앞으로 몇 번 던질 수 있는지 보여"] },
   { v: "v25", items: [
     "🛡 회사·집 등 여러 기기에서 할 때, 켜둔 예전 화면이 최신 기록을 덮어써서 되돌아가던 문제 고침",
     "🔄 다른 기기에서 플레이하면 지금 화면도 자동으로 최신 기록으로 바뀌어",
@@ -2537,7 +2546,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v25";
+const APP_VERSION = "v26";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
 function openChangelog() {
@@ -3058,7 +3067,7 @@ function paintMailBtn() {
     c.onclick = openMailbox; document.body.appendChild(c);
   }
   if (c) { c.hidden = !n; c.innerHTML = `📬 선물이 도착했어! <b>${n}</b>`; }
-  if (n > mailSeenN && mailSeenN >= 0 && S) toast(`📬 운영자 선물이 도착했어! (${n}개)`);
+  if (n > mailSeenN && mailSeenN >= 0 && S) { toast(`📬 운영자 선물이 도착했어! (${n}개)`); notify("📬 선물이 도착했어!", "운영자가 보낸 선물이 선물함에 있어", "mail"); }
   mailSeenN = n;
 }
 const mailDate = t => new Date(t).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -3520,6 +3529,7 @@ function openFishing(tab = "fish") {
     body = `<p class="mnote">던지고 기다리다가 <b>찌가 쏙 들어가면</b> 한 번만 당겨! (클릭/스페이스 · 기운 ${FISH_COST}) · ${rd.i} ${rd.n}</p>
       <div class="fiPond" id="fiPond"><div class="fiRip"></div><div class="fiRip r2"></div><div class="fiAnglers" id="fiAng"></div><div class="fiLine" id="fiLine" hidden></div><div class="fiBob" id="fiBob" hidden></div><div class="fiGot" id="fiGot" hidden></div></div>
       <p class="fiWith" id="fiWith"></p>
+      <div class="fiStat"><span>⚡ 내 기운 <b id="fiEn">${Math.floor(S.energy)}</b> / 100</span><span>던지기 ${FISH_COST}씩 · 앞으로 <b id="fiLeft">${Math.floor(S.energy / FISH_COST)}</b>번</span></div>
       <p class="tMsg" id="fiMsg">어디 던져볼까? 🎣</p>
       <div class="mrow"><button class="go big" id="fiBtn">🎣 던지기</button></div>
       <p class="fiWeek">🏆 이번 주 대어: ${bf ? `<b>${bf.n}</b> (${bf.r}) · 랭킹 🎣 대어 탭에 올라가 있어!` : "아직 없어 · 희귀한 걸 낚을수록 높은 순위!"}</p>`;
@@ -3562,12 +3572,14 @@ function openFishing(tab = "fish") {
   });
   if (tab !== "fish") return;
   const btn = $("fiBtn"), msg = t => $("fiMsg").textContent = t;
+  const paintFiEn = () => { if ($("fiEn")) { $("fiEn").textContent = Math.floor(S.energy); $("fiLeft").textContent = Math.floor(S.energy / FISH_COST); $("fiEn").parentElement.classList.toggle("low", S.energy < FISH_COST * 2); } };
+  paintFiEn();
   const reset = () => { st = "idle"; clearTimeout(timer); $("fiBob").hidden = true; $("fiLine").hidden = true; $("fiBob").classList.remove("bite"); btn.textContent = "🎣 다시 던지기"; };
   const cast = () => {
     if (S.sleeping) { toast("자고 있어서 못 해 💤"); return; }
     if (S.explore) { toast("탐험 중이라 집에 없어 🎒"); return; }
     if (S.energy < FISH_COST) { toast(`기운이 ${FISH_COST} 필요해… 재우고 오자 🌙`); return; }
-    S.energy = clamp(S.energy - FISH_COST); render(); save();
+    S.energy = clamp(S.energy - FISH_COST); render(); save(); paintFiEn();
     st = "wait"; $("fiGot").hidden = true; $("fiBob").hidden = false; $("fiLine").hidden = false; $("fiBob").classList.remove("bite");
     btn.textContent = "⏳ 기다리는 중… (지금 당기면 도망가)"; msg("쉿… 조용히 기다려 🤫");
     timer = setTimeout(() => {
@@ -3707,7 +3719,7 @@ function listenNotice() {
     const n = snap.exists() ? snap.data() : null, was = noticeNow?.t;
     noticeNow = n && n.on ? n : null;
     paintNotice();
-    if (noticeNow && was && noticeNow.t !== was) toast(`${NOTICE_KIND[noticeNow.kind] || "📢"} 새 공지가 올라왔어!`);
+    if (noticeNow && was && noticeNow.t !== was) { toast(`${NOTICE_KIND[noticeNow.kind] || "📢"} 새 공지가 올라왔어!`); notify(`${NOTICE_KIND[noticeNow.kind] || "📢 공지"}`, noticeNow.text, "notice"); }
   }, e => console.error(e));
 }
 function paintNotice() {
@@ -3978,3 +3990,64 @@ function claimSnow() {
   render(); save(true); paintSnow();
   toast(first ? "⛄ 완성 보상! 🌻+15 · 🧣 눈사람 목도리 (옷장에서 입혀봐)" : "⛄ 완성 보상! 🌻+15");
 }
+
+
+/* =========================================================
+   v26 📲 앱처럼 설치(PWA) + 🔔 알림
+   - 알림은 브라우저/앱이 켜져 있을 때(다른 탭·최소화·화면 꺼짐 직후) 떠.
+     앱을 완전히 끈 상태의 푸시는 서버(FCM)가 필요해서 다음 단계.
+   ========================================================= */
+let swReg = null, installEvt = null;
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("/sw.js").then(r => swReg = r).catch(e => console.warn("sw", e));
+}
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; paintAppBtns(); });
+window.addEventListener("appinstalled", () => { installEvt = null; toast("📲 홈 화면에 햄찌가 생겼어!"); paintAppBtns(); });
+function paintAppBtns() {
+  const ib = $("installBtn"), nb = $("notifBtn");
+  if (ib) { ib.hidden = isStandalone(); }
+  if (nb) {
+    const p = "Notification" in window ? Notification.permission : "unsupported", on = notifOn();
+    nb.innerHTML = p === "unsupported" ? `🔕 알림 안 됨 <small>${isIOS() && !isStandalone() ? "아이폰은 '앱처럼 설치' 후에 켤 수 있어" : "이 브라우저는 알림을 지원 안 해"}</small>`
+      : on ? `🔔 알림 켜짐 <small>누르면 끄기 · 테스트 알림</small>` : p === "denied" ? `🔕 알림 차단됨 <small>브라우저 설정에서 허용해줘</small>` : `🔔 알림 켜기 <small>배고플 때 · 탐험 끝 · 선물 도착</small>`;
+    nb.classList.toggle("on", on);
+  }
+}
+$("installBtn")?.addEventListener("click", async () => {
+  if (isStandalone()) { toast("이미 앱으로 실행 중이야 📲"); return; }
+  if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === "accepted") toast("📲 설치 중…"); installEvt = null; return; }
+  openModal("📲 앱처럼 설치하기", isIOS()
+    ? `<ol class="howto"><li>사파리 아래쪽 <b>공유 버튼</b> <span class="kbd">⬆️</span> 누르기</li><li><b>홈 화면에 추가</b> 누르기</li><li>오른쪽 위 <b>추가</b> → 홈 화면에 🐹 햄찌 아이콘 생김!</li></ol><p class="mnote">※ 아이폰은 꼭 <b>사파리</b>에서 해야 해. 설치한 뒤에 알림도 켤 수 있어.</p>`
+    : `<ol class="howto"><li>크롬 오른쪽 위 <b>⋮ 메뉴</b> 누르기</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b> 누르기</li><li>홈 화면에 🐹 햄찌 아이콘 생김!</li></ol><p class="mnote">PC 크롬은 주소창 오른쪽의 <b>설치 아이콘(⊕)</b>을 눌러도 돼.</p>`);
+});
+const notifOn = () => { try { return localStorage.getItem("notifOn") === "1" && "Notification" in window && Notification.permission === "granted"; } catch (e) { return false; } };
+$("notifBtn")?.addEventListener("click", async () => {
+  if (!("Notification" in window)) { toast(isIOS() ? "아이폰은 먼저 '앱처럼 설치'를 해줘!" : "이 브라우저는 알림을 지원 안 해 😢"); return; }
+  if (notifOn()) { try { localStorage.setItem("notifOn", "0"); } catch (e) { } toast("🔕 알림 껐어"); paintAppBtns(); return; }
+  const p = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+  if (p !== "granted") { toast("알림이 허용되지 않았어. 브라우저 설정에서 허용해줘"); paintAppBtns(); return; }
+  try { localStorage.setItem("notifOn", "1"); } catch (e) { }
+  paintAppBtns(); notify("🔔 알림 켜짐!", `${S?.name || "햄찌"}가 필요할 때 알려줄게`, "test", true);
+});
+async function notify(title, body, tag, force) {
+  if (!notifOn()) return;
+  if (!force && document.visibilityState === "visible") return;        // 화면 보고 있을 땐 토스트로 충분
+  const opt = { body, tag: "hamster-" + tag, icon: "/icon-192.png", badge: "/favicon.png", renotify: true };
+  try { const r = swReg || (await navigator.serviceWorker?.getRegistration()); if (r) { r.showNotification(title, opt); return; } } catch (e) { }
+  try { new Notification(title, opt); } catch (e) { }
+}
+/* 상태 보면서 알림 (30초마다) */
+const nState = { hungry: false, full: false, explore: null };
+setInterval(() => {
+  if (!S) return;
+  const nm = S.name || "햄찌";
+  if (S.hunger < 20 && !nState.hungry) { nState.hungry = true; notify(`🍚 ${nm} 배고파!`, `배부름 ${Math.floor(S.hunger)} · 밥 좀 줘~`, "hungry"); }
+  if (S.hunger > 40) nState.hungry = false;
+  if (S.sleeping && S.energy >= 99 && !nState.full) { nState.full = true; notify(`⚡ ${nm} 기운 다 찼어!`, "깨워서 같이 놀자 ☀️", "energy"); }
+  if (!S.sleeping) nState.full = false;
+  const ex = S.explore;
+  if (ex?.until && ex.until <= Date.now() && nState.explore !== ex.until) { nState.explore = ex.until; notify(`🎒 ${nm} 탐험 끝!`, "돌아왔어! 보상 받으러 가자", "explore"); }
+}, 30000);
+paintAppBtns();
