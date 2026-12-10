@@ -3510,7 +3510,7 @@ function openDev() {
       <button data-t="sleep">${S.sleeping ? "깨우기" : "재우기"}</button><button data-t="wheel">쳇바퀴 타기</button>
       <button data-t="prologue">프롤로그 보기</button><button data-t="trait">성격 바꾸기</button>
       <button data-t="explore">탐험 즉시 완료</button><button data-t="cage">케이지 단계 바꾸기 (${S.cage || 1})</button>
-      <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="baby">아기 바로 태어나게</button><button data-t="grow">아기 하루 자라기</button><button data-t="sick">감기 걸리기</button><button data-t="calreset">달력 오늘 초기화</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>
+      <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="baby">아기 바로 태어나게</button><button data-t="grow">아기 하루 자라기</button><button data-t="nobaby">아기 없애기</button><button data-t="sick">감기 걸리기</button><button data-t="calreset">달력 오늘 초기화</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>
     <section><h4>운영</h4><div class="devTools">
       <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="maint" class="devHot">🛠 서버 점검 켜기/끄기</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
   $("mBody").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.breed = b.dataset.sp; render(); save(); openDev(); });
@@ -3529,6 +3529,15 @@ function openDev() {
     if (t === "chestreset") { S.chest = null; S.rouletteDay = null; }
     if (t === "baby") { closeModal(); newBaby(true); return; }
     if (t === "grow") { growKids(); }
+    if (t === "nobaby") {
+      const list = kids(); if (!list.length) { toast("없앨 아기가 없어"); return; }
+      const nm = list.length === 1 ? list[0].name || "아기" : null;
+      const pick = nm ? 0 : Number(prompt(`없앨 아이 번호 (0 = 전부)\n${list.map((k, i) => `${i + 1}. ${k.name || "아기"} (${STAGE_N[kidStage(k)]})`).join("\n")}`, "0"));
+      if (Number.isNaN(pick) || pick < 0 || pick > list.length) return;
+      if (!confirm(pick === 0 && !nm ? "가족 아이를 전부 없앨까?" : `${nm || list[pick - 1].name || "아기"}를 없앨까?`)) return;
+      fam().kids = pick === 0 ? [] : list.filter((_, i) => i !== pick - 1);
+      closeKidRing(); addLog("🛠 개발자: 아기 정리"); toast("🛠 아기 없앴어");
+    }
     if (t === "sick") { S.sick = { t: Date.now() }; S.dirtySince = Date.now() - SICK_AFTER; S.vit = 0; }
     if (t === "calreset" && S.cal) S.cal.d = (S.cal.d || []).filter(x => x !== new Date().getDate());
     if (t === "adopt2") S.adopt2Ticket = true;
