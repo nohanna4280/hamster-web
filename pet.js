@@ -282,9 +282,13 @@ const ACCS = {
   bowtie:     { n: "나비넥타이",      slot: "neck", lv: 2, price: 25 },
   scarf:      { n: "줄무늬 목도리",   slot: "neck", lv: 5, price: 45 },
   // v22 레벨 보상 한정 (상점에선 못 사)
-  crown:       { n: "반짝 왕관",  slot: "hat",  lv: 10, price: 0, ex: true },
+  goldcrown:   { n: "반짝 왕관",  slot: "hat",  lv: 10, price: 0, ex: true },
   flowercrown: { n: "꽃 화관",    slot: "hat",  lv: 15, price: 0, ex: true },
-  cape:        { n: "영웅 망토",  slot: "neck", lv: 18, price: 0, ex: true }
+  cape:        { n: "영웅 망토",  slot: "neck", lv: 18, price: 0, ex: true },
+  // v25 업적 보상 한정
+  antlers:     { n: "루돌프 뿔",  slot: "hat",  lv: 1, price: 0, ex: true, ach: "antlers" },
+  beard:       { n: "산타 수염",  slot: "face", lv: 1, price: 0, ex: true, ach: "beard" },
+  snowscarf:   { n: "눈사람 목도리", slot: "neck", lv: 1, price: 0, ex: true, ach: "snowscarf" }
 };
 const SLOT_N = { hat: "모자 칸", face: "얼굴 칸", neck: "목 칸" };
 const HEAD = { ham: 7, guinea: 7, frog: 9, hedge: 6, sugar: 7 };
@@ -318,10 +322,27 @@ function accRects(k, id) {
       }
       R(Math.round(ey.l + 3.4), Math.round(ey.y - 1), Math.round(ey.r - 4.4), Math.round(ey.y - 1), "f");
     }
-    if (id === "crown") {
+    if (id === "goldcrown") {
       R(10, h - 1, 22, h, "y"); R(10, h - 4, 11, h - 1, "y"); R(15, h - 5, 17, h - 1, "y"); R(21, h - 4, 22, h - 1, "y");
       R(12, h - 2, 14, h - 1, "y"); R(18, h - 2, 20, h - 1, "y");
       P(16, h - 3, "j"); P(10, h - 5, "c"); P(22, h - 5, "c"); P(16, h - 6, "c"); P(13, h, "j"); P(19, h, "j");
+    }
+    if (id === "antlers") {
+      for (const [bx, dx] of [[10, -1], [22, 1]]) {
+        R(bx, h - 6, bx, h, "a"); R(bx + dx, h - 4, bx + dx * 3, h - 4, "a"); P(bx + dx * 3, h - 5, "a"); R(bx + dx, h - 7, bx + dx * 2, h - 7, "a"); P(bx + dx * 2, h - 8, "a");
+      }
+      P(16, h, "r"); P(15, h, "r"); P(17, h, "r"); P(16, h - 1, "y");
+    }
+    if (id === "snowscarf") {
+      const n = Math.round(ey.y + (SHAPE[k] === "frog" ? 9 : 10));
+      R(7, n - 1, 25, n + 1, "b"); for (let x = 8; x < 25; x += 3) P(x, n, "w");
+      R(8, n + 2, 11, n + 7, "b"); R(8, n + 7, 11, n + 7, "w"); P(9, n + 4, "w");
+    }
+    if (id === "beard") {
+      const by = Math.round(ey.y + 3), cl = Math.round(ey.l - 1), cr = Math.round(ey.r + 1);
+      for (let y = by; y <= by + 6; y++) { const sh = Math.floor((y - by) * .7); R(cl + sh, y, cr - sh, y, "w"); }
+      R(Math.round((ey.l + ey.r) / 2) - 3, by - 1, Math.round((ey.l + ey.r) / 2) + 2, by, "w");
+      P(Math.round((ey.l + ey.r) / 2), by, "z");
     }
     if (id === "flowercrown") {
       R(8, h, 24, h, "v");
@@ -358,8 +379,8 @@ function accRects(k, id) {
         R(19, n + 2, 21, n + 6, "r"); R(19, n + 4, 21, n + 4, "w");
       }
     }
-  }, { r: "#ef4f5a", R: "#b8323d", p: "#ff6fa8", c: "#ffd93f", w: "#ffffff", s: "#f2d27a", b: "#ef6f5c", y: "#ffcf3f", g: "#ff6b8a", j: "#6fd8ff", f: "#5a3a2c", k: "#26202a", L: "#ffffff", n: "#3f4d8c", N: "#2c3666", h: "#ff5c8a", v: "#6fbf6a" },
-  { flat: "fkLpcwyRN", outline: !["glasses", "sunglasses", "heartglass"].includes(id), noOut: "" });
+  }, { r: "#ef4f5a", R: "#b8323d", p: "#ff6fa8", c: "#ffd93f", w: "#ffffff", s: "#f2d27a", b: "#ef6f5c", y: "#ffcf3f", g: "#ff6b8a", j: "#6fd8ff", f: "#5a3a2c", k: "#26202a", L: "#ffffff", n: "#3f4d8c", N: "#2c3666", h: "#ff5c8a", v: "#6fbf6a", a: "#9a6a42", z: "#ff6b6b" },
+  { flat: "fkLpcwyRNz", outline: !["glasses", "sunglasses", "heartglass"].includes(id), noOut: "" });
   return svg.replace(/^<svg[^>]*>|<\/svg>$/g, "");
 }
 function sprA(k, sleep, acc) {

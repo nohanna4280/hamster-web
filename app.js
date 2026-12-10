@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, writeBatch, serverTimestamp, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, writeBatch, serverTimestamp, getCountFromServer, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import * as CFG from "./firebase-config.js";
 // 모바일 로그인 오류(missing initial state) 해결:
 // 배포 사이트에서는 authDomain 을 내 사이트 주소로 → vercel.json 이 /__/auth/ 요청을 firebaseapp.com 으로 넘겨줌
@@ -282,9 +282,13 @@ const ACCS = {
   bowtie:     { n: "나비넥타이",      slot: "neck", lv: 2, price: 25 },
   scarf:      { n: "줄무늬 목도리",   slot: "neck", lv: 5, price: 45 },
   // v22 레벨 보상 한정 (상점에선 못 사)
-  crown:       { n: "반짝 왕관",  slot: "hat",  lv: 10, price: 0, ex: true },
+  goldcrown:   { n: "반짝 왕관",  slot: "hat",  lv: 10, price: 0, ex: true },
   flowercrown: { n: "꽃 화관",    slot: "hat",  lv: 15, price: 0, ex: true },
-  cape:        { n: "영웅 망토",  slot: "neck", lv: 18, price: 0, ex: true }
+  cape:        { n: "영웅 망토",  slot: "neck", lv: 18, price: 0, ex: true },
+  // v25 업적 보상 한정
+  antlers:     { n: "루돌프 뿔",  slot: "hat",  lv: 1, price: 0, ex: true, ach: "antlers" },
+  beard:       { n: "산타 수염",  slot: "face", lv: 1, price: 0, ex: true, ach: "beard" },
+  snowscarf:   { n: "눈사람 목도리", slot: "neck", lv: 1, price: 0, ex: true, ach: "snowscarf" }
 };
 const SLOT_N = { hat: "모자 칸", face: "얼굴 칸", neck: "목 칸" };
 const HEAD = { ham: 7, guinea: 7, frog: 9, hedge: 6, sugar: 7 };
@@ -318,10 +322,27 @@ function accRects(k, id) {
       }
       R(Math.round(ey.l + 3.4), Math.round(ey.y - 1), Math.round(ey.r - 4.4), Math.round(ey.y - 1), "f");
     }
-    if (id === "crown") {
+    if (id === "goldcrown") {
       R(10, h - 1, 22, h, "y"); R(10, h - 4, 11, h - 1, "y"); R(15, h - 5, 17, h - 1, "y"); R(21, h - 4, 22, h - 1, "y");
       R(12, h - 2, 14, h - 1, "y"); R(18, h - 2, 20, h - 1, "y");
       P(16, h - 3, "j"); P(10, h - 5, "c"); P(22, h - 5, "c"); P(16, h - 6, "c"); P(13, h, "j"); P(19, h, "j");
+    }
+    if (id === "antlers") {
+      for (const [bx, dx] of [[10, -1], [22, 1]]) {
+        R(bx, h - 6, bx, h, "a"); R(bx + dx, h - 4, bx + dx * 3, h - 4, "a"); P(bx + dx * 3, h - 5, "a"); R(bx + dx, h - 7, bx + dx * 2, h - 7, "a"); P(bx + dx * 2, h - 8, "a");
+      }
+      P(16, h, "r"); P(15, h, "r"); P(17, h, "r"); P(16, h - 1, "y");
+    }
+    if (id === "snowscarf") {
+      const n = Math.round(ey.y + (SHAPE[k] === "frog" ? 9 : 10));
+      R(7, n - 1, 25, n + 1, "b"); for (let x = 8; x < 25; x += 3) P(x, n, "w");
+      R(8, n + 2, 11, n + 7, "b"); R(8, n + 7, 11, n + 7, "w"); P(9, n + 4, "w");
+    }
+    if (id === "beard") {
+      const by = Math.round(ey.y + 3), cl = Math.round(ey.l - 1), cr = Math.round(ey.r + 1);
+      for (let y = by; y <= by + 6; y++) { const sh = Math.floor((y - by) * .7); R(cl + sh, y, cr - sh, y, "w"); }
+      R(Math.round((ey.l + ey.r) / 2) - 3, by - 1, Math.round((ey.l + ey.r) / 2) + 2, by, "w");
+      P(Math.round((ey.l + ey.r) / 2), by, "z");
     }
     if (id === "flowercrown") {
       R(8, h, 24, h, "v");
@@ -358,8 +379,8 @@ function accRects(k, id) {
         R(19, n + 2, 21, n + 6, "r"); R(19, n + 4, 21, n + 4, "w");
       }
     }
-  }, { r: "#ef4f5a", R: "#b8323d", p: "#ff6fa8", c: "#ffd93f", w: "#ffffff", s: "#f2d27a", b: "#ef6f5c", y: "#ffcf3f", g: "#ff6b8a", j: "#6fd8ff", f: "#5a3a2c", k: "#26202a", L: "#ffffff", n: "#3f4d8c", N: "#2c3666", h: "#ff5c8a", v: "#6fbf6a" },
-  { flat: "fkLpcwyRN", outline: !["glasses", "sunglasses", "heartglass"].includes(id), noOut: "" });
+  }, { r: "#ef4f5a", R: "#b8323d", p: "#ff6fa8", c: "#ffd93f", w: "#ffffff", s: "#f2d27a", b: "#ef6f5c", y: "#ffcf3f", g: "#ff6b8a", j: "#6fd8ff", f: "#5a3a2c", k: "#26202a", L: "#ffffff", n: "#3f4d8c", N: "#2c3666", h: "#ff5c8a", v: "#6fbf6a", a: "#9a6a42", z: "#ff6b6b" },
+  { flat: "fkLpcwyRNz", outline: !["glasses", "sunglasses", "heartglass"].includes(id), noOut: "" });
   return svg.replace(/^<svg[^>]*>|<\/svg>$/g, "");
 }
 function sprA(k, sleep, acc) {
@@ -491,7 +512,7 @@ async function flush() {
   if (!S || !ref || adopting) return;
   if (writing) { pending = true; return; }
   writing = true;
-  const next = { ...S, rev: lastRev + 1, dev: DEV_ID };
+  const next = { ...S, rev: lastRev + 1, dev: DEV_ID, ver: APP_VERSION };
   try { await setDoc(ref, next); lastRev = next.rev; S.rev = next.rev; S.dev = DEV_ID; }
   catch (e) {
     console.error(e);
@@ -611,13 +632,14 @@ function fx(t) {
 }
 /* v22 레벨 해금 보상 */
 const LV_REWARDS = [
-  { lv: 10, i: "👑", n: "한정 액세서리 · 반짝 왕관", give: () => { S.accOwned = [...new Set([...(S.accOwned || []), "crown"])]; } },
+  { lv: 10, i: "👑", n: "한정 액세서리 · 반짝 왕관", give: () => { S.accOwned = [...new Set([...(S.accOwned || []), "goldcrown"])]; } },
   { lv: 12, i: "🏔", n: "새 탐험지 · 4시간 눈꽃 산", give: () => { } },
   { lv: 15, i: "🐣", n: "둘째 입양 + 한정 액세서리 · 꽃 화관", give: () => { S.accOwned = [...new Set([...(S.accOwned || []), "flowercrown"])]; } },
   { lv: 18, i: "🏆", n: "한정 가구 · 황금 트로피 + 한정 액세서리 · 영웅 망토", give: () => { S.owned = [...new Set([...(S.owned || []), "trophy"])]; S.accOwned = [...new Set([...(S.accOwned || []), "cape"])]; } }
 ];
 function grantLvRewards(quiet) {      // 이미 레벨이 높은 친구들도 접속하면 받게
   const L = lvl(S.exp).l; S.lvGot ??= [];
+  if (S.lvGot.includes(10) && !(S.accOwned || []).includes("goldcrown")) S.accOwned = [...(S.accOwned || []), "goldcrown"];   // v25: 왕관 이름 겹침 수정
   const got = [];
   for (const r of LV_REWARDS) if (L >= r.lv && !S.lvGot.includes(r.lv)) { S.lvGot.push(r.lv); r.give(); got.push(r); addLog(`🎁 Lv.${r.lv} 보상: ${r.n}`); }
   if (got.length && !quiet) setTimeout(() => {
@@ -1026,7 +1048,9 @@ function openShop(tab) {
   let body = "";
   const exCard = (art, name, lv, has) => `<div class="dItem exItem${has ? " owned" : " locked"}"><span class="dArt">${art}</span><b>${name}</b><small>🎁 Lv.${lv} 보상 한정</small><button disabled>${has ? "보유 중" : "레벨 보상"}</button></div>`;
   if (shopTab === "furn") body = DECOS.map(d => d.ex ? exCard(prop(d.k), d.n, d.lv, owned.has(d.k)) : card(prop(d.k), d.n, d.lv, d.price, owned.has(d.k), d.k, "furn")).join("");
-  if (shopTab === "acc") body = Object.entries(ACCS).map(([k, a]) => a.ex ? exCard(sprA(S.breed, false, { [a.slot]: k }), a.n, a.lv, aOwned.has(k)) : card(sprA(S.breed, false, { [a.slot]: k }), a.n, a.lv, a.price, aOwned.has(k), k, "acc")).join("");
+  const achCard = (k, a) => { const [n, need] = ACH_ACC[k].prog(), has = aOwned.has(k);
+    return `<div class="dItem exItem achItem${has ? " owned" : " locked"}"><span class="dArt">${sprA(S.breed, false, { [a.slot]: k })}</span><b>${a.n}</b><small>🏆 업적: ${ACH_ACC[k].ach}</small><small class="achProg">${has ? "✅ 달성!" : `진행 ${Math.min(n, need)} / ${need}`}</small><button disabled>${has ? "보유 중" : "업적 보상"}</button></div>`; };
+  if (shopTab === "acc") body = Object.entries(ACCS).map(([k, a]) => a.ach ? achCard(k, a) : a.ex ? exCard(sprA(S.breed, false, { [a.slot]: k }), a.n, a.lv, aOwned.has(k)) : card(sprA(S.breed, false, { [a.slot]: k }), a.n, a.lv, a.price, aOwned.has(k), k, "acc")).join("");
   if (shopTab === "theme") {
     const ow = new Set(S.themes || []);
     const tcard = (kind, k, t) => { const has = k === "basic" || ow.has(kind + ":" + k), cur = (kind === "wall" ? S.wall : S.floor) === k || (k === "basic" && !(kind === "wall" ? S.wall : S.floor)), locked = L < t.lv;
@@ -1038,6 +1062,13 @@ function openShop(tab) {
   }
   if (shopTab === "special") body = `</div><p class="mnote">미니게임에서 좋은 기록을 내면 <b>🏅 뱃지</b>를 받아. 씨앗이나 뱃지로 살 수 있어! (내 뱃지 <b>🏅 ${S.badges || 0}</b>)</p><div class="decoGrid">${Object.entries(SPECIALS).map(([k, it]) => `<div class="dItem"><span class="dArt"><span class="upIcon">${it.i}</span></span><b>${it.n}</b><small class="ud">${it.d}</small>
       ${k === "drink" ? `<small class="ud">오늘 ${drinkLeft()}/${DRINK_MAX}개 남음</small>` : ""}<button data-sp3="${k}" data-pay="seeds" ${k === "drink" && drinkLeft() <= 0 ? "disabled" : ""}>🌻 ${it.seeds}</button>${it.badges ? `<button data-sp3="${k}" data-pay="badges" class="bBadge">🏅 ${it.badges}</button>` : ""}</div>`).join("")}`;
+  if (shopTab === "snack") {
+    const fav = favSnack(S.breed);
+    body = `</div><p class="mnote">사자마자 <b>${esc(S.name)}</b>한테 바로 먹여줘. ⭐ 표시는 ${esc(sp(S.breed).short)}의 <b>최애 간식</b> (행복 +10 보너스)!</p><div class="decoGrid">${SNACKS.map(n => {
+      const cakeDone = n.k === "cake" && S.cakeDay === today();
+      return `<div class="dItem snackItem${n.k === fav ? " fav" : ""}"><span class="dArt"><span class="upIcon">${n.i}</span></span><b>${n.k === fav ? "⭐ " : ""}${n.n}</b><small class="ud">${n.d}</small>
+        <button data-snack="${n.k}" ${cakeDone ? "disabled" : ""}>${cakeDone ? "오늘 먹음" : `🌻 ${n.price}`}</button></div>`; }).join("")}`;
+  }
   if (shopTab === "up") body = UPGRADES.map(u => card(`<span class="upIcon">${u.k === 2 ? "🪜" : "🏠"}</span>`, u.n, u.lv, u.price, (S.cage || 1) >= u.k, u.k, "up")
     .replace("</b>", `</b><small class="ud">${u.d}</small>`)).join("");
   openModal("🛒 씨앗 상점", `<div class="shopTop"><div class="tabs" id="shopTabs">
@@ -1045,6 +1076,7 @@ function openShop(tab) {
       <button data-t="acc" aria-selected="${shopTab === "acc"}">🎀 액세서리</button>
       <button data-t="theme" aria-selected="${shopTab === "theme"}">🖼 벽지·바닥</button>
       <button data-t="up" aria-selected="${shopTab === "up"}">🏗 확장</button>
+      <button data-t="snack" aria-selected="${shopTab === "snack"}">🍪 간식</button>
       <button data-t="special" aria-selected="${shopTab === "special"}">✨ 특별</button></div>
       <span class="chip seed">🌻 ${S.seeds} · 🏅 ${S.badges || 0}</span></div>
     <div class="decoGrid">${body}</div>
@@ -1052,6 +1084,7 @@ function openShop(tab) {
   $("shopTabs").onclick = e => { const b = e.target.closest("button"); if (b) openShop(b.dataset.t); };
   $("mBody").querySelectorAll("[data-buy]").forEach(b => b.onclick = () => buy(b.dataset.kind, b.dataset.buy));
   $("mBody").querySelectorAll("[data-sp3]").forEach(b => b.onclick = () => buySpecial(b.dataset.sp3, b.dataset.pay));
+  $("mBody").querySelectorAll("[data-snack]").forEach(b => b.onclick = () => buySnack(b.dataset.snack));
   $("mBody").querySelectorAll("[data-th]").forEach(b => b.onclick = () => {
     const [kind, k] = b.dataset.th.split(":"), t = (kind === "wall" ? WALLS : FLOORS)[k], key = kind + ":" + k;
     const own = k === "basic" || (S.themes || []).includes(key);
@@ -1674,8 +1707,9 @@ function drawRank() {
   $("rankList").innerHTML = list.length ? list.map((r, i) => {
     const d = r.d, L = lvl(d.exp || 0), v = sp(d.breed);
     const me = r.id === uid, sel = !me && r.id === rankSel, vc = S ? vCount(r.id) : { pet: 0, gift: 0 }, done = vc.pet + vc.gift > 0;
-    return `<li class="${me ? "me" : "friend"}${sel ? " sel" : ""}" ${me ? "" : `data-id="${esc(r.id)}" tabindex="0" role="button" aria-expanded="${sel}"`}><span class="n">${i + 1}</span><span class="rkArt">${sprA(d.breed, !!d.sleeping, d.acc)}${d.pet2 ? `<i class="rk2">${sprA(d.pet2.breed, !!d.pet2.sleeping, d.pet2.acc)}</i>` : ""}</span>
-      <span><div class="nm">${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 💗${vc.pet} 🎁${vc.gift}</span>` : ""}</div><div class="ow">${esc(d.owner || "친구")}네 · ${v.n}${d.trait ? " · #" + esc(d.trait) : ""} ${me ? `<span class="onl">🟢 접속 중</span>` : seenText(d.seen)}</div></span>
+    const onl = me || (d.seen && Date.now() - d.seen < 3 * 60000);
+    return `<li class="${me ? "me" : "friend"}${sel ? " sel" : ""}${onl ? " isOn" : ""}" ${me ? "" : `data-id="${esc(r.id)}" tabindex="0" role="button" aria-expanded="${sel}"`}><span class="n">${i + 1}</span><span class="rkArt">${onl ? `<i class="onDot" title="접속 중"></i>` : ""}${sprA(d.breed, !!d.sleeping, d.acc)}${d.pet2 ? `<i class="rk2">${sprA(d.pet2.breed, !!d.pet2.sleeping, d.pet2.acc)}</i>` : ""}</span>
+      <span><div class="nm">${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 💗${vc.pet} 🎁${vc.gift}</span>` : ""}</div><div class="ow"><span class="o1">${esc(d.owner || "친구")}네</span><span class="o2"> · ${v.short || v.n}${d.trait ? " · #" + esc(d.trait) : ""}</span></div><div class="stl">${me ? `<span class="onl">🟢 접속 중</span>` : seenText(d.seen)}</div></span>
       <span class="sc">${rm === "week" ? `${weekXp(d)} XP<small>이번 주 · Lv.${L.l}</small>` : rm === "like" ? `❤️ ${likesOf(r.id, d)}<small>Lv.${L.l}</small>` : rm === "fish" ? (bigScore(d) ? `<span class="rkFish">${fishArt(fishOf(d.bigFish.f))}</span>${fishOf(d.bigFish.f).n}<small>${fishOf(d.bigFish.f).r} · ${bigScore(d)}점</small>` : `-<small>이번 주 기록 없음</small>`) : `Lv.${L.l}<small>${Math.floor(d.exp || 0)} XP</small>`}</span>
       ${sel ? `<button class="visitBtn" data-visit="${esc(r.id)}">🏠 ${esc(d.owner || "친구")}네 놀러가기</button>` : ""}</li>`;
   }).join("") : `<li><span></span><span></span><span class="ow">아직 아무도 없어. 첫 번째가 되어줘!</span><span></span></li>`;
@@ -1704,7 +1738,7 @@ function startGame() {
     addLog(`오늘도 출석! (연속 ${S.streak}일) 🌻+10${extra}`);
     setTimeout(() => toast(msg + extra), 400);
   }
-  grantLvRewards(true); render(); save(true); drawRank(); listenVisits(); listenNotes(); listenMail(); listenLikes(); listenNotice(); maybeShowChangelog();
+  grantLvRewards(true); render(); save(true); setTimeout(autoBackup, 4000); setInterval(autoBackup, 30 * 60 * 1000); drawRank(); listenVisits(); listenNotes(); listenMail(); listenLikes(); listenNotice(); maybeShowChangelog();
   setTimeout(refreshLikeCounts, 3000); setInterval(() => rm === "like" && refreshLikeCounts(), 5 * 60 * 1000);
   setInterval(heartbeat, 60000);
   setInterval(() => drawRank(), 60000);
@@ -2440,7 +2474,13 @@ const CHANGELOGS = [
   { v: "v25", items: [
     "🛡 회사·집 등 여러 기기에서 할 때, 켜둔 예전 화면이 최신 기록을 덮어써서 되돌아가던 문제 고침",
     "🔄 다른 기기에서 플레이하면 지금 화면도 자동으로 최신 기록으로 바뀌어",
-    "🎣 그래서 대어·주간 경험치가 랭킹에서 사라지던 문제도 같이 해결"] },
+    "🎣 그래서 대어·주간 경험치가 랭킹에서 사라지던 문제도 같이 해결",
+    "💾 매일 자동 백업 (최근 7일) — 문제가 생기면 운영자가 바로 복원해줄 수 있어",
+    "🍪 간식 상점: 8가지 간식 + 동물마다 ⭐ 최애 간식 (행복 보너스)",
+    "🏆 업적 한정 액세서리: 🦌 루돌프 뿔(물고기 도감 완성) · 🎅 산타 수염(씨앗 쌓기 🎯5번 × 3판)",
+    "🎄 12월 광장 가운데에 반짝반짝 큰 트리!",
+    "🎣 낚싯대 탭에 내 씨앗 표시 · 📱 모바일 화면 정리 (랭킹도 깔끔하게)",
+    "⛄ 광장에서 다 같이 눈사람 만들기! (12~1월, 비 오는 날 빼고) 완성하면 🌻+15 · 🧣 한정 목도리"] },
   { v: "v24", items: [
     "🎣 물고기 6종 추가 (총 14종) · 전설의 철갑상어 등장!",
     "🍳 물고기 요리: 잡은 물고기로 간식 만들어 먹이기 (붕어빵, 매운탕, 송어 스테이크…)",
@@ -2581,7 +2621,7 @@ function openDev() {
       <button data-t="explore">탐험 즉시 완료</button><button data-t="cage">케이지 단계 바꾸기 (${S.cage || 1})</button>
       <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>
     <section><h4>운영</h4><div class="devTools">
-      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button></div></section>`);
+      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
   $("mBody").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.breed = b.dataset.sp; render(); save(); openDev(); });
   $("mBody").querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
     const t = b.dataset.t;
@@ -2602,6 +2642,7 @@ function openDev() {
     if (t === "gift") { openGiftSend(); return; }
     if (t === "asks") { openAskAdmin(); return; }
     if (t === "notice") { openNoticeAdmin(); return; }
+    if (t === "dash") { openDashboard(); return; }
     if (t === "fight") { closeModal(); lastFight = 0; if (canFight()) startFight(); else toast("지금은 못 싸워 (둘째가 없거나 자는 중/다른 곳에 있음)"); return; }
     if (t === "mission") S.mission = null;
     if (t === "update") { buildSig = -1; updateShown = false; closeModal(); checkUpdate(); return; }
@@ -2764,12 +2805,13 @@ function openPlaza() {
         <div class="pzIt" style="left:84%;top:6%;width:12%">${prop(winter ? "tree" : "pine")}</div>
         <div class="pzIt" style="left:22%;top:22%;width:2.2%">${prop("lampPost")}</div>
         <div class="pzIt" style="left:76%;top:22%;width:2.2%">${prop("lampPost")}</div>
-        <div class="pzIt" style="left:38%;top:30%;width:24%">${prop("fountain")}</div>
+        ${new Date().getMonth() === 11 ? `<div class="pzIt pzBigTree" style="left:40.5%;top:7%;width:19%">${prop("bigTree")}<i class="tw t1"></i><i class="tw t2"></i><i class="tw t3"></i><i class="tw t4"></i><i class="tw t5"></i></div>` : `<div class="pzIt" style="left:38%;top:30%;width:24%">${prop("fountain")}</div>`}
         <button class="pzSpot" id="spCafe" data-spot="cafe" style="left:3%;top:33%;width:18%"><span>${prop("cafeSet")}</span><em>☕ 광장 카페</em></button>
         <button class="pzSpot" id="spSwing" data-spot="swing" style="left:73%;top:21%;width:16%"><span>${prop("swingSet")}</span><em>🛝 그네</em></button>
         <div class="pzIt" style="left:88%;top:62%;width:${winter ? 7 : 10}%">${prop(winter ? "snowman" : "bush")}</div>
         <button class="pzPond" id="pzPond" title="낚시하기"><span>${prop("pond")}</span><em>🎣 낚시터</em></button>
       </div>
+      <div class="snBox" id="snBox" hidden></div>
       <div class="pzEmos"><span class="lb">빠른 반응</span>${["👋", "😆", "❤️", "😴", "🎉"].map(e => `<button class="pzEmo" data-e="${e}">${e}</button>`).join("")}<span class="pzMis" id="pzMis"></span></div>
     </div>
     <div class="pzChat"><div class="hd">💬 광장 수다<small>오늘 대화 · 최근 ${PLAZA_MAX_MSG}개</small></div>
@@ -2781,7 +2823,7 @@ function openPlaza() {
   $("pzBack").onclick = closePlaza;
   $("pzPond").onclick = () => openFishing();
   el.querySelectorAll(".pzSpot").forEach(b => b.onclick = e => { e.stopPropagation(); goSpot(b.dataset.spot); });
-  applyPlazaWx();
+  applyPlazaWx(); startSnowman();
   $("pzSend").onclick = sendPlaza;
   $("pzIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) sendPlaza(); });
   el.querySelectorAll(".pzEmo").forEach(b => b.onclick = () => plazaEmo(b.dataset.e));
@@ -2804,7 +2846,7 @@ function closePlaza() {
   const el = $("plaza"); if (el) { el.hidden = true; el.innerHTML = ""; }
   document.body.classList.remove("inPlaza");
   plazaPets.clear();
-  clearInterval(cafeT); cafeT = 0;
+  clearInterval(cafeT); cafeT = 0; snUnsub?.(); snUnsub = null;
   if (S) { S.plaza = 0; S.plazaSpot = null; save(true); }
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape" && plazaOn && $("modal").hidden) closePlaza(); });
@@ -3273,6 +3315,7 @@ function gStack() {
   const end = () => {
     over = true; tok.on = false; cancelAnimationFrame(raf); gameCleanup = null; document.removeEventListener("keydown", key);
     const n = floors.length - 1;
+    if (perfect >= 5) { S.stackPerf = (S.stackPerf || 0) + 1; setTimeout(checkAchAcc, 1500); }
     const sd = Math.min(10, Math.round(n * .6) + Math.floor(perfect / 3)), xp = gx(Math.min(20, 4 + n));
     setTimeout(() => { $("mBody").innerHTML = reward(sd, xp, `씨앗 탑 ${n}층!`, perfect ? `<p>🎯 딱 맞춘 횟수 ${perfect}번${perfect >= 3 ? ` (씨앗 +${Math.floor(perfect / 3)})` : ""}</p>` : "", n >= 10 ? "씨앗 탑 10층" : null); bindResult(); }, 900);
   };
@@ -3492,9 +3535,10 @@ function openFishing(tab = "fish") {
   if (tab === "rod") {
     const L = lvl(S.exp).l, cur = S.rod || 1;
     body = `<p class="mnote">좋은 낚싯대일수록 <b>당길 시간이 길어지고</b> 희귀한 물고기가 더 잘 와!</p>
+      <div class="fiSeeds"><span>🌻 내 씨앗 <b>${S.seeds}</b>개</span><span>🎣 지금 낚싯대: ${rodOf().i} ${rodOf().n}</span></div>
       <div class="ckList">${RODS.map(r => { const own = cur >= r.lv, next = r.lv === cur + 1, lock = L < r.need;
         return `<div class="ckItem ${own ? "own" : ""}"><span class="ckI">${r.i}</span><div><b>${r.n}</b><small>당길 시간 ${(r.win / 1000).toFixed(2)}초 · 희귀 ×${r.rare} · 전설 ×${r.leg}</small>${lock && !own ? `<em>🔒 Lv.${r.need}부터</em>` : ""}</div>
-          ${own ? `<button disabled>${r.lv === cur ? "사용 중" : "보유"}</button>` : `<button class="go" data-rod="${r.lv}" ${!next || lock ? "disabled" : ""}>🌻 ${r.price}</button>`}</div>`; }).join("")}</div>`;
+          ${own ? `<button disabled>${r.lv === cur ? "사용 중" : "보유"}</button>` : `<div class="rodBuy"><button class="go" data-rod="${r.lv}" ${!next || lock ? "disabled" : ""}>🌻 ${r.price}</button>${next && !lock && S.seeds < r.price ? `<small>${r.price - S.seeds}개 모자라</small>` : ""}</div>`}</div>`; }).join("")}</div>`;
   }
   openModal("🎣 낚시터", tabs + body);
   fishingPresence(true); paintAnglers();
@@ -3548,6 +3592,7 @@ function openFishing(tab = "fish") {
     if (f.k === "koi") giveBadge("황금 잉어 낚기");
     if (f.k === "sturgeon") giveBadge("철갑상어 낚기");
     if (Object.keys(S.fish).length === FISH.length) giveBadge("물고기 도감 완성");
+    checkAchAcc();
     if ((S.badges || 0) > b0) extra += ` · 🏅 뱃지 +${S.badges - b0}`;
     addLog(`🎣 ${f.n}${f.r === "꽝" ? "…를 건졌다" : "를 낚았다!"} 🌻+${f.s}`);
     render(); save(true); drawRank();
@@ -3675,7 +3720,14 @@ function paintNotice() {
   bar.className = "nk-" + (n.kind || "info");
   bar.innerHTML = `<b>${NOTICE_KIND[n.kind] || "📢 공지"}</b><span>${esc(n.text)}</span><small>${new Date(n.t).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</small><button aria-label="공지 닫기">✕</button>`;
   bar.querySelector("button").onclick = () => { try { localStorage.setItem("noticeSeen", String(n.t)); } catch (e) { } paintNotice(); };
+  bar.querySelector("span").onclick = () => { bar.classList.toggle("open"); fitNotice(); };
+  fitNotice();
 }
+function fitNotice() {             // 공지 높이만큼 화면을 내려서 안 가리게
+  const bar = $("noticeBar"), h = bar && !bar.hidden ? bar.offsetHeight : 0;
+  document.documentElement.style.setProperty("--ntH", h + "px");
+}
+window.addEventListener("resize", () => fitNotice());
 function openNoticeAdmin() {
   if (!isDev()) return;
   const n = noticeNow;
@@ -3693,4 +3745,236 @@ function openNoticeAdmin() {
   if ($("ntOff")) $("ntOff").onclick = async () => {
     try { await setDoc(doc(db, "notice", "current"), { ...n, on: false }); toast("공지 내렸어"); closeModal(); } catch (e) { console.error(e); toast("실패…"); }
   };
+}
+
+
+/* =========================================================
+   v25 🏆 업적 한정 액세서리
+   ========================================================= */
+const ACH_ACC = {
+  antlers: { i: "🦌", ach: "물고기 도감 14종 다 모으기", prog: () => [Object.keys(S.fish || {}).length, FISH.length] },
+  beard:   { i: "🎅", ach: "씨앗 쌓기 한 판에 🎯 딱 맞춤 5번 이상 × 3판", prog: () => [S.stackPerf || 0, 3] },
+  snowscarf: { i: "⛄", ach: "광장에서 친구들이랑 눈사람 완성하기 (12~1월)", prog: () => [(S.accOwned || []).includes("snowscarf") ? 1 : 0, 1] }
+};
+function checkAchAcc() {
+  if (!S) return;
+  const got = [];
+  for (const [k, a] of Object.entries(ACH_ACC)) {
+    const [n, need] = a.prog();
+    if (n >= need && !(S.accOwned || []).includes(k)) { S.accOwned = [...(S.accOwned || []), k]; got.push(k); addLog(`🏆 업적 달성! 한정 액세서리 '${ACCS[k].n}' 획득`); }
+  }
+  if (!got.length) return;
+  save(true);
+  setTimeout(() => {
+    const html = `<div class="achGot">${got.map(k => `<div><span>${sprA(S.breed, false, { [ACCS[k].slot]: k })}</span><b>${ACH_ACC[k].i} ${ACCS[k].n}</b><small>${ACH_ACC[k].ach}</small></div>`).join("")}</div><p class="mnote" style="text-align:center;margin-top:10px">🎀 옷장에서 입혀봐!</p>`;
+    if ($("modal").hidden) openModal("🏆 업적 달성! 한정 액세서리", html); else toast(`🏆 업적 달성! ${got.map(k => ACCS[k].n).join(", ")} 획득`);
+  }, 1200);
+}
+
+
+/* =========================================================
+   v25 🍪 간식 상점 (사자마자 먹이기, 경험치 없음 · 상태만)
+   ========================================================= */
+const SNACKS = [
+  { k: "seed",   n: "해바라기씨 한 줌", i: "🌻", price: 5,  d: "배부름 +15 · 행복 +5",  fx: { hunger: 15, happy: 5 } },
+  { k: "carrot", n: "당근 스틱",       i: "🥕", price: 8,  d: "배부름 +25",           fx: { hunger: 25 } },
+  { k: "brocc",  n: "브로콜리",        i: "🥦", price: 8,  d: "배부름 +20 · 청결 +5",  fx: { hunger: 20, clean: 5 } },
+  { k: "apple",  n: "사과 조각",       i: "🍎", price: 10, d: "배부름 +20 · 행복 +10", fx: { hunger: 20, happy: 10 } },
+  { k: "cheese", n: "치즈 한 조각",     i: "🧀", price: 12, d: "행복 +20",             fx: { happy: 20 } },
+  { k: "worm",   n: "밀웜",            i: "🐛", price: 15, d: "배부름 +35",           fx: { hunger: 35 } },
+  { k: "berry",  n: "딸기",            i: "🍓", price: 18, d: "행복 +30",             fx: { happy: 30 } },
+  { k: "cake",   n: "미니 케이크",      i: "🎂", price: 60, d: "모든 상태 +20 · 하루 1개", fx: { hunger: 20, happy: 20, clean: 20, energy: 20 } }
+];
+const favSnack = b => ({ guinea: "carrot", sugar: "apple", hedgehog: "worm", frog: "worm" })[b] || "seed";
+function buySnack(k) {
+  const n = SNACKS.find(x => x.k === k); if (!n || !S) return;
+  if (S.sleeping) { toast("자고 있어서 못 먹어 💤"); return; }
+  if (S.explore) { toast("탐험 중이라 집에 없어 🎒"); return; }
+  if (k === "cake" && S.cakeDay === today()) { toast("케이크는 하루 1개만! 🎂"); return; }
+  if (n.fx.hunger && !n.fx.happy && S.hunger >= 98) { toast("배불러서 못 먹겠대 🤰"); return; }
+  if (S.seeds < n.price) { toast(`씨앗이 ${n.price - S.seeds}개 모자라!`); return; }
+  S.seeds -= n.price;
+  for (const [st, v] of Object.entries(n.fx)) S[st] = clamp(S[st] + v);
+  const fav = favSnack(S.breed) === k;
+  if (fav) S.happy = clamp(S.happy + 10);
+  if (k === "cake") S.cakeDay = today();
+  addLog(`🍪 ${n.n} 냠냠${fav ? " (최애 간식! 행복 +10)" : ""} 🌻-${n.price}`); mission("shop");
+  render(); save(true); fx(n.i); if (fav) fx("💕");
+  toast(fav ? `${n.i} 최애 간식이다!! 💕` : `${n.i} 냠냠!`);
+  openShop("snack");
+}
+
+Object.assign(PROPS, {
+  bigTree: () => art(56, 84, ({ R, E, P }) => {
+    const tiers = [[8, 22, 9], [18, 34, 15], [30, 48, 21], [44, 62, 27]];
+    for (const [top, bot, hw] of tiers) for (let y = top; y <= bot; y++) { const w = Math.round((y - top) / (bot - top) * hw) + 2; R(28 - w, y, 27 + w, y, (y - top) % 4 === 0 ? "G" : "g"); }
+    R(24, 63, 31, 72, "k");
+    for (let i = 0; i < 5; i++) { R(25 - i, 1 + i, 30 + i, 1 + i, "y"); } R(26, 6, 29, 8, "y"); P(27, 0, "y"); P(28, 0, "y");
+    for (const [x, y, c] of [[22, 16, "r"], [33, 20, "b"], [18, 28, "y"], [36, 30, "r"], [27, 25, "w"], [14, 40, "b"], [40, 42, "y"], [26, 38, "r"], [10, 55, "r"], [46, 56, "b"], [22, 52, "y"], [34, 50, "w"], [28, 58, "b"], [18, 60, "w"], [40, 61, "r"]]) { R(x, y, x + 1, y + 1, c); }
+    for (let y = 22; y < 62; y += 9) for (let x = 0; x < 56; x++) { const yy = y + Math.round(Math.sin(x / 4) * 2); if (x % 3 === 0) P(x, yy, "l"); }
+    R(8, 70, 19, 79, "r"); R(13, 70, 14, 79, "y"); R(8, 74, 19, 75, "y"); R(36, 72, 47, 81, "b"); R(41, 72, 42, 81, "w"); R(36, 76, 47, 77, "w"); R(20, 74, 27, 81, "y"); R(23, 74, 24, 81, "r");
+  }, { g: "#4f9a58", G: "#3f8248", k: "#7a4a32", y: "#ffd04a", r: "#ef4f5a", b: "#6fb8ff", w: "#ffffff", l: "#fff6b0" }, { flat: "ylw" })
+});
+
+
+/* =========================================================
+   v25 💾 자동 백업 (hamsters/{uid}/backups/{YYYYMMDD}) — 날짜별 1개, 최근 7일
+   하루 중엔 30분마다 그날 백업을 최신으로 갱신 → 어제 백업 = 어제 마지막 상태
+   ========================================================= */
+async function autoBackup() {
+  if (!S || !uid) return;
+  const key = dayKey();
+  try {
+    const { log, ...rest } = S;
+    await setDoc(doc(db, "hamsters", uid, "backups", key), { ...rest, log: (log || []).slice(0, 5), _at: Date.now() });
+    if (S.backupDay !== key) {
+      S.backupDay = key; save();
+      const q = await getDocs(collection(db, "hamsters", uid, "backups"));
+      const old = q.docs.map(d => d.id).sort().reverse().slice(7);
+      await Promise.all(old.map(id => deleteDoc(doc(db, "hamsters", uid, "backups", id))));
+    }
+  } catch (e) { console.error("backup", e); }
+}
+
+/* =========================================================
+   v25 📊 운영자 대시보드 + 🔄 백업에서 원클릭 복원
+   ========================================================= */
+const agoTxt = t => { if (!t) return "-"; const m = (Date.now() - t) / 60000; return m < 3 ? "🟢 접속 중" : m < 60 ? `${Math.floor(m)}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
+function openDashboard() {
+  if (!isDev()) return;
+  const list = [...rows].sort((a, b) => (b.d.seen || 0) - (a.d.seen || 0));
+  const now = Date.now(), dk = today();
+  const on = list.filter(r => now - (r.d.seen || 0) < PLAZA_ON_MS).length, todayN = list.filter(r => r.d.lastDaily === dk).length, oldV = list.filter(r => r.d.ver && r.d.ver !== APP_VERSION).length;
+  openModal("📊 운영자 대시보드", `<div class="dbSum"><span>👥 전체 <b>${list.length}</b>명</span><span>📅 오늘 접속 <b>${todayN}</b></span><span>🟢 지금 <b>${on}</b></span><span class="${oldV ? "warn" : ""}">⚠️ 구버전 <b>${oldV}</b></span></div>
+    <div class="dbWrap"><table class="dbT"><thead><tr><th>아이</th><th>Lv · XP</th><th>🌻</th><th>🏅</th><th>버전</th><th>마지막 접속</th><th></th></tr></thead><tbody>
+    ${list.map(r => { const d = r.d, L = lvl(d.exp || 0).l, warnSeed = (d.seeds || 0) < 5, warnVer = d.ver && d.ver !== APP_VERSION;
+      return `<tr><td><span class="dbAv">${spr(d.breed)}</span><b>${esc(d.name)}</b><small>${esc(d.owner || "")}네${d.pet2 ? ` · 둘째 ${esc(d.pet2.name)}` : ""}</small></td>
+        <td>Lv.${L}<small>${Math.floor(d.exp || 0)}</small></td><td class="${warnSeed ? "warn" : ""}">${d.seeds ?? "-"}</td><td>${d.badges || 0}</td>
+        <td class="${warnVer ? "warn" : ""}">${d.ver || "?"}</td><td>${agoTxt(d.seen)}</td>
+        <td class="dbAct"><button data-dbg="${r.id}" title="선물 보내기">📬</button><button data-dbr="${r.id}" title="백업에서 복원">🔄</button></td></tr>`; }).join("")}
+    </tbody></table></div>
+    <p class="mnote" style="margin-top:8px">🔴 빨간색 = 씨앗 5개 미만 / 구버전(새로고침 안 함) · 🔄 = 날짜별 자동 백업에서 원클릭 복원</p>`);
+  $("mBody").querySelectorAll("[data-dbg]").forEach(b => b.onclick = () => openGiftSend({ to: b.dataset.dbg }));
+  $("mBody").querySelectorAll("[data-dbr]").forEach(b => b.onclick = () => openRestore(b.dataset.dbr));
+}
+async function openRestore(id) {
+  if (!isDev()) return;
+  const cur = friendOf(id) || (id === uid ? S : null);
+  openModal("🔄 백업에서 복원", `<p class="mnote"><b>${esc(cur?.owner || "")}네 ${esc(cur?.name || "")}</b> · 지금 Lv.${lvl(cur?.exp || 0).l} (${Math.floor(cur?.exp || 0)} XP) · 🌻 ${cur?.seeds ?? "-"}</p><div id="bkList" class="ckList"><p class="mnote">백업 불러오는 중…</p></div>`);
+  try {
+    const q = await getDocs(collection(db, "hamsters", id, "backups"));
+    const bks = q.docs.map(d => ({ id: d.id, v: d.data() })).sort((a, b) => b.id.localeCompare(a.id));
+    if (!$("bkList")) return;
+    if (!bks.length) { $("bkList").innerHTML = `<p class="mnote">아직 백업이 없어 (v25 이후 접속하면 생겨)</p>`; return; }
+    $("bkList").innerHTML = bks.map((b, i) => `<div class="ckItem"><span class="ckI">${spr(b.v.breed)}</span><div><b>${b.id.slice(4, 6)}월 ${b.id.slice(6)}일 백업</b>
+      <small>${esc(b.v.name)} · ${sp(b.v.breed).n} · Lv.${lvl(b.v.exp || 0).l} (${Math.floor(b.v.exp || 0)} XP) · 🌻 ${b.v.seeds} · 🏅 ${b.v.badges || 0}${b.v.pet2 ? ` · 둘째 ${esc(b.v.pet2.name)}` : ""}</small>
+      <em>${new Date(b.v._at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} 저장</em></div>
+      <button class="go" data-bk="${i}">이걸로 복원</button></div>`).join("");
+    $("bkList").querySelectorAll("[data-bk]").forEach(btn => btn.onclick = async () => {
+      const b = bks[+btn.dataset.bk];
+      if (!confirm(`${b.id.slice(4, 6)}/${b.id.slice(6)} 백업으로 되돌릴까?\nLv.${lvl(b.v.exp || 0).l} · 🌻 ${b.v.seeds}\n\n지금 기록은 이 백업으로 바뀌어!`)) return;
+      btn.disabled = true;
+      try {
+        const now = await getDoc(doc(db, "hamsters", id)), rev = (now.exists() ? now.data().rev || 0 : 0) + 1;
+        const { _at, ...data } = b.v;
+        const log = [{ t: Date.now(), m: `🔄 운영자가 ${b.id.slice(4, 6)}월 ${b.id.slice(6)}일 기록으로 복원해줬어요` }, ...((now.exists() && now.data().log) || [])].slice(0, 20);
+        await setDoc(doc(db, "hamsters", id), { ...data, log, seen: now.exists() ? now.data().seen || 0 : 0, last: Date.now(), rev, dev: "admin", ver: APP_VERSION, restoredAt: Date.now() });
+        toast("🔄 복원 완료! 친구 화면도 자동으로 바뀌어"); openDashboard();
+      } catch (e) { console.error(e); toast(e.code === "permission-denied" ? "복원 실패… Firestore 규칙 게시했는지 확인해줘" : "복원 실패…"); btn.disabled = false; }
+    });
+  } catch (e) { console.error(e); if ($("bkList")) $("bkList").innerHTML = `<p class="mnote">못 불러왔어… 규칙을 확인해줘</p>`; }
+}
+
+
+/* =========================================================
+   v25 ⛄ 다 같이 눈사람 만들기 (12월~1월, 비·천둥 오는 날 제외)
+   snowman/{YYYYMMDD} : body·head(0~100) · who{uid: 굴린 횟수} · votes{uid: hat|bucket|santa}
+   ========================================================= */
+const SN_COST = 3, SN_STEP = 4, SN_MAX_ROLL = 20, SN_HATS = { hat: "🎩 신사 모자", bucket: "🪣 양동이", santa: "🎅 산타 모자" };
+let snUnsub = null, snNow = null, snBusy = false;
+const snSeason = () => { const m = new Date().getMonth(); return m === 11 || m === 0; };
+const snRainy = () => WX === "rain" || WX === "storm";
+const snRef = () => doc(db, "snowman", dayKey());
+const snRolls = () => S.snRoll?.day === today() ? S.snRoll.n : 0;
+const snDone = d => (d?.head || 0) >= 100;
+const snHat = d => { const c = {}; Object.values(d?.votes || {}).forEach(v => c[v] = (c[v] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || "hat"; };
+function snowArt(d) {
+  const b = d?.body || 0, h = d?.head || 0, done = snDone(d), hat = snHat(d);
+  const br = 5 + Math.round(b / 100 * 7), hr = h ? 3 + Math.round(h / 100 * 5) : 0;
+  return art(30, 46, ({ E, R, P }) => {
+    const by = 45 - br; E(15, by, br, br, "w"); E(15 - br * .3, by - br * .35, br * .5, br * .4, "W");
+    if (hr) {
+      const hy = by - br - hr + 2; E(15, hy, hr, hr, "w");
+      if (done) {
+        P(13, hy - 1, "k"); P(17, hy - 1, "k"); R(15, hy + 1, 19, hy + 1, "o"); P(15, hy + 2, "o");
+        R(15 - br + 3, hy + hr, 15 + br - 3, hy + hr + 1, "r"); R(18, hy + hr + 2, 20, hy + hr + 5, "r");
+        if (hat === "hat") { R(9, hy - hr - 1, 21, hy - hr, "k"); R(11, hy - hr - 6, 19, hy - hr - 1, "k"); R(11, hy - hr - 2, 19, hy - hr - 2, "r"); }
+        if (hat === "bucket") { for (let y = hy - hr - 6; y <= hy - hr; y++) { const w = 4 + Math.round((y - (hy - hr - 6)) * .5); R(15 - w, y, 15 + w, y, "g"); } R(10, hy - hr - 4, 20, hy - hr - 4, "G"); }
+        if (hat === "santa") { for (let y = hy - hr - 6; y <= hy - hr; y++) { const w = Math.round((y - (hy - hr - 6)) * .9) + 1; R(15 - w + 2, y, 15 + w + 2, y, "r"); } R(8, hy - hr, 22, hy - hr + 1, "w"); E(19, hy - hr - 7, 1.6, 1.6, "w"); }
+        for (const y of [by - 3, by + 1, by + 5]) P(15, y, "k");
+        R(15 - br - 4, by - 4, 15 - br, by - 4, "a"); P(15 - br - 5, by - 5, "a"); R(15 + br, by - 4, 15 + br + 4, by - 4, "a"); P(15 + br + 5, by - 5, "a");
+      }
+    }
+  }, { w: "#ffffff", W: "#eef5ff", k: "#2a2a3a", o: "#ff9f4a", r: "#ef4f5a", g: "#9aa3ad", G: "#6f7780", a: "#8a5a3c" }, { flat: "kor" });
+}
+function startSnowman() {
+  const box = $("snBox"); if (!box) return;
+  if (!snSeason()) { box.hidden = true; return; }
+  box.hidden = false;
+  if (!snUnsub) snUnsub = onSnapshot(snRef(), x => { snNow = x.exists() ? x.data() : null; paintSnow(); }, e => { console.error(e); box.innerHTML = `<p class="mnote">눈사람을 못 불러왔어… (Firestore 규칙 게시 확인)</p>`; });
+  paintSnow();
+}
+function paintSnow() {
+  const box = $("snBox"); if (!box || !S) return;
+  const d = snNow || { body: 0, head: 0, who: {}, votes: {} }, done = snDone(d), stage = done ? 3 : (d.body || 0) >= 100 ? 2 : 1;
+  const pct = stage === 1 ? d.body || 0 : stage === 2 ? d.head || 0 : 100, who = Object.keys(d.who || {}).length, mine = d.who?.[uid] || 0;
+  const rainy = snRainy(), myVote = d.votes?.[uid], got = S.snGot === dayKey();
+  // 광장 위에 눈사람
+  let f = $("pzSnow");
+  if (!f && $("pzField")) { f = document.createElement("div"); f.id = "pzSnow"; f.className = "pzSnow"; $("pzField").appendChild(f); }
+  if (f) { f.hidden = !(d.body > 0) || rainy && !done; f.innerHTML = snowArt(d) + `<em>${done ? "⛄ 완성!" : `⛄ ${stage === 1 ? "몸통" : "머리"} ${pct}%`}</em>`; }
+  const steps = [["① 몸통 굴리기", 1], ["② 머리 굴리기", 2], ["③ 꾸미기 투표", 3]].map(([n, k]) => `<span class="snStep ${stage === k ? "on" : stage > k ? "ok" : ""}">${stage > k ? "✅ " : ""}${n}${stage === k && k < 3 ? ` <b>${pct}%</b>` : ""}</span>`).join("");
+  let act;
+  if (rainy && !done) act = `<button class="go snBtn" disabled>☔ 비가 와서<br><small>오늘은 눈이 녹아</small></button>`;
+  else if (!done) act = `<button class="go snBtn" id="snRoll" ${snRolls() >= SN_MAX_ROLL ? "disabled" : ""}>❄️ 눈 굴리기<br><small>기운 ${SN_COST} · 오늘 ${snRolls()}/${SN_MAX_ROLL}</small></button>`;
+  else if (mine && !got) act = `<button class="go snBtn" id="snGet">🎁 보상 받기<br><small>🌻+15 · 🧣 목도리</small></button>`;
+  else act = `<button class="go snBtn" disabled>${got ? "✅ 보상 받음" : "⛄ 오늘 완성!"}<br><small>${mine ? "" : "다음엔 같이 굴리자!"}</small></button>`;
+  box.innerHTML = `<div class="snArt">${snowArt(d)}</div><div class="snMid">
+      <div class="snT">⛄ 다 같이 눈사람 만들기 <small>12월~1월 · 매일 새 눈사람${rainy ? " · ☔ 오늘은 비" : ""}</small></div>
+      <div class="snSteps">${steps}</div>
+      <div class="snBar"><i style="width:${stage === 3 ? 100 : pct}%"></i></div>
+      ${stage === 3 ? `<div class="snVote">${Object.entries(SN_HATS).map(([k, n]) => `<button data-vote="${k}" class="${myVote === k ? "on" : ""}" ${mine ? "" : "disabled"}>${n} <b>${Object.values(d.votes || {}).filter(v => v === k).length}</b></button>`).join("")}</div>` : ""}
+      <div class="snInfo">같이 굴린 친구 <b>${who}</b>명 · 나 <b>${mine}</b>번 굴림 · 완성하면 참여한 모두 🌻+15 · 🧣 눈사람 목도리(한정)</div></div>${act}`;
+  if ($("snRoll")) $("snRoll").onclick = rollSnow;
+  if ($("snGet")) $("snGet").onclick = claimSnow;
+  box.querySelectorAll("[data-vote]").forEach(b => b.onclick = () => updateDoc(snRef(), { [`votes.${uid}`]: b.dataset.vote }).catch(e => { console.error(e); toast("투표 실패…"); }));
+}
+async function rollSnow() {
+  if (snBusy || !S) return;
+  if (S.sleeping) { toast("자고 있어 💤"); return; }
+  if (S.energy < SN_COST) { toast(`기운이 ${SN_COST} 필요해 🌙`); return; }
+  if (snRolls() >= SN_MAX_ROLL) { toast(`오늘은 ${SN_MAX_ROLL}번까지만 굴릴 수 있어`); return; }
+  snBusy = true;
+  try {
+    let d = snNow;
+    if (!d) { try { await setDoc(snRef(), { body: 0, head: 0, who: {}, votes: {}, day: dayKey() }); } catch (e) { } d = { body: 0, head: 0 }; }
+    const field = (d.body || 0) < 100 ? "body" : "head", add = Math.min(SN_STEP, 100 - (d[field] || 0));
+    if (add <= 0) return;
+    await updateDoc(snRef(), { [field]: increment(add), [`who.${uid}`]: increment(1), last: Date.now() });
+    S.energy = clamp(S.energy - SN_COST); S.snRoll = { day: today(), n: snRolls() + 1 };
+    plazaMis("greet"); render(); save();
+    const me = plazaPets.get(uid); if (me) showPzEmo(me, "❄️");
+  } catch (e) {
+    console.error(e);
+    toast(e.code === "permission-denied" ? "다른 친구랑 동시에 굴렸나봐! 한 번 더 눌러줘 ❄️" : "굴리기 실패… 잠시 후 다시");
+  } finally { snBusy = false; }
+}
+function claimSnow() {
+  if (!snDone(snNow) || !snNow?.who?.[uid] || S.snGot === dayKey()) return;
+  S.snGot = dayKey(); S.seeds += 15;
+  const first = !(S.accOwned || []).includes("snowscarf");
+  if (first) S.accOwned = [...(S.accOwned || []), "snowscarf"];
+  addLog(`⛄ 친구들이랑 눈사람 완성! 🌻+15${first ? " · 🧣 눈사람 목도리 획득" : ""}`);
+  render(); save(true); paintSnow();
+  toast(first ? "⛄ 완성 보상! 🌻+15 · 🧣 눈사람 목도리 (옷장에서 입혀봐)" : "⛄ 완성 보상! 🌻+15");
 }

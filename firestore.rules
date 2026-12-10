@@ -23,7 +23,7 @@ service cloud.firestore {
         && validHam();
       // v25: 저장 번호(rev)가 서버보다 딱 1 클 때만 저장 → 켜둔 예전 화면(다른 기기·탭)이 최신 기록을 덮어쓰지 못함
       allow update: if request.auth != null
-        && request.auth.uid == uid
+        && (request.auth.uid == uid || isDev())          // v25: 운영자는 백업 복원 가능
         && validHam()
         && request.resource.data.rev == resource.data.get("rev", 0) + 1;
       allow delete: if request.auth != null && request.auth.uid == uid;
@@ -45,6 +45,13 @@ service cloud.firestore {
         allow update: if request.auth != null && request.auth.uid == uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["applied"]);
         allow delete: if request.auth != null && request.auth.uid == uid;
+      }
+
+      // v25 자동 백업: 본인이 쓰고, 본인·운영자가 읽기, 7일 지난 건 지우기
+      match /backups/{bid} {
+        allow read: if request.auth != null && (request.auth.uid == uid || isDev());
+        allow create, update: if request.auth != null && request.auth.uid == uid && bid.matches("[0-9]{8}");
+        allow delete: if request.auth != null && (request.auth.uid == uid || isDev());
       }
 
       // v23 방 좋아요: 친구 1명당 하루 1번 (id = 내uid_YYYYMMDD), 방 주인이 접속하면 applied 처리
@@ -106,6 +113,20 @@ service cloud.firestore {
         allow delete: if request.auth != null && request.auth.uid == uid;
       }
     }
+    // v25 눈사람: 로그인하면 같이 굴리기 (한 번에 최대 +4, 0~100, 줄어들 수 없음)
+    match /snowman/{day} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && day.matches("[0-9]{8}")
+        && request.resource.data.body == 0 && request.resource.data.head == 0;
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["body", "head", "who", "votes", "last"])
+        && request.resource.data.body >= resource.data.body && request.resource.data.body <= 100
+        && request.resource.data.head >= resource.data.head && request.resource.data.head <= 100
+        && request.resource.data.body - resource.data.body <= 4
+        && request.resource.data.head - resource.data.head <= 4
+        && (request.resource.data.head == 0 || resource.data.body == 100);
+    }
+
     // v24 실시간 공지: 누구나 읽기, 운영자만 쓰기
     match /notice/{nid} {
       allow read: if true;
