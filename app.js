@@ -515,11 +515,13 @@ $("adoptForm").addEventListener("submit", e => {
 
 /* ===== 저장 ===== */
 function save(now) { clearTimeout(saveT); if (now) flush(); else saveT = setTimeout(flush, 1200); }
+// Firestore는 값이 undefined인 칸이 있으면 저장을 통째로 거부 → 저장 전에 빼기
+const noUndef = o => Array.isArray(o) ? o.map(noUndef) : o && typeof o === "object" && o.constructor === Object ? Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => [k, noUndef(v)])) : o;
 async function flush() {
   if (!S || !ref || adopting) return;
   if (writing) { pending = true; return; }
   writing = true;
-  const next = { ...S, rev: lastRev + 1, dev: DEV_ID, ver: APP_VERSION };
+  const next = noUndef({ ...S, rev: lastRev + 1, dev: DEV_ID, ver: APP_VERSION });
   try { await setDoc(ref, next); lastRev = next.rev; S.rev = next.rev; S.dev = DEV_ID; }
   catch (e) {
     console.error(e);
@@ -2279,8 +2281,8 @@ const canAdopt2 = () => lvl(S.exp).l >= ADOPT2_LV || !!S.adopt2Ticket;
 
 function swapPets(silent) {
   if (!S.pet2) return;
-  const o = {}; PK.forEach(k => o[k] = S[k]);
-  PK.forEach(k => S[k] = S.pet2[k]);
+  const o = {}; PK.forEach(k => o[k] = S[k] ?? null);
+  PK.forEach(k => S[k] = S.pet2[k] ?? null);
   S.pet2 = { ...S.pet2, ...o };
   S.swapped = !S.swapped;                                           // v28: 탭 순서는 그대로 (첫째가 늘 왼쪽)
   const a = $("ham").style.left, b = $("ham2").style.left;          // 화면 위치도 맞바꿔서 자연스럽게
@@ -2599,7 +2601,8 @@ const CHANGELOGS = [
     "💢 미니게임·창이 열려 있을 땐 둘이 안 싸워 (싸움 팝업이 게임 방해하던 문제)",
     "🧼 청결 등 일부 이모지가 예전 윈도우에서 네모로 깨지던 문제 수정",
     "🐟 물고기 도감에서 겨울 물고기 카드가 화면 왼쪽 위로 튀어나가던 문제 수정",
-    "🎁 보물 상자에서 레벨·업적 한정템이 나오던 문제 수정"] },
+    "🎁 보물 상자에서 레벨·업적 한정템이 나오던 문제 수정",
+    "💾 둘째랑 바꿔 돌본 뒤 '저장 실패'가 뜨던 문제 수정"] },
   { v: "v29", items: [
     "🏙 도시 가게마다 파는 게 달라졌어! 🛋 가구점(가구·벽지·바닥·확장) · 🎀 옷가게(액세서리) · 🛒 씨앗 마트(특별 아이템) · 🍪 간식 가게(간식)",
     "🎣 낚시 용품점은 낚싯대·요리만, 🏛 박물관은 도감만 · 낚시는 광장 연못이나 🎰 오락실에서",
@@ -4005,7 +4008,7 @@ async function autoBackup() {
   const key = dayKey();
   try {
     const { log, ...rest } = S;
-    await setDoc(doc(db, "hamsters", uid, "backups", key), { ...rest, log: (log || []).slice(0, 5), _at: Date.now() });
+    await setDoc(doc(db, "hamsters", uid, "backups", key), noUndef({ ...rest, log: (log || []).slice(0, 5), _at: Date.now() }));
     if (S.backupDay !== key) {
       S.backupDay = key; save();
       const q = await getDocs(collection(db, "hamsters", uid, "backups"));
