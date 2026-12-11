@@ -2,6 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, writeBatch, serverTimestamp, getCountFromServer, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import * as CFG from "./firebase-config.js";
+import { wipeAccount } from "./account.js";
 // 모바일 로그인 오류(missing initial state) 해결:
 // 배포 사이트에서는 authDomain 을 내 사이트 주소로 → vercel.json 이 /__/auth/ 요청을 firebaseapp.com 으로 넘겨줌
 const firebaseConfig = { ...CFG.firebaseConfig };
@@ -14,6 +15,190 @@ const db = getFirestore(fbApp);
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* =========================================================
+   v37 🛡 출시 준비: 금지어 · 차단 · 신고 · 약관 동의 · 계정 삭제 · 뒤로가기
+   ========================================================= */
+let wiping = false, banned = false, pendingAgree = null;
+const TERMS_V = 1;
+// "새끼(아기 동물)·시바견·보지 마·자지 마·걸레질"처럼 게임에서 평범하게 쓰는 말은 안 걸리게 골랐어
+const BAD_WORDS = ["씨발", "시발", "씨바", "ㅅㅂ", "ㅆㅂ", "병신", "븅신", "ㅂㅅ", "개새끼", "개새기", "이새끼", "저새끼", "니새끼", "새끼야", "ㅅㄲ", "좆", "존나", "졸라", "ㅈㄴ", "지랄", "ㅈㄹ", "미친놈", "미친년", "미친새", "닥쳐", "꺼져", "엿먹", "느금", "니애미", "니애비", "엠창", "창녀", "걸레년", "섹스", "야동", "fuck", "shit", "bitch"];
+const reEsc = c => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const BAD_RE = new RegExp(BAD_WORDS.map(w => [...w.replace(/\s/g, "")].map(reEsc).join("[\\s\\d._~*-]*")).join("|"), "gi");
+const hasBad = t => { BAD_RE.lastIndex = 0; return BAD_RE.test(t || ""); };
+const clean = t => String(t ?? "").replace(BAD_RE, m => "♡".repeat(Math.min(4, [...m.replace(/\s/g, "")].length)));
+const isBlocked = id => !!id && !!S?.blocked?.some(b => b.id === id);
+
+/* 🚨 신고 · 🚫 차단 메뉴 (광장 수다 · 친구 집 · 한마디) */
+const REPORT_WHY = { abuse: "욕설·비하", bully: "괴롭힘·위협", sexual: "성적인 내용", privacy: "개인정보 노출", spam: "도배·광고", name: "부적절한 이름", cheat: "부정 이용(치트)", etc: "기타" };
+function openUserMenu(t, mode = "menu") {
+  if (!S || !t?.id || t.id === uid) return;
+  const head = `<div class="umHead"><span class="art">${spr(t.breed || "golden")}</span><div><b>${esc(t.owner || "친구")}네 ${esc(t.name || "")}</b>${t.text ? `<small>“${esc(clean(t.text))}”</small>` : ""}</div></div>`;
+  const dev = isDev();
+  if (mode === "menu") {
+    openModal("🛡 신고 · 차단", `${head}<div class="umBtns">
+      <button class="ghost" id="umRep">🚨 신고하기<small>운영자가 확인하고 조치해요</small></button>
+      <button class="ghost" id="umBlk">${isBlocked(t.id) ? "✅ 차단 풀기" : "🚫 차단하기"}<small>이 사람의 수다·한마디·모습이 보이지 않아요</small></button>
+      ${dev && t.msgId ? `<button class="ghost danger" id="umDel">🗑 (운영자) 이 글 삭제</button>` : ""}
+      ${dev ? `<button class="ghost danger" id="umBan">⛔ (운영자) 채팅·한마디 제한 / 해제</button>` : ""}</div>`);
+    $("umRep").onclick = () => openUserMenu(t, "report");
+    $("umBlk").onclick = () => openUserMenu(t, "block");
+    if ($("umDel")) $("umDel").onclick = async () => { try { await deleteDoc(doc(db, "plaza", t.msgId)); toast("🗑 글 삭제됨"); closeModal(); } catch (e) { console.error(e); toast("삭제 실패 (규칙 게시 확인)"); } };
+    if ($("umBan")) $("umBan").onclick = () => toggleBan(t.id, t.owner);
+    return;
+  }
+  if (mode === "block") {
+    if (isBlocked(t.id)) { S.blocked = S.blocked.filter(b => b.id !== t.id); save(true); toast("✅ 차단을 풀었어요"); closeModal(); refreshBlocked(); return; }
+    openModal("🚫 차단할까요?", `${head}<p class="mnote">차단하면 이 사람의 광장 수다·한마디·방문이 보이지 않고, 랭킹·광장·도시에서도 보이지 않아요. 상대방에게는 알리지 않아요. ⚙️ 설정 → 차단 목록에서 언제든 풀 수 있어요.</p>
+      <div class="mrow"><button class="ghost" id="bkNo">취소</button><button class="go" id="bkGo">🚫 차단하기</button></div>`);
+    $("bkNo").onclick = closeModal;
+    $("bkGo").onclick = () => {
+      S.blocked = [...(S.blocked || []).filter(b => b.id !== t.id), { id: t.id, owner: String(t.owner || "").slice(0, 10), name: String(t.name || "").slice(0, 10), t: Date.now() }].slice(-200);
+      save(true); toast("🚫 차단했어요"); closeModal(); refreshBlocked();
+    };
+    return;
+  }
+  // report
+  openModal("🚨 신고하기", `${head}<p class="mnote">어떤 문제가 있었나요? 신고한 사람은 상대에게 알려지지 않아요.</p>
+    <div class="repWhy" id="repWhy">${Object.entries(REPORT_WHY).map(([k, n]) => `<button data-w="${k}">${n}</button>`).join("")}</div>
+    <textarea id="repMemo" maxlength="100" placeholder="(선택) 자세한 내용을 적어 주세요 · 100자까지"></textarea>
+    <label class="repBlk"><input type="checkbox" id="repAlso" checked> 이 사람 차단도 같이 하기</label>
+    <div class="mrow"><button class="ghost" id="repNo">취소</button><button class="go" id="repGo" disabled>🚨 신고 보내기</button></div>`);
+  let why = null;
+  $("repWhy").onclick = e => { const b = e.target.closest("[data-w]"); if (!b) return; why = b.dataset.w; $("repWhy").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); $("repGo").disabled = false; };
+  $("repNo").onclick = closeModal;
+  $("repGo").onclick = async () => {
+    $("repGo").disabled = true;
+    try {
+      await addDoc(collection(db, "reports"), { from: uid, fromOwner: String(S.owner || "").slice(0, 10), target: t.id, targetOwner: String(t.owner || "").slice(0, 10), targetName: String(t.name || "").slice(0, 10),
+        kind: t.kind || "user", text: String(t.text || "").slice(0, 100), msgId: t.msgId || "", why, memo: ($("repMemo").value || "").trim().slice(0, 100), t: Date.now(), status: "open" });
+      if ($("repAlso").checked && !isBlocked(t.id)) { S.blocked = [...(S.blocked || []), { id: t.id, owner: String(t.owner || "").slice(0, 10), name: String(t.name || "").slice(0, 10), t: Date.now() }]; save(true); refreshBlocked(); }
+      toast("🚨 신고가 접수됐어요. 운영자가 확인할게요, 고마워요!"); closeModal();
+    } catch (e) { console.error(e); toast("신고를 보내지 못했어요. 잠시 후 다시 해 주세요 (계속 안 되면 🙋 문의 게시판으로)"); $("repGo").disabled = false; }
+  };
+}
+function refreshBlocked() {
+  rows = rows.filter(r => !isBlocked(r.id));
+  plazaMsgs = plazaMsgs.filter(m => !isBlocked(m.uid));
+  drawRank(); if (plazaOn) { plazaSync(); paintPlazaLog(); } if (cityOn) paintCityFriends();
+  if (visitId && isBlocked(visitId)) visitId = null;
+  if (!lowData || plazaOn || cityOn) pollRows();          // 차단 풀면 다시 보이게
+}
+function openBlockList() {
+  const L = S?.blocked || [];
+  openModal("🚫 차단 목록", L.length ? `<ul class="blkList">${L.map(b => `<li><span><b>${esc(b.owner || "친구")}네 ${esc(b.name || "")}</b><small>${new Date(b.t).toLocaleDateString("ko-KR")} 차단</small></span><button class="ghost" data-ub="${esc(b.id)}">차단 풀기</button></li>`).join("")}</ul>`
+    : `<p class="mnote">차단한 사람이 없어요.</p>`);
+  $("mBody").querySelectorAll("[data-ub]").forEach(b => b.onclick = () => { S.blocked = (S.blocked || []).filter(x => x.id !== b.dataset.ub); save(true); refreshBlocked(); toast("✅ 차단을 풀었어요"); openBlockList(); });
+}
+const gbRep = (from, t) => from && from !== uid ? `<button class="gbRep" data-gbf="${esc(from)}" data-gbt="${t}" aria-label="신고·차단">⋯</button>` : "";
+function bindGbRep() {
+  $("mBody").querySelectorAll("[data-gbf]").forEach(b => b.onclick = () => {
+    const g = (S.guestbook || []).find(x => x.from === b.dataset.gbf && String(x.t) === b.dataset.gbt) || {};
+    openUserMenu({ id: b.dataset.gbf, owner: g.owner, name: g.name, breed: g.breed, kind: "note", text: g.msg });
+  });
+}
+async function toggleBan(id, owner) {
+  try {
+    const r = doc(db, "bans", id), x = await getDoc(r);
+    if (x.exists()) { await deleteDoc(r); toast(`✅ ${owner || "친구"}네 제한 해제`); }
+    else { await setDoc(r, { t: Date.now(), owner: String(owner || "").slice(0, 10) }); toast(`⛔ ${owner || "친구"}네 채팅·한마디 제한`); }
+  } catch (e) { console.error(e); toast("실패 (규칙 게시 확인)"); }
+}
+/* 운영자: 🚨 신고 관리 */
+async function openReports() {
+  openModal("🚨 신고 관리", `<p class="mnote">불러오는 중…</p>`);
+  try {
+    const q = await getDocs(query(collection(db, "reports"), orderBy("t", "desc"), limit(100)));
+    const L = q.docs.map(d => ({ id: d.id, v: d.data() }));
+    const ids = [...new Set(L.map(x => x.v.target))], bans = new Set();
+    await Promise.all(ids.map(i => getDoc(doc(db, "bans", i)).then(b => b.exists() && bans.add(i)).catch(() => { })));
+    const open = L.filter(x => x.v.status === "open").length;
+    $("mBody").innerHTML = `<p class="mnote">처리 안 한 신고 <b>${open}</b>건 · 최근 100건 · 신고는 처리 후 1년 안에 지워줘</p>` + (L.length ? `<ul class="repList">${L.map(({ id, v }) => `<li class="${v.status === "open" ? "open" : ""}">
+      <div><b>${REPORT_WHY[v.why] || v.why}</b> · ${({ chat: "💬 광장 수다", note: "📮 한마디", user: "🏠 사용자" })[v.kind] || v.kind} <small>${new Date(v.t).toLocaleString("ko-KR")}</small></div>
+      <div>🎯 <b>${esc(v.targetOwner)}네 ${esc(v.targetName)}</b> ${bans.has(v.target) ? `<em class="banTag">⛔ 제한 중</em>` : ""} <small>← ${esc(v.fromOwner)}네가 신고</small></div>
+      ${v.text ? `<div class="repTx">“${esc(v.text)}”</div>` : ""}${v.memo ? `<div class="repTx">📝 ${esc(v.memo)}</div>` : ""}
+      <div class="repAct">${v.msgId ? `<button data-rd="${esc(v.msgId)}">🗑 글 삭제</button>` : ""}<button data-rb="${esc(v.target)}" data-ro="${esc(v.targetOwner)}">${bans.has(v.target) ? "✅ 제한 해제" : "⛔ 제한"}</button>${v.status === "open" ? `<button data-rs="${id}">✔ 처리 완료</button>` : `<span class="done">✔ 처리됨</span>`}<button data-rx="${id}">신고 지우기</button></div></li>`).join("")}</ul>` : `<p class="mnote">신고가 없어 🎉</p>`);
+    const act = async (fn, msg) => { try { await fn(); toast(msg); openReports(); } catch (e) { console.error(e); toast("실패 (규칙 게시 확인)"); } };
+    $("mBody").querySelectorAll("[data-rd]").forEach(b => b.onclick = () => act(() => deleteDoc(doc(db, "plaza", b.dataset.rd)), "🗑 글 삭제됨"));
+    $("mBody").querySelectorAll("[data-rb]").forEach(b => b.onclick = async () => { await toggleBan(b.dataset.rb, b.dataset.ro); openReports(); });
+    $("mBody").querySelectorAll("[data-rs]").forEach(b => b.onclick = () => act(() => updateDoc(doc(db, "reports", b.dataset.rs), { status: "done", doneAt: Date.now() }), "✔ 처리 완료"));
+    $("mBody").querySelectorAll("[data-rx]").forEach(b => b.onclick = () => act(() => deleteDoc(doc(db, "reports", b.dataset.rx)), "신고 지움"));
+  } catch (e) { console.error(e); $("mBody").innerHTML = `<p class="mnote">못 불러왔어… (Firestore 규칙 게시 확인)</p>`; }
+}
+
+/* 📄 약관 · 개인정보 · 만 14세 동의 (처음 한 번) */
+function agreeGate() {
+  let ok = false;
+  try { ok = (S?.agree?.v || 0) >= TERMS_V || +localStorage.getItem("agree_" + uid) >= TERMS_V; } catch (e) { }
+  if (ok) { if (S && !S.agree) S.agree = { v: TERMS_V, t: Date.now() }; return Promise.resolve(); }
+  return new Promise(res => {
+    const el = document.createElement("div"); el.className = "agreeGate"; el.id = "agreeGate";
+    el.innerHTML = `<div class="agBox"><h2>🐹 시작하기 전에</h2><p>햄찌 키우기는 여러 사람이 함께하는 게임이라, 아래 내용에 동의해 주셔야 시작할 수 있어요.</p>
+      <label class="agAll"><input type="checkbox" id="agAll"> <b>모두 동의합니다</b></label>
+      <label><input type="checkbox" class="agC"> [필수] <a href="/terms.html" target="_blank" rel="noopener">이용약관 · 운영정책</a> 동의</label>
+      <label><input type="checkbox" class="agC"> [필수] <a href="/privacy.html" target="_blank" rel="noopener">개인정보 수집·이용</a> 동의</label>
+      <label><input type="checkbox" class="agC"> [필수] 만 14세 이상입니다</label>
+      <p class="agNote">욕설·괴롭힘·개인정보(실명·연락처) 올리기는 금지예요. 불편한 사람은 🚨 신고·🚫 차단할 수 있어요.</p>
+      <div class="mrow"><button class="ghost" id="agNo">동의하지 않음</button><button class="go" id="agGo" disabled>시작하기</button></div></div>`;
+    document.body.appendChild(el);
+    const cs = [...el.querySelectorAll(".agC")], sync = () => { const all = cs.every(c => c.checked); $("agAll").checked = all; $("agGo").disabled = !all; };
+    cs.forEach(c => c.onchange = sync);
+    $("agAll").onchange = () => { cs.forEach(c => c.checked = $("agAll").checked); sync(); };
+    $("agNo").onclick = async () => { el.querySelector(".agBox").innerHTML = `<h2>🐹 알겠어요</h2><p>동의하지 않으면 게임을 이용할 수 없어요. 만 14세 미만이라면 조금 더 큰 뒤에 다시 만나요!</p><div class="mrow"><button class="go" id="agBack">처음으로</button></div>`; $("agBack").onclick = async () => { await signOut(auth); location.reload(); }; };
+    $("agGo").onclick = () => {
+      pendingAgree = { v: TERMS_V, t: Date.now() };
+      try { localStorage.setItem("agree_" + uid, String(TERMS_V)); } catch (e) { }
+      if (S) { S.agree = pendingAgree; }
+      el.remove(); res();
+    };
+  });
+}
+
+/* 🗑 계정·데이터 삭제 (Google Play 요구사항 · 웹은 /delete.html) */
+function openDeleteAccount() {
+  openModal("🗑 계정·데이터 삭제", `<div class="delBox"><p><b>지워지는 것:</b> 내 아이(둘째·아기 포함), 레벨·씨앗·가구·도감 등 모든 기록과 백업, 내 광장 수다·문의, 받은 한마디·방문·좋아요·선물함, 로그인 계정</p>
+    <p><b>남는 것:</b> 친구 방에 남긴 한마디·방문 기록 · 신고 기록(최대 1년)</p>
+    <p class="delWarn">⚠️ 지우면 되돌릴 수 없어요. 운영자도 복원할 수 없어요.</p>
+    <p>정말 지우려면 아래 칸에 <b>삭제</b>라고 적어 주세요</p><input id="delIn" maxlength="4" placeholder="삭제" autocomplete="off">
+    <p class="mnote" id="delMsg">삭제하기 전에 본인 확인을 위해 구글 로그인 창이 한 번 더 떠요</p>
+    <div class="mrow"><button class="ghost" id="delNo">취소</button><button class="go danger" id="delGo" disabled>영구 삭제</button></div></div>`);
+  $("delIn").oninput = () => $("delGo").disabled = $("delIn").value.trim() !== "삭제";
+  $("delNo").onclick = () => openSettings();
+  $("delGo").onclick = async () => {
+    $("delGo").disabled = true; $("delNo").disabled = true;
+    wiping = true; clearTimeout(saveT);
+    try {
+      await wipeAccount(db, auth, m => { if ($("delMsg")) $("delMsg").textContent = "⏳ " + m; });
+      try { localStorage.removeItem("agree_" + uid); } catch (e) { }
+      $("mBody").innerHTML = `<div class="delBox"><h4>✅ 삭제가 끝났어요</h4><p>그동안 함께해 주셔서 고마워요 🐹💛</p></div>`;
+      setTimeout(() => location.reload(), 2500);
+    } catch (e) {
+      console.error(e); wiping = false;
+      if ($("delMsg")) $("delMsg").textContent = e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request" ? "본인 확인 창을 닫아서 멈췄어요. 다시 눌러 주세요" : e.message === "wrong-account" ? "지금 로그인한 계정으로 확인해 주세요" : `삭제하지 못했어요 (${e.code || e.message}) · 계속 안 되면 개인정보처리방침에 있는 이메일로 요청해 주세요`;
+      $("delGo").disabled = false; $("delNo").disabled = false;
+    }
+  };
+}
+
+/* 📱 안드로이드 뒤로가기: 앱이 꺼지지 않고 창·광장·도시를 하나씩 닫기 */
+let navPushed = false, navIgnore = false, navT = 0;
+const navOpenNow = () => !$("modal").hidden || plazaOn || cityOn || (typeof editing !== "undefined" && editing);
+function navSync() {
+  navT = 0;
+  if (navOpenNow()) { if (!navPushed) { history.pushState({ hz: 1 }, ""); navPushed = true; } }
+  else if (navPushed) { navPushed = false; navIgnore = true; history.back(); }
+}
+function navSoon() { if (!navT) navT = setTimeout(navSync, 0); }
+addEventListener("popstate", () => {
+  if (navIgnore) { navIgnore = false; return; }
+  navPushed = false;
+  if ($("agreeGate")) return;
+  if (!$("modal").hidden) { if ($("fiExit")) $("fiExit").remove(); else userClose(); }
+  else if (typeof editing !== "undefined" && editing) { $("editDone").click(); }
+  else if (plazaOn) closePlaza();
+  else if (cityOn) closeCity();
+  navSoon();
+});
 
 /* =========================================================
    픽셀 스프라이트 (16x14)
@@ -541,9 +726,10 @@ $("adoptForm").addEventListener("submit", e => {
   e.preventDefault();
   const nm = $("nameIn").value.trim().slice(0, 10), ow = $("ownerIn").value.trim().slice(0, 10);
   if (!nm || !ow) return;
+  if (hasBad(nm) || hasBad(ow)) { toast("그 이름은 쓸 수 없어 🙏 고운 이름으로 지어줘"); return; }
   const now = Date.now(), keys = Object.keys(TRAITS), trait = keys[Math.floor(Math.random() * keys.length)];
   S = { owner: ow, name: nm, breed: pick, trait, hunger: 80, happy: 80, clean: 90, energy: 100, seeds: 20, exp: 0,
-        born: now, last: now, lastDaily: today(), sleeping: false, log: [] };
+        born: now, last: now, lastDaily: today(), sleeping: false, log: [], ...(pendingAgree ? { agree: pendingAgree } : {}) };
   addLog(`${nm}(이)를 입양했어요! 성격은 ${trait}`);
   save(true); startGame();
   toast(`${nm}(이)가 가족이 됐어! 🌻 씨앗 20개 받았어`);
@@ -555,6 +741,7 @@ function save(now) { clearTimeout(saveT); if (now) flush(); else saveT = setTime
 const noUndef = o => Array.isArray(o) ? o.map(noUndef) : o && typeof o === "object" && o.constructor === Object ? Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => [k, noUndef(v)])) : o;
 let saveFails = 0;
 async function flush() {
+  if (wiping) return;                                     // v37: 계정 삭제 중엔 저장 멈춤
   if (!S || !ref || adopting || (maintLock && !maintSaveOK)) return;   // v31: 서버 점검 중엔 저장 멈춤 (점검 보상 기운만 따로 저장)
   if (writing) { pending = true; return; }
   writing = true;
@@ -593,7 +780,15 @@ function openSettings() {
       <button class="tgl" id="setLow" aria-pressed="${lowData}"><i></i></button></div>
     <div class="setRow"><div><b>📅 출석 달력 자동으로 열기</b><small>날짜가 바뀌고 처음 들어오면 달력이 떠</small></div>
       <button class="tgl" id="setCal" aria-pressed="${calAutoOn}"><i></i></button></div>
-    <p class="mnote">설정은 이 기기에만 저장돼 (휴대폰·컴퓨터 따로)</p></div>`);
+    <p class="mnote">위 설정은 이 기기에만 저장돼 (휴대폰·컴퓨터 따로)</p>
+    <h4 class="setH">🔐 계정 · 안전</h4>
+    <div class="setRow"><div><b>🚫 차단 목록</b><small>차단한 사람의 수다·한마디·모습이 보이지 않아요</small></div><button class="ghost" id="setBlk">${(S?.blocked || []).length}명 관리</button></div>
+    <div class="setRow"><div><b>📄 이용약관 · 운영정책</b></div><a class="ghost setLink" href="/terms.html" target="_blank" rel="noopener">보기</a></div>
+    <div class="setRow"><div><b>🔒 개인정보처리방침</b></div><a class="ghost setLink" href="/privacy.html" target="_blank" rel="noopener">보기</a></div>
+    <div class="setRow"><div><b>🗑 계정·데이터 삭제</b><small>내 아이·기록·계정을 영구 삭제해요 (되돌릴 수 없어요)</small></div><button class="ghost danger" id="setDel">삭제하기</button></div>
+    <p class="mnote">🌤 날씨 정보: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) · 햄찌 키우기 ${APP_VERSION}</p></div>`);
+  $("setBlk").onclick = openBlockList;
+  $("setDel").onclick = openDeleteAccount;
   $("setTheme").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; document.documentElement.dataset.theme = b.dataset.v; try { localStorage.setItem("theme", b.dataset.v); } catch (er) { } paintTheme(); openSettings(); };
   $("setLow").onclick = () => { lowData = !lowData; try { localStorage.setItem("lowData", lowData ? "1" : "0"); } catch (er) { } paintLow(); syncRowsMode(); openSettings(); toast(lowData ? "📶 저데이터 모드 ON" : "📶 저데이터 모드 OFF"); };
   $("setCal").onclick = () => { calAutoOn = !calAutoOn; try { localStorage.setItem("calAuto", calAutoOn ? "1" : "0"); } catch (er) { } openSettings(); };
@@ -610,7 +805,7 @@ function paintLow() {
 document.getElementById("lowBtn")?.addEventListener("click", () => {
   lowData = !lowData; try { localStorage.setItem("lowData", lowData ? "1" : "0"); } catch (e) { }
   paintLow(); syncRowsMode();
-  toast(lowData ? "📶 저데이터 모드 ON · 랭킹은 5분마다 새로고침돼요 (광장·도시·낚시터는 들어가 있는 동안만 실시간)" : "📶 저데이터 모드 OFF · 다시 실시간이에요");
+  toast(lowData ? "📶 저데이터 모드 ON · 랭킹은 5분마다 새로고침돼 (광장·도시·낚시터는 들어가 있는 동안만 실시간)" : "📶 저데이터 모드 OFF · 다시 실시간이야");
 });
 /* v31 🌗 화면 모드 */
 const THEMES = [["light", "☀️ 밝게"], ["dark", "🌙 어둡게"], ["auto", "📱 기기 따라"]];
@@ -1484,6 +1679,7 @@ let editing = false;
 function setEditing(on) {
   editing = on;
   document.body.classList.toggle("editing", on);
+  navSoon();
   $("editBar").hidden = !on;
   if (on) toast("가구를 끌어서 원하는 자리에 놓아봐!");
 }
@@ -1701,8 +1897,9 @@ function openCloset() {
 /* ===== 📮 방명록 ===== */
 function openGuestbook() {
   const g = S.guestbook || [];
-  openModal("📮 방명록", g.length ? `<ul class="visitors">${g.map(v => `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b> <small>· ${v.type === "gift" ? "🎁 선물" : v.type === "note" ? "📮 한마디" : "💗 쓰다듬기"} · ${new Date(v.t).getMonth() + 1}/${new Date(v.t).getDate()} ${hhmm(v.t)}</small>${v.msg ? `<br><span class="gbMsg">“${esc(v.msg)}”</span>` : ""}</span></li>`).join("")}</ul>`
+  openModal("📮 방명록", g.length ? `<ul class="visitors">${g.map(v => `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b> <small>· ${v.type === "gift" ? "🎁 선물" : v.type === "note" ? "📮 한마디" : "💗 쓰다듬기"} · ${new Date(v.t).getMonth() + 1}/${new Date(v.t).getDate()} ${hhmm(v.t)}</small>${v.msg ? `<br><span class="gbMsg">“${esc(clean(v.msg))}”</span>` : ""}</span>${v.msg ? gbRep(v.from, v.t) : ""}</li>`).filter((x, i) => !isBlocked(g[i].from)).join("")}</ul>`
     : `<p class="mnote">아직 다녀간 친구가 없어. 친구들한테 링크를 공유해봐!</p>`);
+  bindGbRep();
 }
 $("shopBtn").addEventListener("click", () => S && shopAt(null));
 $("closetBtn").addEventListener("click", () => S && openCloset());
@@ -1767,8 +1964,9 @@ function openModal(title, html) {
   if ($("modal").hidden) lastFocus = document.activeElement;
   $("mTitle").textContent = title; $("mBody").innerHTML = html;
   $("modal").hidden = false; $("mClose").focus({ preventScroll: true });
+  navSoon();
 }
-function closeModal() { paid2 = false; shopOnly = fishOnly = null; if (fishLoc !== "pond") { const trip = fishLoc === "sea" || fishLoc === "forest"; fishLoc = "pond"; if (trip && cityOn) setTimeout(() => toast("🚌 도시로 돌아왔어!"), 200); } if (gameCleanup) { gameCleanup(); gameCleanup = null; } $("modal").hidden = true; lastFocus?.focus?.();
+function closeModal() { paid2 = false; shopOnly = fishOnly = null; if (fishLoc !== "pond") { const trip = fishLoc === "sea" || fishLoc === "forest"; fishLoc = "pond"; if (trip && cityOn) setTimeout(() => toast("🚌 도시로 돌아왔어!"), 200); } if (gameCleanup) { gameCleanup(); gameCleanup = null; } $("modal").hidden = true; lastFocus?.focus?.(); navSoon();
   if (typeof pendingCL !== "undefined" && pendingCL) { pendingCL = false; setTimeout(openChangelog, 300); } }
 /* v36: 낚시터에서 나갈 땐 한 번 물어보기 */
 function userClose() {
@@ -2390,6 +2588,7 @@ function startGame() {
   if (started) return; started = true;
   $("adopt").hidden = true; $("game").hidden = false; $("rank").hidden = false; $("askFoot").hidden = false;
   $("seeds").hidden = false; $("dayChip").hidden = false;
+  if (!S.agree && pendingAgree) S.agree = pendingAgree;    // v37 약관 동의 기록
   S.owned ??= [...(S.deco || [])]; S.pos ??= {}; S.acc ??= {}; S.accOwned ??= []; S.cage ??= 1;   // v8 이전 데이터 호환
   S.badges ??= 0; S.themes ??= []; S.wall ??= "basic"; S.floor ??= "basic"; S.seen = Date.now(); ensureMissions();
   $("badgeChip").hidden = false;
@@ -2513,6 +2712,7 @@ function openVisit(id, fromPlaza = false) {
     </div>
     <div class="likeRow"><button id="vLike" class="likeBtn"></button><span id="likeCnt"></span></div>
     <p class="vNote" id="vNote">친구 1명당 하루에 쓰다듬기 ${VMAX}번 + 선물 ${VMAX}번까지 할 수 있어!</p>
+    <div class="vSafe"><button class="ghost" id="vRep">🚨 신고</button><button class="ghost" id="vBlk">🚫 차단</button></div>
     <section class="noteBox"><h4>📮 한마디 남기기 <small>하루 1개 · 오늘 남긴 건 다시 쓰면 고쳐져</small></h4>
       <div class="noteRow"><input id="vMsg" maxlength="30" placeholder="예) ${esc(d.name)}야 귀여워! 또 놀러올게"><button class="go" id="vSend">남기기</button></div>
       <h4 class="nSub">✍️ 내가 남긴 한마디</h4><div id="myNotes"></div></section>`);
@@ -2520,6 +2720,8 @@ function openVisit(id, fromPlaza = false) {
   $("vMsg").addEventListener("keydown", e => { if (e.key === "Enter") sendNote(id); });
   drawMyNotes(id);
   paintVisitBtns(id, d); fitScene(document.querySelector(".visitScene"));
+  $("vRep").onclick = () => openUserMenu({ id, owner: d.owner, name: d.name, breed: d.breed, kind: "user" }, "report");
+  $("vBlk").onclick = () => openUserMenu({ id, owner: d.owner, name: d.name, breed: d.breed, kind: "user" }, "block");
   paintLike(id, d);
   refreshLikeCounts(id).then(() => { if (visitId === id && $("vLike")) paintLike(id, d); });
   if (likedToday(id)) getDoc(doc(db, "hamsters", id, "likes", `${uid}_${dayKey()}`)).then(x => {   // 예전에 실패했는데 눌린 걸로 저장된 경우 되돌리기
@@ -2574,16 +2776,18 @@ let visitUnsub = null;
 function listenVisits() {
   if (visitUnsub || !uid) return;
   visitUnsub = onSnapshot(query(collection(db, "hamsters", uid, "visits"), where("applied", "==", false)), async q => {
-    const fresh = q.docs.map(x => ({ ref: x.ref, v: x.data() }));
-    if (!fresh.length || !S) return;
+    const all = q.docs.map(x => ({ ref: x.ref, v: x.data() }));
+    if (!all.length || !S) return;
+    const fresh = all.filter(({ v }) => !isBlocked(v.from));
+    if (!fresh.length) { for (const { ref: r } of all) updateDoc(r, { applied: true }).catch(console.error); return; }
     for (const { v } of fresh) {
       if (v.type === "gift") { S.hunger = clamp(S.hunger + 20); S.happy = clamp(S.happy + 5); }
       else S.happy = clamp(S.happy + 10);
       addLog(`🏠 ${v.owner}네 ${v.name}가 놀러와서 ${v.type === "gift" ? "간식을 선물했어요 🎁" : "쓰다듬어 줬어요 💗"}`);
-      S.guestbook = [{ t: v.t, owner: v.owner, name: v.name, breed: v.breed, type: v.type, msg: v.msg || "" }, ...(S.guestbook || [])].slice(0, 30);
+      S.guestbook = [{ t: v.t, owner: v.owner, name: v.name, breed: v.breed, type: v.type, msg: v.msg || "", from: v.from }, ...(S.guestbook || [])].slice(0, 30);
     }
     render(); save(true);
-    for (const { ref: r } of fresh) updateDoc(r, { applied: true }).catch(console.error);
+    for (const { ref: r } of all) updateDoc(r, { applied: true }).catch(console.error);
     const html = `<p class="mnote">내가 없는 동안 친구들이 다녀갔어!</p><ul class="visitors">${fresh.map(({ v }) =>
       `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b><br><small>${v.type === "gift" ? "🎁 간식 선물 · 배부름 +20 · 행복 +5" : "💗 쓰다듬기 · 행복 +10"} · ${hhmm(v.t)}</small>${v.msg ? `<br><span class="gbMsg">“${esc(v.msg)}”</span>` : ""}</span></li>`).join("")}</ul>`;
     if ($("modal").hidden) openModal("🏠 누가 놀러왔어!", html);
@@ -2769,6 +2973,8 @@ async function drawMyNotes(id) {
 async function sendNote(id) {
   const d = friendOf(id), msg = ($("vMsg").value || "").trim().slice(0, 30);
   if (!msg) { toast("한마디를 적어줘!"); $("vMsg").focus(); return; }
+  if (banned) { toast("⛔ 운영정책 위반으로 한마디가 제한되었어요. 이의 신청은 🙋 문의 게시판으로 해 주세요"); return; }
+  if (hasBad(msg)) { toast("고운 말을 써줘 🙏"); return; }
   $("vSend").disabled = true;
   try {
     await setDoc(doc(db, "hamsters", id, "notes", `${uid}_${dayKey()}`), {
@@ -2784,16 +2990,18 @@ let noteUnsub = null;
 function listenNotes() {
   if (noteUnsub || !uid) return;
   noteUnsub = onSnapshot(query(collection(db, "hamsters", uid, "notes"), where("seen", "==", false)), q => {
-    const fresh = q.docs.map(x => ({ ref: x.ref, v: x.data() }));
-    if (!fresh.length || !S) return;
+    const all = q.docs.map(x => ({ ref: x.ref, v: x.data() }));
+    if (!all.length || !S) return;
+    const fresh = all.filter(({ v }) => !isBlocked(v.from));   // v37: 차단한 사람 한마디는 안 보여 (읽음 처리만)
+    if (!fresh.length) { for (const { ref: r } of all) updateDoc(r, { seen: true }).catch(console.error); return; }
     for (const { v } of fresh) {
-      S.guestbook = [{ t: v.t, owner: v.owner, name: v.name, breed: v.breed, type: "note", msg: v.msg }, ...(S.guestbook || [])].slice(0, 30);
+      S.guestbook = [{ t: v.t, owner: v.owner, name: v.name, breed: v.breed, type: "note", msg: v.msg, from: v.from }, ...(S.guestbook || [])].slice(0, 30);
       addLog(`📮 ${v.owner}네 ${v.name}: “${v.msg}”`);
     }
     render(); save(true);
-    for (const { ref: r } of fresh) updateDoc(r, { seen: true }).catch(console.error);
-    const html = `<ul class="visitors">${fresh.map(({ v }) => `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b> <small>${hhmm(v.t)}</small><br><span class="gbMsg">“${esc(v.msg)}”</span></span></li>`).join("")}</ul>`;
-    if ($("modal").hidden) openModal("📮 한마디가 도착했어!", html);
+    for (const { ref: r } of all) updateDoc(r, { seen: true }).catch(console.error);
+    const html = `<ul class="visitors">${fresh.map(({ v }) => `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b> <small>${hhmm(v.t)}</small><br><span class="gbMsg">“${esc(clean(v.msg))}”</span></span>${gbRep(v.from, v.t)}</li>`).join("")}</ul>`;
+    if ($("modal").hidden) { openModal("📮 한마디가 도착했어!", html); bindGbRep(); }
     else toast(`📮 ${fresh[0].v.owner}네 ${fresh[0].v.name}가 한마디 남겼어!`);
   }, e => console.error(e));
 }
@@ -2884,6 +3092,7 @@ function buySpecial(k, pay) {
         const target = pets.find(x => x.who === who).p, nm = $("newName").value.trim().slice(0, 10);
         if (!nm) { toast("새 이름을 적어줘!"); return; }
         if (nm === target.name) { toast("지금 이름이랑 똑같아!"); return; }
+        if (hasBad(nm)) { toast("그 이름은 쓸 수 없어 🙏"); return; }
         const old = target.name; target.name = nm; done();
         addLog(`🏷️ ${old} → ${nm}(으)로 이름이 바뀌었어요`); toast(`🏷️ 이제 ${nm}(이)야!`); closeModal();
       };
@@ -3070,7 +3279,7 @@ function nameBaby(k) {
     <p class="mnote"><b>${esc(S.name)}</b>랑 <b>${esc(S.pet2?.name || "")}</b> 사이에 ${k.rare ? `<b class="rareTxt">🌟 ${sp(k.breed).short}</b>가` : `<b>${sp(k.breed).short}</b> 아기가`} 태어났어! 이름을 지어줘 🍼</p>
     <div class="noteRow"><input id="babyName" maxlength="10" placeholder="아기 이름 (최대 10자)"><button class="go" id="babyGo">이름 짓기</button></div>
     <p class="mnote">🍼 아기 ${GROW_BABY}일 → 🐣 꼬마 ${GROW_KID - GROW_BABY}일 → 다 큼 · 아기를 누르면 밥·쓰다듬기·씻기·재우기를 할 수 있어</p></div>`);
-  const go = () => { const nm = $("babyName").value.trim().slice(0, 10); if (!nm) { toast("아기 이름을 지어줘!"); return; } k.name = nm; addLog(`🍼 아기 이름은 ${nm}!`); closeModal(); render(); save(true); };
+  const go = () => { const nm = $("babyName").value.trim().slice(0, 10); if (!nm) { toast("아기 이름을 지어줘!"); return; } if (hasBad(nm)) { toast("그 이름은 쓸 수 없어 🙏"); return; } k.name = nm; addLog(`🍼 아기 이름은 ${nm}!`); closeModal(); render(); save(true); };
   $("babyGo").onclick = go; $("babyName").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
 }
 function askGrown(k) {
@@ -3461,6 +3670,13 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v37", items: [
+    "📄 이용약관 · 🔒 개인정보처리방침 페이지가 생겼어 (⚙️ 설정에서 볼 수 있어) · 처음 한 번 약관·만 14세 이상 동의",
+    "🚨 신고 · 🚫 차단: 광장 수다를 누르거나 친구 집 아래 버튼으로 · 받은 한마디는 ⋯ 버튼 · 차단하면 그 사람 수다·한마디·모습이 안 보여 (⚙️ 설정 → 차단 목록에서 풀기)",
+    "🙊 욕설·비하 표현은 보낼 수 없고, 예전 글도 ♡♡로 가려져 · 이름·닉네임에도 못 써",
+    "🗑 ⚙️ 설정 → 계정·데이터 삭제 (웹에서는 /delete.html)",
+    "📱 안드로이드 뒤로가기: 앱이 꺼지지 않고 창·광장·도시를 하나씩 닫아",
+    "🔐 새로 입양할 때 구글 이름(실명)을 닉네임으로 자동으로 넣지 않아"] },
   { v: "v36", items: [
     "📅 날짜가 바뀌고 처음 들어오면 출석 달력이 자동으로 떠 (설정에서 끌 수 있어)",
     "⚙️ 설정 창: 화면 모드 · 📶 저데이터 모드 · 달력 자동 열기를 한 곳에서",
@@ -3605,7 +3821,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v36";
+const APP_VERSION = "v37";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
 function openChangelog() {
@@ -3635,6 +3851,7 @@ function openOwnerName() {
     const nm = $("ownerNew").value.trim().slice(0, 10);
     if (!nm) { toast("닉네임을 적어줘!"); return; }
     if (nm === S.owner) { closeModal(); return; }
+    if (hasBad(nm)) { toast("그 닉네임은 쓸 수 없어 🙏"); return; }
     const old = S.owner; S.owner = nm;
     addLog(`✏️ 닉네임 변경: ${old}네 → ${nm}네`); toast(`✏️ 이제 "${nm}네"야!`);
     closeModal(); render(); save(true); drawRank();
@@ -3689,7 +3906,7 @@ function openDev() {
       <button data-t="explore">탐험 즉시 완료</button><button data-t="cage">케이지 단계 바꾸기 (${S.cage || 1})</button>
       <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="baby">아기 바로 태어나게</button><button data-t="grow">아기 하루 자라기</button><button data-t="nobaby">아기 없애기</button><button data-t="sick">감기 걸리기</button><button data-t="calreset">달력 오늘 초기화</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>
     <section><h4>운영</h4><div class="devTools">
-      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="maint" class="devHot">🛠 서버 점검 켜기/끄기</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
+      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="reports" class="devHot">🚨 신고 관리</button><button data-t="maint" class="devHot">🛠 서버 점검 켜기/끄기</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
   $("mBody").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.breed = b.dataset.sp; render(); save(); openDev(); });
   $("mBody").querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
     const t = b.dataset.t;
@@ -3722,6 +3939,7 @@ function openDev() {
     if (t === "chlog") { closeModal(); openChangelog(); return; }
     if (t === "gift") { openGiftSend(); return; }
     if (t === "asks") { openAskAdmin(); return; }
+    if (t === "reports") { openReports(); return; }
     if (t === "notice") { openNoticeAdmin(); return; }
     if (t === "maint") { openMaintAdmin(); return; }
     if (t === "dash") { openDashboard(); return; }
@@ -3775,7 +3993,8 @@ const bootTimer = setTimeout(() => { $("status").textContent = "연결이 느려
 let rowsReady = false, rowsUnsub = null, rowsPollT = 0, rowsAt = 0;
 function applyRows(q) {
   rows = q.docs.map(d => ({ id: d.id, d: d.data() })); rowsAt = Date.now();
-  const mine = rows.find(r => r.id === uid)?.d;            // 다른 기기·탭에서 저장한 게 더 최신이면 바로 가져오기
+  const mine = rows.find(r => r.id === uid)?.d;
+  rows = rows.filter(r => !isBlocked(r.id));               // v37: 차단한 사람은 랭킹·광장·도시에서 안 보이게            // 다른 기기·탭에서 저장한 게 더 최신이면 바로 가져오기
   if (S && mine && (mine.rev || 0) > lastRev && mine.dev !== DEV_ID) adoptRemote(mine);
   drawRank(); if (plazaOn) plazaSync(); if (cityOn) paintCityFriends();
   paintRankAge();
@@ -3817,14 +4036,16 @@ onAuthStateChanged(auth, async user => {
   $("userName").textContent = (user.displayName || "나").slice(0, 10);
   $("userChip").hidden = false;
   if (user.email && DEV_EMAILS.includes(user.email.toLowerCase())) $("devBtn").hidden = false;
-  if (!$("ownerIn").value) $("ownerIn").value = (user.displayName || "").slice(0, 10);
+  // v37: 구글 이름(실명)을 닉네임 기본값으로 넣지 않음 (다른 사람한테 보이니까)
   $("status").textContent = "랭킹 연결됨 · 친구들과 실시간으로 겨루는 중";
   rowsReady = true; syncRowsMode();
   try {
     const snap = await getDoc(ref);
     try { const ms = await getDoc(doc(db, "notice", "maint")); setMaintWin(ms.exists() ? ms.data() : null); } catch (e) { }   // v32: 점검 시간 먼저 알고 계산
-    if (snap.exists()) { S = { ...snap.data() }; lastRev = S.rev || 0; startGame(); }
+    getDoc(doc(db, "bans", uid)).then(b => { banned = b.exists(); }).catch(() => { });
+    if (snap.exists()) { S = { ...snap.data() }; lastRev = S.rev || 0; await agreeGate(); startGame(); }
     else {
+      await agreeGate();
       let seen = false; try { seen = !!localStorage.getItem("seenPrologue"); } catch (e) {}
       seen ? ($("adopt").hidden = false) : startPrologue();
     }
@@ -3898,7 +4119,7 @@ function openPlaza() {
   if (!S || !uid) { toast("로그인하면 광장에 갈 수 있어!"); return; }
   if (plazaOn) return;
   if (typeof cityOn !== "undefined" && cityOn) closeCity();
-  plazaOn = true;
+  plazaOn = true; navSoon();
   let el = $("plaza");
   if (!el) {
     el = document.createElement("section"); el.id = "plaza"; document.body.appendChild(el);
@@ -3938,6 +4159,11 @@ function openPlaza() {
   applyPlazaWx(); startSnowman();
   $("pzSend").onclick = sendPlaza;
   $("pzIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) sendPlaza(); });
+  $("pzLog").addEventListener("click", e => {                 // v37: 남의 수다를 누르면 신고·차단
+    const row = e.target.closest(".pzM[data-mid]"); if (!row) return;
+    const m = plazaMsgs.find(x => x.id === row.dataset.mid); if (!m) return;
+    openUserMenu({ id: m.uid, owner: m.owner, name: m.name, breed: m.breed, kind: "chat", text: m.text, msgId: m.id });
+  });
   el.querySelectorAll(".pzEmo[data-e]").forEach(b => b.onclick = () => plazaEmo(b.dataset.e));
   if ($("snowMode")) $("snowMode").onclick = toggleSnowMode;
   snowArmed = false; paintSnowFight();
@@ -3946,7 +4172,7 @@ function openPlaza() {
   paintPlazaMis(); plazaSync();
   plazaUnsub = onSnapshot(query(collection(db, "plaza"), orderBy("t", "desc"), limit(PLAZA_MAX_MSG)), q => {
     const day = dayKey();
-    plazaMsgs = q.docs.map(x => x.data()).filter(m => m.day === day).reverse();
+    plazaMsgs = q.docs.map(x => ({ ...x.data(), id: x.id })).filter(m => m.day === day && !isBlocked(m.uid)).reverse();
     paintPlazaLog();
   }, e => { console.error(e); $("pzLog").innerHTML = `<div class="pzSys">채팅을 못 불러왔어… (Firestore 규칙을 새로 게시했는지 확인해줘)</div>`; });
   let last = performance.now();
@@ -3956,7 +4182,7 @@ function openPlaza() {
 function closePlaza() {
   setTimeout(syncRowsMode, 0);
   if (!plazaOn) return;
-  plazaOn = false;
+  plazaOn = false; navSoon();
   cancelAnimationFrame(plazaRaf); plazaUnsub?.(); plazaUnsub = null;
   const el = $("plaza"); if (el) { el.hidden = true; el.innerHTML = ""; }
   document.body.classList.remove("inPlaza");
@@ -4042,7 +4268,7 @@ function plazaStep(dt) {
     // 말풍선: 10초 안에 한 말
     const msg = plazaMsgs.findLast?.(m => m.uid === id) || [...plazaMsgs].reverse().find(m => m.uid === id);
     const b = p.el.querySelector(".pzBub"), show = msg && now - msg.t < 10000;
-    if (show) { if (b.textContent !== msg.text) b.textContent = msg.text; b.hidden = false; } else b.hidden = true;
+    if (show) { const tx = clean(msg.text); if (b.textContent !== tx) b.textContent = tx; b.hidden = false; } else b.hidden = true;
   }
 }
 function paintPlazaLog() {
@@ -4052,7 +4278,7 @@ function paintPlazaLog() {
   const items = [...plazaMsgs.map(m => ({ t: m.t, m })), ...plazaSys.map(x => ({ t: x.t, sys: x.m }))].sort((a, b) => a.t - b.t);
   log.innerHTML = `<div class="pzDay">${d.getMonth() + 1}월 ${d.getDate()}일 (${wd})</div>` + (items.length ? items.map(x => x.sys ? `<div class="pzSys">${x.sys}</div>` : (() => {
     const m = x.m, me = m.uid === uid;
-    return `<div class="pzM${me ? " mine" : ""}"><span class="av">${sprA(m.breed, false, m.acc)}</span><div class="bd"><div class="nm">${esc(m.name)} · ${esc(m.owner || "친구")}네</div><div class="tx">${esc(m.text)}</div></div><span class="tm">${hhmm(m.t)}</span></div>`;
+    return `<div class="pzM${me ? " mine" : ""}"${me ? "" : ` data-mid="${esc(m.id || "")}" role="button" tabindex="0" title="눌러서 신고·차단"`}><span class="av">${sprA(m.breed, false, m.acc)}</span><div class="bd"><div class="nm">${esc(m.name)} · ${esc(m.owner || "친구")}네</div><div class="tx">${esc(clean(m.text))}</div></div><span class="tm">${hhmm(m.t)}</span></div>`;
   })()).join("") : `<div class="pzSys">아직 오늘 대화가 없어. 먼저 인사해볼까? 👋</div>`);
   if (atBottom || plazaMsgs.at(-1)?.uid === uid) log.scrollTop = log.scrollHeight;
 }
@@ -4061,6 +4287,8 @@ let plazaLastText = "";
 async function sendPlaza() {
   const inp = $("pzIn"), text = inp.value.trim().slice(0, 50);
   if (!text) return;
+  if (banned) { toast("⛔ 운영정책 위반으로 채팅이 제한되었어요. 이의 신청은 🙋 문의 게시판으로 해 주세요"); return; }
+  if (hasBad(text)) { toast("고운 말을 써줘 🙏 (욕설·비하 표현은 보낼 수 없어)"); return; }
   if (Date.now() - plazaLastSend < PLAZA_CD) { toast("조금만 천천히~ (1초에 1번)"); return; }
   if (text === plazaLastText) { toast("같은 말은 연속으로 못 보내! 🙊"); return; }
   plazaLastSend = Date.now(); inp.value = "";
@@ -4926,7 +5154,7 @@ function maintEnergyTick() {
   if (!maintLock || !S) { clearInterval(maintEnT); maintEnT = 0; return; }
   const full = S.energy >= 100 && (!S.pet2 || (S.pet2.energy ?? 100) >= 100);
   if (!full) { S.energy = clamp(S.energy + 1); if (S.pet2) S.pet2.energy = clamp((S.pet2.energy ?? 0) + 1); maintGain++; }
-  const g = $("mtGain"); if (g) g.innerHTML = full ? `⚡ 기운 가득! (점검 동안 +${maintGain})` : `⚡ 점검 동안 기운이 조금씩 차는 중… <b>+${maintGain}</b> <small>(2초에 1씩)</small>`;
+  const g = $("mtGain"); if (g) g.innerHTML = full ? `⚡ 기운이 가득 찼어요! (점검 동안 +${maintGain})` : `⚡ 점검 동안 기운이 조금씩 차고 있어요… <b>+${maintGain}</b> <small>(2초에 1씩)</small>`;
   if (maintGain && maintGain % 15 === 0 && !full) maintSave();
 }
 const maintBusy = () => !$("modal").hidden || (typeof plazaOn !== "undefined" && plazaOn) || (typeof cityOn !== "undefined" && cityOn);
@@ -4956,7 +5184,7 @@ function paintMaint() {
   if (!bar) { bar = document.createElement("div"); bar.id = "maintBar"; document.body.appendChild(bar); }
   const tick = () => {
     if (!maintNow) { bar?.remove(); maintT = 0; return; }
-    bar.innerHTML = `🛠 <b>${left}초 뒤에 서버 점검</b>으로 잠깐 멈춰요! 하던 건 저장해둘게 🙏`;
+    bar.innerHTML = `🛠 <b>${left}초 뒤에 서버 점검</b>으로 잠시 멈춰요! 하던 건 저장해 둘게요 🙏`;
     if (left-- <= 0) { maintT = 0; lockMaint(); return; }
     maintT = setTimeout(tick, 1000);
   };
@@ -4977,14 +5205,14 @@ function showMaintScreen() {
   const m = maintNow || {};
   if (S && !maintEnT) maintEnT = setInterval(maintEnergyTick, 2000);
   el.innerHTML = `<div class="mtBox"><div class="mtSpr">${sprA(S?.breed || "golden", true, S?.acc)}</div><h2>🛠 서버 점검 중입니다…</h2>
-    <p>${esc(m.text || "더 재밌게 만드는 중이야! 조금만 기다려줘")}</p>${S ? `<p class="mtGain" id="mtGain">⚡ 점검 동안 기운이 조금씩 차는 중… <b>+${maintGain}</b> <small>(2초에 1씩)</small></p>` : ""}<small>점검이 끝나면 자동으로 새로고침돼 · ${m.t ? new Date(m.t).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) + " 시작" : ""}</small></div>`;
+    <p>${esc(m.text || "더 재밌게 만드는 중이에요! 조금만 기다려 주세요")}</p>${S ? `<p class="mtGain" id="mtGain">⚡ 점검 동안 기운이 조금씩 차고 있어요… <b>+${maintGain}</b> <small>(2초에 1씩)</small></p>` : ""}<small>점검이 끝나면 자동으로 새로고침돼요 · ${m.t ? new Date(m.t).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) + " 시작" : ""}</small></div>`;
 }
 function endMaint() {
   clearTimeout(maintT); maintT = 0; $("maintBar")?.remove();
   if (!maintLock) return;
   clearInterval(maintEnT); maintEnT = 0;
-  const el = $("maintScreen"); if (el) el.querySelector("h2").textContent = "✅ 점검 끝! 새로고침할게…";
-  if (S && maintGain) addLog(`🛠 점검 기다려줘서 고마워! 기운 +${maintGain}`);
+  const el = $("maintScreen"); if (el) el.querySelector("h2").textContent = "✅ 점검이 끝났어요! 새로고침할게요…";
+  if (S && maintGain) addLog(`🛠 점검 기다려 줘서 고마워요! 기운 +${maintGain}`);
   maintSave().finally(() => setTimeout(() => location.reload(), 1200));
 }
 async function setMaint(on, text) {
@@ -5641,7 +5869,7 @@ function openCity() {
   setTimeout(syncRowsMode, 0);
   if (!S) { toast("로그인하면 도시에 갈 수 있어!"); return; }
   if (plazaOn) closePlaza();
-  cityOn = true;
+  cityOn = true; navSoon();
   let el = $("city"); if (!el) { el = document.createElement("section"); el.id = "city"; document.body.appendChild(el); }
   const winter = icyNow(), wx = WX_LABEL[WX] || "";
   el.className = "wx-" + WX + (winter ? " cWinter" : "");
@@ -5725,7 +5953,7 @@ function paintCityFriends() {
   box.querySelectorAll("[data-fid]").forEach(el => { if (!keep.has(el.dataset.fid)) el.remove(); });
 }
 function closeCity() {
-  if (!cityOn) return; cityOn = false; clearTimeout(cityWalkT); setTimeout(syncRowsMode, 0);
+  if (!cityOn) return; cityOn = false; navSoon(); clearTimeout(cityWalkT); setTimeout(syncRowsMode, 0);
   if (S) { S.city = null; save(true); }
   const el = $("city"); if (el) { el.hidden = true; el.innerHTML = ""; }
   document.body.classList.remove("inCity");

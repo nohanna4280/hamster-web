@@ -1456,3 +1456,33 @@ body.editing .cage.loftOn #loft{cursor:ew-resize;outline:2px dashed var(--coral)
 .cage.big.loftOn #loft{top:calc(36% + (100% - clamp(320px,46vw,460px)) * .6)}
 .cage.loftOn #ladder,.vcage.loftOn .ladder{top:calc(36% + 10px)}
 .cage.big.loftOn #ladder{top:calc(36% + 10px + (100% - clamp(320px,46vw,460px)) * .6)}
+
+/* ===== v37 🛡 출시 준비: 약관 동의 · 신고·차단 · 계정 삭제 ===== */
+.legalLinks{font-size:12.5px;color:var(--sub,#7d5e55);margin-top:10px}.legalLinks a{color:var(--coral,#ff8a73)}
+.agreeGate{position:fixed;inset:0;z-index:9999;background:rgba(40,25,20,.55);display:grid;place-items:center;padding:16px}
+.agBox{background:var(--card,#fffdfa);color:var(--ink);border-radius:20px;max-width:420px;width:100%;padding:22px 20px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.agBox h2{margin:0 0 6px;font-size:22px}.agBox p{margin:6px 0 12px;font-size:14px;line-height:1.55}
+.agBox label{display:flex;gap:8px;align-items:center;padding:9px 4px;font-size:15px;border-bottom:1px dashed var(--line,#f1d9cc)}
+.agBox label input{width:20px;height:20px;accent-color:var(--coral,#ff8a73);flex:none}
+.agBox .agAll{background:light-dark(#fff3ec,#3a2c28);border-radius:12px;border:0;padding:11px 10px;margin-bottom:4px}
+.agBox a{color:var(--coral,#ff8a73)}.agNote{font-size:12.5px!important;color:var(--sub,#7d5e55);margin-top:12px!important}
+.agBox .mrow{justify-content:flex-end;margin-top:8px}
+.setH{margin:16px 0 6px;font-size:15px}
+.setLink{display:inline-flex;align-items:center;text-decoration:none;border-radius:12px;padding:8px 14px;font-weight:700;color:var(--ink)}
+.ghost.danger,.go.danger{border-color:#e2554a;color:#e2554a}.go.danger{background:#e2554a;color:#fff}
+.vSafe{display:flex;gap:8px;justify-content:flex-end;margin:6px 0 2px}.vSafe button{font-size:12.5px;padding:6px 12px;min-height:0}
+.pzM[data-mid]{cursor:pointer}.pzM[data-mid]:hover .bd{outline:1px dashed var(--line,#f1d9cc)}
+.umHead{display:flex;gap:12px;align-items:center;margin-bottom:12px}.umHead .art{width:52px;flex:none}.umHead small{display:block;color:var(--sub,#7d5e55);margin-top:3px;word-break:break-all}
+.umBtns{display:grid;gap:8px}.umBtns button{text-align:left;padding:12px 14px}.umBtns small{display:block;font-weight:400;color:var(--sub,#7d5e55);font-size:12px}
+.repWhy{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.repWhy button{font-size:13px;padding:7px 11px;border-radius:999px;border:1px solid var(--line,#f1d9cc);background:transparent;color:var(--ink)}
+.repWhy button[aria-pressed=true]{background:var(--coral,#ff8a73);color:#fff;border-color:transparent}
+#repMemo{width:100%;min-height:64px;border-radius:12px;border:1px solid var(--line,#f1d9cc);padding:8px 10px;font:inherit;background:transparent;color:var(--ink);box-sizing:border-box}
+.repBlk{display:flex;gap:6px;align-items:center;font-size:13px;margin:8px 0}
+.blkList,.repList{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.blkList li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line,#f1d9cc);border-radius:12px}.blkList small{display:block;color:var(--sub,#7d5e55)}
+.repList li{border:1px solid var(--line,#f1d9cc);border-radius:12px;padding:10px 12px;font-size:13.5px;display:grid;gap:4px}.repList li.open{border-color:#e2554a;background:light-dark(#fff5f3,#3a2624)}
+.repList small{color:var(--sub,#7d5e55)}.repTx{background:light-dark(#fff8f2,#2a201d);border-radius:8px;padding:6px 8px;word-break:break-all}
+.repAct{display:flex;flex-wrap:wrap;gap:6px}.repAct button{font-size:12px;padding:5px 10px;min-height:0}.banTag{color:#e2554a;font-style:normal;font-weight:700}.repAct .done{color:#2e9a6a;font-size:12px;align-self:center}
+.gbRep{margin-left:auto;align-self:flex-start;background:transparent;border:0;color:var(--sub,#7d5e55);font-size:18px;padding:0 6px;min-height:0;cursor:pointer}
+.visitors li{position:relative}
+.delBox p{line-height:1.6;font-size:14px}.delWarn{color:#e2554a;font-weight:700}#delIn{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line,#f1d9cc);background:transparent;color:var(--ink);width:120px}

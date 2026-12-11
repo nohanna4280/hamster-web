@@ -15,7 +15,7 @@
 <meta name="description" content="친구들이랑 랭킹으로 겨루는 픽셀 햄스터 · 작은 동물 키우기">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=36.1">
+<link rel="stylesheet" href="style.css?v=37.1">
 <script>/* v31 화면 모드: 기본은 밝게 (휴대폰이 다크모드여도) */try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
@@ -58,6 +58,7 @@
     <p>구글 계정으로 시작하면 폰이든 PC든 어디서 들어와도 같은 아이를 만날 수 있어.</p>
     <button id="googleBtn" class="gbtn"><svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Google로 시작하기</button>
     <p class="small" id="loginErr"></p>
+    <p class="legalLinks">시작할 때 <a href="/terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a> 동의를 받아요 · 만 14세 이상 이용할 수 있어요</p>
   </section>
 
   <!-- ===== 입양 ===== -->
@@ -75,7 +76,7 @@
     <div class="species" id="species"></div>
     <div class="pickInfo" id="pickInfo"></div>
     <form class="row" id="adoptForm">
-      <label>내 닉네임<input id="ownerIn" maxlength="10" placeholder="랭킹에 표시돼" required></label>
+      <label>내 닉네임<input id="ownerIn" maxlength="10" placeholder="별명으로! (실명·연락처 X)" required></label>
       <label>아이 이름<input id="nameIn" maxlength="10" placeholder="최대 10자" required></label>
       <button class="go" type="submit">입양하기</button>
     </form>
@@ -198,6 +199,6 @@
 <div id="toast"></div>
 <button id="devBtn" hidden>🛠 개발자</button>
 
-<script type="module" src="app.js?v=36.1"></script>
+<script type="module" src="app.js?v=37.1"></script>
 </body>
 </html>

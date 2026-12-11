@@ -1,0 +1,21 @@
+:root{color-scheme:light dark;--bg:#fff6ef;--card:#fffdfa;--ink:#4a2c25;--sub:#7d5e55;--line:#f1d9cc;--accent:#ff8a73}
+@media (prefers-color-scheme:dark){:root{--bg:#231b19;--card:#2e2421;--ink:#f6e7df;--sub:#c9ada3;--line:#4a3a35;--accent:#ff9f8c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.legal{max-width:760px;margin:0 auto;padding:24px 18px 60px}
+.legal h1{font-size:26px;margin:14px 0 4px}
+.legal h2{font-size:18px;margin:28px 0 8px;padding-top:14px;border-top:1px dashed var(--line)}
+.meta{color:var(--sub);font-size:14px}
+.back{display:inline-block;color:var(--accent);text-decoration:none;font-weight:700}
+a{color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border-radius:10px;overflow:hidden}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:color-mix(in srgb,var(--accent) 14%,var(--card))}
+ul{padding-left:20px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}
+button{font:inherit;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;font-weight:700}
+.go{background:var(--accent);color:#fff}.danger{background:#e2554a;color:#fff}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:not-allowed}
+input[type=text]{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;max-width:240px}
+.err{color:#e2554a}.ok{color:#2e9a6a}

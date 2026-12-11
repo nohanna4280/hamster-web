@@ -7,6 +7,10 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.auth.token.email in ["hannano7278@gmail.com"];
     }
+    // v37 ⛔ 운영자가 채팅·한마디를 제한한 사람
+    function notBanned() {
+      return !exists(/databases/$(database)/documents/bans/$(request.auth.uid));
+    }
     function validHam() {
       return request.resource.data.name is string
         && request.resource.data.name.size() <= 10
@@ -26,7 +30,7 @@ service cloud.firestore {
         && (request.auth.uid == uid || isDev())          // v25: 운영자는 백업 복원 가능
         && validHam()
         && request.resource.data.rev == resource.data.get("rev", 0) + 1;
-      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow delete: if request.auth != null && (request.auth.uid == uid || isDev());   // v37: 운영자도 (만 14세 미만·삭제 요청 처리)
 
       // 친구 놀러가기: 방문 기록 (친구 1명당 하루 쓰다듬기 3번 + 선물 3번)
       match /visits/{vid} {
@@ -83,7 +87,7 @@ service cloud.firestore {
           && resource.data.claimed == false
           && request.resource.data.claimed == true
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["claimed", "claimedAt"]);
-        allow delete: if isDev();
+        allow delete: if isDev() || (request.auth != null && request.auth.uid == uid);   // v37: 계정 삭제 때 본인도 지우기
       }
 
       // v9 한마디: 친구 1명당 하루 1개 (id = 내uid_YYYYMMDD), 같은 날엔 내가 고칠 수 있음
@@ -95,6 +99,7 @@ service cloud.firestore {
           && request.auth.uid != uid
           && request.resource.data.from == request.auth.uid
           && nid.matches(request.auth.uid + "_[0-9]{8}")
+          && notBanned()
           && request.resource.data.msg is string
           && request.resource.data.msg.size() >= 1 && request.resource.data.msg.size() <= 30
           && request.resource.data.seen == false
@@ -149,6 +154,7 @@ service cloud.firestore {
         && request.time > resource.data.ts + duration.value(1, "s")
         && request.resource.data.last is string && request.resource.data.last.size() <= 50
         && request.resource.data.last != resource.data.last;
+      allow delete: if request.auth != null && request.auth.uid == u;   // v37 계정 삭제
     }
 
     // v21 문의 게시판: 쓴 사람 + 운영자만 읽기, 답장/상태 변경은 운영자만
@@ -182,9 +188,34 @@ service cloud.firestore {
         && request.resource.data.day is string && request.resource.data.day.matches("[0-9]{8}")
         // v23: 같은 배치에서 내 plazaRate 를 "지금 시각 + 이 메시지"로 갱신했을 때만 (→ 아래 규칙이 1초 간격·같은 말 연속을 검사)
         && getAfter(/databases/$(database)/documents/plazaRate/$(request.auth.uid)).data.ts == request.time
-        && getAfter(/databases/$(database)/documents/plazaRate/$(request.auth.uid)).data.last == request.resource.data.text;
+        && getAfter(/databases/$(database)/documents/plazaRate/$(request.auth.uid)).data.last == request.resource.data.text
+        && notBanned();
       allow update: if false;
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow delete: if (request.auth != null && resource.data.uid == request.auth.uid) || isDev();   // v37: 운영자도 지우기
+    }
+
+    // v37 🚨 신고: 로그인하면 쓰기 (내 이름으로만), 읽기·처리는 운영자만
+    match /reports/{rid} {
+      allow read, update, delete: if isDev();
+      allow create: if request.auth != null
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.target is string && request.resource.data.target != request.auth.uid
+        && request.resource.data.keys().hasOnly(["from", "fromOwner", "target", "targetOwner", "targetName", "kind", "text", "msgId", "why", "memo", "t", "status"])
+        && request.resource.data.kind in ["chat", "note", "user"]
+        && request.resource.data.why in ["abuse", "bully", "sexual", "privacy", "spam", "name", "cheat", "etc"]
+        && request.resource.data.status == "open"
+        && request.resource.data.text is string && request.resource.data.text.size() <= 100
+        && request.resource.data.memo is string && request.resource.data.memo.size() <= 100
+        && request.resource.data.fromOwner is string && request.resource.data.fromOwner.size() <= 10
+        && request.resource.data.targetOwner is string && request.resource.data.targetOwner.size() <= 10
+        && request.resource.data.targetName is string && request.resource.data.targetName.size() <= 10
+        && request.resource.data.t is number;
+    }
+
+    // v37 ⛔ 채팅·한마디 제한: 본인은 내가 제한됐는지만 확인, 운영자만 걸고 풀기
+    match /bans/{u} {
+      allow read: if request.auth != null && (request.auth.uid == u || isDev());
+      allow write: if isDev();
     }
   }
 }
