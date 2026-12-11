@@ -1877,3 +1877,12 @@ header{margin-bottom:14px}
   .cB.cStop .cSign{font-size:11px;top:-15px}
   .cMe{width:44px}
 }
+
+/* v44-12 위쪽 칩(이벤트·씨앗·뱃지 등) 글씨가 오른쪽으로 쏠려 보이던 것: 이모지 칸 고정폭(1.2em)이 왼쪽에 빈 공간을 만들어서 → 이모지 크기만큼만 + 살짝 왼쪽으로 */
+.hud .chip .ci{width:auto;margin-left:-2px}
+.hud .chip.seed .ci,.hud #badgeChip .ci,.hud .chip.evChip .ci{margin-left:-3px}
+/* v44-12 📱 미니 거리 아래쪽에서 내 이름표·친구 이름표 잘리던 것 */
+@media(max-width:700px){
+  .cMe{top:auto;bottom:17px}
+  .cFriend{margin-top:-24px}
+}
