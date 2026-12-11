@@ -38,7 +38,8 @@ service cloud.firestore {
         && (request.auth.uid == uid || isDev())          // v25: 운영자는 백업 복원 가능
         && validHam()
         && request.resource.data.rev == resource.data.get("rev", 0) + 1
-        && (isDev() || fairGain());
+        && (isDev() || (fairGain()
+          && request.resource.data.get("invitedBy", null) == resource.data.get("invitedBy", null)));   // v41: 초대한 사람은 처음 입양할 때만 정할 수 있어
       allow delete: if request.auth != null && (request.auth.uid == uid || isDev());   // v37: 운영자도 (만 14세 미만·삭제 요청 처리)
 
       // 친구 놀러가기: 방문 기록 (친구 1명당 하루 쓰다듬기 3번 + 선물 3번)
@@ -252,13 +253,45 @@ service cloud.firestore {
         && request.resource.data.to is string && request.resource.data.to != request.auth.uid
         && fid == request.resource.data.to + "_" + request.auth.uid
         && request.resource.data.st in ["ask", "bye"]
-        && request.resource.data.keys().hasOnly(["from", "to", "owner", "name", "breed", "toOwner", "toName", "t", "st"])
+        && request.resource.data.keys().hasOnly(["from", "to", "owner", "name", "breed", "toOwner", "toName", "t", "st", "inv"])
         && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
         && request.resource.data.name is string && request.resource.data.name.size() <= 10;
       allow update: if request.auth != null && resource.data.to == request.auth.uid
         && resource.data.st == "ask" && request.resource.data.st == "ok"
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["st"]);
       allow delete: if request.auth != null && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+
+    // v41 🎉 이벤트: 로그인하면 읽기 · 운영자만 올리기
+    match /events/{eid} {
+      allow read: if request.auth != null;
+      allow write: if isDev();
+      // 받음 기록: 한 사람 1번 (만들기만 · 기간 안에만)
+      match /claims/{u} {
+        allow read: if request.auth != null && (request.auth.uid == u || isDev());
+        allow create: if request.auth != null && request.auth.uid == u
+          && get(/databases/$(database)/documents/events/$(eid)).data.on == true
+          && get(/databases/$(database)/documents/events/$(eid)).data.start <= request.time.toMillis()
+          && get(/databases/$(database)/documents/events/$(eid)).data.end >= request.time.toMillis();
+        allow delete: if isDev();
+      }
+    }
+
+    // v41 💌 친구 초대: 문서 id = 새 친구 uid · 초대한 사람은 새 친구 기록(invitedBy)과 같아야 함
+    match /invites/{inv} {
+      allow read: if request.auth != null && (request.auth.uid == inv || resource.data.inviter == request.auth.uid || isDev());
+      allow create: if request.auth != null && request.auth.uid == inv
+        && request.resource.data.invitee == inv
+        && request.resource.data.inviter == get(/databases/$(database)/documents/hamsters/$(inv)).data.invitedBy
+        && request.resource.data.inviter != inv
+        && request.resource.data.stage == "join" && request.resource.data.claimed == false
+        && request.resource.data.keys().hasOnly(["inviter", "invitee", "owner", "name", "stage", "claimed", "t"]);
+      allow update: if request.auth != null && (
+          (request.auth.uid == inv && resource.data.stage == "join" && request.resource.data.stage == "lv5"
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["stage", "lv5At"]))
+          || (request.auth.uid == resource.data.inviter && resource.data.stage == "lv5" && resource.data.claimed == false && request.resource.data.claimed == true
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["claimed", "claimedAt"])));
+      allow delete: if request.auth != null && (request.auth.uid == inv || isDev());
     }
 
     // v37 ⛔ 채팅·한마디 제한: 본인은 내가 제한됐는지만 확인, 운영자만 걸고 풀기

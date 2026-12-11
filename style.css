@@ -1550,3 +1550,28 @@ body.hasNotice.hasMtDev #plaza,body.hasNotice.hasMtDev #city{top:calc(var(--ntH,
 .pzChip.chChip.ro{cursor:default}.pzChip.chChip.ro:hover{border-color:var(--line)}
 .gsWarn{background:light-dark(#fff1ef,#3a2624);border:2px solid #e2554a;color:light-dark(#a3362c,#ffb3a8);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.5}
 .gsWarn small{color:var(--sub,#7d5e55)}
+
+/* ===== v41 🎉 이벤트 · 💌 친구 초대 ===== */
+.chip.evChip{min-height:0;height:40px;padding:3px 14px 0;color:var(--ink);cursor:pointer;position:relative;border-color:#f3c35a}
+.evDot{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#e2554a;color:#fff;font-size:11px;display:grid;place-items:center;padding:0 4px;font-family:var(--fB)}
+.evDot.live{min-width:10px;width:10px;height:10px;padding:0;top:-2px;right:-2px;background:var(--mint,#5ec4a6)}
+@media(max-width:600px){.chip.evChip{height:34px;padding:2px 10px 0}}
+.evCard{display:flex;gap:12px;border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px;background:var(--card)}
+.evCard.live{border-color:#f3c35a;background:light-dark(#fffaf0,#33291f)}
+.evCard.inv{border-color:light-dark(#f4b9c7,#6a3a48);background:light-dark(#fff5f8,#33222a)}
+.evIco{font-size:34px;line-height:1}.evMain{flex:1;min-width:0}
+.evMain>b{font-family:var(--fT);font-size:18px;font-weight:400}.evMain>small{display:block;color:var(--sub,#7d5e55);font-size:12.5px;margin-top:2px}
+.evMain>small em{font-style:normal;color:var(--coral);font-weight:700}
+.evMain p{margin:8px 0;font-size:14px;line-height:1.6}.evTag{font-family:var(--fB);font-size:11px;background:var(--mint,#5ec4a6);color:#fff;border-radius:6px;padding:1px 6px;vertical-align:middle}
+.evAct{display:flex;justify-content:flex-end;margin-top:6px}
+.invLink{display:flex;gap:8px;align-items:center;margin:8px 0}.invLink code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:light-dark(#fff,#241a18);border:1px dashed var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px}
+.invLink button{flex:none}
+.invProg{font-size:13px!important;color:var(--sub,#7d5e55)}
+.invList{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:4px}.invList li{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:6px 10px;border-radius:10px;background:light-dark(#fff,#241a18)}.invList em{font-style:normal;color:var(--sub,#7d5e55)}
+.frInvBtn{display:block;width:100%;text-align:left;margin:0 0 10px;padding:10px 14px;border-radius:12px;border:2px dashed light-dark(#f4b9c7,#6a3a48);background:light-dark(#fff5f8,#33222a);color:var(--ink);font:14px var(--fB);cursor:pointer;min-height:0}
+.inviteBanner{background:light-dark(#fff5f8,#33222a);border:2px solid light-dark(#f4b9c7,#6a3a48);border-radius:14px;padding:10px 14px;margin:0 0 12px;font-size:14px}
+.evForm label{display:block;margin:8px 0;font-size:14px}.evForm input:not([type=number]),.evForm textarea{width:100%;box-sizing:border-box;font:15px var(--fB);padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.evDates{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.evIcons{display:flex;flex-wrap:wrap;gap:6px}.evIcons button{font-size:22px;min-height:0;padding:4px 8px;border-radius:10px;border:2px solid var(--line);background:transparent}.evIcons button[aria-pressed=true]{border-color:var(--coral);background:light-dark(#fff3ec,#3a2c28)}
+.evAdm{list-style:none;padding:0;margin:0;display:grid;gap:6px}.evAdm li{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 10px}.evAdm small{display:block;color:var(--sub,#7d5e55);font-size:12px}
+.evAdmBtns{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.evAdmBtns button{min-height:0;padding:4px 8px;font-size:12px}

@@ -37,6 +37,7 @@ export async function wipeAccount(db, auth, onStep = () => {}) {
     await Promise.all(q.docs.map(d => deleteDoc(d.ref).catch(() => {})));
   }
   await deleteDoc(doc(db, "pub", uid)).catch(() => {});
+  await deleteDoc(doc(db, "invites", uid)).catch(() => {});   // v41 친구 초대 기록
   // 4) 내 아이(게임 데이터)
   onStep("게임 데이터를 지우는 중이에요…");
   await deleteDoc(doc(db, "hamsters", uid));

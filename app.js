@@ -248,6 +248,7 @@ async function initSocial() {
   await ensureCode();
   await ogMigrate();
   listenFreq();
+  await inviteJoin(); inviteLvCheck();      // v41 친구 초대
   syncRowsMode();
   save(true);                                         // 공개 요약(pub) 처음 만들기
 }
@@ -257,7 +258,7 @@ async function ensureCode() {
   if (S.code) return;
   for (let i = 0; i < 6; i++) {
     const c = Array.from({ length: 6 }, () => CODE_CH[Math.floor(Math.random() * CODE_CH.length)]).join("");
-    try { await setDoc(doc(db, "codes", c), { uid, t: Date.now() }); S.code = c; save(true); return; } catch (e) { /* 이미 있는 코드면 다시 */ }
+    try { await setDoc(doc(db, "codes", c), { uid, t: Date.now() }); S.code = c; save(true); if ($("evBox")) paintEvents(); if ($("frBox")) paintFriends(); return; } catch (e) { /* 이미 있는 코드면 다시 */ }
   }
 }
 const fmtCode = c => c ? c.slice(0, 3) + "-" + c.slice(3) : "…";
@@ -291,7 +292,7 @@ function listenFreq() {
     for (const d of q.docs) {
       const v = d.data();
       if (v.st === "bye") { if (isFriend(v.from)) { S.friends = S.friends.filter(x => x !== v.from); save(true); subFriends(); } deleteDoc(d.ref).catch(() => { }); continue; }
-      if (v.st === "ask") { if (isBlocked(v.from)) { deleteDoc(d.ref).catch(() => { }); continue; } if (isFriend(v.from)) { updateDoc(d.ref, { st: "ok" }).catch(() => { }); continue; } freqIn.push({ id: d.id, ...v }); }
+      if (v.st === "ask") { if (isBlocked(v.from)) { deleteDoc(d.ref).catch(() => { }); continue; } if (isFriend(v.from) || (v.inv && invList.some(i => i.invitee === v.from))) { if (!isFriend(v.from)) { S.friends = [...(S.friends || []), v.from].slice(0, FRIEND_MAX); save(true); subFriends(); } updateDoc(d.ref, { st: "ok" }).catch(() => { }); continue; } freqIn.push({ id: d.id, ...v }); }
     }
     paintFriendBadge(); if ($("frBox")) paintFriends();
     // v40: 새 친구 신청 알림 (처음 켤 땐 몇 개 와 있는지만)
@@ -365,6 +366,7 @@ function paintFriends() {
   frSigLast = frSig();
   const fr = friendIds().map(id => ({ id, d: friendRows.get(id) })).sort((a, b) => (b.d?.seen || 0) - (a.d?.seen || 0));
   box.innerHTML = `<section class="frMe"><div><small>내 친구 코드</small><b class="frCode">${fmtCode(S.code)}</b></div><button class="go" id="frCopy">📋 복사 · 공유</button></section>
+    <button class="frInvBtn" id="frInv">💌 초대 링크로 친구 부르기 · 보상 받기 →</button>
     <section class="frAdd"><input id="frIn" maxlength="7" placeholder="친구 코드 (예: ABC-234)" autocomplete="off"><button class="go" id="frSend">📨 신청</button></section>
     ${freqIn.length ? `<h4 class="frH">📬 받은 신청 ${freqIn.length}</h4><ul class="frList">${freqIn.map(r => `<li><span class="art">${spr(r.breed)}</span><span><b>${esc(r.owner)}네 ${esc(r.name)}</b></span><span class="frBtns"><button class="go" data-ok="${esc(r.id)}">수락</button><button class="ghost" data-no="${esc(r.id)}">거절</button></span></li>`).join("")}</ul>` : ""}
     ${freqOut.length ? `<h4 class="frH">⏳ 보낸 신청</h4><ul class="frList">${freqOut.map(r => `<li><span class="art">${spr(S.breed)}</span><span><b>${esc(r.toOwner || "?")}네 ${esc(r.toName || "")}</b><small>수락 기다리는 중</small></span><span class="frBtns"><button class="ghost" data-cancel="${esc(r.id)}">취소</button></span></li>`).join("")}</ul>` : ""}
@@ -372,6 +374,7 @@ function paintFriends() {
     ${fr.length ? `<ul class="frList">${fr.map(({ id, d }) => `<li><span class="art">${d ? sprA(d.breed, !!d.sleeping, d.acc) : "❔"}</span><span><b>${esc(d?.owner || "친구")}네 ${esc(d?.name || "")}</b><small>${d ? (Date.now() - (d.seen || 0) < PLAZA_ON_MS ? "🟢 접속 중" + (d.ch ? ` · 📍 ${d.ch}채널` : "") : seenText(d.seen) || "-") : "아직 업데이트 안 했어"}</small></span><span class="frBtns">${d ? `<button class="go" data-visit="${esc(id)}">🏠</button>` : ""}<button class="ghost" data-del="${esc(id)}" aria-label="친구 끊기">✕</button></span></li>`).join("")}</ul>`
     : `<p class="mnote">아직 친구가 없어. 내 코드를 친구한테 보내거나, 친구 코드를 위에 넣어봐!</p>`}
     <p class="mnote">친구가 되면 랭킹에 같이 뜨고, 집에 놀러 가고, 어느 채널에 있는지 보여. 광장에서 만난 사람도 집에 놀러 갈 수 있어.</p>`;
+  $("frInv").onclick = () => openEvents();
   $("frCopy").onclick = async () => {
     const txt = `🐹 햄찌 키우기에서 같이 놀자! 내 친구 코드: ${fmtCode(S.code)}\n${location.origin}`;
     try { if (navigator.share) await navigator.share({ text: txt }); else { await navigator.clipboard.writeText(txt); toast("📋 복사했어!"); } } catch (e) { }
@@ -1076,7 +1079,7 @@ $("adoptForm").addEventListener("submit", e => {
   if (hasBad(nm) || hasBad(ow)) { toast("그 이름은 쓸 수 없어 🙏 고운 이름으로 지어줘"); return; }
   const now = Date.now(), keys = Object.keys(TRAITS), trait = keys[Math.floor(Math.random() * keys.length)];
   S = { owner: ow, name: nm, breed: pick, trait, hunger: 80, happy: 80, clean: 90, energy: 100, seeds: 20, exp: 0,
-        born: now, last: now, lastDaily: today(), sleeping: false, log: [], ...(pendingAgree ? { agree: pendingAgree } : {}) };
+        born: now, last: now, lastDaily: today(), sleeping: false, log: [], ...(pendingAgree ? { agree: pendingAgree } : {}), ...(pendingInviter && pendingInviter !== uid ? { invitedBy: pendingInviter, invitedByName: pendingInviterName } : {}) };
   addLog(`${nm}(이)를 입양했어요! 성격은 ${trait}`);
   save(true); startGame();
   toast(`${nm}(이)가 가족이 됐어! 🌻 씨앗 20개 받았어`);
@@ -2967,7 +2970,7 @@ function startGame() {
     addLog(`오늘도 출석! (연속 ${S.streak}일) 🌻+10${extra}`);
     setTimeout(() => toast(msg + extra), 400);
   }
-  grantLvRewards(true); render(); save(true); setTimeout(autoBackup, 4000); setInterval(autoBackup, 30 * 60 * 1000); drawRank(); listenVisits(); listenNotes(); listenMail(); listenLikes(); listenNotice(); paintMaint(); maybeShowChangelog(); setTimeout(maybeAutoCal, 2500);
+  grantLvRewards(true); render(); save(true); setTimeout(autoBackup, 4000); setInterval(autoBackup, 30 * 60 * 1000); drawRank(); listenVisits(); listenNotes(); listenMail(); listenLikes(); listenNotice(); listenEvents(); listenInvites(); paintMaint(); maybeShowChangelog(); setTimeout(maybeAutoCal, 2500);
   setTimeout(refreshLikeCounts, 3000); setInterval(() => rm === "like" && refreshLikeCounts(), 5 * 60 * 1000);
   setInterval(heartbeat, 60000);
   setInterval(() => drawRank(), 60000);
@@ -4035,6 +4038,9 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v41", items: [
+    "🎉 이벤트 창: 위쪽 🎉 이벤트 버튼 (📮 우체국에서도) · 새 이벤트가 열리면 알려주고 🎁 받기로 보상!",
+    "💌 친구 초대 이벤트: 내 초대 링크로 친구가 입양하면 서로 자동 친구 + 새 친구 🌻100 · 친구가 Lv.5 되면 새 친구 🌻200, 나는 🌻300 + 🏅1 (최대 10명)"] },
   { v: "v40", items: [
     "🚫 차단하면 친구에서도 자동으로 빠져",
     "👫 친구 집에 놀러 가서 바로 '친구 신청' (광장에서 만난 사람한테도!)",
@@ -4206,7 +4212,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v40";
+const APP_VERSION = "v41";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -4219,6 +4225,7 @@ function openChangelog() {
 }
 $("verChip").textContent = "🆕 " + APP_VERSION;
 $("verChip").addEventListener("click", openChangelog);
+$("evChip")?.addEventListener("click", () => openEvents());
 function maybeShowChangelog() {
   let seen = null; try { seen = localStorage.getItem("seenVersion"); } catch (e) {}
   if (seen !== APP_VERSION) { $("verChip").classList.add("new"); pendingCL = true; setTimeout(() => { if (pendingCL && $("modal").hidden) { pendingCL = false; openChangelog(); } }, 1500); }
@@ -4271,7 +4278,7 @@ function openDev() {
       <button data-t="explore">탐험 즉시 완료</button><button data-t="cage">케이지 단계 바꾸기 (${S.cage || 1})</button>
       <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="baby">아기 바로 태어나게</button><button data-t="grow">아기 하루 자라기</button><button data-t="nobaby">아기 없애기</button><button data-t="sick">감기 걸리기</button><button data-t="calreset">달력 오늘 초기화</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>
     <section><h4>운영</h4><div class="devTools">
-      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="reports" class="devHot">🚨 신고 관리</button><button data-t="pubfill" class="devHot">🌍 공개 요약 채우기 (TOP 100·친구)</button><button data-t="maint" class="devHot">🛠 서버 점검 켜기/끄기</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
+      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="reports" class="devHot">🚨 신고 관리</button><button data-t="events" class="devHot">🎉 이벤트 관리</button><button data-t="pubfill" class="devHot">🌍 공개 요약 채우기 (TOP 100·친구)</button><button data-t="maint" class="devHot">🛠 서버 점검 켜기/끄기</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
   $("mBody").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.breed = b.dataset.sp; render(); save(); openDev(); });
   $("mBody").querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
     const t = b.dataset.t;
@@ -4305,6 +4312,7 @@ function openDev() {
     if (t === "gift") { openGiftSend(); return; }
     if (t === "asks") { openAskAdmin(); return; }
     if (t === "reports") { openReports(); return; }
+    if (t === "events") { openEventAdmin(); return; }
     if (t === "pubfill") { backfillPub(); return; }
     if (t === "notice") { openNoticeAdmin(); return; }
     if (t === "maint") { openMaintAdmin(); return; }
@@ -4399,6 +4407,7 @@ onAuthStateChanged(auth, async user => {
     if (snap.exists()) { S = { ...snap.data() }; lastRev = S.rev || 0; await agreeGate(); startGame(); }
     else {
       await agreeGate();
+      await resolveInvite();                 // v41: 초대 링크로 왔으면
       let seen = false; try { seen = !!localStorage.getItem("seenPrologue_" + uid); } catch (e) {}
       seen ? ($("adopt").hidden = false) : startPrologue();
     }
@@ -4690,8 +4699,8 @@ function giftLines(it = {}) {
   for (const k of it.theme || []) { const [kind, key] = k.split(":"); const t = (kind === "wall" ? WALLS : FLOORS)[key]; if (t) out.push(`🖼 ${t.n}`); }
   return out;
 }
-function applyGift(it = {}) {
-  if (it.seeds) addSeeds(+it.seeds, "mail");
+function applyGift(it = {}, src = "mail") {
+  if (it.seeds) addSeeds(+it.seeds, src);
   if (it.badges) S.badges = (S.badges || 0) + +it.badges;
   if (it.xp) gain(+it.xp);
   if (it.energy) { const n = it.energy === true ? 100 : +it.energy; S.energy = clamp(S.energy + n); if (S.pet2) S.pet2.energy = clamp((S.pet2.energy ?? 0) + n); }
@@ -4701,6 +4710,188 @@ function applyGift(it = {}) {
   if (it.deco?.length) S.owned = [...new Set([...(S.owned || []), ...it.deco])];
   if (it.acc?.length) S.accOwned = [...new Set([...(S.accOwned || []), ...it.acc])];
   if (it.theme?.length) S.themes = [...new Set([...(S.themes || []), ...it.theme])];
+}
+
+/* =========================================================
+   v41 🎉 이벤트 (운영자가 개발자 메뉴에서 올리기) + 👫 친구 초대 이벤트
+   - events/{id}: 제목·설명·기간·보상 / events/{id}/claims/{uid}: 받음 기록 (한 사람 1번)
+   - invites/{새친구uid}: 누가 초대했는지 · join → lv5 · 초대한 사람이 보상 받으면 claimed
+   ========================================================= */
+const EV_ICONS = ["🎉", "🎄", "🎁", "🐹", "🎣", "🌻", "❄️", "🎂", "🏆", "💌"];
+const INV_MAX = 10, INV_LV = 5, INV_JOIN = { seeds: 100 }, INV_LV_ME = { seeds: 200 }, INV_LV_HOST = { seeds: 300, badges: 1 };
+let events = [], evUnsub = null, evGot = new Set(), invList = [], invUnsub = null, pendingInviter = null, pendingInviterName = "";
+// 초대 링크(?invite=코드)로 들어오면 기억해두기
+try { const c = new URLSearchParams(location.search).get("invite"); if (c) localStorage.setItem("inviteCode", c.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6)); } catch (e) { }
+const evNow = () => Date.now();
+const evActive = e => e.on !== false && e.start <= evNow() && evNow() <= e.end;
+const evFmt = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const evLeft = e => { const ms = e.end - evNow(); if (ms <= 0) return "끝남"; const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5); return d ? `${d}일 남음` : h ? `${h}시간 남음` : "곧 끝나"; };
+const hasItems = it => it && giftLines(it).length > 0;
+function listenEvents() {
+  if (evUnsub || !uid) return;
+  evUnsub = onSnapshot(query(collection(db, "events"), where("on", "==", true)), async q => {
+    events = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.start - a.start);
+    // 내가 받은 이벤트 (이벤트 수가 적어서 하나씩 확인)
+    await Promise.all(events.filter(e => hasItems(e.items) && !evGot.has(e.id)).map(e => getDoc(doc(db, "events", e.id, "claims", uid)).then(c => { if (c.exists()) evGot.add(e.id); }).catch(() => { })));
+    paintEvChip(); if ($("evBox")) paintEvents();
+    maybeEvPopup();
+  }, e => console.error(e));
+}
+function evClaimable() { return events.filter(e => evActive(e) && hasItems(e.items) && !evGot.has(e.id)).length + invList.filter(i => i.stage === "lv5" && !i.claimed).length * ((S?.invN || 0) < INV_MAX ? 1 : 0); }
+function paintEvChip() {
+  const b = $("evChip"); if (!b) return;
+  const n = evClaimable(), live = events.some(evActive);
+  b.hidden = false; b.innerHTML = `🎉 이벤트${n ? `<span class="evDot">${n}</span>` : live ? `<span class="evDot live"></span>` : ""}`;
+}
+function maybeEvPopup() {
+  if (!S) return;
+  let seen = []; try { seen = JSON.parse(localStorage.getItem("evSeen_" + uid) || "[]"); } catch (e) { }
+  const fresh = events.filter(e => evActive(e) && !seen.includes(e.id));
+  if (!fresh.length) return;
+  if (!$("modal").hidden || plazaOn || cityOn || $("agreeGate")) { setTimeout(maybeEvPopup, 5000); return; }
+  try { localStorage.setItem("evSeen_" + uid, JSON.stringify([...seen, ...fresh.map(e => e.id)].slice(-50))); } catch (e) { }
+  openEvents(true);
+}
+function openEvents(isNew) {
+  if (!S) return;
+  openModal(isNew ? "🎉 새 이벤트가 열렸어!" : "🎉 이벤트", `<div id="evBox"></div>`);
+  paintEvents();
+}
+function paintEvents() {
+  const box = $("evBox"); if (!box) return;
+  const now = evNow(), live = events.filter(evActive), soon = events.filter(e => e.on !== false && e.start > now), past = events.filter(e => e.end < now && now - e.end < 30 * 864e5);
+  const card = e => { const got = evGot.has(e.id), items = hasItems(e.items), act = evActive(e);
+    return `<div class="evCard${act ? " live" : ""}"><div class="evIco">${esc(e.icon || "🎉")}</div><div class="evMain">
+      <b>${esc(e.title)}</b><small>${evFmt(e.start)} ~ ${evFmt(e.end)}${act ? ` · <em>${evLeft(e)}</em>` : e.start > now ? " · 예정" : " · 끝남"}</small>
+      ${e.desc ? `<p>${esc(e.desc).replace(/\n/g, "<br>")}</p>` : ""}
+      ${items ? `<ul class="mailItems">${giftLines(e.items).map(l => `<li>${l}</li>`).join("")}</ul>` : ""}
+      ${items ? `<div class="evAct">${got ? `<button class="ghost" disabled>✅ 받았어</button>` : act ? `<button class="go" data-evget="${esc(e.id)}">🎁 받기</button>` : e.start > now ? `<button class="ghost" disabled>${evFmt(e.start)}부터</button>` : `<button class="ghost" disabled>끝났어</button>`}</div>` : ""}
+    </div></div>`; };
+  const link = S.code ? `${location.origin}/?invite=${S.code}` : "";
+  const invDone = invList.filter(i => i.stage === "lv5").length;
+  box.innerHTML = `${live.length ? live.map(card).join("") : `<p class="mnote">지금 진행 중인 이벤트는 없어 · 새 이벤트가 열리면 알려줄게!</p>`}
+    <div class="evCard inv"><div class="evIco">👫</div><div class="evMain">
+      <b>친구 초대 이벤트 <small class="evTag">상시</small></b>
+      <p>내 초대 링크로 친구가 들어와서 입양하면 <b>서로 자동으로 친구</b>가 돼!<br>
+      · 새 친구: 입양하자마자 🌻${INV_JOIN.seeds} · Lv.${INV_LV} 되면 🌻${INV_LV_ME.seeds} 더<br>
+      · 나: 친구가 Lv.${INV_LV}가 되면 🌻${INV_LV_HOST.seeds} + 🏅${INV_LV_HOST.badges} (최대 ${INV_MAX}명)</p>
+      <div class="invLink"><code>${esc(link || "코드 만드는 중…")}</code><button class="go" id="invShare">📤 초대하기</button></div>
+      <p class="invProg">초대한 친구 <b>${invList.length}</b>명 · Lv.${INV_LV} 달성 <b>${invDone}</b>명 · 보상 받음 <b>${S.invN || 0}</b>/${INV_MAX}</p>
+      ${invList.length ? `<ul class="invList">${invList.map(i => `<li><span>${esc(i.owner || "")}네 ${esc(i.name || "")}</span><em>${i.stage === "lv5" ? (i.claimed ? "✅ 보상 받음" : (S.invN || 0) >= INV_MAX ? "보상 다 받음" : "🎁 받는 중…") : `🌱 Lv.${INV_LV}까지 키우는 중`}</em></li>`).join("")}</ul>` : ""}
+      ${S.invitedBy ? `<p class="mnote">💌 나는 ${esc(S.invitedByName || "친구")}네 초대로 왔어 · ${S.invLv5 ? "Lv." + INV_LV + " 보상까지 받았어 ✅" : `Lv.${INV_LV} 되면 🌻${INV_LV_ME.seeds} 받아!`}</p>` : ""}
+    </div></div>
+    ${soon.length ? `<h4 class="frH">⏳ 곧 열려</h4>${soon.map(card).join("")}` : ""}
+    ${past.length ? `<h4 class="frH">📁 지난 이벤트</h4>${past.map(card).join("")}` : ""}`;
+  box.querySelectorAll("[data-evget]").forEach(b => b.onclick = () => claimEvent(events.find(e => e.id === b.dataset.evget), b));
+  $("invShare").onclick = async () => {
+    if (!link) return;
+    const txt = `🐹 햄찌 키우기 같이 하자! 이 링크로 들어와서 입양하면 우리 바로 친구 되고 🌻${INV_JOIN.seeds}도 받아\n${link}`;
+    try { if (navigator.share) await navigator.share({ text: txt }); else { await navigator.clipboard.writeText(txt); toast("📋 초대 링크 복사했어!"); } } catch (e) { }
+  };
+}
+async function claimEvent(e, b) {
+  if (!e || evGot.has(e.id) || !evActive(e)) return;
+  if (b) { b.disabled = true; b.textContent = "⏳ 받는 중…"; }
+  try {
+    await setDoc(doc(db, "events", e.id, "claims", uid), { t: Date.now(), owner: String(S.owner || "").slice(0, 10) });   // 먼저 받음 기록 → 두 번 받기 방지 (서버 규칙)
+    evGot.add(e.id); applyGift(e.items, "event");
+    addLog(`🎉 ${e.title} 이벤트 보상: ${giftLines(e.items).join(", ")}`); render(); save(true);
+    toast(`🎁 ${e.title} 보상 받았어!`); fx("🎉");
+  } catch (er) { console.error(er); if (er.code === "permission-denied") { evGot.add(e.id); toast("이미 받았거나 이벤트 기간이 아니야"); } else toast("받기 실패… 잠시 후 다시 해줘"); }
+  paintEvChip(); paintEvents();
+}
+/* 👫 친구 초대 */
+async function resolveInvite() {                 // 새로 가입하는 사람: 초대 코드 → 초대한 사람
+  let c = ""; try { c = localStorage.getItem("inviteCode") || ""; } catch (e) { }
+  if (!c || c.length !== 6) return;
+  try {
+    const x = await getDoc(doc(db, "codes", c)); if (!x.exists() || x.data().uid === uid) return;
+    pendingInviter = x.data().uid;
+    const p = await getDoc(doc(db, "pub", pendingInviter)); pendingInviterName = p.exists() ? String(p.data().owner || "").slice(0, 10) : "";
+    const ban = $("inviteBanner") || (() => { const d = document.createElement("p"); d.id = "inviteBanner"; d.className = "inviteBanner"; $("adoptForm")?.before(d); return d; })();
+    ban.innerHTML = `💌 <b>${esc(pendingInviterName || "친구")}네</b> 초대로 왔구나! 입양하면 바로 친구가 되고 🌻${INV_JOIN.seeds}도 받아`;
+  } catch (e) { console.error(e); }
+}
+async function inviteJoin() {                    // 입양 후 (내 문서가 만들어진 뒤) 한 번
+  if (!S?.invitedBy || S.invJoin) return;
+  try {
+    await setDoc(doc(db, "invites", uid), { inviter: S.invitedBy, invitee: uid, owner: String(S.owner || "").slice(0, 10), name: String(S.name || "").slice(0, 10), stage: "join", claimed: false, t: Date.now() });
+    S.invJoin = true; applyGift(INV_JOIN, "event");
+    if (!isFriend(S.invitedBy)) S.friends = [...(S.friends || []), S.invitedBy];
+    await setDoc(doc(db, "freq", `${S.invitedBy}_${uid}`), { from: uid, to: S.invitedBy, owner: String(S.owner || "").slice(0, 10), name: String(S.name || "").slice(0, 10), breed: S.breed, toOwner: String(S.invitedByName || "").slice(0, 10), toName: "", t: Date.now(), st: "ask", inv: true }).catch(() => { });
+    addLog(`💌 ${S.invitedByName || "친구"}네 초대로 왔어! 🌻+${INV_JOIN.seeds}`); render(); save(true); subFriends();
+    toast(`💌 초대 선물 🌻${INV_JOIN.seeds}! ${S.invitedByName || "친구"}네랑 친구가 됐어`);
+  } catch (e) { console.error(e); }
+}
+async function inviteLvCheck() {                 // 초대받은 사람이 Lv.5 되면
+  if (!S?.invitedBy || !S.invJoin || S.invLv5 || lvl(S.exp).l < INV_LV) return;
+  try {
+    await updateDoc(doc(db, "invites", uid), { stage: "lv5", lv5At: Date.now() });
+    S.invLv5 = true; applyGift(INV_LV_ME, "event");
+    addLog(`💌 Lv.${INV_LV} 달성! 초대 보상 🌻+${INV_LV_ME.seeds}`); render(); save(true);
+    toast(`💌 Lv.${INV_LV} 달성! 초대 보상 🌻${INV_LV_ME.seeds} · ${S.invitedByName || "초대한 친구"}네도 선물 받아`);
+  } catch (e) { console.error(e); }
+}
+function listenInvites() {                       // 내가 초대한 친구들
+  if (invUnsub || !uid) return;
+  invUnsub = onSnapshot(query(collection(db, "invites"), where("inviter", "==", uid)), async q => {
+    invList = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.t - b.t);
+    for (const i of invList) {
+      if (!isFriend(i.invitee) && !isBlocked(i.invitee)) { S.friends = [...(S.friends || []), i.invitee].slice(0, FRIEND_MAX); save(true); subFriends(); }   // 초대한 친구는 자동 친구
+      if (i.stage === "lv5" && !i.claimed && (S.invN || 0) < INV_MAX) {
+        try {
+          await updateDoc(doc(db, "invites", i.id), { claimed: true, claimedAt: Date.now() });
+          S.invN = (S.invN || 0) + 1; applyGift(INV_LV_HOST, "event"); i.claimed = true;
+          addLog(`💌 초대한 ${i.owner}네가 Lv.${INV_LV}! 🌻+${INV_LV_HOST.seeds} 🏅+${INV_LV_HOST.badges}`); render(); save(true);
+          toast(`💌 초대한 ${i.owner}네가 Lv.${INV_LV}가 됐어! 🌻${INV_LV_HOST.seeds} + 🏅${INV_LV_HOST.badges}`); notify("💌 초대 보상!", `${i.owner}네가 Lv.${INV_LV}가 됐어`, "inv");
+        } catch (e) { console.error(e); }
+      }
+    }
+    paintEvChip(); if ($("evBox")) paintEvents();
+  }, e => console.error(e));
+}
+setInterval(() => { if (S) inviteLvCheck(); }, 30000);
+/* 🛠 운영자: 이벤트 관리 */
+async function openEventAdmin(edit) {
+  if (!isDev()) return;
+  let all = [];
+  try { all = (await getDocs(collection(db, "events"))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.start - a.start); } catch (e) { console.error(e); }
+  const e = edit ? all.find(x => x.id === edit) || {} : {};
+  const dt = t => { if (!t) return ""; const d = new Date(t - new Date().getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+  const it = e.items || {}, opt = (arr, sel = []) => arr.map(([v, n]) => `<option value="${v}" ${sel.includes(v) ? "selected" : ""}>${esc(n)}</option>`).join("");
+  openModal("🎉 이벤트 관리", `<section class="evForm"><h4>${edit ? "✏️ 이벤트 고치기" : "➕ 새 이벤트"}</h4>
+      <div class="evIcons" id="evIcons">${EV_ICONS.map(i => `<button data-ic="${i}" aria-pressed="${(e.icon || "🎉") === i}">${i}</button>`).join("")}</div>
+      <label>제목<input id="evTitle" maxlength="30" value="${esc(e.title || "")}" placeholder="크리스마스 이벤트"></label>
+      <label>설명<textarea id="evDesc" maxlength="300" rows="3" placeholder="크리스마스 기념으로 접속만 하면 선물을 줘!">${esc(e.desc || "")}</textarea></label>
+      <div class="evDates"><label>시작<input type="datetime-local" id="evStart" value="${dt(e.start || Date.now())}"></label><label>끝<input type="datetime-local" id="evEnd" value="${dt(e.end || Date.now() + 3 * 864e5)}"></label></div>
+      <h4>🎁 보상 (없어도 돼 · 접속해서 '받기' 누르면 1번)</h4>
+      <div class="gsNums">${GIFT_NUMS.map(([k, n, , mx]) => `<label>${n}<input type="number" id="ev_${k}" min="0" max="${mx}" value="${it[k] || 0}"></label>`).join("")}</div>
+      <div class="gsSel"><label>🛋 가구<select id="ev_deco" multiple size="4">${opt(DECOS.map(d => [d.k, d.n]), it.deco)}</select></label>
+        <label>🎀 액세서리<select id="ev_acc" multiple size="4">${opt(Object.entries(ACCS).map(([k, a]) => [k, a.n]), it.acc)}</select></label></div>
+      <div class="mrow"><button class="go" id="evSave">${edit ? "💾 저장" : "🎉 올리기"}</button>${edit ? `<button class="ghost" id="evNew">새로 쓰기</button>` : ""}</div>
+    </section>
+    <section><h4>📋 올린 이벤트</h4>${all.length ? `<ul class="evAdm">${all.map(x => `<li><span>${esc(x.icon || "🎉")} <b>${esc(x.title)}</b><small>${evFmt(x.start)} ~ ${evFmt(x.end)} · ${x.on === false ? "⏸ 내림" : evActive(x) ? "🟢 진행 중" : x.start > evNow() ? "⏳ 예정" : "끝남"}</small></span>
+      <span class="evAdmBtns"><button data-ed="${x.id}">✏️</button><button data-cl="${x.id}">👥</button><button data-of="${x.id}">${x.on === false ? "▶️ 다시" : "⏸ 내리기"}</button><button data-rm="${x.id}">🗑</button></span></li>`).join("")}</ul>` : `<p class="mnote">아직 없어</p>`}</section>`);
+  let icon = e.icon || "🎉";
+  $("evIcons").onclick = ev => { const b = ev.target.closest("[data-ic]"); if (!b) return; icon = b.dataset.ic; $("evIcons").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); };
+  if ($("evNew")) $("evNew").onclick = () => openEventAdmin();
+  $("evSave").onclick = async () => {
+    const title = $("evTitle").value.trim(), start = new Date($("evStart").value).getTime(), end = new Date($("evEnd").value).getTime();
+    if (!title) { toast("제목을 적어줘"); return; }
+    if (!(end > start)) { toast("끝나는 시간이 시작보다 뒤여야 해"); return; }
+    const items = {};
+    for (const [k, , , mx] of GIFT_NUMS) { const n = Math.max(0, Math.min(mx, Math.floor(+$("ev_" + k).value || 0))); if (n) items[k] = n; }
+    for (const k of ["deco", "acc"]) { const v = [...$("ev_" + k).selectedOptions].map(o => o.value); if (v.length) items[k] = v; }
+    if ((items.seeds || 0) > 5000 || (items.xp || 0) > 5000 || (items.badges || 0) > 10) { toast("⚠️ 씨앗·경험치는 5000, 뱃지는 10 이하로 (받는 사람 저장이 막혀)"); return; }
+    const data = { title: title.slice(0, 30), desc: $("evDesc").value.trim().slice(0, 300), icon, start, end, items, on: true, t: Date.now() };
+    try { if (edit) await setDoc(doc(db, "events", edit), data); else await addDoc(collection(db, "events"), data); toast(edit ? "💾 고쳤어" : "🎉 이벤트 올렸어! 접속한 친구들한테 바로 떠"); openEventAdmin(); }
+    catch (er) { console.error(er); toast("실패… Firestore 규칙 게시 확인"); }
+  };
+  const box = $("mBody");
+  box.querySelectorAll("[data-ed]").forEach(b => b.onclick = () => openEventAdmin(b.dataset.ed));
+  box.querySelectorAll("[data-of]").forEach(b => b.onclick = async () => { const x = all.find(y => y.id === b.dataset.of); try { await updateDoc(doc(db, "events", x.id), { on: x.on === false }); openEventAdmin(); } catch (er) { console.error(er); toast("실패"); } });
+  box.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => { if (!confirm("이 이벤트를 지울까? (받은 기록은 남아)")) return; try { await deleteDoc(doc(db, "events", b.dataset.rm)); openEventAdmin(); } catch (er) { console.error(er); toast("실패"); } });
+  box.querySelectorAll("[data-cl]").forEach(b => b.onclick = async () => { try { const q = await getDocs(collection(db, "events", b.dataset.cl, "claims")); toast(`👥 받은 사람 ${q.size}명${q.size ? ": " + q.docs.slice(0, 8).map(d => d.data().owner).join(", ") + (q.size > 8 ? " …" : "") : ""}`); } catch (er) { console.error(er); } });
 }
 
 /* ---- 받는 쪽: 선물함 ---- */
@@ -6157,7 +6348,7 @@ const CITY = [
   { k: "snack",  n: "🍪 간식 가게",  d: "최애 간식 사기",          wall: "#ffe9f0", roofc: "#e88aa8", aw: "#ff8fb0", go: () => shopAt(["snack"], "🍪 간식 가게"), info: "8가지 간식 · ⭐ 최애 간식은 행복 보너스" },
   { k: "fish",   n: "🎣 낚시 용품점", d: "낚싯대 · 요리",          wall: "#e8f4ff", roofc: "#5f8fb8", aw: "#6fb8e6", roof: "tri", menu: [["🛠 낚싯대 업그레이드", () => fishAt(["rod", "cook"], "🎣 낚시 용품점", "rod")], ["🍳 물고기 요리", () => fishAt(["rod", "cook"], "🎣 낚시 용품점", "cook")]], info: "낚싯대 업그레이드 · 잡은 물고기로 요리 (낚시는 광장 연못이나 오락실에서!)" },
   { k: "museum", n: "🏛 박물관",     d: "업적 · 물고기 도감",       wall: "#f2eee6", roofc: "#b8a68a", aw: "#d9c9a8", win2: true, top: 9, roof: "tri", menu: [["🏆 업적 도감", () => openAchBook()], ["🐟 물고기 도감 (전체)", () => fishAt(["dex"], "🐟 물고기 도감 (전체)", "dex", "all")]], info: "지금까지 모은 업적 · 한정템 · 물고기 전시" },
-  { k: "post",   n: "📮 우체국",     d: "선물함 · 방명록 · 문의",   wall: "#fff0e0", roofc: "#ef6f5c", aw: "#ef4f5a", menu: [["📬 선물함", () => openMailbox()], ["📒 방명록", () => S && openGuestbook()], ["🙋 문의 게시판", () => openAsk()], ["🐛 버그 제보", () => openBug()], ["📖 게임 설명서", () => openGuide()]], info: "운영자 선물 · 친구 한마디 · 문의 · 설명서" },
+  { k: "post",   n: "📮 우체국",     d: "선물함 · 방명록 · 문의",   wall: "#fff0e0", roofc: "#ef6f5c", aw: "#ef4f5a", menu: [["🎉 이벤트", () => openEvents()], ["📬 선물함", () => openMailbox()], ["📒 방명록", () => S && openGuestbook()], ["🙋 문의 게시판", () => openAsk()], ["🐛 버그 제보", () => openBug()], ["📖 게임 설명서", () => openGuide()]], info: "운영자 선물 · 친구 한마디 · 문의 · 설명서" },
   { k: "bus",    n: "🚏 버스 정류장", d: "바다 · 숲 낚시 여행",     stop: true, go: () => openBus(), info: "🚌 버스 타고 🌊 바다 마을 · 🌲 숲 계곡으로! 거기서만 잡히는 물고기가 있어" },
   { k: "hosp",   n: "🏥 동물병원",   d: "감기 진료 · 비타민",      wall: "#f4fbff", roofc: "#7cc6f0", aw: "#8fd9c9", roof: "tri", go: () => openHospital(), info: "감기 걸린 아이 진료 · 감기 예방 비타민" },
   { k: "arcade", n: "🎰 오락실",     d: "미니게임",                wall: "#efe6ff", roofc: "#8a6ad9", aw: "#b59af0", win2: true, go: () => { fishOnly = ["fish"]; fishName = "🎣 오락실 낚시터"; openGames(); }, info: "미니게임 · 낚시 · 보물 상자 · 📅 출석 달력" }
