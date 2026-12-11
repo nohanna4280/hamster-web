@@ -1575,3 +1575,5 @@ body.hasNotice.hasMtDev #plaza,body.hasNotice.hasMtDev #city{top:calc(var(--ntH,
 .evIcons{display:flex;flex-wrap:wrap;gap:6px}.evIcons button{font-size:22px;min-height:0;padding:4px 8px;border-radius:10px;border:2px solid var(--line);background:transparent}.evIcons button[aria-pressed=true]{border-color:var(--coral);background:light-dark(#fff3ec,#3a2c28)}
 .evAdm{list-style:none;padding:0;margin:0;display:grid;gap:6px}.evAdm li{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 10px}.evAdm small{display:block;color:var(--sub,#7d5e55);font-size:12px}
 .evAdmBtns{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.evAdmBtns button{min-height:0;padding:4px 8px;font-size:12px}
+.invBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}.invBtns button{min-height:42px;font-size:15px}
+.invLink code{user-select:text;-webkit-user-select:text}

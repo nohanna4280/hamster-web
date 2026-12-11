@@ -4775,7 +4775,8 @@ function paintEvents() {
       <p>내 초대 링크로 친구가 들어와서 입양하면 <b>서로 자동으로 친구</b>가 돼!<br>
       · 새 친구: 입양하자마자 🌻${INV_JOIN.seeds} · Lv.${INV_LV} 되면 🌻${INV_LV_ME.seeds} 더<br>
       · 나: 친구가 Lv.${INV_LV}가 되면 🌻${INV_LV_HOST.seeds} + 🏅${INV_LV_HOST.badges} (최대 ${INV_MAX}명)</p>
-      <div class="invLink"><code>${esc(link || "코드 만드는 중…")}</code><button class="go" id="invShare">📤 초대하기</button></div>
+      <div class="invLink"><code id="invCode">${esc(link || "코드 만드는 중…")}</code></div>
+      <div class="invBtns"><button class="go" id="invShare">📤 초대하기</button><button class="ghost" id="invCopy">📋 링크 복사</button></div>
       <p class="invProg">초대한 친구 <b>${invList.length}</b>명 · Lv.${INV_LV} 달성 <b>${invDone}</b>명 · 보상 받음 <b>${S.invN || 0}</b>/${INV_MAX}</p>
       ${invList.length ? `<ul class="invList">${invList.map(i => `<li><span>${esc(i.owner || "")}네 ${esc(i.name || "")}</span><em>${i.stage === "lv5" ? (i.claimed ? "✅ 보상 받음" : (S.invN || 0) >= INV_MAX ? "보상 다 받음" : "🎁 받는 중…") : `🌱 Lv.${INV_LV}까지 키우는 중`}</em></li>`).join("")}</ul>` : ""}
       ${S.invitedBy ? `<p class="mnote">💌 나는 ${esc(S.invitedByName || "친구")}네 초대로 왔어 · ${S.invLv5 ? "Lv." + INV_LV + " 보상까지 받았어 ✅" : `Lv.${INV_LV} 되면 🌻${INV_LV_ME.seeds} 받아!`}</p>` : ""}
@@ -4783,11 +4784,17 @@ function paintEvents() {
     ${soon.length ? `<h4 class="frH">⏳ 곧 열려</h4>${soon.map(card).join("")}` : ""}
     ${past.length ? `<h4 class="frH">📁 지난 이벤트</h4>${past.map(card).join("")}` : ""}`;
   box.querySelectorAll("[data-evget]").forEach(b => b.onclick = () => claimEvent(events.find(e => e.id === b.dataset.evget), b));
-  $("invShare").onclick = async () => {
-    if (!link) return;
-    const txt = `🐹 햄찌 키우기 같이 하자! 이 링크로 들어와서 입양하면 우리 바로 친구 되고 🌻${INV_JOIN.seeds}도 받아\n${link}`;
-    try { if (navigator.share) await navigator.share({ text: txt }); else { await navigator.clipboard.writeText(txt); toast("📋 초대 링크 복사했어!"); } } catch (e) { }
+  const txt = `🐹 햄찌 키우기 같이 하자! 이 링크로 들어와서 입양하면 우리 바로 친구 되고 🌻${INV_JOIN.seeds}도 받아\n${link}`;
+  const copy = async (t, done) => {                        // v41: 복사 (안 되는 브라우저는 글자 선택해두기)
+    try { await navigator.clipboard.writeText(t); toast(done); }
+    catch (e) { const r = document.createRange(); r.selectNodeContents($("invCode")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("링크를 선택해뒀어 · 길게 눌러서 복사해줘"); }
   };
+  $("invShare").onclick = async () => {                    // 📤 공유창 (카톡·문자 등) · 공유창 없는 PC는 초대 문구 통째로 복사
+    if (!link) return;
+    if (navigator.share) { try { await navigator.share({ text: txt }); } catch (e) { } }
+    else copy(txt, "📋 초대 문구를 복사했어! 카톡에 붙여넣기 해줘");
+  };
+  $("invCopy").onclick = () => { if (link) copy(link, "📋 초대 링크 복사했어!"); };
 }
 async function claimEvent(e, b) {
   if (!e || evGot.has(e.id) || !evActive(e)) return;
