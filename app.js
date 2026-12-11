@@ -2114,6 +2114,11 @@ loadWeather(); setInterval(loadWeather, 30 * 60 * 1000);
 
 /* ===== 가구 그리기 (내 케이지) ===== */
 function renderDeco() {
+  // v42: 케이지 크기(넓은 방·가족 방)를 가구 놓기 전에 먼저 정해야 처음부터 제자리 (예전엔 첫 화면에서 살짝 위에 있다가 쓰다듬으면 내려옴)
+  const c = S?.cage || 1;
+  $("cage").classList.toggle("loftOn", c >= 2);
+  $("cage").classList.toggle("big", c >= 3);
+  $("cage").classList.toggle("famRoom", c >= 4);
   const placed = new Set(S?.deco || []);
   ["wall", "floor", "front"].forEach(layer => {
     const box = $("lay-" + layer);
@@ -2128,11 +2133,7 @@ function renderDeco() {
       placeY(el, d, p.y);
     });
   });
-  const c = S?.cage || 1;
-  $("cage").classList.toggle("loftOn", c >= 2);
   placeLoft(S?.pos?.loft?.x ?? 0);
-  $("cage").classList.toggle("big", c >= 3);
-  $("cage").classList.toggle("famRoom", c >= 4);
 }
 
 /* v36 넓은 케이지: 원래 방(기본 높이) 기준 위치를 유지 → 바닥·앞 가구는 바닥에서 같은 거리, 벽 가구는 같은 비율 */
@@ -2140,8 +2141,12 @@ const baseH = () => Math.min(460, Math.max(320, innerWidth * .46));
 function placeY(el, d, y) {
   const c = $("cage"), big = c.classList.contains("big");
   if (!big || d.layer === "wall") { el.style.top = y + "%"; el.style.bottom = ""; return; }
-  const H0 = baseH(), h = el.offsetHeight || 0;
-  el.style.top = "auto"; el.style.bottom = (100 - y - h / H0 * 100) + "%";
+  // v42: 처음 그릴 땐 화면이 아직 안 잡혀서 가구 높이가 0으로 재지는 경우가 있어 → 그림 비율로 계산 (쓰다듬으면 가구가 내려오던 문제)
+  const cw = c.clientWidth;
+  if (!cw) { requestAnimationFrame(() => placeY(el, d, y)); return; }
+  const vb = el.querySelector("svg")?.viewBox?.baseVal, w = el.offsetWidth || d.w / 100 * cw;
+  const h = vb && vb.width ? w * vb.height / vb.width : (el.offsetHeight || 0);
+  el.style.top = "auto"; el.style.bottom = (100 - y - h / baseH() * 100) + "%";
 }
 function yFromDrag(el, d, topPct) {                 // 끌어서 놓은 위치 → 기본 높이 기준 y로
   const c = $("cage"); if (!c.classList.contains("big") || d.layer === "wall") return topPct;
@@ -4190,6 +4195,7 @@ const CHANGELOGS = [
     "📱 모바일에서 상점·랭킹·업적 탭이 옆으로 잘리지 않게 줄바꿈 · ⚙️ 설정 스위치 줄 맞춤",
     "🏠 ⚙️ 설정 → 내 방 구경: 모두 / 친구만 · 구경만 하고 가도 방명록에 👀 남아",
     "📖 ⚙️ 설정에 도움말 (키우기 · 꾸미기 · 입양 · 미니게임 · 낚시터 · 광장 · 도시 · 친구 · 이벤트 · 설정 · 안전 · 자주 묻는 질문)",
+    "🐛 넓은 방에서 처음 들어왔을 때 가구가 살짝 떠 있다가 쓰다듬으면 내려오던 문제 수정",
     "🐹 케이지에서 첫째·둘째를 각각 눌러서 같이 쓰다듬을 수 있어 (돌보는 아이 바꾸기는 위쪽 탭에서)",
     "🕒 시간이랑 날씨를 칩 하나로 합쳤어 · 위쪽 '랭킹 연결됨' 문구는 문제 있을 때만 보여"] },
   { v: "v41", items: [
