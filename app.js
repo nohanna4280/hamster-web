@@ -2412,7 +2412,7 @@ function openGuide() {
     <section><h4>🐣 둘째 입양</h4><ul>
       <li><b>Lv.${ADOPT2_LV}</b>이 되거나 ✨ 특별 상점의 <b>둘째 입양권</b>으로 한 마리 더 데려올 수 있어 (최대 2마리).</li>
       <li>같이 살 수 있는 동물끼리만: ${Object.values(BUDDY).map(b => b.n).join(" · ")} (각자 같은 그룹끼리). 골든 햄스터·고슴도치는 혼자 살아야 해.</li>
-      <li>씨앗·레벨·가구는 같이 쓰고, 상태랑 성격은 따로! 케이지에서 아이를 누르면 돌볼 아이가 바뀌어.</li>
+      <li>씨앗·레벨·가구는 같이 쓰고, 상태랑 성격은 따로! 위쪽 탭에서 돌볼 아이를 바꿔.</li>
       <li>💢 같이 살다 보면 가끔 싸워 (행복이 낮을수록 자주). 싸우면 둘 다 행복 -5라서 쓰다듬어서 달래줘야 해.</li></ul></section>
     <section><h4>📋 오늘의 미션</h4><ul>
       <li>매일 미션 3개가 랜덤으로 나와. 하나 끝낼 때마다 🌻+5, 3개 다 하면 보너스 🌻+15 · XP+20!</li></ul></section>
@@ -3708,7 +3708,7 @@ function walk2() {
   walk2T = setTimeout(() => { el.classList.remove("walk"); walk2T = setTimeout(walk2, 3500 + Math.random() * 6000); }, dur * 1000);
 }
 walk2T = setTimeout(walk2, 4000);
-$("ham2").addEventListener("click", () => { if (S?.pet2) swapPets(); });
+// v42: 케이지에서 둘째를 눌러도 첫째↔둘째가 바뀌지 않아 (바꾸기는 위쪽 탭에서만)
 $("petTabs").addEventListener("click", e => {
   if (e.target.closest("[data-swap]")) swapPets();
   if (e.target.closest("[data-adopt2]")) openAdopt2();
@@ -3977,7 +3977,7 @@ function openAdopt2() {
     openModal("🐣 둘째 입양", `<p class="mnote">${esc(S.name)}(${sp(S.breed).n})랑은 <b>${BUDDY[g].n}</b>끼리만 같이 살 수 있어. ${BUDDY[g].why}!</p>
       <div class="devGrid">${list.map(k => `<button data-k2="${k}" class="${k === pick2 ? "on" : ""}"><span>${spr(k)}</span>${sp(k).short}</button>`).join("")}</div>
       <div class="noteRow" style="margin-top:12px"><input id="name2" maxlength="10" placeholder="둘째 이름 (최대 10자)"><button class="go" id="adopt2Go">입양하기</button></div>
-      <p class="mnote" style="margin-top:8px">씨앗·레벨·가구는 같이 쓰고, 배부름·행복 같은 상태랑 성격은 따로야. 케이지에서 아이를 누르면 돌볼 아이가 바뀌어.</p>`);
+      <p class="mnote" style="margin-top:8px">씨앗·레벨·가구는 같이 쓰고, 배부름·행복 같은 상태랑 성격은 따로야. 위쪽 탭에서 돌볼 아이를 바꿔.</p>`);
     $("mBody").querySelectorAll("[data-k2]").forEach(b => b.onclick = () => { const nm = $("name2").value; pick2 = b.dataset.k2; draw(); $("name2").value = nm; });
     $("adopt2Go").onclick = () => {
       const nm = $("name2").value.trim().slice(0, 10);
@@ -4177,6 +4177,7 @@ const CHANGELOGS = [
     "📱 모바일에서 상점·랭킹·업적 탭이 옆으로 잘리지 않게 줄바꿈 · ⚙️ 설정 스위치 줄 맞춤",
     "🏠 ⚙️ 설정 → 내 방 구경: 모두 / 친구만 · 구경만 하고 가도 방명록에 👀 남아",
     "📖 ⚙️ 설정에 도움말 (키우기 · 꾸미기 · 입양 · 미니게임 · 낚시터 · 광장 · 도시 · 친구 · 이벤트 · 설정 · 안전 · 자주 묻는 질문)",
+    "🐹 케이지에서 둘째를 눌러도 돌보는 아이가 안 바뀌어 (바꾸기는 위쪽 탭에서)",
     "🕒 시간이랑 날씨를 칩 하나로 합쳤어 · 위쪽 '랭킹 연결됨' 문구는 문제 있을 때만 보여"] },
   { v: "v41", items: [
     "🎉 이벤트 창: 위쪽 🎉 이벤트 버튼 (📮 우체국에서도) · 새 이벤트가 열리면 알려주고 🎁 받기로 보상!",

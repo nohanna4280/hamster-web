@@ -1656,3 +1656,4 @@ body.hasNotice.hasMtDev #plaza,body.hasNotice.hasMtDev #city{top:calc(var(--ntH,
 /* v42: '랭킹 연결됨' 문구가 사라져서 위쪽 칩이랑 케이지가 붙어 보이던 것 → 간격 */
 header{margin-bottom:14px}
 @media(max-width:600px){header{margin-bottom:12px}}
+#ham2{cursor:default}
