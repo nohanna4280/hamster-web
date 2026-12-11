@@ -2638,7 +2638,7 @@ function startGameK(k) {
   if (k === "explore") { lastGame = null; return openExplore(); }
   if (k === "chest") return gChest();
   if (k === "cal") return openCal();
-  if (k === "fish") { fishLoc = "pond"; return fishOnly ? fishAt(["fish"], "🎣 오락실 낚시터") : openFishing(); }
+  if (k === "fish") { fishLoc = "pond"; return fishOnly ? fishAt(["fish", "dex"], "🎣 오락실 낚시터") : fishAt(["fish", "dex"], "🎣 연못 낚시터"); }   // v41: 어디서든 낚시터 / 그 지역 도감
   if (k !== "quiz" && !payEnergy(g)) return;
   paid2 = k !== "quiz" && isSecond();
   if (k === "quiz" && (S.sleeping || S.explore)) { toast(S.sleeping ? "자고 있어 💤" : "탐험 중이야 🎒"); return; }
@@ -4040,6 +4040,7 @@ function gRoulette() {
 const CHANGELOGS = [
   { v: "v41", items: [
     "🎉 이벤트 창: 위쪽 🎉 이벤트 버튼 (📮 우체국에서도) · 새 이벤트가 열리면 알려주고 🎁 받기로 보상!",
+    "🎣 광장 연못 · 오락실 · 미니게임 낚시도 '🎣 낚시터 / 📖 그 지역 도감' 두 탭으로 (요리·낚싯대는 🏙 낚시 용품점에서)",
     "💌 친구 초대 이벤트: 내 초대 링크로 친구가 입양하면 서로 자동 친구 + 새 친구 🌻100 · 친구가 Lv.5 되면 새 친구 🌻200, 나는 🌻300 + 🏅1 (최대 10명)"] },
   { v: "v40", items: [
     "🚫 차단하면 친구에서도 자동으로 빠져",
@@ -4516,7 +4517,7 @@ function openPlaza() {
     <p class="pzTip">💡 친구 아이를 톡 누르면 쓰다듬어 줄 수 있어 💗 (친구 집에 놀러가기는 랭킹에서) · 3분 넘게 안 보이면 집으로 돌아가</p></div>`;
   el.hidden = false; document.body.classList.add("inPlaza");
   $("pzBack").onclick = closePlaza;
-  $("pzPond").onclick = () => fishAt(["fish"], "🎣 광장 연못");
+  $("pzPond").onclick = () => fishAt(["fish", "dex"], "🎣 광장 연못");
   el.querySelectorAll(".pzSpot").forEach(b => b.onclick = e => { e.stopPropagation(); goSpot(b.dataset.spot); });
   applyPlazaWx(); startSnowman();
   $("pzSend").onclick = sendPlaza;
@@ -5481,7 +5482,7 @@ function openFishing(tab = "fish") {
   if (fishOnly && !fishOnly.includes(tab)) tab = fishOnly[0];
   fishBag();
   const tok = { on: true }; let st = "idle", timer = 0;
-  const fTabs = [["fish", "🎣 낚시"], ["dex", "📖 도감"], ["cook", "🍳 요리"], ["rod", "🛠 낚싯대"]].filter(([k]) => !fishOnly || fishOnly.includes(k));
+  const fTabs = [["fish", "🎣 낚시터"], ["dex", `📖 ${fishLoc === "all" ? "" : (FISH_LOC[fishLoc] || "").replace(/^\S+\s/, "") + " "}도감`], ["cook", "🍳 요리"], ["rod", "🛠 낚싯대"]].filter(([k]) => !fishOnly || fishOnly.includes(k));
   const tabs = fTabs.length < 2 ? "" : `<div class="tabs fiTabs">${fTabs.map(([k, n]) => `<button data-ft="${k}" aria-selected="${tab === k}">${n}</button>`).join("")}</div>`;
   const card = f => { const n = S.fish?.[f.k] || 0;
     return `<div class="fiCard ${n ? "" : "no"} r-${({ "흔함": "c", "꽝": "j", "희귀": "r", "전설": "l" })[f.r]}${f.win ? " fiWin" : ""}"><span>${fishArt(f)}</span><b>${n ? f.n : "???"}</b><small>${n ? `${f.r} · ${n}마리` : f.r}${f.win ? " · ❄️겨울" : ""}</small></div>`; };
@@ -5504,7 +5505,7 @@ function openFishing(tab = "fish") {
       <div class="mrow"><button class="go big" id="fiBtn">🎣 던지기</button></div>
       <p class="fiWeek">🏆 이번 주 대어: ${bf ? `<b>${bf.n}</b> (${bf.r}) · 랭킹 🎣 대어 탭에 올라가 있어!` : "아직 없어 · 희귀한 걸 낚을수록 높은 순위!"}</p>`;
   }
-  if (tab === "dex") body = `<h4 class="fiH">📖 물고기 도감 <small>${Object.keys(S.fish || {}).length} / ${FISH.length}</small></h4>${dex()}`;
+  if (tab === "dex") body = dex();   // v41: 위에 전체 n/29 따로 안 띄움 (지역 도감은 그 지역 숫자만, 박물관은 아래 전체 안내에)
   if (tab === "cook") {
     const bag = fishBag(), have = FISH.filter(f => bag[f.k]);
     body = `<p class="mnote">잡은 물고기로 요리해서 <b>${esc(S.name)}</b>한테 먹여줘! (도감 숫자는 그대로, 가방에서만 빠져)</p>
