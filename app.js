@@ -181,7 +181,7 @@ function openDeleteAccount() {
 }
 
 /* =========================================================
-   v38 👫 친구 코드 · 🌍 공개 요약(pub) · 📡 채널
+   v38 👫 친구 코드 · 🌍 공개 요약(pub) · 📍 채널
    - 내 전체 데이터(hamsters)는 나랑 운영자만 읽어
    - 친구·광장 사람들은 공개 요약(pub/{uid})만 봐
    - 광장·도시·낚시터는 채널마다 30명
@@ -329,7 +329,7 @@ function paintFriends() {
     ${freqIn.length ? `<h4 class="frH">📬 받은 신청 ${freqIn.length}</h4><ul class="frList">${freqIn.map(r => `<li><span class="art">${spr(r.breed)}</span><span><b>${esc(r.owner)}네 ${esc(r.name)}</b></span><span class="frBtns"><button class="go" data-ok="${esc(r.id)}">수락</button><button class="ghost" data-no="${esc(r.id)}">거절</button></span></li>`).join("")}</ul>` : ""}
     ${freqOut.length ? `<h4 class="frH">⏳ 보낸 신청</h4><ul class="frList">${freqOut.map(r => `<li><span class="art">${spr(S.breed)}</span><span><b>${esc(r.toOwner || "?")}네 ${esc(r.toName || "")}</b><small>수락 기다리는 중</small></span><span class="frBtns"><button class="ghost" data-cancel="${esc(r.id)}">취소</button></span></li>`).join("")}</ul>` : ""}
     <h4 class="frH">👫 친구 ${fr.length}/${FRIEND_MAX}</h4>
-    ${fr.length ? `<ul class="frList">${fr.map(({ id, d }) => `<li><span class="art">${d ? sprA(d.breed, !!d.sleeping, d.acc) : "❔"}</span><span><b>${esc(d?.owner || "친구")}네 ${esc(d?.name || "")}</b><small>${d ? (Date.now() - (d.seen || 0) < PLAZA_ON_MS ? "🟢 접속 중" + (d.ch ? ` · 📡 ${d.ch}채널` : "") : seenText(d.seen) || "-") : "아직 업데이트 안 했어"}</small></span><span class="frBtns">${d ? `<button class="go" data-visit="${esc(id)}">🏠</button>` : ""}<button class="ghost" data-del="${esc(id)}" aria-label="친구 끊기">✕</button></span></li>`).join("")}</ul>`
+    ${fr.length ? `<ul class="frList">${fr.map(({ id, d }) => `<li><span class="art">${d ? sprA(d.breed, !!d.sleeping, d.acc) : "❔"}</span><span><b>${esc(d?.owner || "친구")}네 ${esc(d?.name || "")}</b><small>${d ? (Date.now() - (d.seen || 0) < PLAZA_ON_MS ? "🟢 접속 중" + (d.ch ? ` · 📍 ${d.ch}채널` : "") : seenText(d.seen) || "-") : "아직 업데이트 안 했어"}</small></span><span class="frBtns">${d ? `<button class="go" data-visit="${esc(id)}">🏠</button>` : ""}<button class="ghost" data-del="${esc(id)}" aria-label="친구 끊기">✕</button></span></li>`).join("")}</ul>`
     : `<p class="mnote">아직 친구가 없어. 내 코드를 친구한테 보내거나, 친구 코드를 위에 넣어봐!</p>`}
     <p class="mnote">친구가 되면 랭킹에 같이 뜨고, 집에 놀러 가고, 어느 채널에 있는지 보여. 광장에서 만난 사람도 집에 놀러 갈 수 있어.</p>`;
   $("frCopy").onclick = async () => {
@@ -368,7 +368,7 @@ $("rankScope")?.addEventListener("click", e => {
   rScope = b.dataset.sc; if (rScope === "world") loadTop(); drawRank();
 });
 $("frBtn")?.addEventListener("click", openFriends);
-/* 📡 채널 */
+/* 📍 채널 */
 const inPlace = () => plazaOn || cityOn || fishingOpen;
 async function scanCh() {
   const q = await getDocs(query(collection(db, "pub"), where("ch", ">", 0))), now = Date.now(), m = {};
@@ -404,29 +404,29 @@ async function syncPlace() {
 function chCount() { const now = Date.now(); return 1 + [...chRows].filter(([id, d]) => now - (d.seen || 0) < PLAZA_ON_MS && !isBlocked(id)).length; }
 function paintChChip() { document.querySelectorAll("[data-chchip]").forEach(b => { b.innerHTML = S?.ch ? `📍 ${S.ch}채널 <i class="chCaret">▾</i>` : "📍 채널 찾는 중…"; b.title = "채널 바꾸기"; b.onclick = openChannels; }); }
 async function openChannels() {
-  openModal("📡 채널 고르기", `<p class="mnote">불러오는 중…</p>`);
+  openModal("📍 채널 고르기", `<p class="mnote">불러오는 중…</p>`);
   let m = {}; try { m = await scanCh(); } catch (e) { console.error(e); }
   if (S.ch) { m[S.ch] = m[S.ch] || []; }
   const max = Math.max(1, ...Object.keys(m).map(Number)), list = [];
   for (let n = 1; n <= max + 1; n++) list.push([n, m[n] || []]);
   $("mBody").innerHTML = `<p class="mnote">한 채널에 ${CH_MAX}명까지 · 광장·도시·낚시터는 같은 채널이야 · 👫 친구가 있는 채널로 가면 같이 놀 수 있어</p>
     <ul class="chList">${list.map(([n, L]) => { const cnt = L.length + (n === S.ch ? 1 : 0), frs = L.filter(x => x.fr), full = cnt >= CH_MAX && n !== S.ch;
-      return `<li class="${n === S.ch ? "cur" : ""}"><b>📡 ${n}채널</b><span class="chBar"><i style="width:${Math.min(100, cnt / CH_MAX * 100)}%"></i></span><small>${cnt}/${CH_MAX}명${frs.length ? ` · 👫 ${frs.map(x => esc(x.owner || "친구")).slice(0, 3).join(", ")}${frs.length > 3 ? ` 외 ${frs.length - 3}` : ""}` : ""}</small>
-        ${n === S.ch ? `<em>지금 여기</em>` : `<button class="${frs.length ? "go" : "ghost"}" data-ch="${n}" ${full ? "disabled" : ""}>${full ? "꽉 참" : "이동"}</button>`}</li>`; }).join("")}</ul>`;
+      return `<li class="${n === S.ch ? "cur" : ""}"><b>${n}채널</b><span class="chBar"><i style="width:${Math.min(100, cnt / CH_MAX * 100)}%"></i></span><small>${cnt}/${CH_MAX}명${frs.length ? ` · 👫 ${frs.map(x => esc(x.owner || "친구")).slice(0, 3).join(", ")}${frs.length > 3 ? ` 외 ${frs.length - 3}` : ""}` : ""}</small>
+        ${n === S.ch ? `<em>✓ 내 채널</em>` : `<button class="${frs.length ? "go" : "ghost"}" data-ch="${n}" ${full ? "disabled" : ""}>${full ? "꽉 참" : "이동"}</button>`}</li>`; }).join("")}</ul>`;
   $("mBody").querySelectorAll("[data-ch]").forEach(b => b.onclick = () => { switchCh(+b.dataset.ch); closeModal(); });
 }
 function switchCh(n) {
   if (!n || n === S.ch) return;
   S.ch = n; S.seen = Date.now(); save(true); chCur = -1; plazaMsgs = [];
   syncPlace(); if (plazaOn) { subPlazaChat(); paintPlazaLog(); }
-  toast(`📡 ${n}채널로 왔어!`);
+  toast(`📍 ${n}채널로 왔어!`);
 }
 /* 💬 광장 수다: 내 채널 · 최근 2시간만 */
 let chatHr = "";
 function subPlazaChat() {
   plazaUnsub?.(); plazaUnsub = null;
   if (!plazaOn) return;
-  if (!S.ch) { const l = $("pzLog"); if (l) l.innerHTML = `<div class="pzSys">📡 채널 찾는 중…</div>`; return; }
+  if (!S.ch) { const l = $("pzLog"); if (l) l.innerHTML = `<div class="pzSys">📍 채널 찾는 중…</div>`; return; }
   chatHr = hrKey(0);
   plazaUnsub = onSnapshot(query(collection(db, "plaza"), where("chHr", "in", [`${S.ch}_${hrKey(0)}`, `${S.ch}_${hrKey(-1)}`]), limit(200)), q => {
     const day = dayKey();
@@ -2236,7 +2236,7 @@ function openGuide() {
       <li>🟢 접속 중 / ○분 전 으로 친구가 언제 들어왔는지 보여.</li>
       <li>랭킹은 👫 친구 랭킹(나랑 친구들) + 🌍 전체 TOP 100. 친구 줄을 누르면 <b>놀러가기</b> 버튼이 나와.</li>
       <li>👫 친구 버튼에서 내 친구 코드를 보내거나 친구 코드를 넣어서 친구 신청을 할 수 있어 (최대 100명).</li>
-      <li>📡 광장·도시·낚시터는 채널마다 30명. 📡 버튼을 누르면 친구가 있는 채널로 옮길 수 있어.</li>
+      <li>📍 광장·도시·낚시터는 채널마다 30명. 📍 버튼을 누르면 친구가 있는 채널로 옮길 수 있어.</li>
       <li>친구 1명당 하루에 <b>쓰다듬기 3번</b>(친구 행복 +10, 내 씨앗 +5) + <b>간식 선물 3번</b>(내 씨앗 3개 → 친구 배부름 +20·행복 +5, 내 씨앗 +8)</li>
       <li>친구 집에서 <b>📮 한마디 남기기</b>로 따로 메시지를 남길 수 있어 (하루 1개, 같은 날엔 고치기 가능). 내가 남긴 한마디도 거기서 볼 수 있어.</li></ul></section>`);
 }
@@ -3961,7 +3961,7 @@ const CHANGELOGS = [
   { v: "v38", items: [
     "👫 친구 코드: 랭킹 옆 👫 친구 버튼에서 내 코드(예: ABC-234)를 보내고, 친구 코드를 넣어서 신청 → 수락하면 친구! (최대 100명) · 원래 같이 하던 친구들은 자동으로 친구가 돼",
     "🏆 랭킹은 👫 친구 랭킹 + 🌍 전체 TOP 100",
-    "📡 광장·도시·낚시터에 채널이 생겼어 (한 채널 30명) · 친구 있는 채널로 먼저 들어가고, 📡 버튼으로 채널을 옮길 수 있어 · 광장 수다는 같은 채널끼리 (최근 2시간)",
+    "📍 광장·도시·낚시터에 채널이 생겼어 (한 채널 30명) · 친구 있는 채널로 먼저 들어가고, 📍 버튼으로 채널을 옮길 수 있어 · 광장 수다는 같은 채널끼리 (최근 2시간)",
     "🔐 내 전체 기록은 나만 볼 수 있고, 다른 사람한테는 이름·모습·방 꾸미기 같은 공개 정보만 보여",
     "🛡 씨앗·경험치를 한 번에 이상하게 많이 늘리는 저장은 서버에서 막아",
     "⚙️ 설정은 맨 아래로 · 🔔 알림 켜기는 설정 안으로 · 🙋 문의 · 🐛 버그 제보는 🏙 도시 📮 우체국에서",
@@ -4547,7 +4547,7 @@ async function sendPlaza() {
   const inp = $("pzIn"), text = inp.value.trim().slice(0, 50);
   if (!text) return;
   if (banned) { toast("⛔ 운영정책 위반으로 채팅이 제한되었어요. 이의 신청은 🏙 도시 → 📮 우체국 → 🙋 문의 게시판으로 해 주세요"); return; }
-  if (!S.ch) { toast("📡 채널 찾는 중… 잠깐만!"); return; }
+  if (!S.ch) { toast("📍 채널 찾는 중… 잠깐만!"); return; }
   if (hasBad(text)) { toast("고운 말을 써줘 🙏 (욕설·비하 표현은 보낼 수 없어)"); return; }
   if (Date.now() - plazaLastSend < PLAZA_CD) { toast("조금만 천천히~ (1초에 1번)"); return; }
   if (text === plazaLastText) { toast("같은 말은 연속으로 못 보내! 🙊"); return; }
