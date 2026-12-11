@@ -4470,7 +4470,7 @@ function openDev() {
       <button data-t="sleep">${S.sleeping ? "깨우기" : "재우기"}</button><button data-t="wheel">쳇바퀴 타기</button>
       <button data-t="prologue">프롤로그 보기</button><button data-t="trait">성격 바꾸기</button>
       <button data-t="explore">탐험 즉시 완료</button><button data-t="cage">케이지 단계 바꾸기 (${S.cage || 1})</button>
-      <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="baby">아기 바로 태어나게</button><button data-t="grow">아기 하루 자라기</button><button data-t="nobaby">아기 없애기</button><button data-t="sick">감기 걸리기</button><button data-t="calreset">달력 오늘 초기화</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>
+      <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="garden">🌻 텃밭 다 자라게</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="baby">아기 바로 태어나게</button><button data-t="grow">아기 하루 자라기</button><button data-t="nobaby">아기 없애기</button><button data-t="sick">감기 걸리기</button><button data-t="calreset">달력 오늘 초기화</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>
     <section><h4>운영</h4><div class="devTools">
       <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="reports" class="devHot">🚨 신고 관리</button><button data-t="events" class="devHot">🎉 이벤트 관리</button><button data-t="contest" class="devHot">🎨 콘테스트 관리</button><button data-t="ghostlog" class="devHot">👻 그림자 기록</button><button data-t="pubfill" class="devHot">🌍 공개 요약 채우기 (TOP 100·친구)</button><button data-t="maint" class="devHot">🛠 서버 점검 켜기/끄기</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
   $("mBody").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.breed = b.dataset.sp; render(); save(); openDev(); });
@@ -4486,6 +4486,7 @@ function openDev() {
     if (t === "wx") { const ks = Object.keys(WX_LABEL); WX = ks[(ks.indexOf(WX) + 1) % ks.length]; $("wxChip").textContent = WX_LABEL[WX]; winKey = null; drawWin(document.body.classList.contains("night")); if (plazaOn) applyPlazaWx(); }
     if (t === "all") { S.owned = DECOS.map(d => d.k); S.accOwned = Object.keys(ACCS); S.themes = [...Object.keys(WALLS).map(k => "wall:" + k), ...Object.keys(FLOORS).map(k => "floor:" + k)]; }
     if (t === "badge") S.badges = (S.badges || 0) + 5;
+    if (t === "garden") { const g = gd(); g.plots = g.plots.map(() => ({ t: Date.now(), g: GD_DAYS, w: dayKey() })); toast("🌻 텃밭이 전부 활짝 폈어!"); }
     if (t === "chestreset") { S.chest = null; S.rouletteDay = null; }
     if (t === "baby") { closeModal(); newBaby(true); return; }
     if (t === "grow") { growKids(); }
@@ -6961,7 +6962,7 @@ function openGarden() {
   if (!S) return;
   const g = gd(), td = dayKey();
   const cell = (p, i) => {
-    const st = !p ? "빈 땅" : gdRipe(p) ? "활짝 폈어! 🌻" : `물 ${p.g}/${GD_DAYS}일 · ${p.w === td ? "촉촉해 💧" : "목말라…"}`;
+    const st = !p ? "빈 땅" : gdRipe(p) ? "활짝 폈어! 🌻" : `물 ${p.g}/${GD_DAYS}일 · ${p.w === td ? "촉촉해" : "목말라…"}`;
     const btn = !p ? `<button class="go" data-gp="${i}">🌱 심기 <small>🌻${GD_PLANT}</small></button>`
       : gdRipe(p) ? `<button class="go gdHarv" data-gh="${i}">🌻 수확</button>`
       : p.w === td ? `<button class="ghost" disabled>💧 내일 또</button>` : `<button class="gdWat" data-gw="${i}">💧 물 주기</button>`;

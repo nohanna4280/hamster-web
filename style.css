@@ -1813,3 +1813,6 @@ header{margin-bottom:14px}
 .gdCell small{min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.3}
 .gdCell button{margin-top:2px}
 @media(max-width:600px){.gdArt{height:58px}.gdCell{padding:10px 5px 8px}}
+.gdCell{padding-left:12px;padding-right:12px}
+.gdCell small{font-size:11px}
+@media(max-width:600px){.gdCell{padding-left:6px;padding-right:6px}}
