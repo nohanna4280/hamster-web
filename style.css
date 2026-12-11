@@ -1577,3 +1577,5 @@ body.hasNotice.hasMtDev #plaza,body.hasNotice.hasMtDev #city{top:calc(var(--ntH,
 .evAdmBtns{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.evAdmBtns button{min-height:0;padding:4px 8px;font-size:12px}
 .invBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}.invBtns button{min-height:42px;font-size:15px}
 .invLink code{user-select:text;-webkit-user-select:text}
+.invBtns #invCopy{border:2px solid var(--coral,#ff8a73);background:var(--card);color:var(--coral,#ff8a73);border-radius:14px}
+.invBtns #invCopy:hover{background:light-dark(#fff3ec,#3a2c28)}
