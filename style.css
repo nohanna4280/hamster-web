@@ -1816,3 +1816,5 @@ header{margin-bottom:14px}
 .gdCell{padding-left:12px;padding-right:12px}
 .gdCell small{font-size:11px}
 @media(max-width:600px){.gdCell{padding-left:6px;padding-right:6px}}
+/* 지붕 높은 건물(박물관)도 간판 높이 맞추기: 그림이 4/50 만큼 더 높으니 그만큼 내리기 */
+.cB.tall .cSign{top:calc(var(--svgH, 0px) * .08 - 14px)}

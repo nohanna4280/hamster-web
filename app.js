@@ -6812,7 +6812,7 @@ function openCity() {
       <button class="pzBack cBtnR" id="cHome">🏠 우리 집으로</button><button class="pzBack" id="cPlaza">🏞 광장으로</button></div>
     <div class="cStreet" id="cStreet">
       ${winter ? `<div class="cIt" style="left:0;top:2%;width:7%">${prop("tree")}</div><div class="cIt" style="right:0;top:2%;width:7%">${prop("tree")}</div>` : ""}
-      <div class="cRow">${CITY.map((b, i) => b.stop ? "" : `<button class="cB${i === citySel ? " on" : ""}" data-cb="${i}"><span class="cSign">${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}${b.k === "town" ? `<i class="bTownDot" hidden>!</i>` : ""}</span>${bldArt(40, b.top ? 50 : 46, b)}<small>${b.d}</small></button>`).join("")}</div>
+      <div class="cRow">${CITY.map((b, i) => b.stop ? "" : `<button class="cB${i === citySel ? " on" : ""}${b.top ? " tall" : ""}" data-cb="${i}"><span class="cSign">${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}${b.k === "town" ? `<i class="bTownDot" hidden>!</i>` : ""}</span>${bldArt(40, b.top ? 50 : 46, b)}<small>${b.d}</small></button>`).join("")}</div>
       ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => n * 100 / 10).map(x => `<div class="cIt cLamp" style="left:${x}%">${prop("lampPost")}</div>`).join("")}
       <div class="cLane"></div>
       ${CITY.map((b, i) => b.stop ? `<button class="cB cStop${i === citySel ? " on" : ""}" data-cb="${i}"><span class="cSign">🚏 버스 정류장</span>${prop("busStop")}</button>` : "").join("")}
@@ -6831,7 +6831,7 @@ function openCity() {
   // v28: 건물을 누르면 걸어가서 고르기만 → 아래 '들어가기'를 눌러야 들어감
   el.querySelectorAll(".cB").forEach(b => b.onclick = () => walkCity(+b.dataset.cb, false));
   el.querySelectorAll(".cCard[data-cb]").forEach(b => b.onclick = () => { walkCity(+b.dataset.cb, false); $("cPanel")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
-  paintMailBtn(); paintCityPanel(); walkCity(citySel, false); paintCityReqDot();
+  paintMailBtn(); paintCityPanel(); walkCity(citySel, false); paintCityReqDot(); fitTallSigns();
   S.city = { t: Date.now(), b: citySel }; save(true); setTimeout(paintCityFriends, 300);
 }
 let cityArrived = false;
@@ -7273,3 +7273,6 @@ async function openContestAdmin() {
   box.querySelectorAll("[data-ctr]").forEach(b => b.onclick = async () => { if (!confirm("이 콘테스트를 지울까? (참가한 방 기록은 남아)")) return; try { await deleteDoc(doc(db, "contest", b.dataset.ctr)); openContestAdmin(); } catch (e) { console.error(e); toast("실패"); } });
 }
 $("gardenBtn")?.addEventListener("click", () => S && openGarden());
+
+function fitTallSigns() { document.querySelectorAll(".cB.tall").forEach(b => { const v = b.querySelector("svg"); if (v) b.style.setProperty("--svgH", v.getBoundingClientRect().height + "px"); }); }
+addEventListener("resize", () => { if (typeof cityOn !== "undefined" && cityOn) fitTallSigns(); });
