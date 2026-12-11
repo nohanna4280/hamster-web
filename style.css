@@ -360,8 +360,8 @@ body.editing #ham{pointer-events:none;opacity:.5}
 /* 케이지 확장 */
 #loft,#ladder,.vcage .loft,.vcage .ladder{display:none}
 .cage.loftOn #loft,.cage.loftOn #ladder,.vcage.loftOn .loft,.vcage.loftOn .ladder{display:block}
-#loft,.vcage .loft{left:0;top:40%;width:32%;z-index:1}
-#ladder,.vcage .ladder{left:26%;top:43%;width:4%;z-index:1}
+#loft,.vcage .loft{left:0;top:36%;width:40%;z-index:1}
+#ladder,.vcage .ladder{left:34%;top:39%;width:4.5%;z-index:1}
 .cage.loftOn #wheel,.vcage.loftOn .vw{transform:scale(.88);transform-origin:left bottom}
 .cage.big{height:clamp(400px,58vw,600px)}
 /* 탐험 */
@@ -1403,3 +1403,56 @@ button,.cage,#modal .mbox,.gList,.tabs,.acts,.tools,#city,#plaza,.cStreet,.pzFie
 .rankAge{font-size:12px;color:var(--soft);font-family:"Gowun Dodum",sans-serif}
 .rankRf{min-height:28px;font-size:12px;padding:0 10px;vertical-align:middle}
 @media(max-width:600px){.chip.lowSw{height:34px;padding:2px 10px 0 8px}}
+
+/* ===== v36 ===== */
+/* ⚙️ 설정 */
+.chip.setChip{min-height:0;height:40px;padding:3px 14px 0;cursor:pointer;color:var(--ink)}
+.chip.setChip:hover{border-color:var(--coral)}
+@media(max-width:600px){.chip.setChip{height:34px;padding:2px 10px 0}}
+.setList{display:grid;gap:12px}
+.setRow{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--wall);border-radius:14px;padding:10px 12px;flex-wrap:wrap}
+.setRow b{font-family:Jua;font-size:16px;display:block}.setRow small{color:var(--soft);font-size:12px}
+.seg{display:flex;gap:4px;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:3px}
+.seg button{min-height:32px;padding:0 10px;border-radius:999px;background:transparent;border:0;color:var(--ink);font-size:13px}
+.seg button[aria-pressed=true]{background:var(--coral);color:#fff}
+.tgl{position:relative;width:52px;height:30px;min-height:0;padding:0;border-radius:999px;background:#d9cfc8;border:0;flex:none}
+.tgl i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.3);transition:left .2s}
+.tgl[aria-pressed=true]{background:#5fc4a8}.tgl[aria-pressed=true] i{left:25px}
+/* 🌙 밤 · 💡 조명 */
+.night .cage{filter:none}
+.cage.nightDim .lightsDim{opacity:.78}
+.cage.nightDim .lightsDim .nightGlow{opacity:0}
+.cage.lampLit .lightsDim{opacity:.12}
+.dk.lampOn svg{filter:drop-shadow(0 0 6px rgb(255 214 120/.95)) drop-shadow(0 0 14px rgb(255 200 100/.6))}
+.cage.nightDim .dk.isToy[class*="lamp"],.cage.nightDim .dk-ceilinglamp,.cage.nightDim .dk-lantern,.cage.nightDim .dk-standlamp,.cage.nightDim .dk-moonlamp,.cage.nightDim .dk-starlamp,.cage.nightDim .dk-mushlamp,.cage.nightDim .dk-lipstick{z-index:6;animation:lampHint 1.6s ease-in-out infinite}
+@keyframes lampHint{50%{filter:drop-shadow(0 0 6px #ffe27a)}}
+/* 👀 미리보기 · 상점 버튼 */
+.thBtns{display:flex;gap:4px}.thBtns .pvBtn{flex:none;width:38px;padding:0}
+.pvWrap{margin-bottom:18px}.pvWrap .cage{height:clamp(220px,40vw,320px)}
+/* 🎮 시작 확인 */
+.gStart{text-align:center}.gsIco{font-size:56px;line-height:1.2}.gsCost{font-size:15px}.gsCost .lo{color:#ef4f5a}
+/* ☕ 카페 */
+.cafeBar{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);z-index:20;background:rgb(255 250 244/.96);color:#4a2c25;border:2px solid #c98a6b;border-radius:14px;padding:6px 12px;font-size:13px;text-align:center;min-width:240px;box-shadow:0 3px 0 #c98a6b}
+.cafeBar small{display:block;font-size:11px;color:#7d5e55}
+.cafeBar .cfT{display:block;height:8px;border-radius:6px;background:#f2e2d6;margin:4px 0 2px;overflow:hidden}.cafeBar .cfT i{display:block;height:100%;background:#8bd17c}
+/* 🎣 나가기 확인 · 인원 */
+.fiExit{position:absolute;inset:0;z-index:40;background:rgb(42 29 36/.45);display:flex;align-items:center;justify-content:center;border-radius:inherit}
+.fiExit>div{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:16px 18px;text-align:center;max-width:300px;box-shadow:0 6px 0 var(--line)}
+.fiExit b{font-family:Jua;font-size:18px;display:block}.fiExit small{color:var(--soft);font-size:12px}
+.mbox{position:relative}
+.fiMore{align-self:center;min-height:30px;padding:0 10px;border-radius:999px;background:#fff;border:2px dashed #c98a6b;color:#7d5e55;font-size:13px}
+.fiAll{text-align:center}
+/* 🌙 어두운 모드: 도시 카드 글씨 */
+.cCard{color:#4a2c25}.cCard small{color:#7d5e55}
+/* 🔝 2층 다락: 기둥 · 사다리 바닥까지 */
+.cage.loftOn #loft,.vcage.loftOn .loft{bottom:29%;top:36%}
+#loft svg,.vcage .loft svg{position:relative;z-index:1}
+.cage.loftOn #loft::before,.cage.loftOn #loft::after,.vcage.loftOn .loft::before,.vcage.loftOn .loft::after{content:"";position:absolute;top:8px;bottom:0;width:5%;background:#c98a6b;box-shadow:inset -2px 0 0 #a8744e;border-radius:2px}
+.cage.loftOn #loft::before,.vcage.loftOn .loft::before{left:7%}.cage.loftOn #loft::after,.vcage.loftOn .loft::after{right:7%}
+.cage.loftOn #ladder,.vcage.loftOn .ladder{bottom:29%}
+.cage.loftOn #ladder svg,.vcage.loftOn .ladder svg{height:100%;width:100%}
+body.editing .cage.loftOn #loft{cursor:ew-resize;outline:2px dashed var(--coral);outline-offset:2px}
+.cage.loftOn.loftR #wheel,.vcage.loftOn.loftR .vw{transform:none}
+.cage.big.loftOn #loft{top:calc(36% + (100% - clamp(320px,46vw,460px)) * .6)}
+.cage.loftOn #ladder,.vcage.loftOn .ladder{top:calc(36% + 10px)}
+.cage.big.loftOn #ladder{top:calc(36% + 10px + (100% - clamp(320px,46vw,460px)) * .6)}

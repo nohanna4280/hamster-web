@@ -15,7 +15,7 @@
 <meta name="description" content="친구들이랑 랭킹으로 겨루는 픽셀 햄스터 · 작은 동물 키우기">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="style.css?v=36.1">
 <script>/* v31 화면 모드: 기본은 밝게 (휴대폰이 다크모드여도) */try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
@@ -46,8 +46,7 @@
       <span class="chip seed" id="seeds" hidden>🌻 0</span>
       <span class="chip" id="badgeChip" hidden>🏅 0</span>
       <span class="chip user" id="userChip" hidden><span id="userName"></span><button id="logoutBtn" class="mini">로그아웃</button></span>
-      <button class="chip lowSw" id="lowBtn" title="저데이터 모드 (랭킹 5분마다 새로고침)" aria-label="저데이터 모드"></button>
-      <button class="chip themeSw" id="themeBtn" title="화면 모드 바꾸기 (밝게 · 어둡게 · 기기 따라)" aria-label="화면 모드"></button>
+      <button class="chip setChip" id="setBtn" title="설정 (화면 모드 · 저데이터 · 달력)">⚙️ 설정</button>
     </div>
   </header>
   <p id="status" class="status">불러오는 중…</p>
@@ -199,6 +198,6 @@
 <div id="toast"></div>
 <button id="devBtn" hidden>🛠 개발자</button>
 
-<script type="module" src="app.js?v=35"></script>
+<script type="module" src="app.js?v=36.1"></script>
 </body>
 </html>
