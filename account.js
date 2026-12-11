@@ -24,7 +24,7 @@ export async function wipeAccount(db, auth, onStep = () => {}) {
   }
   // 3) 광장 수다 · 문의 · 채팅 속도 기록
   onStep("광장 수다 · 문의를 지우는 중이에요…");
-  for (const c of ["plaza", "inquiries"]) {
+  for (const c of ["plaza", "inquiries", "ghostLog"]) {
     const q = await getDocs(query(collection(db, c), where("uid", "==", uid)));
     await Promise.all(q.docs.map(d => deleteDoc(d.ref)));
   }

@@ -285,6 +285,19 @@ service cloud.firestore {
       }
     }
 
+    // v44 👻 그림자 기록: 누구나 자기 기록만 남기기 · 읽기·지우기는 운영자만
+    match /ghostLog/{lid} {
+      allow read, delete: if isDev() || (request.auth != null && resource.data.uid == request.auth.uid);   // 내 기록은 계정 삭제 때 지울 수 있게
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(["uid", "owner", "name", "ch", "day", "t", "kind"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.kind in ["first", "day", "again"]
+        && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
+        && request.resource.data.name is string && request.resource.data.name.size() <= 10
+        && request.resource.data.day is string && request.resource.data.day.matches("[0-9]{8}")
+        && request.resource.data.ch is int && request.resource.data.t is number;
+    }
+
     // v44 🤝 채널 협동 목표: coop/{주}_{채널} = { k, goal, n } · 한 번에 50까지만 늘리기
     match /coop/{cid} {
       allow read: if request.auth != null;

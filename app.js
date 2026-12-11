@@ -4472,7 +4472,7 @@ function openDev() {
       <button data-t="explore">탐험 즉시 완료</button><button data-t="cage">케이지 단계 바꾸기 (${S.cage || 1})</button>
       <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="baby">아기 바로 태어나게</button><button data-t="grow">아기 하루 자라기</button><button data-t="nobaby">아기 없애기</button><button data-t="sick">감기 걸리기</button><button data-t="calreset">달력 오늘 초기화</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>
     <section><h4>운영</h4><div class="devTools">
-      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="reports" class="devHot">🚨 신고 관리</button><button data-t="events" class="devHot">🎉 이벤트 관리</button><button data-t="contest" class="devHot">🎨 콘테스트 관리</button><button data-t="pubfill" class="devHot">🌍 공개 요약 채우기 (TOP 100·친구)</button><button data-t="maint" class="devHot">🛠 서버 점검 켜기/끄기</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
+      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="reports" class="devHot">🚨 신고 관리</button><button data-t="events" class="devHot">🎉 이벤트 관리</button><button data-t="contest" class="devHot">🎨 콘테스트 관리</button><button data-t="ghostlog" class="devHot">👻 그림자 기록</button><button data-t="pubfill" class="devHot">🌍 공개 요약 채우기 (TOP 100·친구)</button><button data-t="maint" class="devHot">🛠 서버 점검 켜기/끄기</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
   $("mBody").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.breed = b.dataset.sp; render(); save(); openDev(); });
   $("mBody").querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
     const t = b.dataset.t;
@@ -4508,6 +4508,7 @@ function openDev() {
     if (t === "reports") { openReports(); return; }
     if (t === "events") { openEventAdmin(); return; }
     if (t === "contest") { openContestAdmin(); return; }
+    if (t === "ghostlog") { openGhostLog(); return; }
     if (t === "pubfill") { backfillPub(); return; }
     if (t === "notice") { openNoticeAdmin(); return; }
     if (t === "maint") { openMaintAdmin(); return; }
@@ -6112,17 +6113,36 @@ function ghostTick(p, dt) {                               // 그림자: 숨었�
   if (now > p.gNext) { p.gVis = !p.gVis; p.gNext = now + (p.gVis ? 1800 + Math.random() * 900 : 25000 + Math.random() * 25000); }   // 2초쯤 잠깐 · 25~50초마다
   p.el.classList.toggle("on", !!p.gVis);
 }
+/* v44 👻 그림자 기록: 누가 언제 그림자를 눌렀는지 (ghostLog · 운영자만 읽기) */
+function ghostLog(kind) {
+  addDoc(collection(db, "ghostLog"), { uid, owner: String(S.owner || "").slice(0, 10), name: String(S.name || "").slice(0, 10), ch: S.ch || 0, day: dayKey(), t: Date.now(), kind }).catch(e => console.error(e));
+}
+async function openGhostLog() {
+  if (!isDev()) return;
+  openModal("👻 그림자 기록", `<p class="mnote">불러오는 중…</p>`);
+  let L = [];
+  try { L = (await getDocs(query(collection(db, "ghostLog"), orderBy("t", "desc"), limit(200)))).docs.map(d => d.data()).sort((a, b) => b.t - a.t); }
+  catch (e) { console.error(e); $("mBody").innerHTML = `<p class="mnote">못 불러왔어… Firestore 규칙을 게시했는지 확인해줘</p>`; return; }
+  const K = { first: "🏆 처음 찾음 (히든 업적)", day: "🎁 오늘 찾음", again: "🔁 또 누름 (이미 찾은 날)" };
+  const byDay = {}; for (const x of L) (byDay[x.day] ??= []).push(x);
+  const fmtD = k => `${+k.slice(4, 6)}/${+k.slice(6, 8)}`;
+  $("mBody").innerHTML = L.length ? `<p class="mnote">최근 200개 · 운영자만 볼 수 있어</p>${Object.entries(byDay).map(([d, xs]) => {
+    const who = new Set(xs.filter(x => x.kind !== "again").map(x => x.uid)).size;
+    return `<h4 class="frH">📅 ${fmtD(d)} · 찾은 사람 ${who}명 · 누른 횟수 ${xs.length}번</h4><ul class="ghLog">${xs.map(x => `<li><span>${hhmm(x.t)}</span><b>${esc(x.owner || "?")}네 ${esc(x.name || "")}</b><small>${x.ch ? x.ch + "채널 · " : ""}${K[x.kind] || x.kind}</small></li>`).join("")}</ul>`; }).join("")}`
+    : `<p class="mnote">아직 그림자를 누른 사람이 없어 👻</p>`;
+}
 async function catchGhost(id, p) {
   if (!p?.gVis || !S) return;
   const ev = ghostEv(p.d.ghost); if (!ev) return;
   p.gVis = false; p.gNext = Date.now() + 20000 + Math.random() * 20000;
   p.el.classList.remove("on"); p.el.classList.add("poof"); setTimeout(() => p.el.classList.remove("poof"), 700);
-  if (evGot.has(ev.id) || S.ghostDay === dayKey() || ghostBusy) { toast("👻 오늘은 이미 찾았어! 그림자는 내일 또 나타날지도…"); return; }
+  if (evGot.has(ev.id) || S.ghostDay === dayKey() || ghostBusy) { if (!ghostBusy) ghostLog("again"); toast("👻 오늘은 이미 찾았어! 그림자는 내일 또 나타날지도…"); return; }
   ghostBusy = true;
   try { await setDoc(doc(db, "events", ev.id, "claims", uid), { t: Date.now(), owner: String(S.owner || "").slice(0, 10) }); }   // 이벤트마다 1번 (서버 규칙)
-  catch (e) { ghostBusy = false; console.error(e); evGot.add(ev.id); S.ghostDay = dayKey(); save(); toast("👻 오늘은 이미 찾았어!"); return; }
+  catch (e) { ghostBusy = false; console.error(e); evGot.add(ev.id); S.ghostDay = dayKey(); save(); ghostLog("again"); toast("👻 오늘은 이미 찾았어!"); return; }
   ghostBusy = false; evGot.add(ev.id); S.ghostN = (S.ghostN || 0) + 1; S.ghostDay = dayKey();
   const first = !(S.achieved || []).includes(GHOST_ACH);
+  ghostLog(first ? "first" : "day");
   if (first) {
     const bh = giveBadge(GHOST_ACH); addSeeds(GHOST_FIRST, "ghost");
     addLog(`👻 히든 업적! 그림자의 정체는… 운영자였어! 🌻+${GHOST_FIRST}`);
@@ -6995,10 +7015,15 @@ function gdExpand() {
 /* 친구 텃밭에 물 주기 (친구 집 구경 화면) — visits/{내uid}_{날짜}_water_1 */
 const gdFriendThirsty = d => (d?.garden?.plots || []).some(p => p && p.g < GD_DAYS && p.w !== dayKey());
 function waterBtnHTML(id, d) {
-  if (id === uid || !d?.garden) return "";
-  const done = S?.watered?.[id] === dayKey();
-  if (!done && !gdFriendThirsty(d)) return `<button class="ghost" disabled>🌻 텃밭이 촉촉해</button>`;
-  return done ? `<button class="ghost" disabled>💧 오늘 물 줬어</button>` : `<button class="gdWat" id="vWater">💧 텃밭 물 주기 <small>🌻+3</small></button>`;
+  if (id === uid) return "";
+  const ps = d?.garden?.plots || [], td = dayKey(), done = S?.watered?.[id] === td;   // 내가 오늘 줬으면 촉촉하게 보여주기
+  // v44: 친구 텃밭 미리보기 (칸마다 그림 + 목마른지)
+  const prev = ps.length ? `<div class="vGd">${ps.map(p => `<span class="vGdC${gdRipe(p) ? " ripe" : p && p.w !== td && !done ? " dry" : ""}" title="${!p ? "빈 땅" : gdRipe(p) ? "활짝!" : p.w === td || done ? "촉촉해" : "목말라"}">${prop(gdStage(p))}${p && !gdRipe(p) && p.w !== td && !done ? "<i>💧</i>" : ""}</span>`).join("")}</div>` : "";
+  const btn = !ps.some(Boolean) ? `<button class="ghost" disabled>🌱 아직 심은 해바라기가 없어</button>`
+    : done ? `<button class="ghost" disabled>💧 오늘 물 줬어</button>`
+    : !gdFriendThirsty(d) ? `<button class="ghost" disabled>🌻 텃밭이 촉촉해</button>`
+    : `<button class="gdWat" id="vWater">💧 텃밭 물 주기 <small>🌻+3</small></button>`;
+  return `<div class="vGdBox"><b>🌻 ${esc(d?.owner || "친구")}네 텃밭</b>${prev}${btn}</div>`;
 }
 async function waterFriend(id) {
   const d = friendOf(id); if (!d || S?.watered?.[id] === dayKey()) return;
