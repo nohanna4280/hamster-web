@@ -1716,3 +1716,22 @@ header{margin-bottom:14px}
 .pzGhostBtn.on{background:#3a3444;color:#e8e0ff;border-color:#8a74c0}
 .pzM.gMsg .av{filter:grayscale(1) brightness(.38) drop-shadow(0 0 4px rgb(150 120 255/.6))}
 .pzM.gMsg .nm{color:#7a64b0}
+.pzGhostBtn{width:38px;padding:4px 0!important;text-align:center}
+.pzGhostBtn.on{box-shadow:0 0 0 3px rgb(138 116 192/.35)}
+@media(max-width:600px){.pzGhostBtn{width:30px}}
+.pzGhostBtn{min-height:0;height:34px;width:34px;border-radius:50%;padding:0!important;display:grid;place-items:center;font-size:16px;line-height:1;box-shadow:none}
+@media(max-width:900px){.pzGhostBtn{height:30px;width:30px;font-size:14px}}
+@media(max-width:600px){.pzGhostBtn{height:26px;width:26px;font-size:12px}}
+.pzGhostBtn.on{box-shadow:0 0 0 3px rgb(138 116 192/.35)}
+/* 그림자는 최대한 안 보이게: 숨었을 땐 완전 투명, 잠깐 보일 때도 흐릿 */
+.pzPet.pzGhost{opacity:0}
+.pzPet.pzGhost .pzSh,.pzPet.pzGhost .pzTag{display:none}
+.pzPet.pzGhost.on{opacity:.7;animation:ghFlick2 .9s infinite}
+@keyframes ghFlick2{0%,100%{opacity:.7}40%{opacity:.35}60%{opacity:.6}}
+.evDot.gh{background:#8a74c0;min-width:10px;width:10px;height:10px;padding:0;top:-3px;right:-3px}
+.evTag.gh{background:#ece6ff;color:#6b55a8}
+.evCard.ghostCard{border-color:light-dark(#d8ccf5,#5a4d7a)}
+.evCard.ghostCard.live{border-color:#8a74c0;box-shadow:0 0 0 3px rgb(138 116 192/.18)}
+.ghostCard .evGhost{margin:6px 0 0}
+.mtSince{font-size:13px;color:var(--soft);margin-top:4px}
+#maintBar.mtDev #mtSince{font-weight:700}

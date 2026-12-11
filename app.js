@@ -430,7 +430,7 @@ $("frBtn")?.addEventListener("click", openFriends);
 const inPlace = () => plazaOn || cityOn || fishingOpen;
 async function scanCh() {
   const q = await getDocs(query(collection(db, "pub"), where("ch", ">", 0))), now = Date.now(), m = {};
-  q.docs.forEach(d => { const v = d.data(); if (d.id === uid || now - (v.seen || 0) > PLAZA_ON_MS || isBlocked(d.id) || isGhost(v)) return; (m[v.ch] ??= []).push({ id: d.id, owner: v.owner, name: v.name, fr: isFriend(d.id) }); });
+  q.docs.forEach(d => { const v = d.data(); if (d.id === uid || now - (v.seen || 0) > PLAZA_ON_MS || isBlocked(d.id) || v.hide || isGhost(v)) return; (m[v.ch] ??= []).push({ id: d.id, owner: v.owner, name: v.name, fr: isFriend(d.id) }); });
   chScan = { t: now, m }; return m;
 }
 function pickCh(m) { const fr = Object.entries(m).filter(([, L]) => L.length < CH_MAX && L.some(x => x.fr)).sort((a, b) => b[1].filter(x => x.fr).length - a[1].filter(x => x.fr).length)[0];   // 친구 많은 채널 먼저
@@ -470,7 +470,7 @@ async function openChannels() {
   const max = Math.max(1, ...Object.keys(m).map(Number)), list = [];
   for (let n = 1; n <= max + 1; n++) list.push([n, m[n] || []]);
   $("mBody").innerHTML = `<p class="mnote">한 채널에 ${CH_MAX}명까지 · 광장·도시·낚시터는 같은 채널이야 · 👫 친구가 있는 채널로 가면 같이 놀 수 있어</p>
-    <ul class="chList">${list.map(([n, L]) => { const cnt = L.length + (n === S.ch ? 1 : 0), frs = L.filter(x => x.fr), full = cnt >= CH_MAX && n !== S.ch && !meGhost();
+    <ul class="chList">${list.map(([n, L]) => { const cnt = L.length + (n === S.ch ? 1 : 0), frs = L.filter(x => x.fr), full = cnt >= CH_MAX && n !== S.ch && !S.hide;
       return `<li class="${n === S.ch ? "cur" : ""}"><b>${n}채널</b><span class="chBar"><i style="width:${Math.min(100, cnt / CH_MAX * 100)}%"></i></span><small>${cnt}/${CH_MAX}명${frs.length ? ` · 👫 ${frs.map(x => esc(x.owner || "친구")).slice(0, 3).join(", ")}${frs.length > 3 ? ` 외 ${frs.length - 3}` : ""}` : ""}</small>
         ${n === S.ch ? `<em>✓ 내 채널</em>` : `<button class="${frs.length ? "go" : "ghost"}" data-ch="${n}" ${full ? "disabled" : ""}>${full ? "꽉 참" : "이동"}</button>`}</li>`; }).join("")}</ul>`;
   $("mBody").querySelectorAll("[data-ch]").forEach(b => b.onclick = () => { switchCh(+b.dataset.ch); closeModal(); });
@@ -2278,7 +2278,7 @@ function openShop(tab) {
       <span class="chip seed">🌻 ${S.seeds} · 🏅 ${S.badges || 0}</span></div>
     <div class="decoGrid">${body}</div>
     <p class="mnote" style="margin-top:12px">산 가구는 <b>🎨 꾸미기</b>에서 놓고, 액세서리는 <b>🎀 옷장</b>에서 입혀줘.</p>`);
-  $("shopTabs").onclick = e => { const b = e.target.closest("button"); if (b) openShop(b.dataset.t); };
+  $("shopTabs").onclick = e => { const b = e.target.closest("button"); if (b) { openShop(b.dataset.t); $("mBody").scrollTop = 0; } };   // 탭 바꾸면 맨 위로
   $("mBody").querySelectorAll("[data-fs]").forEach(b => b.onclick = () => { furnSub = b.dataset.fs; openShop("furn"); });
   $("mBody").querySelectorAll("[data-pv]").forEach(b => b.onclick = () => previewTheme(b.dataset.pv));
   $("mBody").querySelectorAll("[data-sty]").forEach(b => b.onclick = () => { styleSub = b.dataset.sty; openShop("style"); });
@@ -2444,8 +2444,10 @@ let lastFocus = null;
 function openModal(title, html) {
   if (gameCleanup) { gameCleanup(); gameCleanup = null; }
   if ($("modal").hidden) lastFocus = document.activeElement;
+  const fresh = $("modal").hidden || $("mTitle").textContent !== title;   // v43: 새로 연 창은 맨 위부터 (같은 창 다시 그릴 땐 그대로)
   $("mTitle").textContent = title; $("mBody").innerHTML = html;
   $("modal").hidden = false; $("mClose").focus({ preventScroll: true });
+  if (fresh) $("mBody").scrollTop = 0;                    // 보이게 한 다음에 올려야 먹혀
   navSoon();
 }
 function closeModal() { paid2 = false; shopOnly = fishOnly = null; if (fishLoc !== "pond") { const trip = fishLoc === "sea" || fishLoc === "forest"; fishLoc = "pond"; if (trip && cityOn) setTimeout(() => toast("🚌 도시로 돌아왔어!"), 200); } if (gameCleanup) { gameCleanup(); gameCleanup = null; } $("modal").hidden = true; lastFocus?.focus?.(); navSoon();
@@ -4192,6 +4194,8 @@ function gRoulette() {
 const CHANGELOGS = [
   { v: "v43", items: [
     "👻 요즘 광장에 수상한 그림자가 보인다는 소문이…?",
+    "🛒 상점·창을 새로 열면 항상 맨 위부터 보여",
+    "🛠 점검 화면에 언제부터 점검 중인지 보여",
   ] },
   { v: "v42", items: [
     "🎨 위쪽 칩 글씨 가운데 정렬 · 🪜 2층 다락을 옮겨도 아이가 다락 위로 올라가게 · 🎨 오늘의 미션 게이지 길게 · 어두운 모드 알림 색 · 상점 '보유 중' 중복",
@@ -4722,6 +4726,7 @@ function openPlaza() {
   if ($("snowMode")) $("snowMode").onclick = toggleSnowMode;
   snowArmed = false; paintSnowFight();
   plazaPets.clear(); plazaSys = [];
+  if (S.hide && evLoaded && !meGhost()) S.hide = false;              // v43: 그림자 이벤트가 끝났으면 다시 보이기
   S.plaza = Date.now(); S.seen = S.plaza; save(true);
   paintPlazaMis(); plazaSync(); paintGhostBtn();
   subPlazaChat();
@@ -4738,7 +4743,7 @@ function closePlaza() {
   document.body.classList.remove("inPlaza");
   plazaPets.clear();
   clearInterval(cafeT); cafeT = 0; snUnsub?.(); snUnsub = null;
-  if (S) { S.plaza = 0; S.plazaSpot = null; save(true); }
+  if (S) { S.plaza = 0; S.plazaSpot = null; if (!meGhost()) S.hide = false; save(true); }
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape" && plazaOn && $("modal").hidden) closePlaza(); });
 
@@ -4746,16 +4751,19 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && plazaOn &&
 function plazaList() {
   const now = Date.now(), out = [];
   if (S) out.push({ id: uid, d: { ...S, plaza: now, seen: now }, me: true });
-  for (const r of rows) if (r.id !== uid && r.d.plaza && sameCh(r.d) && now - r.d.plaza < PLAZA_ON_MS && now - (r.d.seen || 0) < PLAZA_ON_MS) out.push({ id: r.id, d: r.d, me: false });
+  for (const r of rows) if (r.id !== uid && r.d.plaza && sameCh(r.d) && now - r.d.plaza < PLAZA_ON_MS && now - (r.d.seen || 0) < PLAZA_ON_MS) {
+    if (isGhost(r.d)) out.push({ id: r.id + "#g", d: r.d, me: false, gh: true });   // v43: 운영자 대신 따로 돌아다니는 그림자
+    if (!r.d.hide && !isGhost(r.d)) out.push({ id: r.id, d: r.d, me: false });      // 숨은 운영자 본모습은 안 보임
+  }
   return out;
 }
 function plazaSync() {
   const field = $("pzField"); if (!field) return;
   const list = plazaList(), seenIds = new Set();
-  for (const { id, d, me } of list) {
+  for (const { id, d, me, gh: ghx } of list) {
     seenIds.add(id);
     let p = plazaPets.get(id);
-    const gh = !me && isGhost(d), gMe = me && meGhost();
+    const gh = !!ghx, gMe = me && !!S.hide;
     const key = `${gh ? "G" : gMe ? "M" : ""}|${d.breed}|${!!d.sleeping}|${JSON.stringify(d.acc || {})}|${d.name}|${d.owner}`;
     if (!p) {
       const x = 12 + Math.random() * 76, y = 62 + Math.random() * 26;
@@ -4764,6 +4772,7 @@ function plazaSync() {
       p.el.innerHTML = `<div class="pzEmoF"></div><div class="pzBub" hidden></div><div class="pzUmb">${prop("umbrella")}</div><div class="pzSpr"></div><div class="pzSh"></div><div class="pzTag"></div>`;
       if (!me) p.el.onclick = () => p.ghost ? catchGhost(id, p) : plazaTouch(id, p);
       field.appendChild(p.el); plazaPets.set(id, p);
+      if (gh && plazaOn && plazaSys.length < 30) plazaSys.push({ t: Date.now(), m: "👀 어디선가 이상한 기척이…" });
       if (!me && !gh && plazaOn && plazaSys.length < 30 && performance.now() > 1500) plazaSys.push({ t: Date.now(), m: `${petEmo(d.breed)} ${esc(d.name)}(${esc(d.owner || "친구")}네)${hasBat(d.name) ? "이" : "가"} 광장에 놀러 왔어` });
     }
     p.d = d; p.me = me; p.ghost = gh;
@@ -4772,7 +4781,7 @@ function plazaSync() {
     if (p.key !== key) {
       p.key = key;
       p.el.querySelector(".pzSpr").innerHTML = gh ? sprA("golden", false, {}) : sprA(d.breed, !!d.sleeping, d.acc);
-      p.el.querySelector(".pzTag").textContent = gh ? "???" : `${me ? "⭐ " : ""}${gMe ? "👻 " : ""}${d.name} · ${d.owner || "친구"}네`;
+      p.el.querySelector(".pzTag").textContent = gh ? "???" : `${me ? "⭐ " : ""}${gMe ? "🫥 " : ""}${d.name} · ${d.owner || "친구"}네`;
       p.el.classList.toggle("zz", !!d.sleeping);
     }
     if (!me) {   // 친구가 낚시 중이면 연못 앞에 나란히, 그네·카페에 있으면 거기로
@@ -4789,7 +4798,7 @@ function plazaSync() {
     if (em && em.t > p.emoSeen) { p.emoSeen = em.t; if (Date.now() - em.t < 15000) showPzEmo(p, em.e); }
   }
   for (const [id, p] of plazaPets) if (!seenIds.has(id)) { p.el.remove(); plazaPets.delete(id); }
-  const vis = list.filter(x => x.me || !isGhost(x.d));     // 그림자는 인원·얼굴에서 빼기
+  const vis = list.filter(x => !x.gh);     // 그림자는 인원·얼굴에서 빼기
   $("pzCount").textContent = `🟢 ${vis.length}명 접속 중`;
   $("pzAvs").innerHTML = vis.slice(0, 10).map(({ d }) => `<span title="${esc(d.name)} · ${esc(d.owner || "")}네">${sprA(d.breed, !!d.sleeping, d.acc)}</span>`).join("") + (vis.length > 10 ? `<b>+${vis.length - 10}</b>` : "");
 }
@@ -4851,7 +4860,7 @@ async function sendPlaza() {
   try {
     // 메시지 + 내 '마지막 채팅' 기록을 한 번에 저장 → 규칙이 1초 간격·같은 말 연속을 서버에서도 확인
     const b = writeBatch(db);
-    const gm = meGhost();
+    const gm = !!S.hide;
     b.set(doc(collection(db, "plaza")), { uid, name: gm ? "???" : S.name, owner: gm ? "👻" : S.owner || "", breed: gm ? "ghost" : S.breed, acc: gm ? {} : S.acc || {}, text, t: Date.now(), day: dayKey(), ch: S.ch || 1, hr: hrKey(0), chHr: `${S.ch || 1}_${hrKey(0)}` });
     b.set(doc(db, "plazaRate", uid), { ts: serverTimestamp(), last: text });
     await b.commit();
@@ -4917,18 +4926,19 @@ function applyGift(it = {}, src = "mail") {
    ========================================================= */
 const EV_ICONS = ["🎉", "👻", "🎄", "🎁", "🐹", "🎣", "🌻", "❄️", "🎂", "🏆", "💌"];
 const INV_MAX = 10, INV_LV = 5, INV_JOIN = { seeds: 100 }, INV_LV_ME = { seeds: 200 }, INV_LV_HOST = { seeds: 300, badges: 1 };
-let events = [], evUnsub = null, evGot = new Set(), invList = [], invUnsub = null, pendingInviter = null, pendingInviterName = "";
+let evLoaded = false, events = [], evUnsub = null, evGot = new Set(), invList = [], invUnsub = null, pendingInviter = null, pendingInviterName = "";
 // 초대 링크(?invite=코드)로 들어오면 기억해두기
 try { const c = new URLSearchParams(location.search).get("invite"); if (c) localStorage.setItem("inviteCode", c.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6)); } catch (e) { }
 const evNow = () => Date.now();
 const evActive = e => e.on !== false && e.start <= evNow() && evNow() <= e.end;
+const ghostLive = () => events.some(e => e.ghost && evActive(e));
 const evFmt = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const evLeft = e => { const ms = e.end - evNow(); if (ms <= 0) return "끝남"; const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5); return d ? `${d}일 남음` : h ? `${h}시간 남음` : "곧 끝나"; };
 const hasItems = it => it && giftLines(it).length > 0;
 function listenEvents() {
   if (evUnsub || !uid) return;
   evUnsub = onSnapshot(query(collection(db, "events"), where("on", "==", true)), async q => {
-    events = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.start - a.start);
+    events = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.start - a.start); evLoaded = true;
     // 내가 받은 이벤트 (이벤트 수가 적어서 하나씩 확인)
     await Promise.all(events.filter(e => (hasItems(e.items) || e.ghost) && !evGot.has(e.id)).map(e => getDoc(doc(db, "events", e.id, "claims", uid)).then(c => { if (c.exists()) evGot.add(e.id); }).catch(() => { })));
     paintEvChip(); if ($("evBox")) paintEvents(); paintGhostBtn(); listenGhostClaims(); if (plazaOn) plazaSync();
@@ -4938,13 +4948,13 @@ function listenEvents() {
 function evClaimable() { return events.filter(e => evActive(e) && hasItems(e.items) && !evGot.has(e.id)).length + invList.filter(i => i.stage === "lv5" && !i.claimed).length * ((S?.invN || 0) < INV_MAX ? 1 : 0); }
 function paintEvChip() {
   const b = $("evChip"); if (!b) return;
-  const n = evClaimable(), live = events.some(evActive);
-  b.hidden = false; b.innerHTML = `<i class="ci">🎉</i>이벤트${n ? `<span class="evDot">${n}</span>` : live ? `<span class="evDot live"></span>` : ""}`;
+  const n = evClaimable(), live = events.some(e => !e.ghost && evActive(e)), gl = ghostLive() && S?.ghostDay !== dayKey();
+  b.hidden = false; b.innerHTML = `<i class="ci">🎉</i>이벤트${n ? `<span class="evDot">${n}</span>` : live ? `<span class="evDot live"></span>` : gl ? `<span class="evDot gh"></span>` : ""}`;
 }
 function maybeEvPopup() {
   if (!S) return;
   let seen = []; try { seen = JSON.parse(localStorage.getItem("evSeen_" + uid) || "[]"); } catch (e) { }
-  const fresh = events.filter(e => evActive(e) && !seen.includes(e.id));
+  const fresh = events.filter(e => !e.ghost && evActive(e) && !seen.includes(e.id));   // 그림자는 팝업 없이 소문으로만
   if (!fresh.length) return;
   if (!$("modal").hidden || plazaOn || cityOn || $("agreeGate")) { setTimeout(maybeEvPopup, 5000); return; }
   try { localStorage.setItem("evSeen_" + uid, JSON.stringify([...seen, ...fresh.map(e => e.id)].slice(-50))); } catch (e) { }
@@ -4957,18 +4967,22 @@ function openEvents(isNew) {
 }
 function paintEvents() {
   const box = $("evBox"); if (!box) return;
-  const now = evNow(), live = events.filter(evActive), soon = events.filter(e => e.on !== false && e.start > now), past = events.filter(e => e.end < now && now - e.end < 30 * 864e5);
+  const now = evNow(), ev2 = events.filter(e => !e.ghost), live = ev2.filter(evActive), soon = ev2.filter(e => e.on !== false && e.start > now), past = ev2.filter(e => e.end < now && now - e.end < 30 * 864e5);
   const card = e => { const got = evGot.has(e.id), items = hasItems(e.items), act = evActive(e);
     return `<div class="evCard${act ? " live" : ""}"><div class="evIco">${esc(e.icon || "🎉")}</div><div class="evMain">
       <b>${esc(e.title)}</b><small>${evFmt(e.start)} ~ ${evFmt(e.end)}${act ? ` · <em>${evLeft(e)}</em>` : e.start > now ? " · 예정" : " · 끝남"}</small>
       ${e.desc ? `<p>${esc(e.desc).replace(/\n/g, "<br>")}</p>` : ""}
-      ${e.ghost ? `<p class="evGhost">👻 가끔 모습이 보일 때 톡 누르면 특별 보상 · 이벤트마다 1번<br><b>${got ? "✅ 이번 이벤트에서 찾았어!" : act ? "🔍 아직 못 찾았어 · 🏞 광장으로 가 보자" : ""}</b></p>` : ""}
       ${items ? `<ul class="mailItems">${giftLines(e.items).map(l => `<li>${l}</li>`).join("")}</ul>` : ""}
       ${items ? `<div class="evAct">${got ? `<button class="ghost" disabled>✅ 받았어</button>` : act ? `<button class="go" data-evget="${esc(e.id)}">🎁 받기</button>` : e.start > now ? `<button class="ghost" disabled>${evFmt(e.start)}부터</button>` : `<button class="ghost" disabled>끝났어</button>`}</div>` : ""}
     </div></div>`; };
   const link = S.code ? `${location.origin}/?invite=${S.code}` : "";
   const invDone = invList.filter(i => i.stage === "lv5").length;
   box.innerHTML = `${live.length ? live.map(card).join("") : `<p class="mnote">지금 진행 중인 이벤트는 없어 · 새 이벤트가 열리면 알려줄게!</p>`}
+    <div class="evCard ghostCard${ghostLive() && S.ghostDay !== dayKey() ? " live" : ""}"><div class="evIco">👻</div><div class="evMain">
+      <b>그림자를 찾아라 <small class="evTag gh">비밀</small></b>
+      <p>정체를 알 수 없는 그림자가 가끔 광장 어딘가를 몰래 돌아다닌대.<br>아주 잠깐 모습이 보일 때 톡 누르면 특별 보상! (하루 1번)</p>
+      <p class="evGhost">${S.ghostDay === dayKey() ? "✅ 오늘은 찾았어! 내일 또 만나" : ghostLive() ? "🟣 지금 어딘가에서 이상한 기척이 느껴져…" : "⚪ 오늘은 조용해…"}</p>
+    </div></div>
     <div class="evCard inv"><div class="evIco">👫</div><div class="evMain">
       <b>친구 초대 이벤트 <small class="evTag">상시</small></b>
       <p>내 초대 링크로 친구가 들어와서 입양하면 <b>서로 자동으로 친구</b>가 돼!<br>
@@ -5806,7 +5820,7 @@ const SPOTS = {
 };
 /* 낚시하는 사람들: 3분 안에 낚시터를 연 사람 */
 const sameCh = d => !S?.ch || d === S || (d?.ch || 0) === S.ch;   // v38: 같은 채널 사람만 같은 곳에 보여
-const isAngler = (d, loc = "pond") => d?.fishing && sameCh(d) && (d === S || !isGhost(d)) && (d.fishLoc || "pond") === loc && Date.now() - d.fishing < PLAZA_ON_MS && Date.now() - (d.seen || 0) < PLAZA_ON_MS;
+const isAngler = (d, loc = "pond") => d?.fishing && sameCh(d) && !hidRow(d) && (d.fishLoc || "pond") === loc && Date.now() - d.fishing < PLAZA_ON_MS && Date.now() - (d.seen || 0) < PLAZA_ON_MS;
 function anglers() {
   const out = [];
   if (S && S.fishing) out.push({ id: uid, d: S, me: true });
@@ -5934,14 +5948,18 @@ function mtPad() {
 }
 function rmMtBar() { $("maintBar")?.remove(); mtPad(); }
 addEventListener("resize", () => { if (document.body.classList.contains("hasMtDev")) mtPad(); });
+const mtSince = t => { if (!t) return ""; const d = new Date(t), m = Math.max(0, Math.round((Date.now() - t) / 60000));   // v43: 점검 시작 시각 · 지난 시간
+  return `${d.getMonth() + 1}/${d.getDate()} ${hhmm(d)}부터 (${m < 60 ? m + "분" : Math.floor(m / 60) + "시간 " + (m % 60) + "분"}째)`; };
+let mtDevT = 0;
 function paintMaint() {
   const m = maintNow; let bar = $("maintBar");
   if (!m || !authKnown) { rmMtBar(); return; }
   if (isDev()) {
     if (maintLock) { maintLock = false; $("maintScreen")?.remove(); }                                       // 운영자는 그대로 쓸 수 있어 (테스트용)
     if (!bar) { bar = document.createElement("div"); bar.id = "maintBar"; bar.className = "mtDev"; document.body.appendChild(bar); }
-    bar.innerHTML = `🛠 점검 모드 켜짐 · 친구들은 지금 못 들어와 (운영자는 그대로 사용 가능) <button id="mtOffQuick">점검 끝내기</button>`;
+    bar.innerHTML = `🛠 점검 모드 켜짐 · <b id="mtSince">${mtSince(m.t)}</b> · 친구들은 지금 못 들어와 (운영자는 그대로 사용 가능) <button id="mtOffQuick">점검 끝내기</button>`;
     $("mtOffQuick").onclick = () => setMaint(false);
+    clearInterval(mtDevT); mtDevT = setInterval(() => { const e = $("mtSince"); if (!e || !maintNow) { clearInterval(mtDevT); return; } e.textContent = mtSince(maintNow.t); }, 30000);
     mtPad();
     return;
   }
@@ -5973,7 +5991,7 @@ function showMaintScreen() {
   const m = maintNow || {};
   if (S && !maintEnT) maintEnT = setInterval(maintEnergyTick, 2000);
   el.innerHTML = `<div class="mtBox"><div class="mtSpr">${sprA(S?.breed || "golden", true, S?.acc)}</div><h2>🛠 서버 점검 중입니다…</h2>
-    <p>${esc(m.text || "더 재밌게 만드는 중이에요! 조금만 기다려 주세요")}</p>${S ? `<p class="mtGain" id="mtGain">⚡ 점검 동안 기운이 조금씩 차고 있어요… <b>+${maintGain}</b> <small>(2초에 1씩)</small></p>` : ""}<small>점검이 끝나면 자동으로 새로고침돼요 · ${m.t ? new Date(m.t).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) + " 시작" : ""}</small></div>`;
+    <p>${esc(m.text || "더 재밌게 만드는 중이에요! 조금만 기다려 주세요")}</p>${m.t ? `<p class="mtSince">🕒 ${hhmm(new Date(m.t))}부터 점검 중이에요</p>` : ""}${S ? `<p class="mtGain" id="mtGain">⚡ 점검 동안 기운이 조금씩 차고 있어요… <b>+${maintGain}</b> <small>(2초에 1씩)</small></p>` : ""}<small>점검이 끝나면 자동으로 새로고침돼요 · ${m.t ? new Date(m.t).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) + " 시작" : ""}</small></div>`;
 }
 function endMaint() {
   clearTimeout(maintT); maintT = 0; rmMtBar();
@@ -5993,7 +6011,7 @@ async function setMaint(on, text) {
 function openMaintAdmin() {
   if (!isDev()) return;
   openModal("🛠 서버 점검", `<p class="mnote">켜면 접속한 친구들 화면이 <b>점검 중</b>으로 바뀌어. 뭔가 하고 있던 친구는 <b>10초 카운트다운</b> 뒤에 저장하고 멈춰. 끄면 다들 자동 새로고침돼서 새 버전을 받아. (운영자는 계속 쓸 수 있어)</p>
-    <p class="mnote">지금: <b>${maintNow ? "🛠 점검 중" : "✅ 정상"}</b></p>
+    <p class="mnote">지금: <b>${maintNow ? `🛠 점검 중 · ${mtSince(maintNow.t)}` : "✅ 정상"}</b></p>
     <textarea id="mtText" maxlength="120" rows="2" class="ntText" placeholder="예) v31 업데이트 중! 5분이면 끝나요 🙏">${esc(maintNow?.text || "")}</textarea>
     <div class="mrow"><button class="go" id="mtOn">🛠 점검 시작</button><button class="ghost" id="mtOff" ${maintNow ? "" : "disabled"}>✅ 점검 끝내기</button></div>
     <p class="mnote">💡 순서: 점검 시작 → git push → Vercel 배포 끝나면 → 점검 끝내기</p>`);
@@ -6004,27 +6022,30 @@ setTimeout(listenMaint, 0);       // 모듈이 다 읽힌 다음에 시작
 /* =========================================================
    v43 👻 운영자를 찾아라 · 그림자 모드
    운영자가 광장에서 👻 버튼 → 내 아이가 다른 사람 화면에서 그림자(???)로 (거의 투명, 가끔 깜빡 보임)
-   · 켜면 '운영자를 찾아라' 이벤트가 자동으로 열리고, 끄면 닫힘 (S.ghost = 이벤트 id → pub 에도 실림)
+   · 켜면 그날 기록(events/ghost_날짜)이 켜지고 끄면 꺼짐 · 같은 날은 같은 회차 → 보상 하루 1번 (S.ghost → pub 에도 실림)
+   · 이벤트 창엔 상시 카드 1장 · 팝업 없음 · 광장에 '👀 기척' 한 줄 · 🎉 칩에 보라 점
    · 접속 인원·얼굴·입장 알림·도시·낚시터 목록에서 빠짐 · 수다는 "👻 ???" 로
    · 보일 때 톡 → 이벤트마다 1번 (claims 기록) · 처음이면 히든 업적 🏅 + 🌻100, 그다음부터 🌻30
    · 누가 찾으면 운영자한테 "👀 ○○네가 나를 찾았어!"
    ========================================================= */
-const GHOST_ACH = "운영자를 찾아라", GHOST_FIRST = 100, GHOST_AGAIN = 30, GHOST_HRS = 12;
+const GHOST_ACH = "운영자를 찾아라", GHOST_FIRST = 100, GHOST_AGAIN = 30;
 let ghostBusy = false, ghostClaimUnsub = null, ghostClaimSeen = null;
 const ghostEv = id => id && events.find(e => e.id === id && e.ghost && evActive(e));
 const isGhost = d => !!ghostEv(d?.ghost);                 // 이 사람이 지금 그림자인지
 const meGhost = () => !!(S && isGhost(S));
+const hidRow = d => d !== S && (d?.hide || isGhost(d));     // 다른 사람 화면에서 빼야 하는 사람 (숨은 운영자)
 async function toggleGhost() {
   if (!isDev() || !S) return;
   const b = $("pzGhostBtn"); if (b) b.disabled = true;
   try {
     if (meGhost()) {
-      await updateDoc(doc(db, "events", S.ghost), { on: false, end: Date.now() });
-      S.ghost = null; toast("👻 그림자 모드 끝! 다시 보여");
+      await updateDoc(doc(db, "events", S.ghost), { on: false });
+      S.ghost = null; toast("👻 그림자 모드 끝! (광장을 나갈 때까지는 계속 안 보여)");
     } else {
-      const now = Date.now();
-      const r = await addDoc(collection(db, "events"), { title: "운영자를 찾아라", desc: "광장 어딘가에 운영자가 숨어 있대!\n가끔 모습이 보일 때 톡 눌러 봐 👀", icon: "👻", start: now - 1000, end: now + GHOST_HRS * 36e5, items: {}, on: true, ghost: true, by: uid, t: now });
-      S.ghost = r.id; toast(`👻 그림자 모드 시작! (최대 ${GHOST_HRS}시간)`);
+      // v43: 하루에 기록 1개 (ghost_날짜) · 같은 날 껐다 켜도 같은 회차 → 보상은 하루 1번
+      const d = new Date(), gid = "ghost_" + dayKey(), t0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      await setDoc(doc(db, "events", gid), { title: `👻 ${d.getMonth() + 1}/${d.getDate()} 그림자`, desc: "", icon: "👻", start: t0, end: t0 + 864e5 - 1000, items: {}, on: true, ghost: true, by: uid, t: Date.now() });
+      S.ghost = gid; S.hide = true; toast("👻 그림자 모드 시작! 나는 숨고 그림자가 돌아다녀 (밤 12시엔 저절로 끝)");
     }
     S.seen = Date.now(); save(true);
   } catch (e) { console.error(e); toast("👻 못 바꿨어… 잠시 후 다시"); }
@@ -6033,7 +6054,7 @@ async function toggleGhost() {
 }
 function paintGhostBtn() {
   const b = $("pzGhostBtn"); if (!b) return;
-  const on = meGhost(); b.classList.toggle("on", on); b.textContent = on ? "👻 그림자 중" : "👻";
+  const on = meGhost(); b.classList.toggle("on", on); b.textContent = "👻";   // 켜졌는지는 색으로만 (글자가 늘면 우리 집으로 버튼이 밀려서)
   b.title = on ? "그림자 모드 끄기" : "그림자 모드 (운영자만)";
 }
 function listenGhostClaims() {                            // 운영자: 누가 나를 찾았는지
@@ -6049,8 +6070,8 @@ function listenGhostClaims() {                            // 운영자: 누가 �
 }
 function ghostTick(p, dt) {                               // 그림자: 숨었다 ↔ 잠깐 보였다
   const now = Date.now();
-  if (!p.gNext) { p.gVis = false; p.gNext = now + 6000 + Math.random() * 10000; }
-  if (now > p.gNext) { p.gVis = !p.gVis; p.gNext = now + (p.gVis ? 3500 + Math.random() * 1500 : 15000 + Math.random() * 20000); }
+  if (!p.gNext) { p.gVis = false; p.gNext = now + 15000 + Math.random() * 20000; }
+  if (now > p.gNext) { p.gVis = !p.gVis; p.gNext = now + (p.gVis ? 1800 + Math.random() * 900 : 25000 + Math.random() * 25000); }   // 2초쯤 잠깐 · 25~50초마다
   p.el.classList.toggle("on", !!p.gVis);
 }
 async function catchGhost(id, p) {
@@ -6058,21 +6079,21 @@ async function catchGhost(id, p) {
   const ev = ghostEv(p.d.ghost); if (!ev) return;
   p.gVis = false; p.gNext = Date.now() + 20000 + Math.random() * 20000;
   p.el.classList.remove("on"); p.el.classList.add("poof"); setTimeout(() => p.el.classList.remove("poof"), 700);
-  if (evGot.has(ev.id) || ghostBusy) { toast("👻 이번 이벤트에선 이미 찾았어! 다음에 또 나타날지도…"); return; }
+  if (evGot.has(ev.id) || S.ghostDay === dayKey() || ghostBusy) { toast("👻 오늘은 이미 찾았어! 그림자는 내일 또 나타날지도…"); return; }
   ghostBusy = true;
   try { await setDoc(doc(db, "events", ev.id, "claims", uid), { t: Date.now(), owner: String(S.owner || "").slice(0, 10) }); }   // 이벤트마다 1번 (서버 규칙)
-  catch (e) { ghostBusy = false; console.error(e); evGot.add(ev.id); toast("👻 이번 이벤트에선 이미 찾았어!"); return; }
-  ghostBusy = false; evGot.add(ev.id); S.ghostN = (S.ghostN || 0) + 1;
+  catch (e) { ghostBusy = false; console.error(e); evGot.add(ev.id); S.ghostDay = dayKey(); save(); toast("👻 오늘은 이미 찾았어!"); return; }
+  ghostBusy = false; evGot.add(ev.id); S.ghostN = (S.ghostN || 0) + 1; S.ghostDay = dayKey();
   const first = !(S.achieved || []).includes(GHOST_ACH);
   if (first) {
     const bh = giveBadge(GHOST_ACH); addSeeds(GHOST_FIRST, "ghost");
-    addLog(`👻 히든 업적! 운영자를 찾았다 🌻+${GHOST_FIRST}`);
-    openModal("👻 운영자를 찾았다!", `<div class="ghostGot"><span>${sprA("golden", false, {})}</span>
-      <p><b>앗, 들켰다!</b><br>광장에 숨어 있던 운영자를 찾아냈어 🎉</p>${bh}<p class="ghostRw">🌻 씨앗 +${GHOST_FIRST}</p>
-      <small>🏆 업적 도감에 히든 업적이 열렸어 · 운영자는 가끔 또 숨어 있을지도…?</small></div>`);
+    addLog(`👻 히든 업적! 그림자의 정체는… 운영자였어! 🌻+${GHOST_FIRST}`);
+    openModal("👻 그림자를 잡았다!", `<div class="ghostGot"><span>${sprA("golden", false, {})}</span>
+      <p><b>앗, 들켰다!</b><br>그림자의 정체는… <b>운영자</b>였어! 🎉</p>${bh}<p class="ghostRw">🌻 씨앗 +${GHOST_FIRST}</p>
+      <small>🏆 업적 도감에 히든 업적이 열렸어 · 운영자는 가끔 또 그림자가 되어 숨어 있을지도…? (하루 1번)</small></div>`);
   } else {
-    addSeeds(GHOST_AGAIN, "ghost"); addLog(`👻 또 운영자를 찾았다! 🌻+${GHOST_AGAIN}`);
-    toast(`👻 또 찾았다! 운영자 특별 보너스 🌻+${GHOST_AGAIN}`);
+    addSeeds(GHOST_AGAIN, "ghost"); addLog(`👻 오늘도 그림자(운영자)를 찾았다! 🌻+${GHOST_AGAIN}`);
+    toast(`👻 또 찾았다! 역시 운영자였어 · 오늘의 보너스 🌻+${GHOST_AGAIN}`);
   }
   render(); save(true); paintEvChip(); if ($("evBox")) paintEvents();
 }
@@ -6524,7 +6545,7 @@ const ACHS = [
   ["황금 잉어 낚기", "🌟", "전설의 황금 잉어 낚기"], ["철갑상어 낚기", "🐟", "전설의 철갑상어 낚기"],
   ["황금 빙어 낚기", "❄️", "얼음 낚시에서 황금 빙어 낚기 (12~1월)"], ...DEX_ACH.map(a => [a.n, a.i, `${a.d} · 🌻${a.s}`]),
   ["눈덩이 10개 던지기", "☃️", "광장 눈싸움에서 하루 10개 던지기 (12~1월)"],
-  ["운영자를 찾아라", "👻", "광장에 숨어 다니던 운영자를 찾아냈어!", true]   // v43 히든 업적: 받기 전엔 ??? 로
+  ["운영자를 찾아라", "👻", "광장을 떠돌던 그림자의 정체는… 운영자였어!", true]   // v43 히든 업적: 받기 전엔 ??? 로
 ];
 function openAchBook(tab = "badge") {
   if (!S) return;
@@ -6781,7 +6802,7 @@ function enterCity(i) {
   $("mBody").querySelectorAll("[data-cm]").forEach(x => x.onclick = () => b.menu[+x.dataset.cm][1]());
 }
 /* v31 👥 도시에도 친구들 보이기 (S.city = { t, b }: 언제·어느 건물 앞) */
-const cityNow = d => d?.city && sameCh(d) && (d === S || !isGhost(d)) && Date.now() - (d.city.t || 0) < PLAZA_ON_MS && Date.now() - (d.seen || 0) < PLAZA_ON_MS;
+const cityNow = d => d?.city && sameCh(d) && !hidRow(d) && Date.now() - (d.city.t || 0) < PLAZA_ON_MS && Date.now() - (d.seen || 0) < PLAZA_ON_MS;
 function cityMark(i) { if (!S) return; S.city = { t: Date.now(), b: i ?? citySel }; save(); }
 const hashN = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 function paintCityFriends() {
