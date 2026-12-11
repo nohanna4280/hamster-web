@@ -56,11 +56,12 @@ function openUserMenu(t, mode = "menu") {
   }
   if (mode === "block") {
     if (isBlocked(t.id)) { S.blocked = S.blocked.filter(b => b.id !== t.id); save(true); toast("✅ 차단을 풀었어요"); closeModal(); refreshBlocked(); return; }
-    openModal("🚫 차단할까요?", `${head}<p class="mnote">차단하면 이 사람의 광장 수다·한마디·방문이 보이지 않고, 랭킹·광장·도시에서도 보이지 않아요. 상대방에게는 알리지 않아요. ⚙️ 설정 → 차단 목록에서 언제든 풀 수 있어요.</p>
+    openModal("🚫 차단할까요?", `${head}<p class="mnote">차단하면 이 사람의 광장 수다·한마디·방문이 보이지 않고, 랭킹·광장·도시에서도 보이지 않아요. 친구였다면 친구에서도 빠져요. 상대방에게는 차단했다고 알리지 않아요. ⚙️ 설정 → 차단 목록에서 언제든 풀 수 있어요.</p>
       <div class="mrow"><button class="ghost" id="bkNo">취소</button><button class="go" id="bkGo">🚫 차단하기</button></div>`);
     $("bkNo").onclick = closeModal;
     $("bkGo").onclick = () => {
       S.blocked = [...(S.blocked || []).filter(b => b.id !== t.id), { id: t.id, owner: String(t.owner || "").slice(0, 10), name: String(t.name || "").slice(0, 10), t: Date.now() }].slice(-200);
+      if (isFriend(t.id)) removeFriend(t.id, t.owner, true);   // v40: 차단하면 친구도 끊기
       save(true); toast("🚫 차단했어요"); closeModal(); refreshBlocked();
     };
     return;
@@ -79,7 +80,7 @@ function openUserMenu(t, mode = "menu") {
     try {
       await addDoc(collection(db, "reports"), { from: uid, fromOwner: String(S.owner || "").slice(0, 10), target: t.id, targetOwner: String(t.owner || "").slice(0, 10), targetName: String(t.name || "").slice(0, 10),
         kind: t.kind || "user", text: String(t.text || "").slice(0, 100), msgId: t.msgId || "", why, memo: ($("repMemo").value || "").trim().slice(0, 100), t: Date.now(), status: "open" });
-      if ($("repAlso").checked && !isBlocked(t.id)) { S.blocked = [...(S.blocked || []), { id: t.id, owner: String(t.owner || "").slice(0, 10), name: String(t.name || "").slice(0, 10), t: Date.now() }]; save(true); refreshBlocked(); }
+      if ($("repAlso").checked && !isBlocked(t.id)) { S.blocked = [...(S.blocked || []), { id: t.id, owner: String(t.owner || "").slice(0, 10), name: String(t.name || "").slice(0, 10), t: Date.now() }]; if (isFriend(t.id)) removeFriend(t.id, t.owner, true); save(true); refreshBlocked(); }
       toast("🚨 신고가 접수됐어요. 운영자가 확인할게요, 고마워요!"); closeModal();
     } catch (e) { console.error(e); toast("신고를 보내지 못했어요. 잠시 후 다시 해 주세요 (계속 안 되면 📮 우체국 → 🙋 문의 게시판으로)"); $("repGo").disabled = false; }
   };
@@ -199,7 +200,7 @@ const OG_END = new Date("2027-01-31T00:00:00+09:00").getTime();   // 자동 친�
 const PUB_DROP = ["log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code"];
 let lastPubJ = "", devRows = [], topRows = [], topAt = 0, rScope = "friend";
 let friendRows = new Map(), chRows = new Map(), friendUnsubs = [], friendKey = "", chUnsub = null, chCur = 0, chBusy = false, chScan = null;
-let freqIn = [], freqOut = [], freqUnsubs = [], mineUnsub = null, socialOn = false;
+let freqIn = [], freqOut = [], freqUnsubs = [], mineUnsub = null, socialOn = false, freqInit = false;
 function pubOf(d) {
   const o = {}; for (const [k, v] of Object.entries(d)) if (!PUB_DROP.includes(k)) o[k] = v;
   o.og = (d.born || 0) < OG_CUT; o.ch = d.ch || 0;
@@ -273,6 +274,7 @@ async function ogMigrate() {
 function listenFreq() {
   if (freqUnsubs.length) return;
   freqUnsubs.push(onSnapshot(query(collection(db, "freq"), where("to", "==", uid)), q => {
+    const before = new Set(freqIn.map(r => r.id)), first = !freqInit; freqInit = true;
     freqIn = [];
     for (const d of q.docs) {
       const v = d.data();
@@ -280,6 +282,10 @@ function listenFreq() {
       if (v.st === "ask") { if (isBlocked(v.from)) { deleteDoc(d.ref).catch(() => { }); continue; } if (isFriend(v.from)) { updateDoc(d.ref, { st: "ok" }).catch(() => { }); continue; } freqIn.push({ id: d.id, ...v }); }
     }
     paintFriendBadge(); if ($("frBox")) paintFriends();
+    // v40: 새 친구 신청 알림 (처음 켤 땐 몇 개 와 있는지만)
+    const fresh = freqIn.filter(r => !before.has(r.id));
+    if (first) { if (freqIn.length) setTimeout(() => toast(`👫 받은 친구 신청 ${freqIn.length}개 · 랭킹 옆 👫 친구 버튼에서 확인해`), 2500); }
+    else for (const r of fresh) { toast(`👫 ${r.owner}네 ${r.name}가 친구 신청을 보냈어!`); notify("👫 친구 신청이 왔어!", `${r.owner}네 ${r.name}`, "freq"); }
   }, e => console.error(e)));
   freqUnsubs.push(onSnapshot(query(collection(db, "freq"), where("from", "==", uid)), q => {
     freqOut = [];
@@ -302,15 +308,26 @@ async function sendFriendReq(code) {
   if ((S.friends || []).length >= FRIEND_MAX) { toast(`친구는 ${FRIEND_MAX}명까지야`); return; }
   try {
     const c = await getDoc(doc(db, "codes", code)); if (!c.exists()) { toast("그런 코드가 없어… 다시 확인해줘"); return; }
-    const to = c.data().uid;
-    if (isFriend(to)) { toast("이미 친구야!"); return; }
-    const back = freqIn.find(r => r.from === to);      // 상대가 먼저 신청했으면 바로 수락
-    if (back) { await acceptFriend(back); return; }
-    const p = await getDoc(doc(db, "pub", to)), pv = p.exists() ? p.data() : {};
-    await setDoc(doc(db, "freq", `${to}_${uid}`), { from: uid, to, owner: String(S.owner || "").slice(0, 10), name: String(S.name || "").slice(0, 10), breed: S.breed, toOwner: String(pv.owner || "").slice(0, 10), toName: String(pv.name || "").slice(0, 10), t: Date.now(), st: "ask" });
-    toast(`📨 ${pv.owner || "친구"}네에 친구 신청을 보냈어!`);
-  } catch (e) { console.error(e); toast(e.code === "permission-denied" ? "이미 신청했거나 보낼 수 없는 상대야" : "신청 실패… 잠시 후 다시 해줘"); }
+    await sendFriendReqTo(c.data().uid);
+  } catch (e) { console.error(e); toast("신청 실패… 잠시 후 다시 해줘"); }
 }
+// v40: uid로 바로 신청 (친구 집 구경에서)
+async function sendFriendReqTo(to, pv) {
+  if (!to || to === uid) return false;
+  if (isFriend(to)) { toast("이미 친구야!"); return false; }
+  if (isBlocked(to)) { toast("차단한 사람이야 · 설정 → 차단 목록에서 먼저 풀어줘"); return false; }
+  if ((S.friends || []).length >= FRIEND_MAX) { toast(`친구는 ${FRIEND_MAX}명까지야`); return false; }
+  if (freqOut.some(r => r.to === to)) { toast("이미 신청했어 · 수락 기다리는 중 ⏳"); return false; }
+  try {
+    const back = freqIn.find(r => r.from === to);      // 상대가 먼저 신청했으면 바로 수락
+    if (back) { await acceptFriend(back); return true; }
+    if (!pv) { const p = await getDoc(doc(db, "pub", to)); pv = p.exists() ? p.data() : {}; }
+    await setDoc(doc(db, "freq", `${to}_${uid}`), { from: uid, to, owner: String(S.owner || "").slice(0, 10), name: String(S.name || "").slice(0, 10), breed: S.breed, toOwner: String(pv.owner || "").slice(0, 10), toName: String(pv.name || "").slice(0, 10), t: Date.now(), st: "ask" });
+    freqOut = [...freqOut.filter(r => r.to !== to), { id: `${to}_${uid}`, to, toOwner: pv.owner, toName: pv.name, st: "ask" }];
+    toast(`📨 ${pv.owner || "친구"}네에 친구 신청을 보냈어!`); return true;
+  } catch (e) { console.error(e); toast(e.code === "permission-denied" ? "이미 신청했거나 보낼 수 없는 상대야" : "신청 실패… 잠시 후 다시 해줘"); return false; }
+}
+const frBtnHTML = id => isFriend(id) ? `<button class="ghost" disabled>👫 친구</button>` : freqOut.some(r => r.to === id) ? `<button class="ghost" disabled>⏳ 신청함</button>` : freqIn.some(r => r.from === id) ? `<button class="go" id="vFr">👫 신청 수락</button>` : `<button class="go" id="vFr">👫 친구 신청</button>`;
 async function acceptFriend(r) {
   try {
     await updateDoc(doc(db, "freq", r.id), { st: "ok" });
@@ -318,10 +335,10 @@ async function acceptFriend(r) {
     save(true); subFriends(); toast(`👫 ${r.owner}네랑 친구가 됐어!`);
   } catch (e) { console.error(e); toast("수락 실패… 잠시 후 다시 해줘"); }
 }
-async function removeFriend(id, owner) {
+async function removeFriend(id, owner, quiet) {
   S.friends = (S.friends || []).filter(x => x !== id); save(true); subFriends(); rebuildRows();
   try { await deleteDoc(doc(db, "freq", `${id}_${uid}`)).catch(() => { }); await setDoc(doc(db, "freq", `${id}_${uid}`), { from: uid, to: id, owner: String(S.owner || "").slice(0, 10), name: String(S.name || "").slice(0, 10), breed: S.breed, toOwner: "", toName: "", t: Date.now(), st: "bye" }); } catch (e) { console.error(e); }
-  toast(`${owner || "친구"}네를 친구에서 뺐어`);
+  if (!quiet) toast(`${owner || "친구"}네를 친구에서 뺐어`);
 }
 function openFriends() {
   if (!S) return;
@@ -409,7 +426,9 @@ async function syncPlace() {
   paintChChip();
 }
 function chCount() { const now = Date.now(); return 1 + [...chRows].filter(([id, d]) => now - (d.seen || 0) < PLAZA_ON_MS && !isBlocked(id)).length; }
-function paintChChip() { document.querySelectorAll("[data-chchip]").forEach(b => { b.innerHTML = S?.ch ? `📍 ${S.ch}채널 <i class="chCaret">▾</i>` : "📍 채널 찾는 중…"; b.title = "채널 바꾸기"; b.onclick = openChannels; }); }
+function paintChChip() { document.querySelectorAll("[data-chchip]").forEach(b => { const ro = b.dataset.chchip === "ro";
+  b.innerHTML = S?.ch ? `📍 ${S.ch}채널${ro ? "" : ` <i class="chCaret">▾</i>`}` : "📍 채널 찾는 중…";
+  if (!ro) { b.title = "채널 바꾸기"; b.onclick = openChannels; } }); }
 async function openChannels() {
   openModal("📍 채널 고르기", `<p class="mnote">불러오는 중…</p>`);
   let m = {}; try { m = await scanCh(); } catch (e) { console.error(e); }
@@ -1095,11 +1114,13 @@ function openSettings() {
     <div class="setRow"><div><b>🚫 차단 목록</b><small>차단한 사람의 수다·한마디·모습이 보이지 않아요</small></div><button class="ghost" id="setBlk">${(S?.blocked || []).length}명 관리</button></div>
     <div class="setRow"><div><b>📄 이용약관 · 운영정책</b></div><a class="ghost setLink" href="/terms.html" target="_blank" rel="noopener">보기</a></div>
     <div class="setRow"><div><b>🔒 개인정보처리방침</b></div><a class="ghost setLink" href="/privacy.html" target="_blank" rel="noopener">보기</a></div>
+    <div class="setRow"><div><b>🚪 로그아웃</b><small>이 기기에서 로그아웃해요 (기록은 그대로 남아요)</small></div><button class="ghost" id="setOut">로그아웃</button></div>
     <div class="setRow"><div><b>🗑 계정·데이터 삭제</b><small>내 아이·기록·계정을 영구 삭제해요 (되돌릴 수 없어요)</small></div><button class="ghost danger" id="setDel">삭제하기</button></div>
     <p class="mnote">🌤 날씨 정보: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) · 햄찌 키우기 ${APP_VERSION} · 만든 사람 ${DEV_NAME}</p></div>`);
   $("setBlk").onclick = openBlockList;
   $("setNotif").onclick = async () => { await toggleNotif(); if (!$("modal").hidden && $("setNotif")) openSettings(); };
   $("setDel").onclick = openDeleteAccount;
+  $("setOut").onclick = () => { if (confirm("로그아웃할까요?")) $("logoutBtn").click(); };
   $("setTheme").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; document.documentElement.dataset.theme = b.dataset.v; try { localStorage.setItem("theme", b.dataset.v); } catch (er) { } paintTheme(); openSettings(); };
   $("setLow").onclick = () => { lowData = !lowData; try { localStorage.setItem("lowData", lowData ? "1" : "0"); } catch (er) { } paintLow(); syncRowsMode(); openSettings(); toast(lowData ? "📶 저데이터 모드 ON" : "📶 저데이터 모드 OFF"); };
   $("setCal").onclick = () => { calAutoOn = !calAutoOn; try { localStorage.setItem("calAuto", calAutoOn ? "1" : "0"); } catch (er) { } openSettings(); };
@@ -2948,7 +2969,8 @@ const friendOf = id => rows.find(r => r.id === id)?.d;
 function sceneHTML(d) {                                // 친구네 케이지 (구경용)
   const v = sp(d.breed), L = lvl(d.exp || 0).l, on = new Set(d.deco || []), night = document.body.classList.contains("night");
   const lay = layer => `<div class="dlay">${DECOS.filter(x => x.layer === layer && on.has(x.k)).map(x => { const p = posOf(x, d.pos);
-    return `<div class="dk" data-l="${layer}" data-y="${p.y}" style="left:${p.x}%;top:${p.y}%;width:${x.w}%">${prop(x.k)}</div>`; }).join("")}</div>`;
+    return `<div class="dk${LAMPS.includes(x.k) && d.light !== false ? " lampOn" : ""}" data-l="${layer}" data-y="${p.y}" style="left:${p.x}%;top:${p.y}%;width:${x.w}%">${prop(x.k)}</div>`; }).join("")}</div>`;
+  const lit = d.light !== false && (d.deco || []).some(k => LAMPS.includes(k)), nightC = isNight() && !d.sleeping ? (lit ? " lampLit" : " nightDim") : "";   // v40: 친구 방도 밤 조명
   const lx = Math.max(0, Math.min(LOFT_MAX, d.pos?.loft?.x ?? 0));
   const dirt = (d.clean ?? 100) < 60 ? ((60 - d.clean) / 60).toFixed(2) : 0;
   const cg = d.cage || 1;
@@ -2961,7 +2983,7 @@ function sceneHTML(d) {                                // 친구네 케이지 (�
     p2 && p2.sleeping && showA ? `💤 ${esc(p2.name)} Z z z` : p2 && exB ? `🎒 ${esc(p2.name)} 탐험 중` : ""].filter(Boolean);
   const petBtn = (breed, acc, two) => `<button class="vham${two ? " vham2" : ""}" id="vHam" aria-label="쓰다듬기">${liveA(breed, acc)}<span class="shadow"></span></button>`;
   const petDiv = (breed, acc) => `<div class="vham vham2">${liveA(breed, acc)}<span class="shadow"></span></div>`;
-  return `<div class="cage vcage${allSleep ? " lightsOff" : ""}${themeCls(d)}${v.terra ? " terra" : ""}${v.noWheel ? " nowheel" : ""}${cg >= 2 ? " loftOn" : ""}${cg >= 2 && lx >= LOFT_MAX / 2 ? " loftR" : ""}${cg >= 3 ? " big" : ""}">
+  return `<div class="cage vcage${nightC}${allSleep ? " lightsOff" : ""}${themeCls(d)}${v.terra ? " terra" : ""}${v.noWheel ? " nowheel" : ""}${cg >= 2 ? " loftOn" : ""}${cg >= 2 && lx >= LOFT_MAX / 2 ? " loftR" : ""}${cg >= 3 ? " big" : ""}">
     ${lay("wall")}
     <div class="win">${prop("win", WX + "|" + (night ? 1 : 0))}</div>
     <div class="shelf"><span class="plant">${prop("plant")}</span><span class="frame">${sprA(d.breed, false, d.acc)}</span></div>
@@ -3028,7 +3050,7 @@ function openVisit(id, fromPlaza = false) {
     </div>
     <div class="likeRow"><button id="vLike" class="likeBtn"></button><span id="likeCnt"></span></div>
     <p class="vNote" id="vNote">친구 1명당 하루에 쓰다듬기 ${VMAX}번 + 선물 ${VMAX}번까지 할 수 있어!</p>
-    <div class="vSafe"><button class="ghost" id="vRep">🚨 신고</button><button class="ghost" id="vBlk">🚫 차단</button></div>
+    <div class="vSafe"><span id="vFrBox">${frBtnHTML(id)}</span><button class="ghost" id="vRep">🚨 신고</button><button class="ghost" id="vBlk">🚫 차단</button></div>
     <section class="noteBox"><h4>📮 한마디 남기기 <small>하루 1개 · 오늘 남긴 건 다시 쓰면 고쳐져</small></h4>
       <div class="noteRow"><input id="vMsg" maxlength="30" placeholder="예) ${esc(d.name)}야 귀여워! 또 놀러올게"><button class="go" id="vSend">남기기</button></div>
       <h4 class="nSub">✍️ 내가 남긴 한마디</h4><div id="myNotes"></div></section>`);
@@ -3036,6 +3058,8 @@ function openVisit(id, fromPlaza = false) {
   $("vMsg").addEventListener("keydown", e => { if (e.key === "Enter") sendNote(id); });
   drawMyNotes(id);
   paintVisitBtns(id, d); fitScene(document.querySelector(".visitScene"));
+  const bindFr = () => { if ($("vFr")) $("vFr").onclick = async () => { $("vFr").disabled = true; await sendFriendReqTo(id, d); if ($("vFrBox")) { $("vFrBox").innerHTML = frBtnHTML(id); bindFr(); } }; };
+  bindFr();
   $("vRep").onclick = () => openUserMenu({ id, owner: d.owner, name: d.name, breed: d.breed, kind: "user" }, "report");
   $("vBlk").onclick = () => openUserMenu({ id, owner: d.owner, name: d.name, breed: d.breed, kind: "user" }, "block");
   paintLike(id, d);
@@ -3986,6 +4010,13 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v40", items: [
+    "🚫 차단하면 친구에서도 자동으로 빠져",
+    "👫 친구 집에 놀러 가서 바로 '친구 신청' (광장에서 만난 사람한테도!)",
+    "🔔 친구 신청이 오면 알림이 떠 (알림 켜두면 폰으로도)",
+    "🎣 낚시터에도 📍 지금 채널이 보여",
+    "💡 친구 집에 놀러 가도 밤엔 그 방 조명이 켜져 있으면 밝게, 꺼져 있으면 어둡게",
+    "🚪 ⚙️ 설정에서도 로그아웃할 수 있어"] },
   { v: "v39", items: [
     "📶 인터넷이 끊기면 아래에 안내가 뜨고, 다시 연결되면 자동으로 저장해 · 처음부터 끊겨 있으면 '연결 확인' 화면",
     "⚡ 게임 파일을 압축해서 처음 켤 때 더 빨라 · 업데이트 확인할 때 쓰는 데이터도 확 줄였어",
@@ -4149,7 +4180,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v39";
+const APP_VERSION = "v40";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -4728,6 +4759,11 @@ async function openMailbox() {
 $("mailBtn")?.addEventListener("click", openMailbox);
 
 /* ---- 보내는 쪽 (개발자) ---- */
+function alertGift(over) {
+  const box = $("gsWarn") || (() => { const d = document.createElement("div"); d.id = "gsWarn"; d.className = "gsWarn"; $("gsSend").closest(".mrow")?.before(d); return d; })();
+  box.innerHTML = `⚠️ 한 번에 보내기엔 너무 많아: ${over.join(" · ")}<br><small>한도를 넘으면 받는 친구 게임이 저장을 못 해. 한도 안으로 나눠서 여러 번 보내거나, 큰 복원은 📊 대시보드의 백업 복원을 써줘.</small>`;
+  box.scrollIntoView({ behavior: "smooth", block: "center" });
+}
 async function openGiftSend(pre = {}) {
   if (!isDev()) { toast("운영자만 쓸 수 있어"); return; }
   await loadDevRows();
@@ -4757,6 +4793,9 @@ async function openGiftSend(pre = {}) {
     for (const k of ["deco", "acc", "theme"]) { const v = [...$("gs_" + k).selectedOptions].map(o => o.value); if (v.length) items[k] = v; }
     const msg = $("gsMsg").value.trim().slice(0, 200);
     if (!msg && !giftLines(items).length) { toast("편지나 아이템을 하나는 넣어줘"); return; }
+    // v40: 받는 사람 저장 한도 (한 번에 씨앗·경험치 +5000, 뱃지 +10) 넘으면 저장이 막혀서 미리 막기
+    const over = [(items.seeds || 0) > 5000 && `🌻 씨앗 ${items.seeds} (최대 5000)`, (items.xp || 0) > 5000 && `⭐ 경험치 ${items.xp} (최대 5000)`, (items.badges || 0) > 10 && `🏅 뱃지 ${items.badges} (최대 10)`].filter(Boolean);
+    if (over.length) { alertGift(over); return; }
     if (!confirm(`${to.length}명에게 보낼까?\n\n${giftLines(items).join("\n") || "(편지만)"}`)) return;
     $("gsSend").disabled = true;
     try {
@@ -5234,6 +5273,7 @@ function openFishing(tab = "fish") {
     body = `<p class="mnote">던지고 기다리다가 <b>찌가 쏙 들어가면</b> 한 번만 당겨! (클릭/스페이스 · 기운 ${FISH_COST}) · ${rd.i} ${rd.n}</p>
       ${fishLoc !== "pond" ? `<p class="fiIce fiLocTip">${FISH_LOC[fishLoc]}에서만 잡히는 물고기 6종! · 창을 닫으면 버스 타고 도시로 돌아가</p>` : icyNow() ? `<p class="fiIce">❄️ <b>얼음 낚시 시즌!</b> 12~1월에만 빙어 · 산천어 · 황금 빙어가 잡혀</p>` : ""}
       <div class="fiPond${fishLoc !== "pond" ? " loc-" + fishLoc : icyNow() ? " ice" : ""}" id="fiPond">${fishLoc === "pond" && icyNow() ? `<i class="iceHole"></i>` : ""}${fishLoc === "sea" ? `<i class="seaWave"></i><i class="seaShell">🐚</i>` : fishLoc === "forest" ? `<i class="fTree t1">${prop("pine")}</i><i class="fTree t2">${prop("pine")}</i><i class="fRock"></i>` : ""}<div class="fiRip"></div><div class="fiRip r2"></div><div class="fiAnglers" id="fiAng"></div><div class="fiLine" id="fiLine" hidden></div><div class="fiBob" id="fiBob" hidden></div><div class="fiGot" id="fiGot" hidden></div></div>
+      ${fishLoc !== "all" ? `<p class="fiCh"><span class="pzChip chChip ro" data-chchip="ro">📍 채널</span><small>채널은 광장·도시에서 바꿀 수 있어</small></p>` : ""}
       <p class="fiWith" id="fiWith"></p>
       <div class="fiStat"><span>⚡ 내 기운 <b id="fiEn">${Math.floor(S.energy)}</b> / 100</span><span>던지기 ${FISH_COST}씩 · 앞으로 <b id="fiLeft">${Math.floor(S.energy / FISH_COST)}</b>번</span></div>
       <p class="tMsg" id="fiMsg">어디 던져볼까? 🎣</p>

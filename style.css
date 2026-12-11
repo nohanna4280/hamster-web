@@ -1543,3 +1543,10 @@ body.hasNotice.hasMtDev #plaza,body.hasNotice.hasMtDev #city{top:calc(var(--ntH,
 #bootOff p{color:var(--ink,#4a2c25);line-height:1.6}
 #bootOff button{margin-top:10px;font:18px var(--fT);background:var(--coral,#ff8a73);color:#fff;border:0;border-radius:14px;padding:12px 22px;cursor:pointer}
 @media(max-width:600px){#netBar{bottom:70px}}
+
+/* ===== v40 ===== */
+.vSafe{align-items:center;flex-wrap:wrap}.vSafe #vFrBox button{font-size:12.5px;padding:6px 12px;min-height:0}
+.fiCh{display:flex;align-items:center;gap:8px;margin:6px 0 2px}.fiCh small{color:var(--sub,#7d5e55);font-size:12px}
+.pzChip.chChip.ro{cursor:default}.pzChip.chChip.ro:hover{border-color:var(--line)}
+.gsWarn{background:light-dark(#fff1ef,#3a2624);border:2px solid #e2554a;color:light-dark(#a3362c,#ffb3a8);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.5}
+.gsWarn small{color:var(--sub,#7d5e55)}
