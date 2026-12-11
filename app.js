@@ -1305,7 +1305,7 @@ function addLog(m) { S.log = [{ t: Date.now(), m }, ...(S.log || [])].slice(0, 2
 /* v30 🌻 씨앗 통계: 어디서 벌고 어디에 썼는지 (최근 14일 · 운영자 대시보드에서 합산) */
 const SEED_SRC = {
   game: "🎮 미니게임", fish: "🎣 낚시", explore: "🎒 탐험", chest: "🎁 보물 상자", cal: "📅 출석 달력", daily: "☀️ 출석 보너스",
-  mission: "📋 미션", lvup: "🎉 레벨 업", visit: "🏠 친구 집", mail: "📬 선물함", event: "⛄ 이벤트",
+  mission: "📋 미션", lvup: "🎉 레벨 업", visit: "🏠 친구 집", mail: "📬 선물함", event: "⛄ 이벤트", ghost: "👻 운영자 찾기",
   shop: "🛋 가구·옷·벽지", bus: "🚌 버스비", toy: "🧸 장난감", family: "🏡 독립 보상", snack: "🍪 간식", special: "🛒 특별 아이템", rod: "🛠 낚싯대", feed: "🍚 밥", gift: "🎁 친구 선물", hospital: "🏥 동물병원"
 };
 function seedLog(n, src) {
@@ -4189,6 +4189,9 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v43", items: [
+    "👻 요즘 광장에 수상한 그림자가 보인다는 소문이…?",
+  ] },
   { v: "v42", items: [
     "🎨 위쪽 칩 글씨 가운데 정렬 · 🪜 2층 다락을 옮겨도 아이가 다락 위로 올라가게 · 🎨 오늘의 미션 게이지 길게 · 어두운 모드 알림 색 · 상점 '보유 중' 중복",
     "🏆 전체 TOP 100에서도 누르면 🏠 놀러가기",
@@ -4379,7 +4382,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v42";
+const APP_VERSION = "v43";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -4718,10 +4721,10 @@ function openPlaza() {
   snowArmed = false; paintSnowFight();
   plazaPets.clear(); plazaSys = [];
   S.plaza = Date.now(); S.seen = S.plaza; save(true);
-  paintPlazaMis(); plazaSync();
+  paintPlazaMis(); plazaSync(); ghostSync();
   subPlazaChat();
   let last = performance.now();
-  const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; plazaStep(dt); plazaRaf = requestAnimationFrame(loop); };
+  const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; plazaStep(dt); ghostStep(dt); plazaRaf = requestAnimationFrame(loop); };
   plazaRaf = requestAnimationFrame(loop);
 }
 function closePlaza() {
@@ -4731,7 +4734,7 @@ function closePlaza() {
   cancelAnimationFrame(plazaRaf); plazaUnsub?.(); plazaUnsub = null;
   const el = $("plaza"); if (el) { el.hidden = true; el.innerHTML = ""; }
   document.body.classList.remove("inPlaza");
-  plazaPets.clear();
+  plazaPets.clear(); ghostEl = null;
   clearInterval(cafeT); cafeT = 0; snUnsub?.(); snUnsub = null;
   if (S) { S.plaza = 0; S.plazaSpot = null; save(true); }
 }
@@ -4741,7 +4744,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && plazaOn &&
 function plazaList() {
   const now = Date.now(), out = [];
   if (S) out.push({ id: uid, d: { ...S, plaza: now, seen: now }, me: true });
-  for (const r of rows) if (r.id !== uid && r.d.plaza && sameCh(r.d) && now - r.d.plaza < PLAZA_ON_MS && now - (r.d.seen || 0) < PLAZA_ON_MS) out.push({ id: r.id, d: r.d, me: false });
+  for (const r of rows) if (r.id !== uid && !(GHOST && r.id === GHOST.by) && r.d.plaza && sameCh(r.d) && now - r.d.plaza < PLAZA_ON_MS && now - (r.d.seen || 0) < PLAZA_ON_MS) out.push({ id: r.id, d: r.d, me: false });
   return out;
 }
 function plazaSync() {
@@ -4761,6 +4764,7 @@ function plazaSync() {
       if (!me && plazaOn && plazaSys.length < 30 && performance.now() > 1500) plazaSys.push({ t: Date.now(), m: `${petEmo(d.breed)} ${esc(d.name)}(${esc(d.owner || "친구")}네)${hasBat(d.name) ? "이" : "가"} 광장에 놀러 왔어` });
     }
     p.d = d; p.me = me;
+    p.el.classList.toggle("ghostMe", !!(me && GHOST && GHOST.by === uid));   // v43: 숨바꼭질 중인 운영자 본인은 반투명
     if (p.key !== key) {
       p.key = key;
       p.el.querySelector(".pzSpr").innerHTML = sprA(d.breed, !!d.sleeping, d.acc);
@@ -4904,7 +4908,7 @@ function applyGift(it = {}, src = "mail") {
    - events/{id}: 제목·설명·기간·보상 / events/{id}/claims/{uid}: 받음 기록 (한 사람 1번)
    - invites/{새친구uid}: 누가 초대했는지 · join → lv5 · 초대한 사람이 보상 받으면 claimed
    ========================================================= */
-const EV_ICONS = ["🎉", "🎄", "🎁", "🐹", "🎣", "🌻", "❄️", "🎂", "🏆", "💌"];
+const EV_ICONS = ["🎉", "👻", "🎄", "🎁", "🐹", "🎣", "🌻", "❄️", "🎂", "🏆", "💌"];
 const INV_MAX = 10, INV_LV = 5, INV_JOIN = { seeds: 100 }, INV_LV_ME = { seeds: 200 }, INV_LV_HOST = { seeds: 300, badges: 1 };
 let events = [], evUnsub = null, evGot = new Set(), invList = [], invUnsub = null, pendingInviter = null, pendingInviterName = "";
 // 초대 링크(?invite=코드)로 들어오면 기억해두기
@@ -4919,8 +4923,8 @@ function listenEvents() {
   evUnsub = onSnapshot(query(collection(db, "events"), where("on", "==", true)), async q => {
     events = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.start - a.start);
     // 내가 받은 이벤트 (이벤트 수가 적어서 하나씩 확인)
-    await Promise.all(events.filter(e => hasItems(e.items) && !evGot.has(e.id)).map(e => getDoc(doc(db, "events", e.id, "claims", uid)).then(c => { if (c.exists()) evGot.add(e.id); }).catch(() => { })));
-    paintEvChip(); if ($("evBox")) paintEvents();
+    await Promise.all(events.filter(e => (hasItems(e.items) || e.ghost) && !evGot.has(e.id)).map(e => getDoc(doc(db, "events", e.id, "claims", uid)).then(c => { if (c.exists()) evGot.add(e.id); }).catch(() => { })));
+    paintEvChip(); if ($("evBox")) paintEvents(); refreshGhost();
     maybeEvPopup();
   }, e => console.error(e));
 }
@@ -4951,6 +4955,7 @@ function paintEvents() {
     return `<div class="evCard${act ? " live" : ""}"><div class="evIco">${esc(e.icon || "🎉")}</div><div class="evMain">
       <b>${esc(e.title)}</b><small>${evFmt(e.start)} ~ ${evFmt(e.end)}${act ? ` · <em>${evLeft(e)}</em>` : e.start > now ? " · 예정" : " · 끝남"}</small>
       ${e.desc ? `<p>${esc(e.desc).replace(/\n/g, "<br>")}</p>` : ""}
+      ${e.ghost ? `<p class="evGhost">👻 광장 어딘가에 운영자가 숨어 있어! 가끔 모습이 보일 때 톡 누르면 특별 보상 · 이벤트마다 1번<br><b>${got ? "✅ 이번 이벤트에서 찾았어!" : act ? "🔍 아직 못 찾았어 · 🏞 광장으로 가 보자" : ""}</b></p>` : ""}
       ${items ? `<ul class="mailItems">${giftLines(e.items).map(l => `<li>${l}</li>`).join("")}</ul>` : ""}
       ${items ? `<div class="evAct">${got ? `<button class="ghost" disabled>✅ 받았어</button>` : act ? `<button class="go" data-evget="${esc(e.id)}">🎁 받기</button>` : e.start > now ? `<button class="ghost" disabled>${evFmt(e.start)}부터</button>` : `<button class="ghost" disabled>끝났어</button>`}</div>` : ""}
     </div></div>`; };
@@ -5058,6 +5063,7 @@ async function openEventAdmin(edit) {
       <label>제목<input id="evTitle" maxlength="30" value="${esc(e.title || "")}" placeholder="크리스마스 이벤트"></label>
       <label>설명<textarea id="evDesc" maxlength="300" rows="3" placeholder="크리스마스 기념으로 접속만 하면 선물을 줘!">${esc(e.desc || "")}</textarea></label>
       <div class="evDates"><label>시작<input type="datetime-local" id="evStart" value="${dt(e.start || Date.now())}"></label><label>끝<input type="datetime-local" id="evEnd" value="${dt(e.end || Date.now() + 3 * 864e5)}"></label></div>
+      <label class="evGhostOpt"><input type="checkbox" id="evGhost" ${e.ghost ? "checked" : ""}> 👻 운영자를 찾아라 (기간 동안 광장에 그림자 운영자 등장 · 찾으면 🌻${GHOST_AGAIN}~${GHOST_FIRST} + 히든 업적)</label>
       <h4>🎁 보상 (없어도 돼 · 접속해서 '받기' 누르면 1번)</h4>
       <div class="gsNums">${GIFT_NUMS.map(([k, n, , mx]) => `<label>${n}<input type="number" id="ev_${k}" min="0" max="${mx}" value="${it[k] || 0}"></label>`).join("")}</div>
       <div class="gsSel"><label>🛋 가구<select id="ev_deco" multiple size="4">${opt(DECOS.map(d => [d.k, d.n]), it.deco)}</select></label>
@@ -5078,6 +5084,7 @@ async function openEventAdmin(edit) {
     for (const k of ["deco", "acc"]) { const v = [...$("ev_" + k).selectedOptions].map(o => o.value); if (v.length) items[k] = v; }
     if ((items.seeds || 0) > 5000 || (items.xp || 0) > 5000 || (items.badges || 0) > 10) { toast("⚠️ 씨앗·경험치는 5000, 뱃지는 10 이하로 (받는 사람 저장이 막혀)"); return; }
     const data = { title: title.slice(0, 30), desc: $("evDesc").value.trim().slice(0, 300), icon, start, end, items, on: true, t: Date.now() };
+    if ($("evGhost").checked) { if (Object.keys(items).length) { toast("👻 운영자 찾기 이벤트는 보상칸을 비워줘 (찾으면 자동으로 줘)"); return; } data.ghost = true; data.by = uid; }
     try { if (edit) await setDoc(doc(db, "events", edit), data); else await addDoc(collection(db, "events"), data); toast(edit ? "💾 고쳤어" : "🎉 이벤트 올렸어! 접속한 친구들한테 바로 떠"); openEventAdmin(); }
     catch (er) { console.error(er); toast("실패… Firestore 규칙 게시 확인"); }
   };
@@ -5988,6 +5995,75 @@ function openMaintAdmin() {
   $("mtOff").onclick = () => setMaint(false);
 }
 setTimeout(listenMaint, 0);       // 모듈이 다 읽힌 다음에 시작
+/* =========================================================
+   v43 👻 운영자를 찾아라 (히든 업적 · 🎉 이벤트로 열기)
+   운영자가 이벤트 관리에서 '👻 운영자를 찾아라'로 올리면 → 기간 동안 모든 광장에 그림자 햄스터가
+   투명하게 돌아다니다가 가끔 모습을 드러냄 · 보일 때 톡! → 이벤트마다 1번 (claims 기록으로 서버가 막음)
+   처음 찾으면 히든 업적 🏅 + 🌻100 · 그다음 이벤트부터는 🌻30
+   ⏸ 내리기 / ▶️ 다시 = 운영자 그림자 끄기·켜기
+   ========================================================= */
+const GHOST_ACH = "운영자를 찾아라", GHOST_FIRST = 100, GHOST_AGAIN = 30;
+let GHOST = null, ghostEl = null, ghostP = null, ghostBusy = false;
+function refreshGhost() {
+  const g = events.find(e => e.ghost && evActive(e)) || null;
+  if ((g?.id || null) === (GHOST?.id || null) && g?.by === GHOST?.by) { GHOST = g; return; }
+  GHOST = g;
+  if (plazaOn) { plazaSync(); ghostSync(); }
+}
+setInterval(refreshGhost, 30000);   // 시작·끝 시간이 지나면 저절로
+function ghostSync() {
+  const field = $("pzField");
+  if (!plazaOn || !field || !GHOST) { ghostEl?.remove(); ghostEl = null; ghostP = null; return; }
+  if (ghostEl && ghostEl.isConnected) return;
+  const x = 15 + Math.random() * 70, y = 62 + Math.random() * 26;
+  ghostP = { x, y, tx: x, ty: y, wait: 1, dir: 1, vis: false, next: Date.now() + 6000 + Math.random() * 10000 };
+  ghostEl = document.createElement("div");
+  ghostEl.className = "pzPet pzGhost";
+  ghostEl.innerHTML = `<div class="pzSpr">${sprA("golden", false, {})}</div><div class="pzSh"></div><div class="pzTag">???</div>`;
+  ghostEl.onclick = e => { e.stopPropagation(); catchGhost(); };
+  field.appendChild(ghostEl);
+}
+function ghostStep(dt) {
+  if (!ghostEl || !ghostP) return;
+  const g = ghostP, now = Date.now();
+  if (now > g.next) {                        // 숨었다 ↔ 보였다
+    g.vis = !g.vis;
+    g.next = now + (g.vis ? 3500 + Math.random() * 1500 : 15000 + Math.random() * 20000);
+    ghostEl.classList.toggle("on", g.vis);
+  }
+  if (g.wait > 0) g.wait -= dt;
+  else {
+    const dx = g.tx - g.x, dy = g.ty - g.y, dist = Math.hypot(dx, dy);
+    if (dist < .4) { g.wait = .8 + Math.random() * 2.5; g.tx = 8 + Math.random() * 84; g.ty = 60 + Math.random() * 30; }
+    else { const v = (g.vis ? 4 : 9) * dt / dist; g.x += dx * Math.min(1, v); g.y += dy * Math.min(1, v); if (Math.abs(dx) > .2) g.dir = dx < 0 ? -1 : 1; }
+  }
+  ghostEl.style.left = g.x + "%"; ghostEl.style.top = g.y + "%"; ghostEl.style.zIndex = Math.round(g.y * 10) + 1;
+  ghostEl.querySelector(".pzSpr").style.transform = `scaleX(${-g.dir})`;
+  ghostEl.classList.toggle("walk", g.wait <= 0);
+}
+async function catchGhost() {
+  if (!ghostP?.vis || !GHOST || !S) return;
+  if (GHOST.by === uid) { toast("👻 운영자 본인은 못 잡아~"); return; }
+  ghostP.vis = false; ghostP.next = Date.now() + 20000 + Math.random() * 20000;
+  ghostEl.classList.remove("on"); ghostEl.classList.add("poof"); setTimeout(() => ghostEl?.classList.remove("poof"), 700);
+  const first = !(S.achieved || []).includes(GHOST_ACH);
+  if (evGot.has(GHOST.id) || ghostBusy) { toast("👻 이번 이벤트에선 이미 찾았어! 다음에 또 나타날지도…"); return; }
+  ghostBusy = true;
+  try { await setDoc(doc(db, "events", GHOST.id, "claims", uid), { t: Date.now(), owner: String(S.owner || "").slice(0, 10) }); }   // 이벤트마다 1번
+  catch (e) { ghostBusy = false; console.error(e); evGot.add(GHOST.id); toast("👻 이번 이벤트에선 이미 찾았어!"); return; }
+  ghostBusy = false; evGot.add(GHOST.id); S.ghostN = (S.ghostN || 0) + 1;
+  if (first) {
+    const bh = giveBadge(GHOST_ACH); addSeeds(GHOST_FIRST, "ghost");
+    addLog(`👻 히든 업적! 운영자를 찾았다 🌻+${GHOST_FIRST}`);
+    openModal("👻 운영자를 찾았다!", `<div class="ghostGot"><span>${sprA("golden", false, {})}</span>
+      <p><b>앗, 들켰다!</b><br>광장에 숨어 있던 운영자를 찾아냈어 🎉</p>${bh}<p class="ghostRw">🌻 씨앗 +${GHOST_FIRST}</p>
+      <small>🏆 업적 도감에 히든 업적이 열렸어 · 운영자는 가끔 또 숨어 있을지도…?</small></div>`);
+  } else {
+    addSeeds(GHOST_AGAIN, "ghost"); addLog(`👻 또 운영자를 찾았다! 🌻+${GHOST_AGAIN}`);
+    toast(`👻 또 찾았다! 운영자 특별 보너스 🌻+${GHOST_AGAIN}`);
+  }
+  render(); save(true); paintEvChip(); if ($("evBox")) paintEvents();
+}
 function listenNotice() {
   if (noticeUnsub) return;
   noticeUnsub = onSnapshot(doc(db, "notice", "current"), snap => {
@@ -6435,7 +6511,8 @@ const ACHS = [
   ["컵 섞기 3/3", "🥤", "컵 섞기 3판 다 맞히기"], ["가위바위보 2:0 완승", "✊", "우리 아이한테 2:0 완승"],
   ["황금 잉어 낚기", "🌟", "전설의 황금 잉어 낚기"], ["철갑상어 낚기", "🐟", "전설의 철갑상어 낚기"],
   ["황금 빙어 낚기", "❄️", "얼음 낚시에서 황금 빙어 낚기 (12~1월)"], ...DEX_ACH.map(a => [a.n, a.i, `${a.d} · 🌻${a.s}`]),
-  ["눈덩이 10개 던지기", "☃️", "광장 눈싸움에서 하루 10개 던지기 (12~1월)"]
+  ["눈덩이 10개 던지기", "☃️", "광장 눈싸움에서 하루 10개 던지기 (12~1월)"],
+  ["운영자를 찾아라", "👻", "광장에 숨어 다니던 운영자를 찾아냈어!", true]   // v43 히든 업적: 받기 전엔 ??? 로
 ];
 function openAchBook(tab = "badge") {
   if (!S) return;
@@ -6444,7 +6521,7 @@ function openAchBook(tab = "badge") {
   const nB = ACHS.filter(a => got.has(a[0])).length, nL = LV_REWARDS.filter(r => (S.lvGot || []).includes(r.lv)).length, nA = Object.keys(ACH_ACC).filter(k => accs.has(k)).length;
   const nF = Object.keys(S.fish || {}).length;
   let body = "";
-  if (tab === "badge") body = `<div class="abList">${ACHS.map(([k, i, d]) => `<div class="abItem ${got.has(k) ? "ok" : ""}"><span class="abI">${got.has(k) ? i : "🔒"}</span><div><b>${k}</b><small>${d}</small></div><em>${got.has(k) ? "🏅 +1 받음" : "도전!"}</em></div>`).join("")}</div>`;
+  if (tab === "badge") body = `<div class="abList">${ACHS.map(([k, i, d, hid]) => `<div class="abItem ${got.has(k) ? "ok" : ""}${hid ? " abHid" : ""}"><span class="abI">${got.has(k) ? i : hid ? "❓" : "🔒"}</span><div><b>${hid && !got.has(k) ? "???" : k}</b><small>${hid && !got.has(k) ? "히든 업적 · 어딘가에 힌트가 숨어 있어" : d}</small></div><em>${got.has(k) ? "🏅 +1 받음" : "도전!"}</em></div>`).join("")}</div>`;
   if (tab === "lv") body = `<div class="abList">${LV_REWARDS.map(r => { const ok = (S.lvGot || []).includes(r.lv);
     return `<div class="abItem ${ok ? "ok" : ""}"><span class="abI">${ok ? r.i : "🔒"}</span><div><b>Lv.${r.lv} 보상</b><small>${r.n}</small></div><em>${ok ? "✅ 받음" : `Lv.${L} / ${r.lv}`}</em></div>`; }).join("")}</div>`;
   if (tab === "acc") body = `<div class="abGrid">${Object.entries(ACH_ACC).map(([k, a]) => { const [n, need] = a.prog(), ok = accs.has(k);

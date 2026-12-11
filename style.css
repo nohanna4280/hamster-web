@@ -1679,3 +1679,16 @@ header{margin-bottom:14px}
 .chip .ci{font-style:normal;display:inline-block;width:1.2em;text-align:center;line-height:1;flex:none}
 .hud .chip{gap:5px}
 @media(max-width:600px){.hud .chip{gap:3px}}
+/* v43 👻 운영자를 찾아라 */
+.pzGhost{opacity:.06;pointer-events:none;transition:opacity .6s}
+.pzGhost .pzSpr{filter:grayscale(1) brightness(.38) contrast(1.15) drop-shadow(0 0 6px rgb(150 120 255/.55))}
+.pzGhost .pzTag{background:#3a3444;color:#e8e0ff;border-color:#6b5a8a}
+.pzGhost.on{opacity:.92;pointer-events:auto;animation:ghFlick 1.6s infinite}
+.pzGhost.poof{opacity:0!important;transform:translate(-50%,-110%) scale(1.3);transition:opacity .6s,transform .6s}
+@keyframes ghFlick{0%,100%{opacity:.92}45%{opacity:.6}55%{opacity:.85}}
+.pzPet.ghostMe{opacity:.45}
+.ghostGot{text-align:center}.ghostGot>span{display:block;width:96px;margin:0 auto 6px;filter:grayscale(1) brightness(.38) drop-shadow(0 0 8px rgb(150 120 255/.6))}
+.ghostGot p{margin:6px 0}.ghostRw{font-family:var(--fT);font-size:18px}
+.evGhost{background:light-dark(#f1ecff,#352f45);border-radius:12px;padding:8px 10px;font-size:13px}
+.evGhostOpt{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0}
+.abHid:not(.ok) .abI{filter:grayscale(1)}
