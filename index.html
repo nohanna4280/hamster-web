@@ -15,7 +15,7 @@
 <meta name="description" content="친구들이랑 랭킹으로 겨루는 픽셀 햄스터 · 작은 동물 키우기">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=37.1">
+<link rel="stylesheet" href="style.css?v=38">
 <script>/* v31 화면 모드: 기본은 밝게 (휴대폰이 다크모드여도) */try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
@@ -162,7 +162,9 @@
   <!-- ===== 랭킹 ===== -->
   <section id="rank" hidden>
     <div class="rankHead">
-      <div><h2>🏆 랭킹 <small id="rankAge" class="rankAge" hidden></small> <button id="rankRefresh" class="mini rankRf" hidden>🔄 새로고침</button></h2><p id="rankDesc">누적 경험치 순서. 링크 받은 친구들이 입양하면 여기 같이 떠!</p>
+      <div><h2>🏆 랭킹 <small id="rankAge" class="rankAge" hidden></small> <button id="rankRefresh" class="mini rankRf" hidden>🔄 새로고침</button> <button id="frBtn" class="mini frBtn">👫 친구</button></h2>
+        <div class="tabs rankScope" id="rankScope"><button data-sc="friend" aria-selected="true">👫 친구</button><button data-sc="world" aria-selected="false">🌍 전체 TOP 100</button></div>
+        <p id="rankDesc">👫 나랑 친구들 누적 경험치 순서</p>
         <div class="tabs rankMode" id="rankMode">
           <button data-m="total" aria-selected="true">🏆 누적</button>
           <button data-m="week" aria-selected="false">📅 주간</button>
@@ -183,7 +185,6 @@
   <div class="askFoot" id="askFoot" hidden>
     <button id="installBtn" class="askBtn">📲 앱처럼 설치 <small>홈 화면에 햄찌 아이콘 만들기</small></button>
     <button id="notifBtn" class="askBtn">🔔 알림 켜기 <small>배고플 때 · 탐험 끝 · 선물 도착</small></button>
-    <button id="deskBtn2" class="askBtn">🖥 데스크톱 펫 <small>바탕화면에서 같이 놀기 (윈도우)</small></button>
     <button id="askBtn" class="askBtn">🙋 문의 게시판 <small>복원 요청 · 버그 신고 · 건의 · 기타</small></button>
     <button id="bugBtn" class="askBtn bugBtn">🐛 버그 제보 <small>기기 정보 · 최근 에러가 자동으로 같이 가</small></button>
   </div>
@@ -199,6 +200,6 @@
 <div id="toast"></div>
 <button id="devBtn" hidden>🛠 개발자</button>
 
-<script type="module" src="app.js?v=37.1"></script>
+<script type="module" src="app.js?v=38"></script>
 </body>
 </html>

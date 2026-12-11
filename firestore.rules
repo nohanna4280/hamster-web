@@ -19,17 +19,26 @@ service cloud.firestore {
         && request.resource.data.exp is number
         && request.resource.data.seeds is number;
     }
-    // 내 아이: 로그인한 사람은 다 볼 수 있고, 자기 것만 수정 가능
+    // v38 치트 방지: 한 번 저장할 때 늘어날 수 있는 양 제한 (운영자는 예외)
+    function fairGain() {
+      return request.resource.data.seeds - resource.data.get("seeds", 0) <= 5000
+        && request.resource.data.exp - resource.data.get("exp", 0) <= 5000
+        && request.resource.data.get("badges", 0) - resource.data.get("badges", 0) <= 10
+        && request.resource.data.seeds <= 9999999 && request.resource.data.exp <= 99999999;
+    }
+    // 내 아이: v38부터 전체 데이터는 나랑 운영자만 읽기 (다른 사람은 pub 공개 요약만)
     match /hamsters/{uid} {
-      allow read: if request.auth != null;
+      allow read: if request.auth != null && (request.auth.uid == uid || isDev());
       allow create: if request.auth != null
         && request.auth.uid == uid
-        && validHam();
+        && validHam()
+        && request.resource.data.seeds <= 100 && request.resource.data.exp <= 50;
       // v25: 저장 번호(rev)가 서버보다 딱 1 클 때만 저장 → 켜둔 예전 화면(다른 기기·탭)이 최신 기록을 덮어쓰지 못함
       allow update: if request.auth != null
         && (request.auth.uid == uid || isDev())          // v25: 운영자는 백업 복원 가능
         && validHam()
-        && request.resource.data.rev == resource.data.get("rev", 0) + 1;
+        && request.resource.data.rev == resource.data.get("rev", 0) + 1
+        && (isDev() || fairGain());
       allow delete: if request.auth != null && (request.auth.uid == uid || isDev());   // v37: 운영자도 (만 14세 미만·삭제 요청 처리)
 
       // 친구 놀러가기: 방문 기록 (친구 1명당 하루 쓰다듬기 3번 + 선물 3번)
@@ -178,7 +187,10 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow create: if request.auth != null
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(["uid", "name", "owner", "breed", "acc", "text", "t", "day"])
+        && request.resource.data.keys().hasOnly(["uid", "name", "owner", "breed", "acc", "text", "t", "day", "ch", "hr", "chHr"])
+        && request.resource.data.ch is int && request.resource.data.ch >= 1
+        && request.resource.data.hr is string && request.resource.data.hr.size() == 10
+        && request.resource.data.chHr == string(request.resource.data.ch) + "_" + request.resource.data.hr
         && request.resource.data.text is string
         && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 50
         && request.resource.data.name is string && request.resource.data.name.size() <= 10
@@ -210,6 +222,43 @@ service cloud.firestore {
         && request.resource.data.targetOwner is string && request.resource.data.targetOwner.size() <= 10
         && request.resource.data.targetName is string && request.resource.data.targetName.size() <= 10
         && request.resource.data.t is number;
+    }
+
+    // v38 🌍 공개 요약: 로그인하면 누구나 읽기 · 내 것만 쓰기 · 레벨·씨앗은 내 진짜 기록과 같아야 함
+    match /pub/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 10
+        && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
+        && request.resource.data.exp == getAfter(/databases/$(database)/documents/hamsters/$(uid)).data.exp
+        && request.resource.data.seeds == getAfter(/databases/$(database)/documents/hamsters/$(uid)).data.seeds
+        && request.resource.data.ch is int && request.resource.data.ch >= 0 && request.resource.data.ch <= 999;
+      allow delete: if request.auth != null && (request.auth.uid == uid || isDev());
+    }
+
+    // v38 🔑 친구 코드 → uid (처음 한 번 만들기, 내 코드만 지우기)
+    match /codes/{code} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && code.matches("[A-Z0-9]{6}")
+        && request.resource.data.uid == request.auth.uid && request.resource.data.keys().hasOnly(["uid", "t"]);
+      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isDev());
+    }
+
+    // v38 📨 친구 신청: id = 받는uid_보낸uid · ask(신청) / ok(수락) / bye(친구 끊기 알림)
+    match /freq/{fid} {
+      allow read: if request.auth != null && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if request.auth != null
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+        && fid == request.resource.data.to + "_" + request.auth.uid
+        && request.resource.data.st in ["ask", "bye"]
+        && request.resource.data.keys().hasOnly(["from", "to", "owner", "name", "breed", "toOwner", "toName", "t", "st"])
+        && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
+        && request.resource.data.name is string && request.resource.data.name.size() <= 10;
+      allow update: if request.auth != null && resource.data.to == request.auth.uid
+        && resource.data.st == "ask" && request.resource.data.st == "ok"
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["st"]);
+      allow delete: if request.auth != null && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
     }
 
     // v37 ⛔ 채팅·한마디 제한: 본인은 내가 제한됐는지만 확인, 운영자만 걸고 풀기

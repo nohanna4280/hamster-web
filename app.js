@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, writeBatch, serverTimestamp, getCountFromServer, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, documentId, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, writeBatch, serverTimestamp, getCountFromServer, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import * as CFG from "./firebase-config.js";
 import { wipeAccount } from "./account.js";
 // 모바일 로그인 오류(missing initial state) 해결:
@@ -178,6 +178,260 @@ function openDeleteAccount() {
       $("delGo").disabled = false; $("delNo").disabled = false;
     }
   };
+}
+
+/* =========================================================
+   v38 👫 친구 코드 · 🌍 공개 요약(pub) · 📡 채널
+   - 내 전체 데이터(hamsters)는 나랑 운영자만 읽어
+   - 친구·광장 사람들은 공개 요약(pub/{uid})만 봐
+   - 광장·도시·낚시터는 채널마다 30명
+   ========================================================= */
+const FRIEND_MAX = 100, CH_MAX = 30;
+const OG_CUT = new Date("2026-12-25T00:00:00+09:00").getTime();   // 이 날 전에 입양한 원래 친구들은 서로 자동으로 친구
+const OG_END = new Date("2027-01-31T00:00:00+09:00").getTime();   // 자동 친구 맺기는 이때까지만 (늦게 업데이트한 친구도 잡히게)
+const PUB_DROP = ["log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code"];
+let lastPubJ = "", devRows = [], topRows = [], topAt = 0, rScope = "friend";
+let friendRows = new Map(), chRows = new Map(), friendUnsubs = [], friendKey = "", chUnsub = null, chCur = 0, chBusy = false, chScan = null;
+let freqIn = [], freqOut = [], freqUnsubs = [], mineUnsub = null, socialOn = false;
+function pubOf(d) {
+  const o = {}; for (const [k, v] of Object.entries(d)) if (!PUB_DROP.includes(k)) o[k] = v;
+  o.og = (d.born || 0) < OG_CUT; o.ch = d.ch || 0;
+  return o;
+}
+const hrKey = off => { const d = new Date(Date.now() + off * 3600e3); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}${String(d.getHours()).padStart(2, "0")}`; };
+const isFriend = id => !!S?.friends?.includes(id);
+
+function rebuildRows() {
+  const m = new Map();
+  for (const [id, d] of friendRows) m.set(id, d);
+  for (const [id, d] of chRows) m.set(id, d);
+  if (S && uid) m.set(uid, S);
+  rows = [...m].map(([id, d]) => ({ id, d })).filter(r => !isBlocked(r.id)); rowsAt = Date.now();
+  drawRank(); if (plazaOn) plazaSync(); if (cityOn) paintCityFriends(); paintRankAge(); paintChChip();
+}
+function chunks(a, n = 30) { const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; }
+function friendIds() { return [...new Set((S?.friends || []).filter(i => i && i !== uid))].slice(0, FRIEND_MAX); }
+function applyPub(q, ids) { for (const id of ids) friendRows.delete(id); q.docs.forEach(d => friendRows.set(d.id, d.data())); rebuildRows(); }
+function subFriends(force) {
+  const ids = friendIds(), live = wantLive(), key = ids.join(",") + (live ? "|L" : "|P");
+  if (!force && key === friendKey) return; friendKey = key;
+  friendUnsubs.forEach(f => f && f()); friendUnsubs = [];
+  for (const id of [...friendRows.keys()]) if (!ids.includes(id)) friendRows.delete(id);
+  if (!ids.length) { rebuildRows(); return; }
+  if (live) for (const c of chunks(ids)) friendUnsubs.push(onSnapshot(query(collection(db, "pub"), where(documentId(), "in", c)), q => applyPub(q, c), e => console.error(e)));
+  else pollFriends();
+}
+async function pollFriends() {
+  try { for (const c of chunks(friendIds())) applyPub(await getDocs(query(collection(db, "pub"), where(documentId(), "in", c))), c); }
+  catch (e) { console.error(e); }
+  if (!friendIds().length) rebuildRows();
+}
+// 다른 기기·탭에서 더 최신으로 저장했는지 (내 문서 1개만 듣기)
+function listenMine() {
+  if (mineUnsub || !ref) return;
+  mineUnsub = onSnapshot(ref, snap => { const d = snap.data(); if (S && d && (d.rev || 0) > lastRev && d.dev !== DEV_ID) adoptRemote(d); }, e => console.error(e));
+}
+async function initSocial() {
+  if (socialOn || !S || !uid) return; socialOn = true;
+  listenMine();
+  await ensureCode();
+  await ogMigrate();
+  listenFreq();
+  syncRowsMode();
+  save(true);                                         // 공개 요약(pub) 처음 만들기
+}
+/* 🔑 친구 코드 */
+const CODE_CH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+async function ensureCode() {
+  if (S.code) return;
+  for (let i = 0; i < 6; i++) {
+    const c = Array.from({ length: 6 }, () => CODE_CH[Math.floor(Math.random() * CODE_CH.length)]).join("");
+    try { await setDoc(doc(db, "codes", c), { uid, t: Date.now() }); S.code = c; save(true); return; } catch (e) { /* 이미 있는 코드면 다시 */ }
+  }
+}
+const fmtCode = c => c ? c.slice(0, 3) + "-" + c.slice(3) : "…";
+/* 원래 친구들 자동 친구 (v38 이전 입양) */
+async function ogMigrate() {
+  if (!((S.born || 0) < OG_CUT) || Date.now() > OG_END) return;
+  try {
+    const q = await getDocs(query(collection(db, "pub"), where("og", "==", true)));
+    const seen = new Set(S.ogSeen || []), add = [];
+    q.docs.forEach(d => { if (d.id !== uid && !seen.has(d.id)) { seen.add(d.id); if (!isBlocked(d.id) && !isFriend(d.id)) add.push(d.id); } });
+    S.ogSeen = [...seen];
+    if (add.length) { S.friends = [...new Set([...(S.friends || []), ...add])].slice(0, FRIEND_MAX); toast(`👫 원래 친구 ${add.length}명이 친구 목록에 들어왔어!`); }
+    save(true);
+  } catch (e) { console.error(e); }
+}
+/* 📨 친구 신청 (freq/{받는uid}_{보낸uid}) */
+function listenFreq() {
+  if (freqUnsubs.length) return;
+  freqUnsubs.push(onSnapshot(query(collection(db, "freq"), where("to", "==", uid)), q => {
+    freqIn = [];
+    for (const d of q.docs) {
+      const v = d.data();
+      if (v.st === "bye") { if (isFriend(v.from)) { S.friends = S.friends.filter(x => x !== v.from); save(true); subFriends(); } deleteDoc(d.ref).catch(() => { }); continue; }
+      if (v.st === "ask") { if (isBlocked(v.from)) { deleteDoc(d.ref).catch(() => { }); continue; } if (isFriend(v.from)) { updateDoc(d.ref, { st: "ok" }).catch(() => { }); continue; } freqIn.push({ id: d.id, ...v }); }
+    }
+    paintFriendBadge(); if ($("frBox")) paintFriends();
+  }, e => console.error(e)));
+  freqUnsubs.push(onSnapshot(query(collection(db, "freq"), where("from", "==", uid)), q => {
+    freqOut = [];
+    for (const d of q.docs) {
+      const v = d.data();
+      if (v.st === "ok") {
+        if (!isFriend(v.to)) { S.friends = [...(S.friends || []), v.to].slice(0, FRIEND_MAX); save(true); subFriends(); toast(`👫 ${v.toOwner || "친구"}네가 친구 신청을 받아줬어!`); }
+        deleteDoc(d.ref).catch(() => { }); continue;
+      }
+      if (v.st === "ask") freqOut.push({ id: d.id, ...v });
+    }
+    if ($("frBox")) paintFriends();
+  }, e => console.error(e)));
+}
+function paintFriendBadge() { const b = $("frBtn"); if (b) b.dataset.n = freqIn.length || ""; }
+async function sendFriendReq(code) {
+  code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (code.length !== 6) { toast("친구 코드 6자리를 적어줘 (예: ABC-234)"); return; }
+  if (code === S.code) { toast("내 코드야 😆"); return; }
+  if ((S.friends || []).length >= FRIEND_MAX) { toast(`친구는 ${FRIEND_MAX}명까지야`); return; }
+  try {
+    const c = await getDoc(doc(db, "codes", code)); if (!c.exists()) { toast("그런 코드가 없어… 다시 확인해줘"); return; }
+    const to = c.data().uid;
+    if (isFriend(to)) { toast("이미 친구야!"); return; }
+    const back = freqIn.find(r => r.from === to);      // 상대가 먼저 신청했으면 바로 수락
+    if (back) { await acceptFriend(back); return; }
+    const p = await getDoc(doc(db, "pub", to)), pv = p.exists() ? p.data() : {};
+    await setDoc(doc(db, "freq", `${to}_${uid}`), { from: uid, to, owner: String(S.owner || "").slice(0, 10), name: String(S.name || "").slice(0, 10), breed: S.breed, toOwner: String(pv.owner || "").slice(0, 10), toName: String(pv.name || "").slice(0, 10), t: Date.now(), st: "ask" });
+    toast(`📨 ${pv.owner || "친구"}네에 친구 신청을 보냈어!`);
+  } catch (e) { console.error(e); toast(e.code === "permission-denied" ? "이미 신청했거나 보낼 수 없는 상대야" : "신청 실패… 잠시 후 다시 해줘"); }
+}
+async function acceptFriend(r) {
+  try {
+    await updateDoc(doc(db, "freq", r.id), { st: "ok" });
+    if (!isFriend(r.from)) S.friends = [...(S.friends || []), r.from].slice(0, FRIEND_MAX);
+    save(true); subFriends(); toast(`👫 ${r.owner}네랑 친구가 됐어!`);
+  } catch (e) { console.error(e); toast("수락 실패… 잠시 후 다시 해줘"); }
+}
+async function removeFriend(id, owner) {
+  S.friends = (S.friends || []).filter(x => x !== id); save(true); subFriends(); rebuildRows();
+  try { await deleteDoc(doc(db, "freq", `${id}_${uid}`)).catch(() => { }); await setDoc(doc(db, "freq", `${id}_${uid}`), { from: uid, to: id, owner: String(S.owner || "").slice(0, 10), name: String(S.name || "").slice(0, 10), breed: S.breed, toOwner: "", toName: "", t: Date.now(), st: "bye" }); } catch (e) { console.error(e); }
+  toast(`${owner || "친구"}네를 친구에서 뺐어`);
+}
+function openFriends() {
+  if (!S) return;
+  openModal("👫 친구", `<div id="frBox"></div>`);
+  paintFriends();
+}
+function paintFriends() {
+  const box = $("frBox"); if (!box) return;
+  const fr = friendIds().map(id => ({ id, d: friendRows.get(id) })).sort((a, b) => (b.d?.seen || 0) - (a.d?.seen || 0));
+  box.innerHTML = `<section class="frMe"><div><small>내 친구 코드</small><b class="frCode">${fmtCode(S.code)}</b></div><button class="go" id="frCopy">📋 복사 · 공유</button></section>
+    <section class="frAdd"><input id="frIn" maxlength="7" placeholder="친구 코드 (예: ABC-234)" autocomplete="off"><button class="go" id="frSend">📨 신청</button></section>
+    ${freqIn.length ? `<h4 class="frH">📬 받은 신청 ${freqIn.length}</h4><ul class="frList">${freqIn.map(r => `<li><span class="art">${spr(r.breed)}</span><span><b>${esc(r.owner)}네 ${esc(r.name)}</b></span><span class="frBtns"><button class="go" data-ok="${esc(r.id)}">수락</button><button class="ghost" data-no="${esc(r.id)}">거절</button></span></li>`).join("")}</ul>` : ""}
+    ${freqOut.length ? `<h4 class="frH">⏳ 보낸 신청</h4><ul class="frList">${freqOut.map(r => `<li><span class="art">${spr(S.breed)}</span><span><b>${esc(r.toOwner || "?")}네 ${esc(r.toName || "")}</b><small>수락 기다리는 중</small></span><span class="frBtns"><button class="ghost" data-cancel="${esc(r.id)}">취소</button></span></li>`).join("")}</ul>` : ""}
+    <h4 class="frH">👫 친구 ${fr.length}/${FRIEND_MAX}</h4>
+    ${fr.length ? `<ul class="frList">${fr.map(({ id, d }) => `<li><span class="art">${d ? sprA(d.breed, !!d.sleeping, d.acc) : "❔"}</span><span><b>${esc(d?.owner || "친구")}네 ${esc(d?.name || "")}</b><small>${d ? (Date.now() - (d.seen || 0) < PLAZA_ON_MS ? "🟢 접속 중" + (d.ch ? ` · 📡 ${d.ch}채널` : "") : seenText(d.seen) || "-") : "아직 업데이트 안 했어"}</small></span><span class="frBtns">${d ? `<button class="go" data-visit="${esc(id)}">🏠</button>` : ""}<button class="ghost" data-del="${esc(id)}" aria-label="친구 끊기">✕</button></span></li>`).join("")}</ul>`
+    : `<p class="mnote">아직 친구가 없어. 내 코드를 친구한테 보내거나, 친구 코드를 위에 넣어봐!</p>`}
+    <p class="mnote">친구가 되면 랭킹에 같이 뜨고, 집에 놀러 가고, 어느 채널에 있는지 보여. 광장에서 만난 사람도 집에 놀러 갈 수 있어.</p>`;
+  $("frCopy").onclick = async () => {
+    const txt = `🐹 햄찌 키우기에서 같이 놀자! 내 친구 코드: ${fmtCode(S.code)}\n${location.origin}`;
+    try { if (navigator.share) await navigator.share({ text: txt }); else { await navigator.clipboard.writeText(txt); toast("📋 복사했어!"); } } catch (e) { }
+  };
+  $("frSend").onclick = () => sendFriendReq($("frIn").value);
+  $("frIn").addEventListener("keydown", e => { if (e.key === "Enter") sendFriendReq($("frIn").value); });
+  box.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => acceptFriend(freqIn.find(r => r.id === b.dataset.ok)));
+  box.querySelectorAll("[data-no]").forEach(b => b.onclick = () => deleteDoc(doc(db, "freq", b.dataset.no)).then(() => toast("거절했어")).catch(console.error));
+  box.querySelectorAll("[data-cancel]").forEach(b => b.onclick = () => deleteDoc(doc(db, "freq", b.dataset.cancel)).then(() => toast("신청 취소")).catch(console.error));
+  box.querySelectorAll("[data-visit]").forEach(b => b.onclick = () => openVisit(b.dataset.visit));
+  box.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { const d = friendRows.get(b.dataset.del); if (confirm(`${d?.owner || "친구"}네를 친구에서 뺄까?`)) removeFriend(b.dataset.del, d?.owner); });
+}
+/* 🌍 전체 TOP 100 (10분에 한 번만 새로 받기) */
+async function loadTop(force) {
+  if (!force && Date.now() - topAt < 10 * 60000 && topRows.length) return;
+  try { const q = await getDocs(query(collection(db, "pub"), orderBy("exp", "desc"), limit(100))); topRows = q.docs.map(d => ({ id: d.id, d: d.data() })); topAt = Date.now(); }
+  catch (e) { console.error(e); }
+  drawRank();
+}
+function paintScope() {
+  const t = $("rankScope"); if (!t) return;
+  t.querySelectorAll("[data-sc]").forEach(b => b.setAttribute("aria-selected", b.dataset.sc === rScope));
+  const m = $("rankMode"); if (m) m.hidden = rScope === "world";
+}
+$("rankScope")?.addEventListener("click", e => {
+  const b = e.target.closest("[data-sc]"); if (!b) return;
+  rScope = b.dataset.sc; if (rScope === "world") loadTop(); drawRank();
+});
+$("frBtn")?.addEventListener("click", openFriends);
+/* 📡 채널 */
+const inPlace = () => plazaOn || cityOn || fishingOpen;
+async function scanCh() {
+  const q = await getDocs(query(collection(db, "pub"), where("ch", ">", 0))), now = Date.now(), m = {};
+  q.docs.forEach(d => { const v = d.data(); if (d.id === uid || now - (v.seen || 0) > PLAZA_ON_MS || isBlocked(d.id)) return; (m[v.ch] ??= []).push({ id: d.id, owner: v.owner, name: v.name, fr: isFriend(d.id) }); });
+  chScan = { t: now, m }; return m;
+}
+function pickCh(m) { const fr = Object.entries(m).filter(([, L]) => L.length < CH_MAX && L.some(x => x.fr)).sort((a, b) => b[1].filter(x => x.fr).length - a[1].filter(x => x.fr).length)[0];   // 친구 많은 채널 먼저
+  if (fr) return +fr[0]; let n = 1; while ((m[n]?.length || 0) >= CH_MAX) n++; return n; }
+async function syncPlace() {
+  if (!S || !uid || chBusy) return;
+  if (inPlace()) {
+    if (!S.ch) {
+      chBusy = true; let m = {};
+      try { m = await scanCh(); } catch (e) { console.error(e); }
+      chBusy = false;
+      if (!inPlace()) return syncPlace();
+      S.ch = pickCh(m); S.seen = Date.now(); save(true);
+      if (plazaOn) subPlazaChat();
+    }
+    if (chCur !== S.ch) {
+      chUnsub?.(); chRows.clear(); chCur = S.ch;
+      chUnsub = onSnapshot(query(collection(db, "pub"), where("ch", "==", chCur)), q => {
+        chRows.clear(); q.docs.forEach(d => { if (d.id !== uid) chRows.set(d.id, d.data()); }); rebuildRows();
+      }, e => console.error(e));
+    }
+  } else if (chCur || S.ch) {
+    chUnsub?.(); chUnsub = null; chCur = 0; chRows.clear();
+    if (S.ch) { S.ch = 0; save(true); }
+    rebuildRows();
+  }
+  paintChChip();
+}
+function chCount() { const now = Date.now(); return 1 + [...chRows].filter(([id, d]) => now - (d.seen || 0) < PLAZA_ON_MS && !isBlocked(id)).length; }
+function paintChChip() { document.querySelectorAll("[data-chchip]").forEach(b => { b.textContent = S?.ch ? `📡 ${S.ch}채널 · ${chCount()}명` : "📡 채널 찾는 중…"; b.onclick = openChannels; }); }
+async function openChannels() {
+  openModal("📡 채널 고르기", `<p class="mnote">불러오는 중…</p>`);
+  let m = {}; try { m = await scanCh(); } catch (e) { console.error(e); }
+  if (S.ch) { m[S.ch] = m[S.ch] || []; }
+  const max = Math.max(1, ...Object.keys(m).map(Number)), list = [];
+  for (let n = 1; n <= max + 1; n++) list.push([n, m[n] || []]);
+  $("mBody").innerHTML = `<p class="mnote">한 채널에 ${CH_MAX}명까지 · 광장·도시·낚시터는 같은 채널이야 · 👫 친구가 있는 채널로 가면 같이 놀 수 있어</p>
+    <ul class="chList">${list.map(([n, L]) => { const cnt = L.length + (n === S.ch ? 1 : 0), frs = L.filter(x => x.fr), full = cnt >= CH_MAX && n !== S.ch;
+      return `<li class="${n === S.ch ? "cur" : ""}"><b>📡 ${n}채널</b><span class="chBar"><i style="width:${Math.min(100, cnt / CH_MAX * 100)}%"></i></span><small>${cnt}/${CH_MAX}명${frs.length ? ` · 👫 ${frs.map(x => esc(x.owner || "친구")).slice(0, 3).join(", ")}${frs.length > 3 ? ` 외 ${frs.length - 3}` : ""}` : ""}</small>
+        ${n === S.ch ? `<em>지금 여기</em>` : `<button class="${frs.length ? "go" : "ghost"}" data-ch="${n}" ${full ? "disabled" : ""}>${full ? "꽉 참" : "이동"}</button>`}</li>`; }).join("")}</ul>`;
+  $("mBody").querySelectorAll("[data-ch]").forEach(b => b.onclick = () => { switchCh(+b.dataset.ch); closeModal(); });
+}
+function switchCh(n) {
+  if (!n || n === S.ch) return;
+  S.ch = n; S.seen = Date.now(); save(true); chCur = -1; plazaMsgs = [];
+  syncPlace(); if (plazaOn) { subPlazaChat(); paintPlazaLog(); }
+  toast(`📡 ${n}채널로 왔어!`);
+}
+/* 💬 광장 수다: 내 채널 · 최근 2시간만 */
+let chatHr = "";
+function subPlazaChat() {
+  plazaUnsub?.(); plazaUnsub = null;
+  if (!plazaOn) return;
+  if (!S.ch) { const l = $("pzLog"); if (l) l.innerHTML = `<div class="pzSys">📡 채널 찾는 중…</div>`; return; }
+  chatHr = hrKey(0);
+  plazaUnsub = onSnapshot(query(collection(db, "plaza"), where("chHr", "in", [`${S.ch}_${hrKey(0)}`, `${S.ch}_${hrKey(-1)}`]), limit(200)), q => {
+    const day = dayKey();
+    plazaMsgs = q.docs.map(x => ({ ...x.data(), id: x.id })).filter(m => m.day === day && !isBlocked(m.uid)).sort((a, b) => a.t - b.t).slice(-PLAZA_MAX_MSG);
+    paintPlazaLog();
+  }, e => { console.error(e); const l = $("pzLog"); if (l) l.innerHTML = `<div class="pzSys">채팅을 못 불러왔어… (Firestore 규칙을 새로 게시했는지 확인해줘)</div>`; });
+}
+setInterval(() => { if (plazaOn && S?.ch && hrKey(0) !== chatHr) subPlazaChat(); }, 60000);   // 정각 지나면 다시 구독
+/* 운영자: 전체 목록은 hamsters 에서 (운영자만 읽기 가능) */
+async function loadDevRows() {
+  try { const q = await getDocs(collection(db, "hamsters")); devRows = q.docs.map(d => ({ id: d.id, d: d.data() })); }
+  catch (e) { console.error(e); devRows = rows; }
 }
 
 /* 📱 안드로이드 뒤로가기: 앱이 꺼지지 않고 창·광장·도시를 하나씩 닫기 */
@@ -747,7 +1001,12 @@ async function flush() {
   writing = true;
   if (S.pet2 || S.family) famTrack();                  // v34: 오늘 행복 기록 (아기 판정용)
   const next = noUndef({ ...S, rev: lastRev + 1, dev: DEV_ID, ver: APP_VERSION });
-  try { await setDoc(ref, next); lastRev = next.rev; S.rev = next.rev; S.dev = DEV_ID; }
+  const pub = noUndef(pubOf(next)), pj = JSON.stringify(pub);   // v38: 친구들이 보는 공개 요약은 바뀌었을 때만 같이 저장
+  try {
+    if (pj !== lastPubJ) { const b = writeBatch(db); b.set(ref, next); b.set(doc(db, "pub", uid), pub); await b.commit(); lastPubJ = pj; }
+    else await setDoc(ref, next);
+    lastRev = next.rev; S.rev = next.rev; S.dev = DEV_ID;
+  }
   catch (e) {
     console.error(e);
     if (e.code === "permission-denied") await syncFromServer();     // 다른 기기에서 더 최신 기록이 저장됨
@@ -767,7 +1026,7 @@ function adoptRemote(d) {               // 더 최신 기록(다른 기기·탭)
   adopting = true; clearTimeout(saveT); pending = false;
   S = { ...d }; lastRev = d.rev || 0;
   adopting = false;
-  render(); drawRank();
+  render(); subFriends(); rebuildRows();
   toast("🔄 다른 기기에서 플레이한 최신 기록으로 불러왔어!");
 }
 /* v36 ⚙️ 설정: 화면 모드 · 저데이터 · 달력 자동 열기 */
@@ -1948,11 +2207,12 @@ function openGuide() {
     <section><h4>🏅 뱃지 · ✨ 특별 상점</h4><ul>
       <li>뱃지 받는 법: 타이밍 7점↑, 짝 맞추기 9번 이내, 씨앗 18개↑, 미로 20초 이내, OX 3문제 다 맞히기, 3시간 탐험 완주</li>
       <li>${Object.values(SPECIALS).map(it => `${it.i} ${it.n} (🌻${it.seeds}${it.badges ? ` 또는 🏅${it.badges}` : ""}) — ${it.d}`).join("<br>")}</li></ul></section>
-    <section><h4>🖥 데스크톱 펫 (윈도우)</h4><ul>
-      <li>패널의 <b>🖥 데스크톱 펫</b>에서 설치 파일을 받고 연결 코드를 넣으면, 작업표시줄 위를 내 아이가 돌아다녀. (두 마리면 지금 돌보는 아이가 나와)</li></ul></section>
+
     <section><h4>🏆 랭킹 · 🏠 친구 집</h4><ul>
       <li>🟢 접속 중 / ○분 전 으로 친구가 언제 들어왔는지 보여.</li>
-      <li>랭킹은 누적 경험치 순서. 친구 줄을 누르면 <b>놀러가기</b> 버튼이 나와.</li>
+      <li>랭킹은 👫 친구 랭킹(나랑 친구들) + 🌍 전체 TOP 100. 친구 줄을 누르면 <b>놀러가기</b> 버튼이 나와.</li>
+      <li>👫 친구 버튼에서 내 친구 코드를 보내거나 친구 코드를 넣어서 친구 신청을 할 수 있어 (최대 100명).</li>
+      <li>📡 광장·도시·낚시터는 채널마다 30명. 📡 버튼을 누르면 친구가 있는 채널로 옮길 수 있어.</li>
       <li>친구 1명당 하루에 <b>쓰다듬기 3번</b>(친구 행복 +10, 내 씨앗 +5) + <b>간식 선물 3번</b>(내 씨앗 3개 → 친구 배부름 +20·행복 +5, 내 씨앗 +8)</li>
       <li>친구 집에서 <b>📮 한마디 남기기</b>로 따로 메시지를 남길 수 있어 (하루 1개, 같은 날엔 고치기 가능). 내가 남긴 한마디도 거기서 볼 수 있어.</li></ul></section>`);
 }
@@ -2562,12 +2822,15 @@ async function refreshLikeCounts(only) {
   }));
   likeCountT = Date.now(); drawRank();
 }
-const rankScore = (d, id) => rm === "week" ? weekXp(d) : rm === "like" ? likesOf(id, d) : rm === "fish" ? bigScore(d) : (d.exp || 0);
+const rankScore = (d, id) => rScope === "world" ? (d.exp || 0) : rm === "week" ? weekXp(d) : rm === "like" ? likesOf(id, d) : rm === "fish" ? bigScore(d) : (d.exp || 0);
 function drawRank() {
-  const list = rows.map(r => r.id === uid && S ? { id: r.id, d: S } : r)
+  paintScope();
+  const src = rScope === "world" ? topRows : rows;
+  const list = src.map(r => r.id === uid && S ? { id: r.id, d: S } : r)
+    .filter(r => !isBlocked(r.id))
     .filter(r => rf === "all" || sp(r.d.breed).cat === rf)
     .sort((a, b) => rankScore(b.d, b.id) - rankScore(a.d, a.id) || (b.d.exp || 0) - (a.d.exp || 0));
-  $("rankDesc").textContent = rm === "week" ? `이번 주(월~일)에 모은 경험치 순서 · 초기화까지 ${weekLeft()}` : rm === "like" ? "친구들한테 받은 ❤️ 좋아요 순서. 친구 집에 놀러가서 눌러줘!" : rm === "fish" ? `이번 주에 낚은 가장 귀한 물고기 순서 🎣 · 초기화까지 ${weekLeft()}` : "누적 경험치 순서. 링크 받은 친구들이 입양하면 여기 같이 떠!";
+  $("rankDesc").textContent = rScope === "world" ? "🌍 전체 누적 경험치 TOP 100 · 10분마다 새로고침" : rm === "week" ? `이번 주(월~일)에 모은 경험치 순서 · 초기화까지 ${weekLeft()}` : rm === "like" ? "친구들한테 받은 ❤️ 좋아요 순서. 친구 집에 놀러가서 눌러줘!" : rm === "fish" ? `이번 주에 낚은 가장 귀한 물고기 순서 🎣 · 초기화까지 ${weekLeft()}` : "👫 나랑 친구들 누적 경험치 순서 · 친구는 👫 친구 버튼에서 코드로 추가해";
   $("podium").innerHTML = list.length >= 3 ? list.slice(0, 3).map((r, i) =>
     `<div class="pd r${i + 1}"><span class="art">${sprA(r.d.breed, !!r.d.sleeping, r.d.acc)}</span><span class="nm">${esc(r.d.name)}</span><span class="ow">${esc(r.d.owner || "친구")}</span><span class="blk">${i + 1}</span></div>`).join("") : "";
   $("rankList").innerHTML = list.length ? list.map((r, i) => {
@@ -2578,7 +2841,7 @@ function drawRank() {
       <span><div class="nm">${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""}${d.family?.kids?.length ? ` <small class="famN">👪+${d.family.kids.length}</small>` : ""}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 💗${vc.pet} 🎁${vc.gift}</span>` : ""}</div><div class="ow"><span class="o1">${esc(d.owner || "친구")}네</span><span class="o2"> · ${v.short || v.n}${d.trait ? " · #" + esc(d.trait) : ""}</span><span class="stl"> · ${me ? `<span class="onl">🟢 접속 중</span>` : seenText(d.seen) || "-"}</span></div></span>
       <span class="sc">${rm === "week" ? `${weekXp(d)} XP<small>이번 주 · Lv.${L.l}</small>` : rm === "like" ? `❤️ ${likesOf(r.id, d)}<small>Lv.${L.l}</small>` : rm === "fish" ? (bigScore(d) ? `<span class="rkFish">${fishArt(fishOf(d.bigFish.f))}</span>${fishOf(d.bigFish.f).n}<small>${fishOf(d.bigFish.f).r} · ${bigScore(d)}점</small>` : `-<small>이번 주 기록 없음</small>`) : `Lv.${L.l}<small>${Math.floor(d.exp || 0)} XP</small>`}</span>
       ${sel ? `<button class="visitBtn" data-visit="${esc(r.id)}">🏠 ${esc(d.owner || "친구")}네 놀러가기</button>` : ""}</li>`;
-  }).join("") : `<li><span></span><span></span><span class="ow">아직 아무도 없어. 첫 번째가 되어줘!</span><span></span></li>`;
+  }).join("") : `<li><span></span><span></span><span class="ow">${rScope === "world" ? "불러오는 중…" : "아직 친구가 없어. 👫 친구 버튼에서 친구 코드로 추가해봐!"}</span><span></span></li>`;
 }
 
 /* =========================================================
@@ -2589,6 +2852,7 @@ function startGame() {
   $("adopt").hidden = true; $("game").hidden = false; $("rank").hidden = false; $("askFoot").hidden = false;
   $("seeds").hidden = false; $("dayChip").hidden = false;
   if (!S.agree && pendingAgree) S.agree = pendingAgree;    // v37 약관 동의 기록
+  S.friends ??= []; setTimeout(initSocial, 600);           // v38 친구 코드 · 친구 목록 · 채널
   S.owned ??= [...(S.deco || [])]; S.pos ??= {}; S.acc ??= {}; S.accOwned ??= []; S.cage ??= 1;   // v8 이전 데이터 호환
   S.badges ??= 0; S.themes ??= []; S.wall ??= "basic"; S.floor ??= "basic"; S.seen = Date.now(); ensureMissions();
   $("badgeChip").hidden = false;
@@ -3670,6 +3934,13 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v38", items: [
+    "👫 친구 코드: 랭킹 옆 👫 친구 버튼에서 내 코드(예: ABC-234)를 보내고, 친구 코드를 넣어서 신청 → 수락하면 친구! (최대 100명) · 원래 같이 하던 친구들은 자동으로 친구가 돼",
+    "🏆 랭킹은 👫 친구 랭킹 + 🌍 전체 TOP 100",
+    "📡 광장·도시·낚시터에 채널이 생겼어 (한 채널 30명) · 친구 있는 채널로 먼저 들어가고, 📡 버튼으로 채널을 옮길 수 있어 · 광장 수다는 같은 채널끼리 (최근 2시간)",
+    "🔐 내 전체 기록은 나만 볼 수 있고, 다른 사람한테는 이름·모습·방 꾸미기 같은 공개 정보만 보여",
+    "🛡 씨앗·경험치를 한 번에 이상하게 많이 늘리는 저장은 서버에서 막아",
+    "🖥 데스크톱 펫은 없어졌어 (그동안 고마웠어!)"] },
   { v: "v37", items: [
     "📄 이용약관 · 🔒 개인정보처리방침 페이지가 생겼어 (⚙️ 설정에서 볼 수 있어) · 처음 한 번 약관·만 14세 이상 동의",
     "🚨 신고 · 🚫 차단: 광장 수다를 누르거나 친구 집 아래 버튼으로 · 받은 한마디는 ⋯ 버튼 · 차단하면 그 사람 수다·한마디·모습이 안 보여 (⚙️ 설정 → 차단 목록에서 풀기)",
@@ -3821,7 +4092,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v37";
+const APP_VERSION = "v38";
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
 function openChangelog() {
@@ -3863,32 +4134,11 @@ $("userName").addEventListener("click", openOwnerName);
 $("hMeta").addEventListener("click", e => { if (e.target.closest(".ownEdit")) openOwnerName(); });
 
 /* =========================================================
-   v10 🖥 데스크톱 펫 연결 안내
+   공통: 조사(이/가) · 종류 이모지
    ========================================================= */
 const hasBat = n => { const c = String(n || "").trim().slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0; };
 const ig = n => hasBat(n) ? "이" : "가";
 const petEmo = k => ({ frog: "🐸", hedgehog: "🦔", sugar: "🐿️", guinea: "🐹" })[k] || "🐹";
-const RELEASE_PAGE = "https://github.com/nohanna4280/hamster-web/releases/latest";
-const RELEASE_URL = RELEASE_PAGE + "/download/HamsterPet-Setup.exe";   // GitHub Actions가 자동으로 올려줌
-function openDesk() {
-  const two = S.pet2 ? `<br><small>지금 돌보는 아이가 나와. 위쪽 탭에서 ${esc(S.pet2.name)}${hasBat(S.pet2.name) ? "을" : "를"} 고르면 데스크톱 펫도 바뀌어!</small>` : "";
-  openModal(`🖥 데스크톱 펫`, `<p class="mnote">${petEmo(S.breed)} <b>${esc(S.name)}</b>${ig(S.name)} 바탕화면 맨 아래, <b>작업표시줄 위</b>를 ${S.breed === "frog" ? "폴짝폴짝 뛰어다녀" : S.breed === "sugar" ? "총총 돌아다녀" : "아장아장 돌아다녀"}! (윈도우 전용)${two}</p>
-    <ol class="steps">
-      <li>아래 버튼으로 <b>햄찌 데스크톱 펫</b> 설치 파일을 받아서 설치해줘.</li>
-      <li>처음 켜면 오른쪽 아래에 연결 창이 떠. 아래 <b>연결 코드</b>를 복사해서 붙여넣으면 끝!</li>
-      <li>펫 클릭 = 쓰다듬기 · 더블클릭 = 게임 열기 · 우클릭/트레이 = 메뉴(숨기기, 크기, 자동 실행)</li>
-    </ol>
-    <h4 class="shopSub">🔑 내 연결 코드</h4>
-    <div class="codeBox"><code id="deskCode">${esc(uid)}</code><button id="copyCode">복사</button></div>
-    <div class="mrow"><a class="dlBtn" href="${RELEASE_URL}" rel="noopener">⬇️ 설치 파일 받기 (.exe)</a></div>
-    <p class="mnote" style="margin-top:6px">설치할 때 파란 "Windows의 PC 보호" 창이 뜨면 <b>추가 정보 → 실행</b>을 눌러줘. (인증서가 없는 개인 앱이라 그래) · 다운로드가 안 되면 <a href="${RELEASE_PAGE}" target="_blank" rel="noopener">여기</a>서 받아줘</p>
-    <p class="mnote" style="margin-top:10px">데스크톱 펫은 내 아이 상태를 보여주기만 해. 밥주기·게임은 웹에서! (코드는 친구한테 알려주지 마)</p>`);
-  $("copyCode").onclick = async () => {
-    try { await navigator.clipboard.writeText(uid); toast("📋 연결 코드 복사 완료!"); }
-    catch (e) { const r = document.createRange(); r.selectNodeContents($("deskCode")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("코드를 선택해뒀어. Ctrl+C 로 복사해줘"); }
-  };
-}
-$("deskBtn2").addEventListener("click", () => S && openDesk());
 
 /* =========================================================
    개발자 도구 (firebase-config.js 의 devEmails 에 있는 계정만 보임)
@@ -3991,29 +4241,16 @@ $("logoutBtn").addEventListener("click", async () => {
 const bootTimer = setTimeout(() => { $("status").textContent = "연결이 느려… 새로고침해줘"; }, 10000);
 /* v35: 친구 목록(랭킹) 받기 — 평소엔 실시간, 저데이터 모드면 5분마다 한 번 (광장·도시·낚시터 안에선 실시간) */
 let rowsReady = false, rowsUnsub = null, rowsPollT = 0, rowsAt = 0;
-function applyRows(q) {
-  rows = q.docs.map(d => ({ id: d.id, d: d.data() })); rowsAt = Date.now();
-  const mine = rows.find(r => r.id === uid)?.d;
-  rows = rows.filter(r => !isBlocked(r.id));               // v37: 차단한 사람은 랭킹·광장·도시에서 안 보이게            // 다른 기기·탭에서 저장한 게 더 최신이면 바로 가져오기
-  if (S && mine && (mine.rev || 0) > lastRev && mine.dev !== DEV_ID) adoptRemote(mine);
-  drawRank(); if (plazaOn) plazaSync(); if (cityOn) paintCityFriends();
-  paintRankAge();
-}
-async function pollRows() {
-  try { applyRows(await getDocs(collection(db, "hamsters"))); } catch (e) { console.error(e); }
-}
 function wantLive() { return !lowData || plazaOn || cityOn || fishingOpen; }
 function syncRowsMode() {
-  if (!rowsReady) return;
-  if (wantLive()) {
-    clearInterval(rowsPollT); rowsPollT = 0;
-    if (!rowsUnsub) rowsUnsub = onSnapshot(collection(db, "hamsters"), applyRows, e => console.error(e));
-  } else {
-    if (rowsUnsub) { rowsUnsub(); rowsUnsub = null; }
-    if (!rowsPollT) { if (Date.now() - rowsAt > 60000) pollRows(); rowsPollT = setInterval(() => { if (document.visibilityState === "visible") pollRows(); }, 5 * 60 * 1000); }
-  }
+  if (!rowsReady || !S || !uid) return;
+  subFriends();
+  if (wantLive()) { clearInterval(rowsPollT); rowsPollT = 0; }
+  else if (!rowsPollT) rowsPollT = setInterval(() => { if (document.visibilityState === "visible") pollRows(); }, 5 * 60 * 1000);
+  syncPlace();
   paintRankAge();
 }
+async function pollRows() { await pollFriends(); }
 function paintRankAge() {
   const el = $("rankAge"); if (!el) return;
   el.hidden = !lowData || wantLive();
@@ -4038,7 +4275,7 @@ onAuthStateChanged(auth, async user => {
   if (user.email && DEV_EMAILS.includes(user.email.toLowerCase())) $("devBtn").hidden = false;
   // v37: 구글 이름(실명)을 닉네임 기본값으로 넣지 않음 (다른 사람한테 보이니까)
   $("status").textContent = "랭킹 연결됨 · 친구들과 실시간으로 겨루는 중";
-  rowsReady = true; syncRowsMode();
+  rowsReady = true;   // v38: 친구 목록은 내 아이를 불러온 뒤에 (startGame → initSocial)
   try {
     const snap = await getDoc(ref);
     try { const ms = await getDoc(doc(db, "notice", "maint")); setMaintWin(ms.exists() ? ms.data() : null); } catch (e) { }   // v32: 점검 시간 먼저 알고 계산
@@ -4127,7 +4364,7 @@ function openPlaza() {
   const winter = SEASON === "winter";
   el.className = "pz-" + SEASON;
   el.innerHTML = `<div class="pzWrap">
-    <div class="pzTop"><h2>🏞 광장</h2><span class="pzChip on" id="pzCount">🟢 지금 1명</span><span class="pzAvs" id="pzAvs"></span>
+    <div class="pzTop"><h2>🏞 광장</h2><button class="pzChip chChip" data-chchip>📡 채널</button><span class="pzChip on" id="pzCount">🟢 지금 1명</span><span class="pzAvs" id="pzAvs"></span>
       <span class="pzChip">${SEASON_N[SEASON]}</span><span class="pzChip" id="pzWx">${WX_LABEL[WX] || ""}</span><button class="pzBack" id="pzBack">🏠 우리 집으로</button></div>
     <div class="pzRow"><div class="pzMain">
       <div class="pzField" id="pzField">
@@ -4170,11 +4407,7 @@ function openPlaza() {
   plazaPets.clear(); plazaSys = [];
   S.plaza = Date.now(); S.seen = S.plaza; save(true);
   paintPlazaMis(); plazaSync();
-  plazaUnsub = onSnapshot(query(collection(db, "plaza"), orderBy("t", "desc"), limit(PLAZA_MAX_MSG)), q => {
-    const day = dayKey();
-    plazaMsgs = q.docs.map(x => ({ ...x.data(), id: x.id })).filter(m => m.day === day && !isBlocked(m.uid)).reverse();
-    paintPlazaLog();
-  }, e => { console.error(e); $("pzLog").innerHTML = `<div class="pzSys">채팅을 못 불러왔어… (Firestore 규칙을 새로 게시했는지 확인해줘)</div>`; });
+  subPlazaChat();
   let last = performance.now();
   const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; plazaStep(dt); plazaRaf = requestAnimationFrame(loop); };
   plazaRaf = requestAnimationFrame(loop);
@@ -4196,7 +4429,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && plazaOn &&
 function plazaList() {
   const now = Date.now(), out = [];
   if (S) out.push({ id: uid, d: { ...S, plaza: now, seen: now }, me: true });
-  for (const r of rows) if (r.id !== uid && r.d.plaza && now - r.d.plaza < PLAZA_ON_MS && now - (r.d.seen || 0) < PLAZA_ON_MS) out.push({ id: r.id, d: r.d, me: false });
+  for (const r of rows) if (r.id !== uid && r.d.plaza && sameCh(r.d) && now - r.d.plaza < PLAZA_ON_MS && now - (r.d.seen || 0) < PLAZA_ON_MS) out.push({ id: r.id, d: r.d, me: false });
   return out;
 }
 function plazaSync() {
@@ -4288,6 +4521,7 @@ async function sendPlaza() {
   const inp = $("pzIn"), text = inp.value.trim().slice(0, 50);
   if (!text) return;
   if (banned) { toast("⛔ 운영정책 위반으로 채팅이 제한되었어요. 이의 신청은 🙋 문의 게시판으로 해 주세요"); return; }
+  if (!S.ch) { toast("📡 채널 찾는 중… 잠깐만!"); return; }
   if (hasBad(text)) { toast("고운 말을 써줘 🙏 (욕설·비하 표현은 보낼 수 없어)"); return; }
   if (Date.now() - plazaLastSend < PLAZA_CD) { toast("조금만 천천히~ (1초에 1번)"); return; }
   if (text === plazaLastText) { toast("같은 말은 연속으로 못 보내! 🙊"); return; }
@@ -4295,7 +4529,7 @@ async function sendPlaza() {
   try {
     // 메시지 + 내 '마지막 채팅' 기록을 한 번에 저장 → 규칙이 1초 간격·같은 말 연속을 서버에서도 확인
     const b = writeBatch(db);
-    b.set(doc(collection(db, "plaza")), { uid, name: S.name, owner: S.owner || "", breed: S.breed, acc: S.acc || {}, text, t: Date.now(), day: dayKey() });
+    b.set(doc(collection(db, "plaza")), { uid, name: S.name, owner: S.owner || "", breed: S.breed, acc: S.acc || {}, text, t: Date.now(), day: dayKey(), ch: S.ch || 1, hr: hrKey(0), chHr: `${S.ch || 1}_${hrKey(0)}` });
     b.set(doc(db, "plazaRate", uid), { ts: serverTimestamp(), last: text });
     await b.commit();
     plazaLastText = text;
@@ -4435,9 +4669,10 @@ async function openMailbox() {
 $("mailBtn")?.addEventListener("click", openMailbox);
 
 /* ---- 보내는 쪽 (개발자) ---- */
-function openGiftSend(pre = {}) {
+async function openGiftSend(pre = {}) {
   if (!isDev()) { toast("운영자만 쓸 수 있어"); return; }
-  const people = rows.filter(r => r.d?.name).sort((a, b) => (a.d.owner || "").localeCompare(b.d.owner || ""));
+  await loadDevRows();
+  const people = devRows.filter(r => r.d?.name).sort((a, b) => (a.d.owner || "").localeCompare(b.d.owner || ""));
   const opt = (arr) => arr.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join("");
   openModal("📬 선물·복원 아이템 보내기", `<p class="mnote">받는 사람이 다음에 접속하면 편지랑 같이 팝업으로 떠. <b>받기</b>를 눌러야 들어가.</p>
     <section><h4>받는 사람 <label class="gsAll"><input type="checkbox" id="gsAll"> 전체 선택</label></h4>
@@ -5047,7 +5282,8 @@ const SPOTS = {
   fish:  { n: "낚시터", at: [6, 80], dir: 1 }
 };
 /* 낚시하는 사람들: 3분 안에 낚시터를 연 사람 */
-const isAngler = (d, loc = "pond") => d?.fishing && (d.fishLoc || "pond") === loc && Date.now() - d.fishing < PLAZA_ON_MS && Date.now() - (d.seen || 0) < PLAZA_ON_MS;
+const sameCh = d => !S?.ch || d === S || (d?.ch || 0) === S.ch;   // v38: 같은 채널 사람만 같은 곳에 보여
+const isAngler = (d, loc = "pond") => d?.fishing && sameCh(d) && (d.fishLoc || "pond") === loc && Date.now() - d.fishing < PLAZA_ON_MS && Date.now() - (d.seen || 0) < PLAZA_ON_MS;
 function anglers() {
   const out = [];
   if (S && S.fishing) out.push({ id: uid, d: S, me: true });
@@ -5377,7 +5613,7 @@ let sstDays = 7;
 function seedStatsHTML(days) {
   const keys = []; for (let i = 0; i < days; i++) { const d = new Date(Date.now() - i * 864e5); keys.push(`${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`); }
   const E = {}, P = {}, who = [];
-  for (const r of rows) {
+  for (const r of devRows) {
     const d = r.id === uid ? S : r.d; let e = 0, sp = 0;
     for (const k of keys) { const x = d?.sst?.[k]; if (!x) continue;
       for (const [s, n] of Object.entries(x.e || {})) { E[s] = (E[s] || 0) + n; e += n; }
@@ -5393,9 +5629,10 @@ function seedStatsHTML(days) {
     <h4 class="sstH">🏆 많이 번 친구</h4><ol class="sstTop">${top.map(x => `<li><b>${esc(x.d.owner || "")}네 ${esc(x.d.name)}</b><span>+${x.e} / -${x.sp}</span></li>`).join("")}</ol>
     <p class="mnote">💡 한 곳에서만 너무 많이 벌리면 그 보상을 줄이고, 아무도 안 쓰는 곳은 가격을 내려봐</p>`;
 }
-function openDashboard() {
+async function openDashboard() {
   if (!isDev()) return;
-  const list = [...rows].sort((a, b) => (b.d.seen || 0) - (a.d.seen || 0));
+  await loadDevRows();
+  const list = [...devRows].sort((a, b) => (b.d.seen || 0) - (a.d.seen || 0));
   const now = Date.now(), dk = today();
   const on = list.filter(r => now - (r.d.seen || 0) < PLAZA_ON_MS).length, todayN = list.filter(r => r.d.lastDaily === dk).length, oldV = list.filter(r => r.d.ver && r.d.ver !== APP_VERSION).length;
   openModal("📊 운영자 대시보드", `<div class="dbSum"><span>👥 전체 <b>${list.length}</b>명</span><span>📅 오늘 접속 <b>${todayN}</b></span><span>🟢 지금 <b>${on}</b></span><span class="${oldV ? "warn" : ""}">⚠️ 구버전 <b>${oldV}</b></span></div>
@@ -5874,7 +6111,7 @@ function openCity() {
   const winter = icyNow(), wx = WX_LABEL[WX] || "";
   el.className = "wx-" + WX + (winter ? " cWinter" : "");
   el.innerHTML = `<div class="cWrap">
-    <div class="cTop"><h2>🏙 해바라기 도시</h2><span class="pzChip">${winter ? "❄️ 겨울 거리" : "🌳 거리"}</span><span class="pzChip">${wx}</span><span class="pzChip" id="cSeeds">🌻 ${S.seeds} · 🏅 ${S.badges || 0}</span>
+    <div class="cTop"><h2>🏙 해바라기 도시</h2><button class="pzChip chChip" data-chchip>📡 채널</button><span class="pzChip">${winter ? "❄️ 겨울 거리" : "🌳 거리"}</span><span class="pzChip">${wx}</span><span class="pzChip" id="cSeeds">🌻 ${S.seeds} · 🏅 ${S.badges || 0}</span>
       <button class="pzBack cBtnR" id="cHome">🏠 우리 집으로</button><button class="pzBack" id="cPlaza">🏞 광장으로</button></div>
     <div class="cStreet" id="cStreet">
       ${winter ? `<div class="cIt" style="left:0;top:2%;width:7%">${prop("tree")}</div><div class="cIt" style="right:0;top:2%;width:7%">${prop("tree")}</div>` : ""}
@@ -5929,7 +6166,7 @@ function enterCity(i) {
   $("mBody").querySelectorAll("[data-cm]").forEach(x => x.onclick = () => b.menu[+x.dataset.cm][1]());
 }
 /* v31 👥 도시에도 친구들 보이기 (S.city = { t, b }: 언제·어느 건물 앞) */
-const cityNow = d => d?.city && Date.now() - (d.city.t || 0) < PLAZA_ON_MS && Date.now() - (d.seen || 0) < PLAZA_ON_MS;
+const cityNow = d => d?.city && sameCh(d) && Date.now() - (d.city.t || 0) < PLAZA_ON_MS && Date.now() - (d.seen || 0) < PLAZA_ON_MS;
 function cityMark(i) { if (!S) return; S.city = { t: Date.now(), b: i ?? citySel }; save(); }
 const hashN = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 function paintCityFriends() {

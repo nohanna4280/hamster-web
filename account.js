@@ -1,6 +1,6 @@
 /* v37 🗑 계정·데이터 삭제 (앱 설정 + 웹 삭제 페이지 delete.html 에서 같이 씀) */
 import { GoogleAuthProvider, reauthenticateWithPopup, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { doc, getDocs, deleteDoc, collection, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { doc, getDoc, getDocs, deleteDoc, collection, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const SUBS = ["backups", "visits", "likes", "mail", "notes"];
 
@@ -29,6 +29,14 @@ export async function wipeAccount(db, auth, onStep = () => {}) {
     await Promise.all(q.docs.map(d => deleteDoc(d.ref)));
   }
   await deleteDoc(doc(db, "plazaRate", uid)).catch(() => {});
+  // v38: 공개 요약 · 친구 코드 · 친구 신청
+  onStep("친구 정보를 지우는 중이에요…");
+  try { const me = await getDoc(doc(db, "hamsters", uid)); const code = me.exists() ? me.data().code : null; if (code) await deleteDoc(doc(db, "codes", code)).catch(() => {}); } catch (e) { }
+  for (const f of ["from", "to"]) {
+    const q = await getDocs(query(collection(db, "freq"), where(f, "==", uid))).catch(() => ({ docs: [] }));
+    await Promise.all(q.docs.map(d => deleteDoc(d.ref).catch(() => {})));
+  }
+  await deleteDoc(doc(db, "pub", uid)).catch(() => {});
   // 4) 내 아이(게임 데이터)
   onStep("게임 데이터를 지우는 중이에요…");
   await deleteDoc(doc(db, "hamsters", uid));
