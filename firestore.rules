@@ -227,7 +227,7 @@ service cloud.firestore {
     // v38 🌍 공개 요약: 로그인하면 누구나 읽기 · 내 것만 쓰기 · 레벨·씨앗은 내 진짜 기록과 같아야 함
     match /pub/{uid} {
       allow read: if request.auth != null;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      allow create, update: if request.auth != null && (request.auth.uid == uid || isDev())   // 운영자: 기존 친구들 공개 요약 한 번에 만들기
         && request.resource.data.name is string && request.resource.data.name.size() <= 10
         && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
         && request.resource.data.exp == getAfter(/databases/$(database)/documents/hamsters/$(uid)).data.exp
