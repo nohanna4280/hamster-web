@@ -1648,3 +1648,11 @@ body.hasNotice.hasMtDev #plaza,body.hasNotice.hasMtDev #city{top:calc(var(--ntH,
 .bkNav button:hover{border-color:var(--coral,#ff8a73);color:var(--coral,#ff8a73)}
 .bkPg{font-family:var(--fT);color:var(--soft);font-size:13px;white-space:nowrap}
 @media(max-width:600px){.hbook{padding:20px 14px 14px 16px;border-left-width:10px}.bkText li{font-size:14.5px}}
+/* v42: 출석 달력 '내일 또 만나' 버튼 = 코랄 테두리 (링크 복사 버튼이랑 같은 모양) */
+#calGo.ghost{border:2px solid var(--coral,#ff8a73);background:var(--card);color:var(--coral,#ff8a73);border-radius:14px}
+#calGo.ghost:hover{background:light-dark(#fff3ec,#3a2c28)}
+/* v42: 랭킹 '친구 | 전체 TOP 100' 아래 설명 글씨 없앰 */
+#rankDesc{display:none!important}
+/* v42: '랭킹 연결됨' 문구가 사라져서 위쪽 칩이랑 케이지가 붙어 보이던 것 → 간격 */
+header{margin-bottom:14px}
+@media(max-width:600px){header{margin-bottom:12px}}
