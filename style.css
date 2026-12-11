@@ -1657,3 +1657,7 @@ body.hasNotice.hasMtDev #plaza,body.hasNotice.hasMtDev #city{top:calc(var(--ntH,
 header{margin-bottom:14px}
 @media(max-width:600px){header{margin-bottom:12px}}
 #ham2{cursor:pointer}
+/* v42: 2층 다락·사다리는 맨 뒤 (움직이는 가구가 앞에 오게) */
+#lay-floor{z-index:1}
+.cage #loft,.cage #ladder,.vcage .loft,.vcage .ladder{z-index:0!important}
+.vcage .dlay{z-index:1}
