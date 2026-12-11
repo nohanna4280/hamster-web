@@ -4939,7 +4939,7 @@ function evClaimable() { return events.filter(e => evActive(e) && hasItems(e.ite
 function paintEvChip() {
   const b = $("evChip"); if (!b) return;
   const n = evClaimable(), live = events.some(evActive);
-  b.hidden = false; b.innerHTML = `🎉 이벤트${n ? `<span class="evDot">${n}</span>` : live ? `<span class="evDot live"></span>` : ""}`;
+  b.hidden = false; b.innerHTML = `<i class="ci">🎉</i>이벤트${n ? `<span class="evDot">${n}</span>` : live ? `<span class="evDot live"></span>` : ""}`;
 }
 function maybeEvPopup() {
   if (!S) return;

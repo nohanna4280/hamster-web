@@ -1668,7 +1668,7 @@ header{margin-bottom:14px}
 .visitors li{grid-template-columns:52px minmax(0,1fr) auto}
 .visitors li .gbRep{align-self:center}
 /* 모바일: 🎉 이벤트 칩 빨간 숫자가 글자를 가리던 것 */
-@media(max-width:600px){.evDot{top:-8px;right:-8px;min-width:16px;height:16px;font-size:10px}.chip.evChip{margin-right:4px}}
+@media(max-width:600px){.evDot{top:-8px;right:-8px;min-width:16px;height:16px;font-size:10px}}
 /* 어두운 모드 토스트: 밝은 색이 튀던 것 → 카드 색 + 테두리 */
 #toast{background:light-dark(var(--ink),#4a3540);color:light-dark(var(--bg),#fbe9df);border:2px solid light-dark(transparent,#6a4d57);box-shadow:0 6px 18px rgb(0 0 0/.25)}
 /* 오늘의 미션 게이지: 56px 고정 → 남는 칸을 다 채우게 */
