@@ -402,7 +402,7 @@ async function syncPlace() {
   paintChChip();
 }
 function chCount() { const now = Date.now(); return 1 + [...chRows].filter(([id, d]) => now - (d.seen || 0) < PLAZA_ON_MS && !isBlocked(id)).length; }
-function paintChChip() { document.querySelectorAll("[data-chchip]").forEach(b => { b.textContent = S?.ch ? `📡 ${S.ch}채널 · ${chCount()}명` : "📡 채널 찾는 중…"; b.onclick = openChannels; }); }
+function paintChChip() { document.querySelectorAll("[data-chchip]").forEach(b => { b.innerHTML = S?.ch ? `📍 ${S.ch}채널 <i class="chCaret">▾</i>` : "📍 채널 찾는 중…"; b.title = "채널 바꾸기"; b.onclick = openChannels; }); }
 async function openChannels() {
   openModal("📡 채널 고르기", `<p class="mnote">불러오는 중…</p>`);
   let m = {}; try { m = await scanCh(); } catch (e) { console.error(e); }
@@ -4390,7 +4390,7 @@ function openPlaza() {
   const winter = SEASON === "winter";
   el.className = "pz-" + SEASON;
   el.innerHTML = `<div class="pzWrap">
-    <div class="pzTop"><h2>🏞 광장</h2><button class="pzChip chChip" data-chchip>📡 채널</button><span class="pzChip on" id="pzCount">🟢 지금 1명</span><span class="pzAvs" id="pzAvs"></span>
+    <div class="pzTop"><h2>🏞 광장</h2><button class="pzChip chChip" data-chchip>📍 채널</button><span class="pzChip on" id="pzCount">🟢 1명 접속 중</span><span class="pzAvs" id="pzAvs"></span>
       <span class="pzChip">${SEASON_N[SEASON]}</span><span class="pzChip" id="pzWx">${WX_LABEL[WX] || ""}</span><button class="pzBack" id="pzBack">🏠 우리 집으로</button></div>
     <div class="pzRow"><div class="pzMain">
       <div class="pzField" id="pzField">
@@ -4495,7 +4495,7 @@ function plazaSync() {
     if (em && em.t > p.emoSeen) { p.emoSeen = em.t; if (Date.now() - em.t < 15000) showPzEmo(p, em.e); }
   }
   for (const [id, p] of plazaPets) if (!seenIds.has(id)) { p.el.remove(); plazaPets.delete(id); }
-  $("pzCount").textContent = `🟢 지금 ${list.length}명`;
+  $("pzCount").textContent = `🟢 ${list.length}명 접속 중`;
   $("pzAvs").innerHTML = list.slice(0, 10).map(({ d }) => `<span title="${esc(d.name)} · ${esc(d.owner || "")}네">${sprA(d.breed, !!d.sleeping, d.acc)}</span>`).join("") + (list.length > 10 ? `<b>+${list.length - 10}</b>` : "");
 }
 function showPzEmo(p, e) {
@@ -5670,7 +5670,7 @@ async function openDashboard() {
   const list = [...devRows].sort((a, b) => (b.d.seen || 0) - (a.d.seen || 0));
   const now = Date.now(), dk = today();
   const on = list.filter(r => now - (r.d.seen || 0) < PLAZA_ON_MS).length, todayN = list.filter(r => r.d.lastDaily === dk).length, oldV = list.filter(r => r.d.ver && r.d.ver !== APP_VERSION).length;
-  openModal("📊 운영자 대시보드", `<div class="dbSum"><span>👥 전체 <b>${list.length}</b>명</span><span>📅 오늘 접속 <b>${todayN}</b></span><span>🟢 지금 <b>${on}</b></span><span class="${oldV ? "warn" : ""}">⚠️ 구버전 <b>${oldV}</b></span></div>
+  openModal("📊 운영자 대시보드", `<div class="dbSum"><span>👥 전체 <b>${list.length}</b>명</span><span>📅 오늘 접속 <b>${todayN}</b></span><span>🟢 접속 중 <b>${on}</b></span><span class="${oldV ? "warn" : ""}">⚠️ 구버전 <b>${oldV}</b></span></div>
     <div class="dbWrap"><table class="dbT"><thead><tr><th>아이</th><th>Lv · XP</th><th>🌻</th><th>🏅</th><th>버전</th><th>마지막 접속</th><th></th></tr></thead><tbody>
     ${list.map(r => { const d = r.d, L = lvl(d.exp || 0).l, warnSeed = (d.seeds || 0) < 5, warnVer = d.ver && d.ver !== APP_VERSION;
       return `<tr><td><span class="dbAv">${spr(d.breed)}</span><b>${esc(d.name)}</b><small>${esc(d.owner || "")}네${d.pet2 ? ` · 둘째 ${esc(d.pet2.name)}` : ""}</small></td>
@@ -6153,7 +6153,7 @@ function openCity() {
   const winter = icyNow(), wx = WX_LABEL[WX] || "";
   el.className = "wx-" + WX + (winter ? " cWinter" : "");
   el.innerHTML = `<div class="cWrap">
-    <div class="cTop"><h2>🏙 해바라기 도시</h2><button class="pzChip chChip" data-chchip>📡 채널</button><span class="pzChip">${winter ? "❄️ 겨울 거리" : "🌳 거리"}</span><span class="pzChip">${wx}</span><span class="pzChip" id="cSeeds">🌻 ${S.seeds} · 🏅 ${S.badges || 0}</span>
+    <div class="cTop"><h2>🏙 해바라기 도시</h2><button class="pzChip chChip" data-chchip>📍 채널</button><span class="pzChip">${winter ? "❄️ 겨울 거리" : "🌳 거리"}</span><span class="pzChip">${wx}</span><span class="pzChip" id="cSeeds">🌻 ${S.seeds} · 🏅 ${S.badges || 0}</span>
       <button class="pzBack cBtnR" id="cHome">🏠 우리 집으로</button><button class="pzBack" id="cPlaza">🏞 광장으로</button></div>
     <div class="cStreet" id="cStreet">
       ${winter ? `<div class="cIt" style="left:0;top:2%;width:7%">${prop("tree")}</div><div class="cIt" style="right:0;top:2%;width:7%">${prop("tree")}</div>` : ""}
