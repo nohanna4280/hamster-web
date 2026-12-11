@@ -1675,3 +1675,7 @@ header{margin-bottom:14px}
 .missions ul{grid-template-columns:minmax(0,max-content) minmax(64px,1fr) auto;column-gap:10px}
 .missions li{grid-column:1/-1;grid-template-columns:subgrid}
 .missions .mp{height:10px;border-radius:5px}
+/* 위쪽 칩: 이모지를 같은 크기 칸에 넣어서 기기마다 글씨가 한쪽으로 쏠리지 않게 */
+.chip .ci{font-style:normal;display:inline-block;width:1.2em;text-align:center;line-height:1;flex:none}
+.hud .chip{gap:5px}
+@media(max-width:600px){.hud .chip{gap:3px}}

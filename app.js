@@ -1379,8 +1379,8 @@ function render() {
   const nr = nextLvReward(), nh = $("nextRw"); if (nh) nh.innerHTML = nr ? `🎁 다음 보상 <b>Lv.${nr.lv}</b> ${nr.i} ${nr.n}` : "🎁 레벨 보상 다 받았어! 🎉";
   $("bars").innerHTML = BARS.map(([k, l, c]) =>
     `<div class="bar${S[k] < 25 ? " low" : ""}"><span>${l}</span><span class="t"><i style="width:${S[k]}%;background:${c}"></i></span><b>${Math.floor(S[k])}</b></div>`).join("");   // v35: 내림으로 통일 (4.6을 5로 보여주면 낚시·게임에서 모자라서 헷갈림)
-  $("seeds").textContent = "🌻 " + S.seeds;
-  $("dayChip").textContent = `📅 ${Math.floor((Date.now() - S.born) / 86400000) + 1}일째`;
+  $("seeds").innerHTML = `<i class="ci">🌻</i>${S.seeds}`;
+  $("dayChip").innerHTML = `<i class="ci">📅</i>${Math.floor((Date.now() - S.born) / 86400000) + 1}일째`;
   $("mood").textContent = mood();
   $("plate").textContent = `${S.name} · Lv.${L.l}`;
   const A = S.acc || {};
@@ -1398,7 +1398,7 @@ function render() {
   $("cage").classList.toggle("nowheel", !!v.noWheel);
   $("bowl").classList.toggle("empty", S.hunger < 30);
   renderDeco(); applyTheme(); renderMissions(); renderPet2(); paintSickDot(); paintCalDot(); renderKids(); paintFamBar();
-  $("badgeChip").textContent = "🏅 " + (S.badges || 0);
+  $("badgeChip").innerHTML = `<i class="ci">🏅</i>${S.badges || 0}`;
   $("dirt").style.opacity = S.clean < 60 ? ((60 - S.clean) / 60).toFixed(2) : 0;
   $("feedTxt").textContent = `${food} 밥주기`;
 
@@ -1440,7 +1440,7 @@ function tickClock() {
   const night = h >= 19 || h < 6; let wl = night ? "🌙 맑음" : "☀️ 맑음";
   try { if (WX && WX !== "clear") wl = WX_LABEL[WX]; } catch (e) { }   // 날씨 불러오기 전엔 기본값
   const [wi, ...wn] = wl.split(" ");
-  $("clock").innerHTML = `${wi}<span class="wxN"> ${wn.join(" ")} ·</span> ${hhmm(d)}`;   // v42: 시간 + 날씨 한 칩 (모바일은 아이콘만)
+  $("clock").innerHTML = `<i class="ci">${wi}</i><span class="wxN">${wn.join(" ")} ·</span>${hhmm(d)}`;   // v42: 시간 + 날씨 한 칩 (모바일은 아이콘만)
   const wasN = document.body.classList.contains("night");
   document.body.classList.toggle("night", h >= 19 || h < 6);
   if (wasN !== (h >= 19 || h < 6)) try { paintNightLight(); } catch (e) { }
@@ -4190,7 +4190,7 @@ function gRoulette() {
    ========================================================= */
 const CHANGELOGS = [
   { v: "v42", items: [
-    "🪜 2층 다락을 옮겨도 아이가 다락 위로 올라가게 · 🎨 오늘의 미션 게이지 길게 · 어두운 모드 알림 색 · 상점 '보유 중' 중복",
+    "🎨 위쪽 칩 글씨 가운데 정렬 · 🪜 2층 다락을 옮겨도 아이가 다락 위로 올라가게 · 🎨 오늘의 미션 게이지 길게 · 어두운 모드 알림 색 · 상점 '보유 중' 중복",
     "🏆 전체 TOP 100에서도 누르면 🏠 놀러가기",
     "🏞 광장에서 친구를 누르면 🏠 놀러가기 · 👫 친구 신청 · ⋯ 신고/차단 메뉴 · 수다를 눌러도 똑같이",
     "👫 친구 코드는 - 없이 6자리 (소문자로 써도 돼) · 신청 결과가 친구 창 안에 바로 보여",
@@ -4390,7 +4390,7 @@ function openChangelog() {
   try { localStorage.setItem("seenVersion", APP_VERSION); } catch (e) {}
   $("verChip").classList.remove("new");
 }
-$("verChip").textContent = "🆕 " + APP_VERSION;
+$("verChip").innerHTML = `<i class="ci">🆕</i>${APP_VERSION}`;
 $("verChip").addEventListener("click", openChangelog);
 $("evChip")?.addEventListener("click", () => openEvents());
 function maybeShowChangelog() {
