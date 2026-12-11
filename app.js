@@ -70,7 +70,7 @@ function openUserMenu(t, mode = "menu") {
   openModal("🚨 신고하기", `${head}<p class="mnote">어떤 문제가 있었나요? 신고한 사람은 상대에게 알려지지 않아요.</p>
     <div class="repWhy" id="repWhy">${Object.entries(REPORT_WHY).map(([k, n]) => `<button data-w="${k}">${n}</button>`).join("")}</div>
     <textarea id="repMemo" maxlength="100" placeholder="(선택) 자세한 내용을 적어 주세요 · 100자까지"></textarea>
-    <label class="repBlk"><input type="checkbox" id="repAlso" checked> 이 사람 차단도 같이 하기</label>
+    <label class="repBlk"><input type="checkbox" id="repAlso" checked> 앞으로 이 사람의 글과 모습을 보지 않을래요 (차단)</label>
     <div class="mrow"><button class="ghost" id="repNo">취소</button><button class="go" id="repGo" disabled>🚨 신고 보내기</button></div>`);
   let why = null;
   $("repWhy").onclick = e => { const b = e.target.closest("[data-w]"); if (!b) return; why = b.dataset.w; $("repWhy").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); $("repGo").disabled = false; };
@@ -195,7 +195,7 @@ function openDeleteAccount() {
    - 광장·도시·낚시터는 채널마다 30명
    ========================================================= */
 const FRIEND_MAX = 100, CH_MAX = 30;
-const OG_CUT = new Date("2026-12-25T00:00:00+09:00").getTime();   // 이 날 전에 입양한 원래 친구들은 서로 자동으로 친구
+const OG_CUT = new Date("2026-12-11T00:00:00+09:00").getTime();   // v40: v38 배포일(12/11) 전에 입양한 원래 친구들만 서로 자동 친구 (새로 가입한 사람은 X)
 const OG_END = new Date("2027-01-31T00:00:00+09:00").getTime();   // 자동 친구 맺기는 이때까지만 (늦게 업데이트한 친구도 잡히게)
 const PUB_DROP = ["log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code"];
 let lastPubJ = "", devRows = [], topRows = [], topAt = 0, rScope = "friend";
@@ -216,7 +216,10 @@ function rebuildRows() {
   if (S && uid) m.set(uid, S);
   rows = [...m].map(([id, d]) => ({ id, d })).filter(r => !isBlocked(r.id)); rowsAt = Date.now();
   drawRank(); if (plazaOn) plazaSync(); if (cityOn) paintCityFriends(); paintRankAge(); paintChChip();
+  if ($("frBox")) { const sig = frSig(); if (sig !== frSigLast && !$("frIn")?.matches(":focus") && !$("frSend")?.disabled) paintFriends(); }   // v40: 친구 목록이 실제로 바뀔 때만 다시 그리기
 }
+let frSigLast = "";
+const frSig = () => friendIds().map(id => { const d = friendRows.get(id); return id + ":" + (d ? (d.name || "") + (Date.now() - (d.seen || 0) < PLAZA_ON_MS ? "on" + (d.ch || 0) : "off") : "-"); }).join("|") + "#" + freqIn.map(r => r.id).join(",") + "#" + freqOut.map(r => r.id).join(",");
 function chunks(a, n = 30) { const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; }
 function friendIds() { return [...new Set((S?.friends || []).filter(i => i && i !== uid))].slice(0, FRIEND_MAX); }
 function applyPub(q, ids) { for (const id of ids) friendRows.delete(id); q.docs.forEach(d => friendRows.set(d.id, d.data())); rebuildRows(); }
@@ -260,9 +263,18 @@ async function ensureCode() {
 const fmtCode = c => c ? c.slice(0, 3) + "-" + c.slice(3) : "…";
 /* 원래 친구들 자동 친구 (v38 이전 입양) */
 async function ogMigrate() {
-  if (!((S.born || 0) < OG_CUT) || Date.now() > OG_END) return;
+  if (Date.now() > OG_END) return;
+  // v40: 새로 가입했는데 원래 친구들이 자동으로 들어온 경우 되돌리기
+  if (!((S.born || 0) < OG_CUT)) {
+    if (S.ogSeen?.length) { const og = new Set(S.ogSeen); S.friends = (S.friends || []).filter(id => !og.has(id)); S.ogSeen = []; save(true); }
+    return;
+  }
   try {
     const q = await getDocs(query(collection(db, "pub"), where("og", "==", true)));
+    const ogNow = new Set(q.docs.map(d => d.id));
+    // v40: 예전에 자동으로 들어왔는데 이제 원래 친구가 아닌 사람(새 가입자)은 빼기
+    const wrong = (S.ogSeen || []).filter(id => !ogNow.has(id) && isFriend(id));
+    if (wrong.length) { S.friends = S.friends.filter(id => !wrong.includes(id)); S.ogSeen = S.ogSeen.filter(id => !wrong.includes(id)); }
     const seen = new Set(S.ogSeen || []), add = [];
     q.docs.forEach(d => { if (d.id !== uid && !seen.has(d.id)) { seen.add(d.id); if (!isBlocked(d.id) && !isFriend(d.id)) add.push(d.id); } });
     S.ogSeen = [...seen];
@@ -292,7 +304,7 @@ function listenFreq() {
     for (const d of q.docs) {
       const v = d.data();
       if (v.st === "ok") {
-        if (!isFriend(v.to)) { S.friends = [...(S.friends || []), v.to].slice(0, FRIEND_MAX); save(true); subFriends(); toast(`👫 ${v.toOwner || "친구"}네가 친구 신청을 받아줬어!`); }
+        if (!isFriend(v.to)) { S.friends = [...(S.friends || []), v.to].slice(0, FRIEND_MAX); save(true); subFriends(); toast(`👫 ${v.toOwner || "친구"}네가 친구 신청을 받아줬어!`); notify("👫 친구가 됐어!", `${v.toOwner || "친구"}네가 신청을 받아줬어`, "frok"); }
         deleteDoc(d.ref).catch(() => { }); continue;
       }
       if (v.st === "ask") freqOut.push({ id: d.id, ...v });
@@ -303,13 +315,13 @@ function listenFreq() {
 function paintFriendBadge() { const b = $("frBtn"); if (b) b.dataset.n = freqIn.length || ""; }
 async function sendFriendReq(code) {
   code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (code.length !== 6) { toast("친구 코드 6자리를 적어줘 (예: ABC-234)"); return; }
-  if (code === S.code) { toast("내 코드야 😆"); return; }
-  if ((S.friends || []).length >= FRIEND_MAX) { toast(`친구는 ${FRIEND_MAX}명까지야`); return; }
+  if (code.length !== 6) { toast("친구 코드 6자리를 적어줘 (예: ABC-234)"); return false; }
+  if (code === S.code) { toast("내 코드야 😆"); return false; }
+  if ((S.friends || []).length >= FRIEND_MAX) { toast(`친구는 ${FRIEND_MAX}명까지야`); return false; }
   try {
-    const c = await getDoc(doc(db, "codes", code)); if (!c.exists()) { toast("그런 코드가 없어… 다시 확인해줘"); return; }
-    await sendFriendReqTo(c.data().uid);
-  } catch (e) { console.error(e); toast("신청 실패… 잠시 후 다시 해줘"); }
+    const c = await getDoc(doc(db, "codes", code)); if (!c.exists()) { toast("그런 코드가 없어… 다시 확인해줘"); return false; }
+    return await sendFriendReqTo(c.data().uid);
+  } catch (e) { console.error(e); toast("신청 실패… 잠시 후 다시 해줘"); return false; }
 }
 // v40: uid로 바로 신청 (친구 집 구경에서)
 async function sendFriendReqTo(to, pv) {
@@ -330,8 +342,11 @@ async function sendFriendReqTo(to, pv) {
 const frBtnHTML = id => isFriend(id) ? `<button class="ghost" disabled>👫 친구</button>` : freqOut.some(r => r.to === id) ? `<button class="ghost" disabled>⏳ 신청함</button>` : freqIn.some(r => r.from === id) ? `<button class="go" id="vFr">👫 신청 수락</button>` : `<button class="go" id="vFr">👫 친구 신청</button>`;
 async function acceptFriend(r) {
   try {
-    await updateDoc(doc(db, "freq", r.id), { st: "ok" });
     if (!isFriend(r.from)) S.friends = [...(S.friends || []), r.from].slice(0, FRIEND_MAX);
+    freqIn = freqIn.filter(x => x.id !== r.id); paintFriendBadge();
+    if (!friendRows.has(r.from)) friendRows.set(r.from, { name: r.name, owner: r.owner, breed: r.breed, seen: Date.now() });   // 서버에서 받기 전에 바로 보이게
+    rebuildRows();
+    await updateDoc(doc(db, "freq", r.id), { st: "ok" });
     save(true); subFriends(); toast(`👫 ${r.owner}네랑 친구가 됐어!`);
   } catch (e) { console.error(e); toast("수락 실패… 잠시 후 다시 해줘"); }
 }
@@ -347,6 +362,7 @@ function openFriends() {
 }
 function paintFriends() {
   const box = $("frBox"); if (!box) return;
+  frSigLast = frSig();
   const fr = friendIds().map(id => ({ id, d: friendRows.get(id) })).sort((a, b) => (b.d?.seen || 0) - (a.d?.seen || 0));
   box.innerHTML = `<section class="frMe"><div><small>내 친구 코드</small><b class="frCode">${fmtCode(S.code)}</b></div><button class="go" id="frCopy">📋 복사 · 공유</button></section>
     <section class="frAdd"><input id="frIn" maxlength="7" placeholder="친구 코드 (예: ABC-234)" autocomplete="off"><button class="go" id="frSend">📨 신청</button></section>
@@ -360,8 +376,14 @@ function paintFriends() {
     const txt = `🐹 햄찌 키우기에서 같이 놀자! 내 친구 코드: ${fmtCode(S.code)}\n${location.origin}`;
     try { if (navigator.share) await navigator.share({ text: txt }); else { await navigator.clipboard.writeText(txt); toast("📋 복사했어!"); } } catch (e) { }
   };
-  $("frSend").onclick = () => sendFriendReq($("frIn").value);
-  $("frIn").addEventListener("keydown", e => { if (e.key === "Enter") sendFriendReq($("frIn").value); });
+  const goSend = async () => {                         // v40: 누르자마자 '보내는 중…' 표시
+    const b = $("frSend"); if (!b || b.disabled) return;
+    b.disabled = true; b.textContent = "⏳ 보내는 중…";
+    const ok = await sendFriendReq($("frIn").value);
+    if ($("frBox")) { if (ok) $("frIn").value = ""; paintFriends(); }
+  };
+  $("frSend").onclick = goSend;
+  $("frIn").addEventListener("keydown", e => { if (e.key === "Enter") goSend(); });
   box.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => acceptFriend(freqIn.find(r => r.id === b.dataset.ok)));
   box.querySelectorAll("[data-no]").forEach(b => b.onclick = () => deleteDoc(doc(db, "freq", b.dataset.no)).then(() => toast("거절했어")).catch(console.error));
   box.querySelectorAll("[data-cancel]").forEach(b => b.onclick = () => deleteDoc(doc(db, "freq", b.dataset.cancel)).then(() => toast("신청 취소")).catch(console.error));
@@ -494,8 +516,11 @@ function netState(on) {
     document.body.classList.add("netDown");
   } else {
     bar?.remove(); document.body.classList.remove("netDown");
-    toast("📶 다시 연결됐어요!");
-    if (S) { save(true); if (typeof pollRows === "function") pollRows(); }
+    if (S) {
+      const t0 = Date.now(); clearTimeout(saveT);
+      flush().then(() => toast(lastSavedAt >= t0 ? "📶 다시 연결됐어요! 💾 저장했어요" : "📶 다시 연결됐어요!"));
+      if (typeof pollRows === "function") pollRows();
+    } else toast("📶 다시 연결됐어요!");
   }
 }
 addEventListener("offline", () => netState(false));
@@ -1015,7 +1040,7 @@ function showScene(i) {
 function endPrologue() {
   clearInterval(typing);
   $("prologue").hidden = true; if (!S) $("adopt").hidden = false;
-  try { localStorage.setItem("seenPrologue", "1"); } catch (e) {}
+  try { localStorage.setItem("seenPrologue_" + (uid || ""), "1"); } catch (e) {}   // v40: 계정마다 (계정 삭제 후 새로 시작하면 다시 보여)
 }
 $("pNext").addEventListener("click", () => {
   if (typing) { clearInterval(typing); typing = null; $("pText").textContent = SCENES[pIdx].text; return; }
@@ -1061,7 +1086,7 @@ $("adoptForm").addEventListener("submit", e => {
 function save(now) { clearTimeout(saveT); if (now) flush(); else saveT = setTimeout(flush, 1200); }
 // Firestore는 값이 undefined인 칸이 있으면 저장을 통째로 거부 → 저장 전에 빼기
 const noUndef = o => Array.isArray(o) ? o.map(noUndef) : o && typeof o === "object" && o.constructor === Object ? Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => [k, noUndef(v)])) : o;
-let saveFails = 0;
+let saveFails = 0, lastSavedAt = 0;
 async function flush() {
   if (wiping) return;                                     // v37: 계정 삭제 중엔 저장 멈춤
   if (!S || !ref || adopting || (maintLock && !maintSaveOK)) return;   // v31: 서버 점검 중엔 저장 멈춤 (점검 보상 기운만 따로 저장)
@@ -1073,7 +1098,7 @@ async function flush() {
   try {
     if (pj !== lastPubJ) { const b = writeBatch(db); b.set(ref, next); b.set(doc(db, "pub", uid), pub); await b.commit(); lastPubJ = pj; }
     else await setDoc(ref, next);
-    lastRev = next.rev; S.rev = next.rev; S.dev = DEV_ID;
+    lastRev = next.rev; S.rev = next.rev; S.dev = DEV_ID; lastSavedAt = Date.now();
   }
   catch (e) {
     console.error(e);
@@ -3058,7 +3083,7 @@ function openVisit(id, fromPlaza = false) {
   $("vMsg").addEventListener("keydown", e => { if (e.key === "Enter") sendNote(id); });
   drawMyNotes(id);
   paintVisitBtns(id, d); fitScene(document.querySelector(".visitScene"));
-  const bindFr = () => { if ($("vFr")) $("vFr").onclick = async () => { $("vFr").disabled = true; await sendFriendReqTo(id, d); if ($("vFrBox")) { $("vFrBox").innerHTML = frBtnHTML(id); bindFr(); } }; };
+  const bindFr = () => { if ($("vFr")) $("vFr").onclick = async () => { $("vFr").disabled = true; $("vFr").textContent = "⏳ 보내는 중…"; await sendFriendReqTo(id, d); if ($("vFrBox")) { $("vFrBox").innerHTML = frBtnHTML(id); bindFr(); } }; };
   bindFr();
   $("vRep").onclick = () => openUserMenu({ id, owner: d.owner, name: d.name, breed: d.breed, kind: "user" }, "report");
   $("vBlk").onclick = () => openUserMenu({ id, owner: d.owner, name: d.name, breed: d.breed, kind: "user" }, "block");
@@ -4016,7 +4041,8 @@ const CHANGELOGS = [
     "🔔 친구 신청이 오면 알림이 떠 (알림 켜두면 폰으로도)",
     "🎣 낚시터에도 📍 지금 채널이 보여",
     "💡 친구 집에 놀러 가도 밤엔 그 방 조명이 켜져 있으면 밝게, 꺼져 있으면 어둡게",
-    "🚪 ⚙️ 설정에서도 로그아웃할 수 있어"] },
+    "🚪 ⚙️ 설정에서도 로그아웃할 수 있어",
+    "🐛 새로 가입한 사람한테 원래 친구들이 자동으로 들어가던 문제 수정 · 친구 신청할 때 '보내는 중…' 표시 · 수락하면 바로 목록에 떠 · 다시 연결되면 '저장했어요' 알림"] },
   { v: "v39", items: [
     "📶 인터넷이 끊기면 아래에 안내가 뜨고, 다시 연결되면 자동으로 저장해 · 처음부터 끊겨 있으면 '연결 확인' 화면",
     "⚡ 게임 파일을 압축해서 처음 켤 때 더 빨라 · 업데이트 확인할 때 쓰는 데이터도 확 줄였어",
@@ -4373,7 +4399,7 @@ onAuthStateChanged(auth, async user => {
     if (snap.exists()) { S = { ...snap.data() }; lastRev = S.rev || 0; await agreeGate(); startGame(); }
     else {
       await agreeGate();
-      let seen = false; try { seen = !!localStorage.getItem("seenPrologue"); } catch (e) {}
+      let seen = false; try { seen = !!localStorage.getItem("seenPrologue_" + uid); } catch (e) {}
       seen ? ($("adopt").hidden = false) : startPrologue();
     }
   } catch (e) {
