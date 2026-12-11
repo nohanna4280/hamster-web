@@ -1142,12 +1142,14 @@ function openSettings() {
     <div class="setRow"><div><b>🚫 차단 목록</b><small>차단한 사람의 수다·한마디·모습이 보이지 않아요</small></div><button class="ghost" id="setBlk">${(S?.blocked || []).length}명 관리</button></div>
     <div class="setRow"><div><b>📄 이용약관 · 운영정책</b></div><a class="ghost setLink" href="/terms.html" target="_blank" rel="noopener">보기</a></div>
     <div class="setRow"><div><b>🔒 개인정보처리방침</b></div><a class="ghost setLink" href="/privacy.html" target="_blank" rel="noopener">보기</a></div>
+    <div class="setRow"><div><b>✏️ 내 닉네임</b><small>${esc(S?.owner || "")}네 · 무료로 바꿀 수 있어요</small></div><button class="ghost" id="setName">바꾸기</button></div>
     <div class="setRow"><div><b>🚪 로그아웃</b><small>이 기기에서 로그아웃해요 (기록은 그대로 남아요)</small></div><button class="ghost" id="setOut">로그아웃</button></div>
     <div class="setRow"><div><b>🗑 계정·데이터 삭제</b><small>내 아이·기록·계정을 영구 삭제해요 (되돌릴 수 없어요)</small></div><button class="ghost danger" id="setDel">삭제하기</button></div>
     <p class="mnote">🌤 날씨 정보: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) · 햄찌 키우기 ${APP_VERSION} · 만든 사람 ${DEV_NAME}</p></div>`);
   $("setBlk").onclick = openBlockList;
   $("setNotif").onclick = async () => { await toggleNotif(); if (!$("modal").hidden && $("setNotif")) openSettings(); };
   $("setDel").onclick = openDeleteAccount;
+  if ($("setName")) $("setName").onclick = () => S ? openOwnerName() : toast("먼저 입양부터 해줘");
   $("setOut").onclick = () => { if (confirm("로그아웃할까요?")) $("logoutBtn").click(); };
   $("setTheme").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; document.documentElement.dataset.theme = b.dataset.v; try { localStorage.setItem("theme", b.dataset.v); } catch (er) { } paintTheme(); openSettings(); };
   $("setLow").onclick = () => { lowData = !lowData; try { localStorage.setItem("lowData", lowData ? "1" : "0"); } catch (er) { } paintLow(); syncRowsMode(); openSettings(); toast(lowData ? "📶 저데이터 모드 ON" : "📶 저데이터 모드 OFF"); };
@@ -2127,8 +2129,8 @@ function openShop(tab) {
     body = `</div><h4 class="shopSub">🧱 벽지</h4><div class="decoGrid">${Object.entries(WALLS).map(([k, t]) => tcard("wall", k, t)).join("")}</div>
       <h4 class="shopSub">🟫 바닥</h4><div class="decoGrid">${Object.entries(FLOORS).map(([k, t]) => tcard("floor", k, t)).join("")}`;
   }
-  if (shopTab === "special") body = `</div><p class="mnote">미니게임에서 좋은 기록을 내면 <b>🏅 뱃지</b>를 받아. 씨앗이나 뱃지로 살 수 있어! (내 뱃지 <b>🏅 ${S.badges || 0}</b>)</p><div class="decoGrid">${Object.entries(SPECIALS).map(([k, it]) => `<div class="dItem"><span class="dArt"><span class="upIcon">${it.i}</span></span><b>${it.n}</b><small class="ud">${it.d}</small>
-      ${k === "drink" ? `<small class="ud">오늘 ${drinkLeft()}/${DRINK_MAX}개 남음</small>` : ""}<button data-sp3="${k}" data-pay="seeds" ${k === "drink" && drinkLeft() <= 0 ? "disabled" : ""}>🌻 ${it.seeds}</button>${it.badges ? `<button data-sp3="${k}" data-pay="badges" class="bBadge">🏅 ${it.badges}</button>` : ""}</div>`).join("")}`;
+  if (shopTab === "special") body = `</div><p class="mnote">미니게임에서 좋은 기록을 내면 <b>🏅 뱃지</b>를 받아. 씨앗이나 뱃지로 살 수 있어! (내 뱃지 <b>🏅 ${S.badges || 0}</b>)</p><div class="decoGrid spGrid">${Object.entries(SPECIALS).map(([k, it]) => `<div class="dItem spItem"><span class="dArt"><span class="upIcon">${it.i}</span></span><b>${it.n}</b><small class="ud">${it.d}</small>
+      ${k === "drink" ? `<small class="spLeft">오늘 ${drinkLeft()}/${DRINK_MAX}개 남음</small>` : ""}<div class="spBuy"><button data-sp3="${k}" data-pay="seeds" ${k === "drink" && drinkLeft() <= 0 ? "disabled" : ""}>🌻 ${it.seeds}</button>${it.badges ? `<button data-sp3="${k}" data-pay="badges" class="bBadge">🏅 ${it.badges}</button>` : ""}</div></div>`).join("")}`;
   if (shopTab === "style") {                     // v32 🏠 인테리어 스타일: 벽지 + 바닥 + 가구 3개 = 한 세트
     const st = STYLES[styleSub], items = DECOS.filter(d => d.st === styleSub), ow = new Set(S.themes || []);
     const wOwn = ow.has("wall:" + st.wall), fOwn = ow.has("floor:" + st.floor), W = WALLS[st.wall], F = FLOORS[st.floor];
@@ -4040,6 +4042,8 @@ function gRoulette() {
 const CHANGELOGS = [
   { v: "v41", items: [
     "🎉 이벤트 창: 위쪽 🎉 이벤트 버튼 (📮 우체국에서도) · 새 이벤트가 열리면 알려주고 🎁 받기로 보상!",
+    "⚙️ 위쪽 이름·로그아웃 칩은 정리했어 · ✏️ 닉네임 바꾸기와 🚪 로그아웃은 ⚙️ 설정에서",
+    "✨ 특별 상점 카드 모양을 똑같이 맞췄어 · 📖 도감 지역 제목 간격 정리",
     "🎣 광장 연못 · 오락실 · 미니게임 낚시도 '🎣 낚시터 / 📖 그 지역 도감' 두 탭으로 (요리·낚싯대는 🏙 낚시 용품점에서)",
     "💌 친구 초대 이벤트: 내 초대 링크로 친구가 입양하면 서로 자동 친구 + 새 친구 🌻100 · 친구가 Lv.5 되면 새 친구 🌻200, 나는 🌻300 + 🏅1 (최대 10명)"] },
   { v: "v40", items: [
@@ -4396,7 +4400,7 @@ onAuthStateChanged(auth, async user => {
   ref = doc(db, "hamsters", uid);
   $("login").hidden = true;
   $("userName").textContent = (user.displayName || "나").slice(0, 10);
-  $("userChip").hidden = false;
+  // v41: 위쪽 이름·로그아웃 칩은 안 띄움 (닉네임 바꾸기·로그아웃은 ⚙️ 설정에서)
   if (user.email && DEV_EMAILS.includes(user.email.toLowerCase())) $("devBtn").hidden = false;
   // v37: 구글 이름(실명)을 닉네임 기본값으로 넣지 않음 (다른 사람한테 보이니까)
   $("status").textContent = "랭킹 연결됨 · 친구들과 실시간으로 겨루는 중";

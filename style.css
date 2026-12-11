@@ -1582,3 +1582,13 @@ body.hasNotice.hasMtDev #plaza,body.hasNotice.hasMtDev #city{top:calc(var(--ntH,
 /* v41: 박물관 도감 지역 제목 위·아래 여백 (앞 물고기 카드랑 안 붙게) */
 .fiH{margin:26px 0 10px!important;padding-top:14px;border-top:2px dashed var(--line)}
 .fiAll+.fiH,.fiTabs+.fiH,#mBody>.fiH:first-child{margin-top:10px!important;padding-top:0;border-top:0}
+/* v41: ✨ 특별 상점 카드 모양 통일 (설명 높이 고정 · 버튼은 항상 맨 아래 한 줄) */
+.dItem.spItem{display:flex;flex-direction:column;align-items:center}
+.dItem.spItem .dArt{height:64px;display:grid;place-items:center}
+.dItem.spItem .ud{min-height:3.1em;display:flex;align-items:flex-start;justify-content:center}
+.dItem.spItem .spLeft{display:block;font-size:12px;color:var(--coral);margin:-2px 0 4px}
+.dItem.spItem .spBuy{margin-top:auto;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:6px}
+.dItem.spItem .spBuy button{margin:0;width:100%;min-height:42px}
+.dItem.spItem .spBuy button:only-child{grid-column:1/-1}
+.decoGrid.spGrid{grid-auto-rows:1fr}
+#userChip{display:none!important}
