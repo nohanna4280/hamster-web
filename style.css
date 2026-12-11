@@ -1803,3 +1803,13 @@ header{margin-bottom:14px}
 .vGdC.ripe{box-shadow:0 0 0 2px #ffc928 inset}
 .vGdC i{position:absolute;top:-6px;right:-5px;font-style:normal;font-size:12px}
 .vGdBox button{font-size:13px;min-height:34px}
+/* 텃밭 칸 배경: 흰색 → 풀밭 톤으로 (박스랑 어울리게) */
+.vGdC{background:light-dark(#dcefc6,#35472f);border:1.5px solid light-dark(#bfdca2,#4f6a44)}
+.gdCell{background:light-dark(#f3f9ea,#33432d);border:2px solid light-dark(#cfe6b6,#4f6a44)}
+.gdCell.ripe{background:light-dark(#fff8dc,#4a4426)}
+/* 텃밭 칸 간격: 위는 여유 있게, 글씨-버튼은 가깝게 */
+.gdCell{padding:14px 8px 10px;gap:6px;justify-content:flex-start}
+.gdArt{height:70px;padding-top:4px;box-sizing:border-box}
+.gdCell small{min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.3}
+.gdCell button{margin-top:2px}
+@media(max-width:600px){.gdArt{height:58px}.gdCell{padding:10px 5px 8px}}

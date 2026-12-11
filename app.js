@@ -6961,7 +6961,7 @@ function openGarden() {
   if (!S) return;
   const g = gd(), td = dayKey();
   const cell = (p, i) => {
-    const st = !p ? "빈 땅" : gdRipe(p) ? "활짝 폈어! 수확하자" : `물 ${p.g}/${GD_DAYS}일${p.w === td ? " · 오늘 물 줬어 💧" : " · 목말라…"}`;
+    const st = !p ? "빈 땅" : gdRipe(p) ? "활짝 폈어! 🌻" : `물 ${p.g}/${GD_DAYS}일 · ${p.w === td ? "촉촉해 💧" : "목말라…"}`;
     const btn = !p ? `<button class="go" data-gp="${i}">🌱 심기 <small>🌻${GD_PLANT}</small></button>`
       : gdRipe(p) ? `<button class="go gdHarv" data-gh="${i}">🌻 수확</button>`
       : p.w === td ? `<button class="ghost" disabled>💧 내일 또</button>` : `<button class="gdWat" data-gw="${i}">💧 물 주기</button>`;
