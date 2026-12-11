@@ -938,7 +938,7 @@ const SCENES = [
   { who: "", text: "비가 추적추적 내리는 저녁, 집에 가는 길.",
     svg: () => `<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges"><rect width="160" height="90" fill="#1c1a33"/>${town(.35)}<rect y="70" width="160" height="20" fill="#3a3550"/><rect y="70" width="160" height="2" fill="#57507a"/><rect x="74" y="56" width="4" height="14" fill="#151325"/><path d="M66 56Q76 44 86 56Z" fill="#ff7f6b"/><rect x="75" y="52" width="2" height="5" fill="#151325"/><rect x="40" y="78" width="30" height="2" fill="#6a6390" opacity=".6"/></svg>`, rain: 50 },
   { who: "", text: "늘 그냥 지나치던 골목 끝에, 오늘따라 작은 불빛이 켜져 있었어.",
-    svg: () => `<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges"><rect width="160" height="90" fill="#1c1a33"/>${town(.15)}<rect x="44" y="24" width="72" height="50" fill="#f6d3b0"/><rect x="40" y="20" width="80" height="6" fill="#ff7f6b"/><rect x="50" y="10" width="60" height="11" rx="2" fill="#fff3c4"/><text x="80" y="18" text-anchor="middle" font-family="Jua" font-size="7" fill="#6b4231">작은친구 입양센터</text><rect x="50" y="34" width="34" height="24" fill="#ffd27a"/><rect x="66" y="34" width="2" height="24" fill="#c98a6b"/><rect x="92" y="38" width="16" height="36" fill="#8a5a3c"/><rect x="104" y="56" width="2" height="2" fill="#ffd27a"/><rect y="74" width="160" height="16" fill="#3a3550"/><rect x="48" y="74" width="40" height="4" fill="#ffd27a" opacity=".35"/></svg>`, rain: 40 },
+    svg: () => `<svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges"><rect width="160" height="90" fill="#1c1a33"/>${town(.15)}<rect x="44" y="24" width="72" height="50" fill="#f6d3b0"/><rect x="40" y="20" width="80" height="6" fill="#ff7f6b"/><rect x="50" y="10" width="60" height="11" rx="2" fill="#fff3c4"/><text x="80" y="18" text-anchor="middle" font-family="Jua, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="7" fill="#6b4231">작은친구 입양센터</text><rect x="50" y="34" width="34" height="24" fill="#ffd27a"/><rect x="66" y="34" width="2" height="24" fill="#c98a6b"/><rect x="92" y="38" width="16" height="36" fill="#8a5a3c"/><rect x="104" y="56" width="2" height="2" fill="#ffd27a"/><rect y="74" width="160" height="16" fill="#3a3550"/><rect x="48" y="74" width="40" height="4" fill="#ffd27a" opacity=".35"/></svg>`, rain: 40 },
   { who: "", text: "문을 열자, 작은 상자들 안에서 반짝이는 눈들이 일제히 나를 바라봤어.",
     svg: () => {
       let boxes = "";
@@ -3861,7 +3861,7 @@ function wheelSVG() {
   return `<svg viewBox="0 0 200 200" class="wheelSvg" id="wheelSvg">${WHEEL.map((w, i) => {
     const [x1, y1] = pt(i * seg), [x2, y2] = pt((i + 1) * seg), mid = i * seg + seg / 2;
     return `<path d="M100 100 L${x1} ${y1} A100 100 0 0 1 ${x2} ${y2} Z" fill="${w.c}" stroke="#c98a6b" stroke-width="1.5"/>
-      <text x="100" y="30" transform="rotate(${mid} 100 100)" text-anchor="middle" font-family="Jua" font-size="13" fill="#4a2c25">${w.txt}</text>`;
+      <text x="100" y="30" transform="rotate(${mid} 100 100)" text-anchor="middle" font-family="Jua, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="13" fill="#4a2c25">${w.txt}</text>`;
   }).join("")}<circle cx="100" cy="100" r="16" fill="#ffd27a" stroke="#c98a6b" stroke-width="3"/><circle cx="100" cy="100" r="5" fill="#6b4231"/></svg>`;
 }
 /* =========================================================
@@ -6005,15 +6005,15 @@ async function drawPhoto(cv) {
   };
   if (ph.pose === "duo" && S.pet2) { await one(S.breed, S.acc, false, W * .29, W * .4, 0); await one(S.pet2.breed, S.pet2.acc, false, W * .71, W * .4, 0); }
   else await one(S.breed, S.acc, ph.pose === "sleep", W / 2, W * .58, ph.pose === "jump" ? H * .12 : 0);
-  if (ph.pose === "sleep") { c.font = "bold 40px Jua, sans-serif"; c.fillStyle = "#8a9ad0"; c.fillText("Z z z", W * .66, H * .3); }
+  if (ph.pose === "sleep") { c.font = "bold 40px Jua, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"; c.fillStyle = "#8a9ad0"; c.fillText("Z z z", W * .66, H * .3); }
   if (ph.deco) { c.font = "40px serif"; [["✨", .1, .14], ["💕", .86, .3], ["⭐", .14, .5], ["✨", .82, .62]].forEach(([e, x, y]) => c.fillText(e, W * x, H * y)); }
   if (ph.tag) {
     const L = lvl(S.exp).l, d = new Date(), txt = `${ph.pose === "duo" && S.pet2 ? `${S.name} & ${S.pet2.name}` : S.name} · Lv.${L}`;
-    c.font = "bold 34px Jua, sans-serif"; const tw = c.measureText(txt).width;
+    c.font = "bold 34px Jua, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"; const tw = c.measureText(txt).width;
     c.fillStyle = "rgba(255,255,255,.92)"; const bx = W / 2 - tw / 2 - 24, by = H * .86; c.beginPath(); c.roundRect(bx, by, tw + 48, 56, 28); c.fill();
     c.strokeStyle = "#ef9f8c"; c.lineWidth = 4; c.stroke();
     c.fillStyle = "#5a3a2c"; c.textAlign = "center"; c.fillText(txt, W / 2, by + 40);
-    c.font = "20px Jua, sans-serif"; c.fillStyle = ph.bg === "night" ? "#fff" : "#9a7a6a"; c.fillText(`${S.owner || ""}네 · ${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} · 🐹 햄찌 키우기`, W / 2, H - 14); c.textAlign = "left";
+    c.font = "20px Jua, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"; c.fillStyle = ph.bg === "night" ? "#fff" : "#9a7a6a"; c.fillText(`${S.owner || ""}네 · ${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} · 🐹 햄찌 키우기`, W / 2, H - 14); c.textAlign = "left";
   }
 }
 async function openPhoto() {
