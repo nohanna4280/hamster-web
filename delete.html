@@ -41,15 +41,18 @@
 </div>
 
 <p id="msg"></p>
-<p class="meta">로그인이 안 되거나 문제가 있으면 <a href="mailto:hannano7278@gmail.com?subject=%EA%B3%84%EC%A0%95%20%EC%82%AD%EC%A0%9C%20%EC%9A%94%EC%B2%AD">hannano7278@gmail.com</a>으로 "계정 삭제 요청"과 가입한 구글 이메일을 보내 주세요. 7일 안에 처리해 드려요. · <a href="/privacy.html">개인정보처리방침</a></p>
+<p class="meta">로그인이 안 되거나 문제가 있으면 <a href="mailto:hamzzi.post@gmail.com?subject=%EA%B3%84%EC%A0%95%20%EC%82%AD%EC%A0%9C%20%EC%9A%94%EC%B2%AD">hamzzi.post@gmail.com</a>으로 "계정 삭제 요청"과 가입한 구글 이메일을 보내 주세요. 7일 안에 처리해 드려요. · <a href="/privacy.html">개인정보처리방침</a></p>
 </main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js";
+import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
+import { firebaseConfig, appCheckKey, appCheckType } from "./firebase-config.js";
 import { wipeAccount } from "./account.js";
-const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+const app = initializeApp(firebaseConfig);
+if (appCheckKey) try { initializeAppCheck(app, { provider: appCheckType === "enterprise" ? new ReCaptchaEnterpriseProvider(appCheckKey) : new ReCaptchaV3Provider(appCheckKey), isTokenAutoRefreshEnabled: true }); } catch (e) { console.error(e); }
+const auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id), msg = (t, c = "") => { $("msg").textContent = t; $("msg").className = c; };
 const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" });
 $("login").onclick = () => signInWithPopup(auth, p).catch(e => msg("로그인 실패: " + e.code, "err"));

@@ -1529,3 +1529,17 @@ body.hasNotice.hasMtDev #plaza,body.hasNotice.hasMtDev #city{top:calc(var(--ntH,
 .pzChip.chChip:hover{border-color:var(--coral)}
 .chCaret{font-style:normal;font-size:11px;color:var(--sub,#a08377);transform:translateY(1px)}
 @media(max-width:600px){.pzChip.chChip{font-size:12px;padding:3px 8px 3px 9px}}
+
+/* ===== v39 📶 인터넷 끊김 ===== */
+#netBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9000;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;background:#4a2c25;color:#fff;border-radius:18px;padding:10px 10px 10px 14px;box-shadow:0 6px 18px rgb(0 0 0/.25);display:flex;align-items:center;gap:10px}
+#netBar .nbIco{font-size:20px;flex:none}
+#netBar .nbTx{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+#netBar .nbTx b{font-weight:400;font-size:14px;white-space:nowrap}
+#netBar .nbTx small{font-size:12px;opacity:.8;white-space:nowrap}
+#netBar button{flex:none;white-space:nowrap;min-height:34px;padding:0 14px;border-radius:999px;background:#fff;color:#4a2c25;font-size:13px;border:0;cursor:pointer}
+#bootOff{position:fixed;inset:0;z-index:99999;background:var(--bg,#fff3ea);display:grid;place-items:center;padding:20px;text-align:center}
+#bootOff .boBox{max-width:340px}#bootOff .boIco{font-size:56px}
+#bootOff h2{font-family:var(--fT);color:var(--coral,#ff8a73);margin:8px 0}
+#bootOff p{color:var(--ink,#4a2c25);line-height:1.6}
+#bootOff button{margin-top:10px;font:18px var(--fT);background:var(--coral,#ff8a73);color:#fff;border:0;border-radius:14px;padding:12px 22px;cursor:pointer}
+@media(max-width:600px){#netBar{bottom:70px}}

@@ -11,3 +11,8 @@ export const firebaseConfig = {
 
 // 개발자 테스트 메뉴(동물 바꾸기 등)를 볼 수 있는 구글 계정 이메일
 export const devEmails = ["hannano7278@gmail.com"];
+
+// v39 🛡 App Check (선택): reCAPTCHA 사이트 키를 넣으면 켜져. 비워두면 꺼진 상태.
+//  - reCAPTCHA v3 키면 appCheckType = "v3", reCAPTCHA Enterprise 키면 "enterprise"
+export const appCheckKey = "";
+export const appCheckType = "v3";

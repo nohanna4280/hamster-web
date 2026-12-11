@@ -1,8 +1,8 @@
 /* 햄찌 키우기 서비스 워커 (v26)
    - 앱처럼 설치(PWA)용 + 알림 표시용
    - 항상 "네트워크 먼저" → 업데이트가 바로 반영되고, 오프라인일 때만 캐시 사용 */
-const CACHE = "hamster-v37";
-const CORE = ["/", "/index.html", "/style.css", "/app.js", "/firebase-config.js", "/account.js", "/favicon.png", "/icon-192.png"];
+const CACHE = "hamster-v39";
+const CORE = ["/", "/index.html", "/style.min.css", "/app.min.js", "/firebase-config.js", "/account.js", "/favicon.png", "/icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

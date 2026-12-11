@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, documentId, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, writeBatch, serverTimestamp, getCountFromServer, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 import * as CFG from "./firebase-config.js";
 import { wipeAccount } from "./account.js";
 // 모바일 로그인 오류(missing initial state) 해결:
@@ -10,6 +11,12 @@ if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) firebaseConfig.authDo
 const DEV_EMAILS = (CFG.devEmails || []).map(e => String(e).toLowerCase());
 
 const fbApp = initializeApp(firebaseConfig);
+// v39 🛡 App Check: firebase-config.js 에 appCheckKey 를 넣으면 켜져 (우리 사이트에서 온 요청만 DB 사용)
+if (CFG.appCheckKey) {
+  try { initializeAppCheck(fbApp, { provider: CFG.appCheckType === "enterprise" ? new ReCaptchaEnterpriseProvider(CFG.appCheckKey) : new ReCaptchaV3Provider(CFG.appCheckKey), isTokenAutoRefreshEnabled: true }); }
+  catch (e) { console.error("App Check", e); }
+}
+window.__hzStarted = true;                                // v39: 오프라인 첫 화면 판단용
 const auth = getAuth(fbApp);
 const db = getFirestore(fbApp);
 
@@ -454,6 +461,27 @@ async function loadDevRows() {
   try { const q = await getDocs(collection(db, "hamsters")); devRows = q.docs.map(d => ({ id: d.id, d: d.data() })); }
   catch (e) { console.error(e); devRows = rows; }
 }
+
+/* 📶 v39 인터넷 끊김: 위에 띠 + 다시 연결되면 자동 저장·새로고침 */
+let netDown = false;
+function netState(on) {
+  if (on === !netDown) return;
+  netDown = !on;
+  let bar = $("netBar");
+  if (netDown) {
+    if (!bar) { bar = document.createElement("div"); bar.id = "netBar"; bar.setAttribute("role", "status"); document.body.appendChild(bar); }
+    bar.innerHTML = `<span class="nbIco">📶</span><span class="nbTx"><b>인터넷 연결이 끊겼어요</b><small>연결되면 자동으로 저장돼요</small></span><button id="netRetry">다시 시도</button>`;
+    $("netRetry").onclick = () => { if (navigator.onLine) netState(true); else toast("아직 연결되지 않았어요 · 와이파이나 데이터를 확인해 주세요"); };
+    document.body.classList.add("netDown");
+  } else {
+    bar?.remove(); document.body.classList.remove("netDown");
+    toast("📶 다시 연결됐어요!");
+    if (S) { save(true); if (typeof pollRows === "function") pollRows(); }
+  }
+}
+addEventListener("offline", () => netState(false));
+addEventListener("online", () => netState(true));
+if (!navigator.onLine) setTimeout(() => netState(false), 0);
 
 /* 📱 안드로이드 뒤로가기: 앱이 꺼지지 않고 창·광장·도시를 하나씩 닫기 */
 let navPushed = false, navIgnore = false, navT = 0;
@@ -1031,7 +1059,7 @@ async function flush() {
   catch (e) {
     console.error(e);
     if (e.code === "permission-denied") await syncFromServer();     // 다른 기기에서 더 최신 기록이 저장됨
-    else { saveFails++; toast("저장 실패… 잠시 후 다시 시도할게"); }
+    else { saveFails++; if (!navigator.onLine || e.code === "unavailable") { netState(false); pending = true; } else toast("저장 실패… 잠시 후 다시 시도할게"); }
   }
   writing = false;
   if (pending) { pending = false; flush(); }
@@ -1068,7 +1096,7 @@ function openSettings() {
     <div class="setRow"><div><b>📄 이용약관 · 운영정책</b></div><a class="ghost setLink" href="/terms.html" target="_blank" rel="noopener">보기</a></div>
     <div class="setRow"><div><b>🔒 개인정보처리방침</b></div><a class="ghost setLink" href="/privacy.html" target="_blank" rel="noopener">보기</a></div>
     <div class="setRow"><div><b>🗑 계정·데이터 삭제</b><small>내 아이·기록·계정을 영구 삭제해요 (되돌릴 수 없어요)</small></div><button class="ghost danger" id="setDel">삭제하기</button></div>
-    <p class="mnote">🌤 날씨 정보: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) · 햄찌 키우기 ${APP_VERSION}</p></div>`);
+    <p class="mnote">🌤 날씨 정보: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) · 햄찌 키우기 ${APP_VERSION} · 만든 사람 ${DEV_NAME}</p></div>`);
   $("setBlk").onclick = openBlockList;
   $("setNotif").onclick = async () => { await toggleNotif(); if (!$("modal").hidden && $("setNotif")) openSettings(); };
   $("setDel").onclick = openDeleteAccount;
@@ -3300,8 +3328,8 @@ function listenNotes() {
    ========================================================= */
 let buildSig = null, updateShown = false;
 async function siteSig() {
-  const files = ["index.html", "app.js", "style.css"];
-  const texts = await Promise.all(files.map(f => fetch(`${f}?v=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.text() : "")));
+  // v39: index.html 만 받아서 비교 (안에 ?v=버전이 있어서 배포하면 바뀜) · 예전엔 3분마다 app.js·style.css 통째로 받아서 데이터 많이 씀
+  const texts = [await fetch(`index.html?v=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.text() : "")];
   let h = 0; for (const ch of texts.join("|")) h = (h * 31 + ch.charCodeAt(0)) | 0;
   return h;
 }
@@ -3321,7 +3349,7 @@ async function checkUpdate() {
   } catch (e) { /* 오프라인 등 */ }
 }
 checkUpdate();
-setInterval(checkUpdate, 3 * 60 * 1000);
+setInterval(checkUpdate, 5 * 60 * 1000);
 document.addEventListener("visibilitychange", checkUpdate);
 
 /* =========================================================
@@ -3958,6 +3986,10 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v39", items: [
+    "📶 인터넷이 끊기면 아래에 안내가 뜨고, 다시 연결되면 자동으로 저장해 · 처음부터 끊겨 있으면 '연결 확인' 화면",
+    "⚡ 게임 파일을 압축해서 처음 켤 때 더 빨라 · 업데이트 확인할 때 쓰는 데이터도 확 줄였어",
+    "🛡 보안 강화 준비 (App Check)"] },
   { v: "v38", items: [
     "👫 친구 코드: 랭킹 옆 👫 친구 버튼에서 내 코드(예: ABC-234)를 보내고, 친구 코드를 넣어서 신청 → 수락하면 친구! (최대 100명) · 원래 같이 하던 친구들은 자동으로 친구가 돼",
     "🏆 랭킹은 👫 친구 랭킹 + 🌍 전체 TOP 100",
@@ -4117,7 +4149,8 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v38";
+const APP_VERSION = "v39";
+const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
 function openChangelog() {
@@ -4627,7 +4660,7 @@ function showMail() {
   if (!$("modal").hidden) { setTimeout(showMail, 4000); return; }
   const { ref, v } = mailQueue[0], lines = giftLines(v.items);
   openModal("📬 운영자 선물이 도착했어!", `<div class="mailCard">
-      <p class="mailFrom">From. ${esc(v.from || "운영자")} <small>${new Date(v.t).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</small></p>
+      <p class="mailFrom">From. ${esc(v.from || OP_NAME)} <small>${new Date(v.t).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</small></p>
       ${v.msg ? `<p class="mailMsg">${esc(v.msg).replace(/\n/g, "<br>")}</p>` : ""}
       ${lines.length ? `<ul class="mailItems">${lines.map(l => `<li>${l}</li>`).join("")}</ul>` : ""}
     </div>
@@ -4680,7 +4713,7 @@ async function openMailbox() {
     box.innerHTML = list.map((m, i) => {
       const lines = giftLines(m.v.items);
       return `<div class="mailCard ${m.v.claimed ? "got" : "isNew"}">${m.v.claimed ? "" : `<span class="mailRibbon">NEW</span>`}
-        <p class="mailFrom">From. ${esc(m.v.from || "운영자")} <small>${mailDate(m.v.t)}</small>${m.v.claimed ? `<span class="mailSt">✅ 받음${m.v.claimedAt ? " · " + mailDate(m.v.claimedAt) : ""}</span>` : `<span class="mailSt new">🎁 안 받음</span>`}</p>
+        <p class="mailFrom">From. ${esc(m.v.from || OP_NAME)} <small>${mailDate(m.v.t)}</small>${m.v.claimed ? `<span class="mailSt">✅ 받음${m.v.claimedAt ? " · " + mailDate(m.v.claimedAt) : ""}</span>` : `<span class="mailSt new">🎁 안 받음</span>`}</p>
         ${m.v.msg ? `<p class="mailMsg">${esc(m.v.msg).replace(/\n/g, "<br>")}</p>` : ""}
         ${lines.length ? `<ul class="mailItems">${lines.map(l => `<li>${l}</li>`).join("")}</ul>` : ""}
         ${m.v.claimed ? "" : `<div class="mrow"><button class="go" data-get="${i}">${lines.length ? "🎁 받기" : "확인"}</button></div>`}
@@ -4727,7 +4760,7 @@ async function openGiftSend(pre = {}) {
     if (!confirm(`${to.length}명에게 보낼까?\n\n${giftLines(items).join("\n") || "(편지만)"}`)) return;
     $("gsSend").disabled = true;
     try {
-      const v = { from: "운영자 " + (S?.owner || ""), msg, items, t: Date.now(), claimed: false };
+      const v = { from: OP_NAME, msg, items, t: Date.now(), claimed: false };
       await Promise.all(to.map(id => addDoc(collection(db, "hamsters", id, "mail"), v)));
       if (pre.askId) await updateDoc(doc(db, "inquiries", pre.askId), { status: "done", reply: pre.reply || msg || "처리했어!", replyAt: Date.now(), gift: giftLines(items).join(", ") });
       toast(`📬 ${to.length}명에게 보냈어!`);
@@ -4794,7 +4827,7 @@ function askItem(a, admin = false) {
       <span class="askSt">${a.v.status === "done" ? "✅ 답변 완료" : "⏳ 확인 중"}</span></div>
     <p class="askBody">${esc(a.v.text).replace(/\n/g, "<br>")}</p>
     ${admin && a.v.diag ? `<details class="bugDiag"><summary>📎 기기 정보 · 최근 에러</summary><pre>${esc(a.v.diag)}</pre></details>` : ""}
-    ${a.v.reply ? `<p class="askReply"><b>운영자</b> ${esc(a.v.reply).replace(/\n/g, "<br>")}${a.v.gift ? `<br><small>📬 보낸 선물: ${esc(a.v.gift)}</small>` : ""}</p>` : ""}
+    ${a.v.reply ? `<p class="askReply"><b>📮 ${OP_NAME}</b> ${esc(a.v.reply).replace(/\n/g, "<br>")}${a.v.gift ? `<br><small>📬 보낸 선물: ${esc(a.v.gift)}</small>` : ""}</p>` : ""}
     ${admin ? `<div class="askAct"><button data-gift="${a.id}">📬 답장 + 선물</button><button data-reply="${a.id}">💬 답장만</button>${a.v.status === "done" ? "" : `<button data-done="${a.id}">✅ 완료 표시</button>`}<button data-del="${a.id}">🗑</button></div>` : ""}
   </div>`;
 }

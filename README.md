@@ -239,3 +239,9 @@ owner, name, breed(golden/jungle/choco/panda/pudding/guinea/frog/hedgehog/sugar)
 hunger, happy, clean, energy, seeds, exp, born, last, lastDaily, sleeping, log[]
 
 ※ 익명 로그인 때 만든 아이는 uid가 달라서 안 이어짐 (Firestore에서 지워도 됨)
+
+## v39 — 압축 빌드
+- 실제로 불러오는 파일은 `app.min.js`, `style.min.css` (압축본). 원본은 `app.js`, `style.css`
+- 원본을 고치면 `sh build.sh` 로 압축본을 다시 만들어야 해 (Node 필요)
+- App Check: `firebase-config.js` 의 `appCheckKey` 에 reCAPTCHA 사이트 키를 넣으면 켜짐
+- (v38에서 데스크톱 펫 · pet.html · desktop/ 폴더는 삭제됨)

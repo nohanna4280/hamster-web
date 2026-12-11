@@ -15,7 +15,7 @@
 <meta name="description" content="친구들이랑 랭킹으로 겨루는 픽셀 햄스터 · 작은 동물 키우기">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=38.10">
+<link rel="stylesheet" href="style.min.css?v=39.2">
 <script>/* v31 화면 모드: 기본은 밝게 (휴대폰이 다크모드여도) */try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
@@ -197,6 +197,17 @@
 <div id="toast"></div>
 <button id="devBtn" hidden>🛠 개발자</button>
 
-<script type="module" src="app.js?v=38.10"></script>
+<script>
+/* v39 📶 처음 켤 때 인터넷이 없어서 게임을 못 불러오면 안내 화면 */
+(function(){
+  function show(){ if (window.__hzStarted || document.getElementById("bootOff")) return;
+    var d=document.createElement("div"); d.id="bootOff";
+    d.innerHTML='<div class="boBox"><div class="boIco">📶</div><h2>인터넷 연결을 확인해 주세요</h2><p>햄찌를 불러오려면 인터넷이 필요해요.<br>와이파이나 모바일 데이터를 켠 뒤 다시 시도해 주세요.</p><button onclick="location.reload()">🔄 다시 시도</button></div>';
+    document.body.appendChild(d); }
+  setTimeout(function(){ if(!window.__hzStarted) show(); }, navigator.onLine ? 12000 : 1500);
+  addEventListener("online", function(){ if(document.getElementById("bootOff")) location.reload(); });
+})();
+</script>
+<script type="module" src="app.min.js?v=39.2"></script>
 </body>
 </html>
