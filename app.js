@@ -74,7 +74,7 @@ function openUserMenu(t, mode = "menu") {
         kind: t.kind || "user", text: String(t.text || "").slice(0, 100), msgId: t.msgId || "", why, memo: ($("repMemo").value || "").trim().slice(0, 100), t: Date.now(), status: "open" });
       if ($("repAlso").checked && !isBlocked(t.id)) { S.blocked = [...(S.blocked || []), { id: t.id, owner: String(t.owner || "").slice(0, 10), name: String(t.name || "").slice(0, 10), t: Date.now() }]; save(true); refreshBlocked(); }
       toast("🚨 신고가 접수됐어요. 운영자가 확인할게요, 고마워요!"); closeModal();
-    } catch (e) { console.error(e); toast("신고를 보내지 못했어요. 잠시 후 다시 해 주세요 (계속 안 되면 🙋 문의 게시판으로)"); $("repGo").disabled = false; }
+    } catch (e) { console.error(e); toast("신고를 보내지 못했어요. 잠시 후 다시 해 주세요 (계속 안 되면 📮 우체국 → 🙋 문의 게시판으로)"); $("repGo").disabled = false; }
   };
 }
 function refreshBlocked() {
@@ -1060,6 +1060,8 @@ function openSettings() {
       <button class="tgl" id="setLow" aria-pressed="${lowData}"><i></i></button></div>
     <div class="setRow"><div><b>📅 출석 달력 자동으로 열기</b><small>날짜가 바뀌고 처음 들어오면 달력이 떠</small></div>
       <button class="tgl" id="setCal" aria-pressed="${calAutoOn}"><i></i></button></div>
+    <div class="setRow"><div><b>🔔 알림</b><small>${notifState().t}</small></div>
+      <button class="tgl" id="setNotif" aria-pressed="${notifOn()}" ${notifState().ok ? "" : "disabled"}><i></i></button></div>
     <p class="mnote">위 설정은 이 기기에만 저장돼 (휴대폰·컴퓨터 따로)</p>
     <h4 class="setH">🔐 계정 · 안전</h4>
     <div class="setRow"><div><b>🚫 차단 목록</b><small>차단한 사람의 수다·한마디·모습이 보이지 않아요</small></div><button class="ghost" id="setBlk">${(S?.blocked || []).length}명 관리</button></div>
@@ -1068,6 +1070,7 @@ function openSettings() {
     <div class="setRow"><div><b>🗑 계정·데이터 삭제</b><small>내 아이·기록·계정을 영구 삭제해요 (되돌릴 수 없어요)</small></div><button class="ghost danger" id="setDel">삭제하기</button></div>
     <p class="mnote">🌤 날씨 정보: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) · 햄찌 키우기 ${APP_VERSION}</p></div>`);
   $("setBlk").onclick = openBlockList;
+  $("setNotif").onclick = async () => { await toggleNotif(); if (!$("modal").hidden && $("setNotif")) openSettings(); };
   $("setDel").onclick = openDeleteAccount;
   $("setTheme").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; document.documentElement.dataset.theme = b.dataset.v; try { localStorage.setItem("theme", b.dataset.v); } catch (er) { } paintTheme(); openSettings(); };
   $("setLow").onclick = () => { lowData = !lowData; try { localStorage.setItem("lowData", lowData ? "1" : "0"); } catch (er) { } paintLow(); syncRowsMode(); openSettings(); toast(lowData ? "📶 저데이터 모드 ON" : "📶 저데이터 모드 OFF"); };
@@ -3258,7 +3261,7 @@ async function drawMyNotes(id) {
 async function sendNote(id) {
   const d = friendOf(id), msg = ($("vMsg").value || "").trim().slice(0, 30);
   if (!msg) { toast("한마디를 적어줘!"); $("vMsg").focus(); return; }
-  if (banned) { toast("⛔ 운영정책 위반으로 한마디가 제한되었어요. 이의 신청은 🙋 문의 게시판으로 해 주세요"); return; }
+  if (banned) { toast("⛔ 운영정책 위반으로 한마디가 제한되었어요. 이의 신청은 🏙 도시 → 📮 우체국 → 🙋 문의 게시판으로 해 주세요"); return; }
   if (hasBad(msg)) { toast("고운 말을 써줘 🙏"); return; }
   $("vSend").disabled = true;
   try {
@@ -3961,6 +3964,7 @@ const CHANGELOGS = [
     "📡 광장·도시·낚시터에 채널이 생겼어 (한 채널 30명) · 친구 있는 채널로 먼저 들어가고, 📡 버튼으로 채널을 옮길 수 있어 · 광장 수다는 같은 채널끼리 (최근 2시간)",
     "🔐 내 전체 기록은 나만 볼 수 있고, 다른 사람한테는 이름·모습·방 꾸미기 같은 공개 정보만 보여",
     "🛡 씨앗·경험치를 한 번에 이상하게 많이 늘리는 저장은 서버에서 막아",
+    "⚙️ 설정은 맨 아래로 · 🔔 알림 켜기는 설정 안으로 · 🙋 문의 · 🐛 버그 제보는 🏙 도시 📮 우체국에서",
     "🖥 데스크톱 펫은 없어졌어 (그동안 고마웠어!)"] },
   { v: "v37", items: [
     "📄 이용약관 · 🔒 개인정보처리방침 페이지가 생겼어 (⚙️ 설정에서 볼 수 있어) · 처음 한 번 약관·만 14세 이상 동의",
@@ -4542,7 +4546,7 @@ let plazaLastText = "";
 async function sendPlaza() {
   const inp = $("pzIn"), text = inp.value.trim().slice(0, 50);
   if (!text) return;
-  if (banned) { toast("⛔ 운영정책 위반으로 채팅이 제한되었어요. 이의 신청은 🙋 문의 게시판으로 해 주세요"); return; }
+  if (banned) { toast("⛔ 운영정책 위반으로 채팅이 제한되었어요. 이의 신청은 🏙 도시 → 📮 우체국 → 🙋 문의 게시판으로 해 주세요"); return; }
   if (!S.ch) { toast("📡 채널 찾는 중… 잠깐만!"); return; }
   if (hasBad(text)) { toast("고운 말을 써줘 🙏 (욕설·비하 표현은 보낼 수 없어)"); return; }
   if (Date.now() - plazaLastSend < PLAZA_CD) { toast("조금만 천천히~ (1초에 1번)"); return; }
@@ -5425,14 +5429,23 @@ function listenMaint() {
     if (!maintNow && was) endMaint(); else paintMaint();
   }, e => console.error(e));
 }
+/* 운영자 점검 띠: 위쪽 칩을 가리지 않게 화면 맨 위 띠로 + 그만큼 아래로 내리기 */
+function mtPad() {
+  const bar = document.querySelector("#maintBar.mtDev");
+  document.body.classList.toggle("hasMtDev", !!bar);
+  if (bar) document.documentElement.style.setProperty("--mtH", bar.offsetHeight + "px");
+}
+function rmMtBar() { $("maintBar")?.remove(); mtPad(); }
+addEventListener("resize", () => { if (document.body.classList.contains("hasMtDev")) mtPad(); });
 function paintMaint() {
   const m = maintNow; let bar = $("maintBar");
-  if (!m || !authKnown) { bar?.remove(); return; }
+  if (!m || !authKnown) { rmMtBar(); return; }
   if (isDev()) {
     if (maintLock) { maintLock = false; $("maintScreen")?.remove(); }                                       // 운영자는 그대로 쓸 수 있어 (테스트용)
     if (!bar) { bar = document.createElement("div"); bar.id = "maintBar"; bar.className = "mtDev"; document.body.appendChild(bar); }
     bar.innerHTML = `🛠 점검 모드 켜짐 · 친구들은 지금 못 들어와 (운영자는 그대로 사용 가능) <button id="mtOffQuick">점검 끝내기</button>`;
     $("mtOffQuick").onclick = () => setMaint(false);
+    mtPad();
     return;
   }
   if (maintLock) return showMaintScreen();
@@ -5441,7 +5454,7 @@ function paintMaint() {
   let left = 10;                                       // 하던 건 가리지 않게 위에 작은 띠만
   if (!bar) { bar = document.createElement("div"); bar.id = "maintBar"; document.body.appendChild(bar); }
   const tick = () => {
-    if (!maintNow) { bar?.remove(); maintT = 0; return; }
+    if (!maintNow) { rmMtBar(); maintT = 0; return; }
     bar.innerHTML = `🛠 <b>${left}초 뒤에 서버 점검</b>으로 잠시 멈춰요! 하던 건 저장해 둘게요 🙏`;
     if (left-- <= 0) { maintT = 0; lockMaint(); return; }
     maintT = setTimeout(tick, 1000);
@@ -5454,7 +5467,7 @@ async function lockMaint() {
   try { clearTimeout(saveT); await flush(); } catch (e) { }       // 마지막으로 저장
   maintLock = true;
   if (gameCleanup) { try { gameCleanup(); } catch (e) { } gameCleanup = null; }
-  $("maintBar")?.remove();
+  rmMtBar();
   showMaintScreen();
 }
 function showMaintScreen() {
@@ -5466,7 +5479,7 @@ function showMaintScreen() {
     <p>${esc(m.text || "더 재밌게 만드는 중이에요! 조금만 기다려 주세요")}</p>${S ? `<p class="mtGain" id="mtGain">⚡ 점검 동안 기운이 조금씩 차고 있어요… <b>+${maintGain}</b> <small>(2초에 1씩)</small></p>` : ""}<small>점검이 끝나면 자동으로 새로고침돼요 · ${m.t ? new Date(m.t).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) + " 시작" : ""}</small></div>`;
 }
 function endMaint() {
-  clearTimeout(maintT); maintT = 0; $("maintBar")?.remove();
+  clearTimeout(maintT); maintT = 0; rmMtBar();
   if (!maintLock) return;
   clearInterval(maintEnT); maintEnT = 0;
   const el = $("maintScreen"); if (el) el.querySelector("h2").textContent = "✅ 점검이 끝났어요! 새로고침할게요…";
@@ -5827,14 +5840,21 @@ $("installBtn")?.addEventListener("click", async () => {
     : `<ol class="howto"><li>크롬 오른쪽 위 <b>⋮ 메뉴</b> 누르기</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b> 누르기</li><li>홈 화면에 🐹 햄찌 아이콘 생김!</li></ol><p class="mnote">PC 크롬은 주소창 오른쪽의 <b>설치 아이콘(⊕)</b>을 눌러도 돼.</p>`);
 });
 const notifOn = () => { try { return localStorage.getItem("notifOn") === "1" && "Notification" in window && Notification.permission === "granted"; } catch (e) { return false; } };
-$("notifBtn")?.addEventListener("click", async () => {
+$("notifBtn")?.addEventListener("click", toggleNotif);
+async function toggleNotif() {                         // v38: ⚙️ 설정 안 🔔 알림에서 켜고 끄기
   if (!("Notification" in window)) { toast(isIOS() ? "아이폰은 먼저 '앱처럼 설치'를 해줘!" : "이 브라우저는 알림을 지원 안 해 😢"); return; }
   if (notifOn()) { try { localStorage.setItem("notifOn", "0"); } catch (e) { } toast("🔕 알림 껐어"); paintAppBtns(); return; }
   const p = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
   if (p !== "granted") { toast("알림이 허용되지 않았어. 브라우저 설정에서 허용해줘"); paintAppBtns(); return; }
   try { localStorage.setItem("notifOn", "1"); } catch (e) { }
   paintAppBtns(); notify("🔔 알림 켜짐!", `${S?.name || "햄찌"}가 필요할 때 알려줄게`, "test", true);
-});
+}
+function notifState() {
+  const p = "Notification" in window ? Notification.permission : "unsupported";
+  return p === "unsupported" ? { ok: false, t: isIOS() && !isStandalone() ? "아이폰은 맨 아래 '📲 앱처럼 설치' 후에 켤 수 있어" : "이 브라우저는 알림을 지원 안 해" }
+    : p === "denied" ? { ok: false, t: "알림이 차단돼 있어 · 브라우저(휴대폰) 설정에서 허용해줘" }
+    : { ok: true, t: "배고플 때 · 탐험 끝 · 기운 다 참 · 선물·공지 도착" };
+}
 async function notify(title, body, tag, force) {
   if (!notifOn()) return;
   if (!force && document.visibilityState === "visible") return;        // 화면 보고 있을 땐 토스트로 충분

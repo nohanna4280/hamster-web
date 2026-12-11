@@ -15,7 +15,7 @@
 <meta name="description" content="친구들이랑 랭킹으로 겨루는 픽셀 햄스터 · 작은 동물 키우기">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=38.2">
+<link rel="stylesheet" href="style.css?v=38.5">
 <script>/* v31 화면 모드: 기본은 밝게 (휴대폰이 다크모드여도) */try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
@@ -46,7 +46,6 @@
       <span class="chip seed" id="seeds" hidden>🌻 0</span>
       <span class="chip" id="badgeChip" hidden>🏅 0</span>
       <span class="chip user" id="userChip" hidden><span id="userName"></span><button id="logoutBtn" class="mini">로그아웃</button></span>
-      <button class="chip setChip" id="setBtn" title="설정 (화면 모드 · 저데이터 · 달력)">⚙️ 설정</button>
     </div>
   </header>
   <p id="status" class="status">불러오는 중…</p>
@@ -184,9 +183,7 @@
   <!-- ===== v20 문의 게시판 (맨 아래) ===== -->
   <div class="askFoot" id="askFoot" hidden>
     <button id="installBtn" class="askBtn">📲 앱처럼 설치 <small>홈 화면에 햄찌 아이콘 만들기</small></button>
-    <button id="notifBtn" class="askBtn">🔔 알림 켜기 <small>배고플 때 · 탐험 끝 · 선물 도착</small></button>
-    <button id="askBtn" class="askBtn">🙋 문의 게시판 <small>복원 요청 · 버그 신고 · 건의 · 기타</small></button>
-    <button id="bugBtn" class="askBtn bugBtn">🐛 버그 제보 <small>기기 정보 · 최근 에러가 자동으로 같이 가</small></button>
+    <button id="setBtn" class="askBtn">⚙️ 설정 <small>화면 모드 · 알림 · 저데이터 · 차단 목록 · 약관 · 계정 삭제</small></button>
   </div>
 </div>
 
@@ -200,6 +197,6 @@
 <div id="toast"></div>
 <button id="devBtn" hidden>🛠 개발자</button>
 
-<script type="module" src="app.js?v=38.2"></script>
+<script type="module" src="app.js?v=38.5"></script>
 </body>
 </html>
