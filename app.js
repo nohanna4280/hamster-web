@@ -6799,6 +6799,12 @@ function openHospital() {
   });
 }
 let cityOn = false, citySel = 0, cityWalkT = 0;
+/* v44 시안 B 📱 폰 도시 카드 묶음 (PC는 카드 안 씀) — 목록에 없는 새 건물은 놀거리로 */
+const CITY_GROUPS = [["🛍 가게", ["furn", "cloth", "mart", "snack", "fish"]], ["🏛 마을", ["post", "town", "hosp", "museum", "photo"]], ["🎡 놀거리", ["arcade", "bus"]]];
+function cityGroups() {
+  const used = new Set(CITY_GROUPS.flatMap(g => g[1]));
+  return CITY_GROUPS.map(([g, ks], j) => [g, [...ks.map(k => CITY.findIndex(b => b.k === k)).filter(i => i >= 0), ...(j === CITY_GROUPS.length - 1 ? [...CITY.keys()].filter(i => !used.has(CITY[i].k)) : [])]]);
+}
 function openCity() {
   setTimeout(syncRowsMode, 0);
   if (!S) { toast("로그인하면 도시에 갈 수 있어!"); return; }
@@ -6808,9 +6814,9 @@ function openCity() {
   const winter = icyNow(), wx = WX_LABEL[WX] || "";
   el.className = "wx-" + WX + (winter ? " cWinter" : "");
   el.innerHTML = `<div class="cWrap">
-    <div class="cTop"><h2>🏙 해바라기 도시</h2><button class="pzChip chChip" data-chchip>📍 채널</button><span class="pzChip">${winter ? "❄️ 겨울 거리" : "🌳 거리"}</span><span class="pzChip">${wx}</span><span class="pzChip" id="cSeeds">🌻 ${S.seeds} · 🏅 ${S.badges || 0}</span>
-      <button class="pzBack cBtnR" id="cHome">🏠 우리 집으로</button><button class="pzBack" id="cPlaza">🏞 광장으로</button></div>
-    <div class="cStreet" id="cStreet">
+    <div class="cTop"><h2>🏙 <span class="cTn">해바라기 </span>도시</h2><button class="pzChip chChip" data-chchip>📍 채널</button><span class="pzChip cSea">${winter ? "❄️ 겨울 거리" : "🌳 거리"}</span><span class="pzChip cWx">${wx}</span><span class="pzChip" id="cSeeds">🌻 ${S.seeds} · 🏅 ${S.badges || 0}</span>
+      <button class="pzBack cBtnR" id="cHome" title="우리 집으로">🏠<span class="cBt"> 우리 집으로</span></button><button class="pzBack" id="cPlaza" title="광장으로">🏞<span class="cBt"> 광장으로</span></button></div>
+    <div class="cStSc" id="cStSc"><div class="cStreet" id="cStreet">
       ${winter ? `<div class="cIt" style="left:0;top:2%;width:7%">${prop("tree")}</div><div class="cIt" style="right:0;top:2%;width:7%">${prop("tree")}</div>` : ""}
       <div class="cRow">${CITY.map((b, i) => b.stop ? "" : `<button class="cB${i === citySel ? " on" : ""}${b.top ? " tall" : ""}" data-cb="${i}"><span class="cSign">${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}${b.k === "town" ? `<i class="bTownDot" hidden>!</i>` : ""}</span>${bldArt(40, b.top ? 50 : 46, b)}<small>${b.d}</small></button>`).join("")}</div>
       ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => n * 100 / 10).map(x => `<div class="cIt cLamp" style="left:${x}%">${prop("lampPost")}</div>`).join("")}
@@ -6820,17 +6826,21 @@ function openCity() {
       <div class="cCar dn c3">${prop("cityCar")}</div><div class="cCar dn c4">${prop("cityTruck")}</div>
       <div class="cFrBox" id="cFr"></div>
       <div class="cMe" id="cMe"><div class="pzBub" id="cBub" hidden></div><div class="cSpr">${sprA(S.breed, false, S.acc)}</div><span class="pzTag">⭐ ${esc(S.name)} · ${esc(S.owner || "")}네</span></div>
-    </div>
-    <div class="cGrid">${[...CITY.keys()].sort((a, b) => !!CITY[a].stop - !!CITY[b].stop).map(i => CITY[i]).map((b, _, __, i = CITY.indexOf(b)) => `<button class="cCard" data-cb="${i}">${(b.stop ? `<span class="cStopArt">${prop("busStop")}</span>` : bldArt(40, b.top ? 50 : 46, b))}<b>${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}</b><small>${b.d}</small></button>`).join("")}
+    </div></div>
+    <p class="cMini" id="cMini"></p>
+    <div class="cGrid">${cityGroups().map(([g, ids]) => `<h3 class="cGh">${g}</h3>` + ids.map(i => { const b = CITY[i]; return `<button class="cCard" data-cb="${i}">${(b.stop ? `<span class="cStopArt">${prop("busStop")}</span>` : bldArt(40, b.top ? 50 : 46, b))}<b>${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}</b><small>${b.d}</small></button>`; }).join("")).join("")}
 </div>
     <div class="cFrList" id="cFrList"></div>
     <div class="cPanel" id="cPanel"></div>
-    <p class="pzTip">💡 건물을 누르면 ${esc(S.name)}${ig(S.name)} 그 앞으로 걸어가 · 🚪 들어가기를 누르면 가게로 들어가 · 같은 시간에 도시에 온 친구도 보여!</p></div>`;
+    <p class="pzTip cTipD">💡 건물을 누르면 ${esc(S.name)}${ig(S.name)} 그 앞으로 걸어가 · 🚪 들어가기를 누르면 가게로 들어가 · 같은 시간에 도시에 온 친구도 보여!</p><p class="pzTip cTipM">💡 건물을 누르면 바로 들어가 · 같은 시간에 도시에 온 친구도 보여!</p></div>`;
   el.hidden = false; document.body.classList.add("inCity");
   $("cHome").onclick = closeCity; $("cPlaza").onclick = () => { closeCity(); openPlaza(); };
   // v28: 건물을 누르면 걸어가서 고르기만 → 아래 '들어가기'를 눌러야 들어감
-  el.querySelectorAll(".cB").forEach(b => b.onclick = () => walkCity(+b.dataset.cb, false));
-  el.querySelectorAll(".cCard[data-cb]").forEach(b => b.onclick = () => { walkCity(+b.dataset.cb, false); $("cPanel")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
+  el.querySelectorAll(".cB").forEach(b => b.onclick = () => walkCity(+b.dataset.cb, matchMedia("(max-width:700px)").matches));   // v44 시안 B: 폰 미니 거리는 걸어가서 바로 들어가기
+  el.querySelectorAll(".cCard[data-cb]").forEach(b => b.onclick = () => {
+    if (matchMedia("(max-width:700px)").matches) { walkCity(+b.dataset.cb, false); enterCity(+b.dataset.cb); return; }   // v44: 폰은 한 번 누르면 바로 들어가기
+    walkCity(+b.dataset.cb, false); $("cPanel")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
   paintMailBtn(); paintCityPanel(); walkCity(citySel, false); paintCityReqDot(); fitTallSigns();
   S.city = { t: Date.now(), b: citySel }; save(true); setTimeout(paintCityFriends, 300);
 }
@@ -6870,6 +6880,8 @@ function paintCityFriends() {
   if (!cityOn) return;
   const fr = rows.filter(r => r.id !== uid && cityNow(r.d)), box = $("cFr"), list = $("cFrList"), st = $("cStreet");
   if (list) list.innerHTML = fr.length ? `<b>👥 지금 도시에 ${fr.length}명</b>${fr.map(r => `<span>${sprA(r.d.breed, false, r.d.acc)}${esc(r.d.name)} <small>${CITY[r.d.city.b]?.n || ""}</small></span>`).join("")}` : `<b>👥 지금 도시엔 나 혼자야</b><small>친구가 오면 여기 떠!</small>`;
+  const mini = $("cMini");   // v44 시안 B: 폰 미니 거리 아래 한 줄
+  if (mini) { const nm = fr.map(r => esc(r.d.owner || r.d.name)); mini.innerHTML = `👈 옆으로 밀면 거리 구경 · 👥 ${nm.length ? `지금 도시에 <b>${nm.slice(0, 3).join(", ")}${nm.length > 3 ? ` 외 ${nm.length - 3}명` : ""}</b> 와 있어` : "지금 도시엔 나 혼자야"}`; }
   if (!box || !st) return;
   const r0 = st.getBoundingClientRect(), keep = new Set();
   for (const r of fr) {

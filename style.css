@@ -1818,3 +1818,43 @@ header{margin-bottom:14px}
 @media(max-width:600px){.gdCell{padding-left:6px;padding-right:6px}}
 /* 지붕 높은 건물(박물관)도 간판 높이 맞추기: 그림이 4/50 만큼 더 높으니 그만큼 내리기 */
 .cB.tall .cSign{top:calc(var(--svgH, 0px) * .08 - 14px)}
+/* v44 📱 폰 도시: 위쪽 한 줄 · 한 번 누르면 들어가기 (PC는 그대로) */
+.cTipM{display:none}
+@media(max-width:700px){
+  .cTop{flex-wrap:nowrap;gap:5px;align-items:center}
+  .cTop>*{flex:none;white-space:nowrap}
+  .cTop h2{font-size:21px}
+  .cTn,.cSea,.cWx,.cBt{display:none}
+  .cTop .pzChip,.cTop .pzChip.chChip{font-size:12px;padding:3px 8px}
+  .cTop .pzBack{padding:5px 10px;font-size:17px;margin-left:0}
+  .cTop .cBtnR{margin-left:auto}
+  .cPanel{display:none}
+  .cWrap{padding-bottom:70px}
+  .cTipD{display:none}.cTipM{display:block}
+  .cCard.on{border-color:var(--line);box-shadow:none}
+}
+
+/* v44 시안 B 📱 폰 도시: 위에 미니 거리(옆으로 밀기) + 지금 온 친구 한 줄 + 3칸 묶음 카드 (PC는 그대로) */
+.cMini{display:none}
+.cGh{display:none}
+@media(max-width:700px){
+  .cStSc{overflow-x:auto;overflow-y:hidden;border:5px solid #c98a6b;border-radius:20px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .cStSc::-webkit-scrollbar{display:none}
+  .cStreet{display:block;width:520px;border:0;border-radius:0}
+  .cSign{font-size:9.5px;padding:0 4px;top:-11px;border-width:1px;border-radius:6px;box-shadow:0 1px 0 #c98a6b}
+  .cB.cStop .cSign{font-size:9.5px;top:-13px}
+  .cB small{display:none}
+  .cB:hover svg{transform:none}
+  .cMe{width:40px}.cMe .pzTag{font-size:9px}
+  .cFriend{width:34px}.cFriend .pzTag{font-size:8px}
+  .cMini{display:block;text-align:center;font-size:12.5px;color:var(--soft);margin:6px 4px 10px;line-height:1.4}
+  .cMini b{color:var(--ink);font-weight:400;font-family:var(--fT)}
+  .cFrList{display:none}
+  .cGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px}
+  .cGh{display:block;grid-column:1/-1;justify-self:start;margin:2px 0 -2px;padding:2px 10px;border-radius:999px;background:#fff8f2;color:#4a2c25;font:400 14px var(--fT)}
+  .cCard{padding:6px 4px 8px;border-radius:14px}
+  .cCard svg{width:74%}
+  .cCard .cStopArt svg{width:62%;margin:2px auto}
+  .cCard b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cCard small{display:none}
+}
