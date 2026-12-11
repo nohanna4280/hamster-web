@@ -1505,3 +1505,6 @@ body.editing .cage.loftOn #loft{cursor:ew-resize;outline:2px dashed var(--coral)
 .chList li.cur{border-color:var(--coral,#ff8a73);background:light-dark(#fff5f0,#3a2a26)}
 .chList b{grid-area:n}.chList small{grid-area:s;color:var(--sub,#7d5e55)}.chList button,.chList em{grid-area:btn}.chList em{font-style:normal;color:var(--coral,#ff8a73);font-weight:700;font-size:13px}
 .chBar{grid-area:bar;height:8px;border-radius:4px;background:light-dark(#f3e4da,#4a3a35);overflow:hidden}.chBar i{display:block;height:100%;background:var(--mint,#5ec4a6)}
+/* v38: 랭킹 탭 눌러도 레이아웃 안 움직이게 */
+#rankDesc{min-height:2.9em}
+.rankMode.worldOnly button:disabled{opacity:.35;cursor:default}

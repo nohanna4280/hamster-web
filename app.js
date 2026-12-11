@@ -354,7 +354,14 @@ async function loadTop(force) {
 function paintScope() {
   const t = $("rankScope"); if (!t) return;
   t.querySelectorAll("[data-sc]").forEach(b => b.setAttribute("aria-selected", b.dataset.sc === rScope));
-  const m = $("rankMode"); if (m) m.hidden = rScope === "world";
+  // 전체 TOP 100은 누적만 → 줄은 그대로 두고 나머지 탭만 흐리게 (레이아웃이 안 움직이게)
+  const m = $("rankMode"); if (!m) return;
+  m.classList.toggle("worldOnly", rScope === "world");
+  m.querySelectorAll("button").forEach(x => {
+    const w = rScope === "world";
+    x.disabled = w && x.dataset.m !== "total";
+    x.setAttribute("aria-selected", w ? x.dataset.m === "total" : x.dataset.m === rm);
+  });
 }
 $("rankScope")?.addEventListener("click", e => {
   const b = e.target.closest("[data-sc]"); if (!b) return;
@@ -2844,7 +2851,7 @@ function drawRank() {
     .filter(r => !isBlocked(r.id))
     .filter(r => rf === "all" || sp(r.d.breed).cat === rf)
     .sort((a, b) => rankScore(b.d, b.id) - rankScore(a.d, a.id) || (b.d.exp || 0) - (a.d.exp || 0));
-  $("rankDesc").textContent = rScope === "world" ? "🌍 전체 누적 경험치 TOP 100 · 10분마다 새로고침" : rm === "week" ? `이번 주(월~일)에 모은 경험치 순서 · 초기화까지 ${weekLeft()}` : rm === "like" ? "친구들한테 받은 ❤️ 좋아요 순서. 친구 집에 놀러가서 눌러줘!" : rm === "fish" ? `이번 주에 낚은 가장 귀한 물고기 순서 🎣 · 초기화까지 ${weekLeft()}` : "👫 나랑 친구들 누적 경험치 순서 · 친구는 👫 친구 버튼에서 코드로 추가해";
+  $("rankDesc").textContent = rScope === "world" ? "🌍 전체 레벨 순위 TOP 100 · 10분마다 새로고침" : rm === "week" ? `이번 주(월~일)에 모은 경험치 순서 · 초기화까지 ${weekLeft()}` : rm === "like" ? "친구들한테 받은 ❤️ 좋아요 순서. 친구 집에 놀러가서 눌러줘!" : rm === "fish" ? `이번 주에 낚은 가장 귀한 물고기 순서 🎣 · 초기화까지 ${weekLeft()}` : "👫 나랑 친구들 레벨 순위 · 친구 추가는 👫 친구 버튼";
   $("podium").innerHTML = list.length >= 3 ? list.slice(0, 3).map((r, i) =>
     `<div class="pd r${i + 1}"><span class="art">${sprA(r.d.breed, !!r.d.sleeping, r.d.acc)}</span><span class="nm">${esc(r.d.name)}</span><span class="ow">${esc(r.d.owner || "친구")}</span><span class="blk">${i + 1}</span></div>`).join("") : "";
   $("rankList").innerHTML = list.length ? list.map((r, i) => {
