@@ -7,6 +7,11 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.auth.token.email in ["hannano7278@gmail.com"];
     }
+    // v42 🏠 '친구만' 방이면 그 사람 친구 목록에 있는 사람만 놀러가기(쓰다듬기·선물·구경·한마디·좋아요)
+    function roomOk(owner) {
+      return get(/databases/$(database)/documents/hamsters/$(owner)).data.get("roomOpen", "all") != "friends"
+        || request.auth.uid in get(/databases/$(database)/documents/hamsters/$(owner)).data.get("friends", []);
+    }
     // v37 ⛔ 운영자가 채팅·한마디를 제한한 사람
     function notBanned() {
       return !exists(/databases/$(database)/documents/bans/$(request.auth.uid));
@@ -51,7 +56,8 @@ service cloud.firestore {
           && request.resource.data.day is string && request.resource.data.day.matches("[0-9]{8}")
           // v13: 문서 id = 내uid_날짜_종류_번호(1~3) → 쓰다듬기·선물 각각 하루 3번까지
           && vid.matches(request.auth.uid + "_" + request.resource.data.day + "_" + request.resource.data.type + "_[1-3]")
-          && request.resource.data.type in ["pet", "gift"]
+          && request.resource.data.type in ["pet", "gift", "look"]
+          && roomOk(uid)
           && request.resource.data.applied == false
           && request.resource.data.name is string && request.resource.data.name.size() <= 10
           && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
@@ -76,6 +82,7 @@ service cloud.firestore {
           && request.resource.data.from == request.auth.uid
           && request.resource.data.day is string && request.resource.data.day.matches("[0-9]{8}")
           && lid == request.auth.uid + "_" + request.resource.data.day
+          && roomOk(uid)
           && request.resource.data.applied == false
           && request.resource.data.keys().hasOnly(["from", "name", "owner", "breed", "day", "t", "applied"])
           && request.resource.data.name is string && request.resource.data.name.size() <= 10
@@ -110,6 +117,7 @@ service cloud.firestore {
           && request.resource.data.from == request.auth.uid
           && nid.matches(request.auth.uid + "_[0-9]{8}")
           && notBanned()
+          && roomOk(uid)
           && request.resource.data.msg is string
           && request.resource.data.msg.size() >= 1 && request.resource.data.msg.size() <= 30
           && request.resource.data.seen == false

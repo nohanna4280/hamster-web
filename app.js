@@ -43,11 +43,14 @@ function openUserMenu(t, mode = "menu") {
   const head = `<div class="umHead"><span class="art">${spr(t.breed || "golden")}</span><div><b>${esc(t.owner || "친구")}네 ${esc(t.name || "")}</b>${t.text ? `<small>“${esc(clean(t.text))}”</small>` : ""}</div></div>`;
   const dev = isDev();
   if (mode === "menu") {
-    openModal("🛡 신고 · 차단", `${head}<div class="umBtns">
+    const frState = isFriend(t.id) ? "friend" : freqOut.some(r => r.to === t.id) ? "sent" : "none";
+    openModal("👤 " + (t.owner || "친구") + "네", `${head}<div class="umQuick"><button class="go" id="umVisit">🏠 놀러가기</button><button class="${frState === "none" ? "go" : "ghost"}" id="umFr" ${frState === "none" ? "" : "disabled"}>${frState === "friend" ? "👫 친구" : frState === "sent" ? "⏳ 신청함" : "👫 친구 신청"}</button></div><div class="umBtns">
       <button class="ghost" id="umRep">🚨 신고하기<small>운영자가 확인하고 조치해요</small></button>
       <button class="ghost" id="umBlk">${isBlocked(t.id) ? "✅ 차단 풀기" : "🚫 차단하기"}<small>이 사람의 수다·한마디·모습이 보이지 않아요</small></button>
       ${dev && t.msgId ? `<button class="ghost danger" id="umDel">🗑 (운영자) 이 글 삭제</button>` : ""}
       ${dev ? `<button class="ghost danger" id="umBan">⛔ (운영자) 채팅·한마디 제한 / 해제</button>` : ""}</div>`);
+    $("umVisit").onclick = () => openVisit(t.id, plazaOn);
+    $("umFr").onclick = async () => { const b = $("umFr"); b.disabled = true; b.textContent = "⏳ 보내는 중…"; const ok = await sendFriendReqTo(t.id); if ($("umFr")) { b.textContent = ok ? (isFriend(t.id) ? "👫 친구" : "⏳ 신청함") : "👫 친구 신청"; if (!ok) b.disabled = false; } };
     $("umRep").onclick = () => openUserMenu(t, "report");
     $("umBlk").onclick = () => openUserMenu(t, "block");
     if ($("umDel")) $("umDel").onclick = async () => { try { await deleteDoc(doc(db, "plaza", t.msgId)); toast("🗑 글 삭제됨"); closeModal(); } catch (e) { console.error(e); toast("삭제 실패 (규칙 게시 확인)"); } };
@@ -261,7 +264,9 @@ async function ensureCode() {
     try { await setDoc(doc(db, "codes", c), { uid, t: Date.now() }); S.code = c; save(true); if ($("evBox")) paintEvents(); if ($("frBox")) paintFriends(); return; } catch (e) { /* 이미 있는 코드면 다시 */ }
   }
 }
-const fmtCode = c => c ? c.slice(0, 3) + "-" + c.slice(3) : "…";
+const fmtCode = c => c || "…";   // v42: 친구 코드는 - 없이 6자리
+let frMsg = "";                                         // v42: 친구 창 안에 결과 표시 (토스트만으론 잘 안 보여서)
+const frSay = t => { frMsg = t; if ($("frMsg")) $("frMsg").textContent = t; };
 /* 원래 친구들 자동 친구 (v38 이전 입양) */
 async function ogMigrate() {
   if (Date.now() > OG_END) return;
@@ -305,7 +310,7 @@ function listenFreq() {
     for (const d of q.docs) {
       const v = d.data();
       if (v.st === "ok") {
-        if (!isFriend(v.to)) { S.friends = [...(S.friends || []), v.to].slice(0, FRIEND_MAX); save(true); subFriends(); toast(`👫 ${v.toOwner || "친구"}네가 친구 신청을 받아줬어!`); notify("👫 친구가 됐어!", `${v.toOwner || "친구"}네가 신청을 받아줬어`, "frok"); }
+        if (!isFriend(v.to)) { S.friends = [...(S.friends || []), v.to].slice(0, FRIEND_MAX); save(true); subFriends(); toast(`👫 ${v.toOwner || "친구"}네가 친구 신청을 받아줬어!`); frSay(`👫 ${v.toOwner || "친구"}네랑 친구가 됐어!`); notify("👫 친구가 됐어!", `${v.toOwner || "친구"}네가 신청을 받아줬어`, "frok"); }
         deleteDoc(d.ref).catch(() => { }); continue;
       }
       if (v.st === "ask") freqOut.push({ id: d.id, ...v });
@@ -316,29 +321,31 @@ function listenFreq() {
 function paintFriendBadge() { const b = $("frBtn"); if (b) b.dataset.n = freqIn.length || ""; }
 async function sendFriendReq(code) {
   code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (code.length !== 6) { toast("친구 코드 6자리를 적어줘 (예: ABC-234)"); return false; }
-  if (code === S.code) { toast("내 코드야 😆"); return false; }
+  if (code.length !== 6) { toast("친구 코드 6자리를 적어줘"); frSay("❗ 친구 코드 6자리를 적어줘"); return false; }
+  if (code === S.code) { toast("내 코드야 😆"); frSay("😆 그건 내 코드야"); return false; }
   if ((S.friends || []).length >= FRIEND_MAX) { toast(`친구는 ${FRIEND_MAX}명까지야`); return false; }
   try {
-    const c = await getDoc(doc(db, "codes", code)); if (!c.exists()) { toast("그런 코드가 없어… 다시 확인해줘"); return false; }
+    const c = await getDoc(doc(db, "codes", code)); if (!c.exists()) { toast("그런 코드가 없어… 다시 확인해줘"); frSay("❗ 그런 코드가 없어 · 친구 코드를 다시 확인해줘"); return false; }
     return await sendFriendReqTo(c.data().uid);
   } catch (e) { console.error(e); toast("신청 실패… 잠시 후 다시 해줘"); return false; }
 }
 // v40: uid로 바로 신청 (친구 집 구경에서)
 async function sendFriendReqTo(to, pv) {
   if (!to || to === uid) return false;
-  if (isFriend(to)) { toast("이미 친구야!"); return false; }
+  if (isFriend(to)) { toast("이미 친구야!"); frSay("👫 이미 친구야!"); return false; }
   if (isBlocked(to)) { toast("차단한 사람이야 · 설정 → 차단 목록에서 먼저 풀어줘"); return false; }
   if ((S.friends || []).length >= FRIEND_MAX) { toast(`친구는 ${FRIEND_MAX}명까지야`); return false; }
-  if (freqOut.some(r => r.to === to)) { toast("이미 신청했어 · 수락 기다리는 중 ⏳"); return false; }
+  if (freqOut.some(r => r.to === to)) { toast("이미 신청했어 · 수락 기다리는 중 ⏳"); frSay("⏳ 이미 신청했어 · 친구가 수락하면 목록에 떠"); return false; }
   try {
     const back = freqIn.find(r => r.from === to);      // 상대가 먼저 신청했으면 바로 수락
     if (back) { await acceptFriend(back); return true; }
     if (!pv) { const p = await getDoc(doc(db, "pub", to)); pv = p.exists() ? p.data() : {}; }
-    await setDoc(doc(db, "freq", `${to}_${uid}`), { from: uid, to, owner: String(S.owner || "").slice(0, 10), name: String(S.name || "").slice(0, 10), breed: S.breed, toOwner: String(pv.owner || "").slice(0, 10), toName: String(pv.name || "").slice(0, 10), t: Date.now(), st: "ask" });
+    const fref = doc(db, "freq", `${to}_${uid}`), fdata = { from: uid, to, owner: String(S.owner || "").slice(0, 10), name: String(S.name || "").slice(0, 10), breed: S.breed, toOwner: String(pv.owner || "").slice(0, 10), toName: String(pv.name || "").slice(0, 10), t: Date.now(), st: "ask" };
+    try { await setDoc(fref, fdata); }
+    catch (e1) { if (e1.code !== "permission-denied") throw e1; await deleteDoc(fref).catch(() => { }); await setDoc(fref, fdata); }   // v42: 예전 기록(끊기 알림 등)이 남아 있으면 지우고 다시
     freqOut = [...freqOut.filter(r => r.to !== to), { id: `${to}_${uid}`, to, toOwner: pv.owner, toName: pv.name, st: "ask" }];
-    toast(`📨 ${pv.owner || "친구"}네에 친구 신청을 보냈어!`); return true;
-  } catch (e) { console.error(e); toast(e.code === "permission-denied" ? "이미 신청했거나 보낼 수 없는 상대야" : "신청 실패… 잠시 후 다시 해줘"); return false; }
+    toast(`📨 ${pv.owner || "친구"}네에 친구 신청을 보냈어!`); frSay(`✅ ${pv.owner || "친구"}네에 신청 보냈어 · 수락하면 아래 친구 목록에 바로 떠`); return true;
+  } catch (e) { console.error(e); const m = e.code === "permission-denied" ? "이미 신청했거나 보낼 수 없는 상대야" : "신청 실패… 잠시 후 다시 해줘"; toast(m); frSay("❗ " + m); return false; }
 }
 const frBtnHTML = id => isFriend(id) ? `<button class="ghost" disabled>👫 친구</button>` : freqOut.some(r => r.to === id) ? `<button class="ghost" disabled>⏳ 신청함</button>` : freqIn.some(r => r.from === id) ? `<button class="go" id="vFr">👫 신청 수락</button>` : `<button class="go" id="vFr">👫 친구 신청</button>`;
 async function acceptFriend(r) {
@@ -357,7 +364,7 @@ async function removeFriend(id, owner, quiet) {
   if (!quiet) toast(`${owner || "친구"}네를 친구에서 뺐어`);
 }
 function openFriends() {
-  if (!S) return;
+  if (!S) return; frMsg = "";
   openModal("👫 친구", `<div id="frBox"></div>`);
   paintFriends();
 }
@@ -367,7 +374,8 @@ function paintFriends() {
   const fr = friendIds().map(id => ({ id, d: friendRows.get(id) })).sort((a, b) => (b.d?.seen || 0) - (a.d?.seen || 0));
   box.innerHTML = `<section class="frMe"><div><small>내 친구 코드</small><b class="frCode">${fmtCode(S.code)}</b></div><button class="go" id="frCopy">📋 복사 · 공유</button></section>
     <button class="frInvBtn" id="frInv">💌 초대 링크로 친구 부르기 · 보상 받기 →</button>
-    <section class="frAdd"><input id="frIn" maxlength="7" placeholder="친구 코드 (예: ABC-234)" autocomplete="off"><button class="go" id="frSend">📨 신청</button></section>
+    <section class="frAdd"><input id="frIn" maxlength="12" placeholder="친구 코드 6자리" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go" id="frSend">📨 신청</button></section>
+    <p class="frMsg" id="frMsg">${frMsg || `<span class="frHint">소문자로 써도 대문자로 맞춰줘 (abc234 → ABC234)</span>`}</p>
     ${freqIn.length ? `<h4 class="frH">📬 받은 신청 ${freqIn.length}</h4><ul class="frList">${freqIn.map(r => `<li><span class="art">${spr(r.breed)}</span><span><b>${esc(r.owner)}네 ${esc(r.name)}</b></span><span class="frBtns"><button class="go" data-ok="${esc(r.id)}">수락</button><button class="ghost" data-no="${esc(r.id)}">거절</button></span></li>`).join("")}</ul>` : ""}
     ${freqOut.length ? `<h4 class="frH">⏳ 보낸 신청</h4><ul class="frList">${freqOut.map(r => `<li><span class="art">${spr(S.breed)}</span><span><b>${esc(r.toOwner || "?")}네 ${esc(r.toName || "")}</b><small>수락 기다리는 중</small></span><span class="frBtns"><button class="ghost" data-cancel="${esc(r.id)}">취소</button></span></li>`).join("")}</ul>` : ""}
     <h4 class="frH">👫 친구 ${fr.length}/${FRIEND_MAX}</h4>
@@ -379,9 +387,10 @@ function paintFriends() {
     const txt = `🐹 햄찌 키우기에서 같이 놀자! 내 친구 코드: ${fmtCode(S.code)}\n${location.origin}`;
     try { if (navigator.share) await navigator.share({ text: txt }); else { await navigator.clipboard.writeText(txt); toast("📋 복사했어!"); } } catch (e) { }
   };
+  $("frIn").oninput = () => { const v = $("frIn").value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6); if ($("frIn").value !== v) $("frIn").value = v; };   // v42: 대문자 자동 · - 없이
   const goSend = async () => {                         // v40: 누르자마자 '보내는 중…' 표시
     const b = $("frSend"); if (!b || b.disabled) return;
-    b.disabled = true; b.textContent = "⏳ 보내는 중…";
+    b.disabled = true; b.textContent = "⏳ 보내는 중…"; frMsg = "⏳ 친구 찾는 중…"; if ($("frMsg")) $("frMsg").textContent = frMsg;
     const ok = await sendFriendReq($("frIn").value);
     if ($("frBox")) { if (ok) $("frIn").value = ""; paintFriends(); }
   };
@@ -529,6 +538,102 @@ function netState(on) {
 addEventListener("offline", () => netState(false));
 addEventListener("online", () => netState(true));
 if (!navigator.onLine) setTimeout(() => netState(false), 0);
+
+/* =========================================================
+   v42 📖 도움말 (⚙️ 설정 · 📮 우체국 · 설명서 버튼)
+   ========================================================= */
+const HELP = [
+  ["grow", "🐹 키우기", () => `<ul>
+    <li>상태는 <b>배부름 · 행복 · 청결 · 기운</b> 4가지야. 시간이 지나면 조금씩 줄어 (안 들어와도 최대 48시간치까지만).</li>
+    <li><b>🌻 밥주기</b> 씨앗 3개로 배부름 +30 · <b>🧹 청소</b> 청결 +40 (30초에 1번) · <b>🤍 쓰다듬기</b> 행복 +8 · <b>🌙 재우기</b> 자는 동안 기운이 빨리 차.</li>
+    <li>방에 있는 아이를 눌러도 쓰다듬어져. 청결이 오래 낮으면 🤧 감기에 걸리니까 자주 치워줘.</li>
+    <li>돌보고 놀면 ⭐ 경험치가 쌓여서 레벨이 올라. 레벨마다 🎁 보상이 있어 (🏛 박물관 → 업적 도감 → 레벨 보상).</li>
+    <li>📋 <b>오늘의 미션</b> 3개를 다 하면 보너스 씨앗! · 📒 <b>오늘의 기록</b>에서 하루 동안 있었던 일을 볼 수 있어.</li></ul>`],
+  ["room", "🛋 방 꾸미기", () => `<ul>
+    <li>🛒 <b>상점</b>에서 가구 · 인테리어 세트 · 액세서리 · 벽지·바닥 · 확장 · 간식 · 특별 아이템을 사.</li>
+    <li>🎨 <b>꾸미기</b>를 누르고 가구를 끌어서 원하는 자리에 놓아. 2층 다락도 옆으로 옮길 수 있어.</li>
+    <li>🖼 벽지·바닥은 👀 <b>미리보기</b>로 우리 방에 먼저 대볼 수 있어.</li>
+    <li>🏗 <b>케이지 확장</b>: 2층 다락 → 넓은 방 → Lv.${FAM_LV} 가족 방.</li>
+    <li>🌙 저녁 7시~아침 6시엔 방이 어두워져. 💡 조명 가구를 누르면 켜고 끌 수 있어.</li>
+    <li>🎀 <b>옷장</b>에서 모자 칸 1개 + 얼굴 칸 1개를 씌울 수 있어.</li></ul>`],
+  ["family", "🐣 입양 · 가족", () => `<ul>
+    <li><b>둘째</b>는 Lv.${ADOPT2_LV}부터 (또는 ✨ 특별 상점의 둘째 입양권). 같이 살 수 있는 동물끼리만 데려올 수 있어.</li>
+    <li>위쪽 탭에서 지금 돌볼 아이를 바꿔. 둘째로 미니게임·낚시를 하면 보상이 50%야.</li>
+    <li><b>Lv.${FAM_LV}</b>에 🏡 가족 방으로 확장하면, 둘이 사이좋게(행복 80↑) 지낸 다음 날 아침 가끔 🍼 아기가 생겨 (최대 ${KID_MAX}명).</li>
+    <li>아기 ${GROW_BABY}일 → 꼬마 → ${GROW_KID}일이면 다 커. 다 크면 <b>계속 키우기</b> 또는 <b>독립시키기</b> (🌻${LEAVE_SEEDS} · 🏅${LEAVE_BADGES}).</li>
+    <li>아기·꼬마를 누르면 머리 위에 밥·쓰다듬기·재우기 메뉴가 떠.</li></ul>`],
+  ["game", "🎮 미니게임", () => `<ul>
+    <li>기운을 쓰는 게임은 시작 전에 한 번 물어봐 (실수로 눌러도 기운 안 빠지게).</li>
+    <li>끝나면 <b>🔁 다시 하기</b>(바로 시작) · 🎮 다른 게임 · 나가기.</li>
+    <li>좋은 기록을 내면 🏅 <b>뱃지</b>! 뱃지로 특별 상점 아이템을 살 수 있어.</li>
+    <li>🎁 보물 상자는 하루 ${CHEST_MAX}번 · ⭕ OX 퀴즈는 하루 1번 · 🎒 탐험은 기운 30으로 몇 시간 다녀와.</li>
+    <li>📅 <b>출석 달력</b>은 하루 1번 도장! 날마다 선물이 달라.</li></ul>`],
+  ["fish", "🎣 낚시터", () => `<ul>
+    <li>던지고 기다리다가 <b>찌가 쏙 들어가면 한 번만</b> 당겨 (클릭/스페이스 · 기운 ${FISH_COST}).</li>
+    <li>🏞 <b>연못</b>: 미니게임 낚시 · 광장 연못 · 오락실 낚시터 (겨울엔 ❄️ 얼음 낚시 물고기도!)</li>
+    <li>🌊 <b>바다</b> · 🌲 <b>숲 계곡</b>: 도시 🚏 버스 정류장에서 버스 (🌻${BUS_FARE}). 그곳에서만 잡히는 물고기가 있어.</li>
+    <li>낚시터마다 <b>📖 그 지역 도감</b> 탭이 있어. 🏛 박물관에선 전체 도감이랑 지역별 도감 업적 (연못 🌻60 · 바다 🌻80 · 숲 🌻80 · 전체 🌻150).</li>
+    <li>🛠 낚싯대 업그레이드 · 🍳 요리는 🏙 도시 → 🎣 낚시 용품점에서.</li>
+    <li>사람이 많으면 6자리 + "+N명"으로 보여.</li></ul>`],
+  ["plaza", "🏞 광장 · 채널", () => `<ul>
+    <li>광장 · 도시 · 낚시터는 <b>채널</b>로 나뉘어 (한 채널 ${CH_MAX}명). 친구 있는 채널로 먼저 들어가.</li>
+    <li>위쪽 <b>📍 n채널 ▾</b>을 누르면 채널별 인원·친구를 보고 옮길 수 있어.</li>
+    <li>💬 <b>광장 수다</b>는 같은 채널끼리, 최근 2시간치만 보여.</li>
+    <li>다른 아이를 누르면 쓰다듬기 + <b>🏠 놀러가기 · 👫 친구 신청 · ⋯ 신고/차단</b> 메뉴. 수다를 눌러도 같아.</li>
+    <li>☕ 카페에 앉으면 기운이 천천히 차 · 🎠 그네 · ⛄ 겨울엔 다 같이 눈사람 만들기 · 📋 광장 미션.</li></ul>`],
+  ["city", "🏙 도시", () => `<ul>
+    <li>📸 사진관 · 🛋 가구점 · 🎀 옷가게 · 🛒 씨앗 마트 · 🍪 간식 가게 · 🎣 낚시 용품점 · 🏛 박물관 · 📮 우체국 · 🎰 오락실 · 🚏 버스 정류장</li>
+    <li>📮 <b>우체국</b>: 🎉 이벤트 · 📬 선물함 · 📒 방명록 · 🙋 문의 게시판 · 🐛 버그 제보 · 📖 도움말</li>
+    <li>🏛 <b>박물관</b>: 🏆 업적 도감 · 🐟 전체 물고기 도감</li></ul>`],
+  ["friend", "👫 친구", () => `<ul>
+    <li>랭킹 옆 <b>➕ 친구 추가</b>: 내 친구 코드(6자리)를 보내거나, 친구 코드를 넣어서 신청 → 상대가 수락하면 친구 (최대 ${FRIEND_MAX}명).</li>
+    <li>광장·랭킹·친구 집에서도 바로 <b>👫 친구 신청</b>을 보낼 수 있어.</li>
+    <li>🏠 친구 집에선 하루에 쓰다듬기 ${VMAX}번 · 간식 선물 ${VMAX}번 · 📮 한마디 1개 · ❤️ 좋아요 1번. 구경만 해도 👀 방명록에 남아.</li>
+    <li>🏆 <b>랭킹</b>: 👫 친구 랭킹 (누적 · 주간 · 인기 방 · 주간 대어) + 🌍 전체 TOP 100. 누르면 놀러갈 수 있어.</li>
+    <li>💌 <b>초대 링크</b>로 친구가 들어오면 서로 자동 친구 + 보상 (🎉 이벤트 창 참고).</li></ul>`],
+  ["event", "🎉 이벤트", () => `<ul>
+    <li>위쪽 <b>🎉 이벤트</b> 버튼 (📮 우체국에서도). 새 이벤트가 열리면 한 번 알려줘.</li>
+    <li>보상은 기간 안에 <b>🎁 받기</b>를 누르면 한 사람당 1번.</li>
+    <li>💌 <b>친구 초대</b>: 새 친구 입양하자마자 🌻${INV_JOIN.seeds} · 친구가 Lv.${INV_LV} 되면 새 친구 🌻${INV_LV_ME.seeds}, 나는 🌻${INV_LV_HOST.seeds} + 🏅${INV_LV_HOST.badges} (최대 ${INV_MAX}명).</li></ul>`],
+  ["set", "⚙️ 설정 · 계정", () => `<ul>
+    <li>🌗 화면 모드 · 📶 저데이터 모드 · 📅 출석 달력 자동 · 🔔 알림은 <b>이 기기에만</b> 저장돼.</li>
+    <li>✏️ 내 닉네임은 무료로 바꿀 수 있어 (아이 이름은 ✨ 이름 변경권).</li>
+    <li>🏠 <b>내 방 구경</b>: 모두 / 친구만.</li>
+    <li>🔔 아이폰은 맨 아래 <b>📲 앱처럼 설치</b>를 한 뒤에 알림을 켤 수 있어.</li>
+    <li>🚪 로그아웃 · 🗑 계정·데이터 삭제 (되돌릴 수 없어) · 📄 약관 · 🔒 개인정보처리방침도 설정에 있어.</li>
+    <li>같은 구글 계정으로 로그인하면 폰·PC 어디서든 같은 아이를 만나.</li></ul>`],
+  ["safe", "🛡 안전", () => `<ul>
+    <li>불편한 수다·한마디·사람은 누르고 <b>🚨 신고</b> 또는 <b>🚫 차단</b>. 차단하면 그 사람 글·모습이 안 보이고 친구에서도 빠져.</li>
+    <li>욕설·비하 표현은 보낼 수 없어. 실명·전화번호·학교 같은 개인정보는 쓰지 마!</li>
+    <li>운영정책을 어기면 채팅·한마디가 제한될 수 있어. 이의 신청은 📮 우체국 → 🙋 문의 게시판.</li></ul>`],
+  ["faq", "❓ 자주 묻는 질문", () => `<ul>
+    <li><b>기록이 사라졌어요</b> → 📮 우체국 → 🙋 문의 게시판에 "복원 요청"을 남겨줘. 백업으로 되돌려줄게.</li>
+    <li><b>업데이트됐다고 떠요</b> → 🔄 새로고침을 누르면 새 기능을 쓸 수 있어.</li>
+    <li><b>인터넷이 끊겼어요</b> → 아래에 안내가 뜨고, 다시 연결되면 자동으로 저장돼.</li>
+    <li><b>친구가 안 보여요</b> → 친구가 이번 버전에 한 번 들어와야 보여. 광장은 같은 채널에 있어야 보여 (📍로 옮기기).</li>
+    <li><b>버그를 찾았어요</b> → 📮 우체국 → 🐛 버그 제보 (기기 정보가 같이 가서 고치기 쉬워).</li></ul>`]
+];
+let helpTab = "toc";
+function openHelp(tab) {                              // v42: 책처럼 (목차 → 장 · 이전/다음 쪽)
+  helpTab = tab || "toc";
+  const idx = HELP.findIndex(h => h[0] === helpTab), n = HELP.length;
+  let page;
+  if (idx < 0) {
+    page = `<div class="bkHead"><span class="bkKicker">햄찌 키우기</span><h3>📖 도움말</h3><span class="bkSub">— 목차 —</span></div>
+      <ol class="bkToc">${HELP.map(([k, t], i) => { const [ic, ...nm] = t.split(" "); return `<li><button data-h="${k}"><span class="tcIc">${ic}</span><span class="tcNm">${nm.join(" ")}</span><span class="tcDots"></span><span class="tcPg">${i + 1}</span></button></li>`; }).join("")}</ol>
+      <p class="bkFoot">더 궁금한 건 📮 우체국 → 🙋 문의 게시판에 남겨줘!</p>`;
+  } else {
+    const [k, t, body] = HELP[idx], [ic, ...nm] = t.split(" ");
+    page = `<div class="bkHead"><span class="bkKicker">제 ${idx + 1} 장</span><h3><span class="bkIc">${ic}</span> ${nm.join(" ")}</h3></div>
+      <div class="bkText">${body()}</div>
+      <div class="bkNav"><button data-h="${idx > 0 ? HELP[idx - 1][0] : "toc"}">← ${idx > 0 ? HELP[idx - 1][1].split(" ").slice(1).join(" ") : "목차"}</button>
+        <span class="bkPg">— ${idx + 1} / ${n} —</span>
+        <button data-h="${idx < n - 1 ? HELP[idx + 1][0] : "toc"}">${idx < n - 1 ? HELP[idx + 1][1].split(" ").slice(1).join(" ") : "목차"} →</button></div>`;
+  }
+  openModal("📖 도움말", `<div class="hbook${idx < 0 ? " toc" : ""}"><div class="bkRib" aria-hidden="true"></div>
+    ${idx >= 0 ? `<button class="bkToToc" data-h="toc">📑 목차</button>` : ""}<div class="bkPage" id="bkPage">${page}</div></div>`);
+  $("bkPage").parentElement.onclick = e => { const b = e.target.closest("[data-h]"); if (b) { openHelp(b.dataset.h); $("mBody").scrollTop = 0; } };
+}
 
 /* 📱 안드로이드 뒤로가기: 앱이 꺼지지 않고 창·광장·도시를 하나씩 닫기 */
 let navPushed = false, navIgnore = false, navT = 0;
@@ -1138,7 +1243,10 @@ function openSettings() {
     <div class="setRow"><div><b>🔔 알림</b><small>${notifState().t}</small></div>
       <button class="tgl" id="setNotif" aria-pressed="${notifOn()}" ${notifState().ok ? "" : "disabled"}><i></i></button></div>
     <p class="mnote">위 설정은 이 기기에만 저장돼 (휴대폰·컴퓨터 따로)</p>
+    <div class="setRow"><div><b>📖 도움말</b><small>키우기 · 입양 · 낚시터 · 광장 · 친구 · 설정 · 자주 묻는 질문</small></div><button class="ghost" id="setHelp">보기</button></div>
     <h4 class="setH">🔐 계정 · 안전</h4>
+    <div class="setRow"><div><b>🏠 내 방 구경</b><small>${S?.roomOpen === "friends" ? "친구만 놀러 올 수 있어요" : "광장·랭킹에서 만난 누구나 놀러 올 수 있어요"}</small></div>
+      <div class="seg" id="setRoom"><button data-v="all" aria-pressed="${S?.roomOpen !== "friends"}">모두</button><button data-v="friends" aria-pressed="${S?.roomOpen === "friends"}">친구만</button></div></div>
     <div class="setRow"><div><b>🚫 차단 목록</b><small>차단한 사람의 수다·한마디·모습이 보이지 않아요</small></div><button class="ghost" id="setBlk">${(S?.blocked || []).length}명 관리</button></div>
     <div class="setRow"><div><b>📄 이용약관 · 운영정책</b></div><a class="ghost setLink" href="/terms.html" target="_blank" rel="noopener">보기</a></div>
     <div class="setRow"><div><b>🔒 개인정보처리방침</b></div><a class="ghost setLink" href="/privacy.html" target="_blank" rel="noopener">보기</a></div>
@@ -1147,6 +1255,8 @@ function openSettings() {
     <div class="setRow"><div><b>🗑 계정·데이터 삭제</b><small>내 아이·기록·계정을 영구 삭제해요 (되돌릴 수 없어요)</small></div><button class="ghost danger" id="setDel">삭제하기</button></div>
     <p class="mnote">🌤 날씨 정보: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) · 햄찌 키우기 ${APP_VERSION} · 만든 사람 ${DEV_NAME}</p></div>`);
   $("setBlk").onclick = openBlockList;
+  if ($("setHelp")) $("setHelp").onclick = () => openHelp();
+  if ($("setRoom")) $("setRoom").onclick = e => { const b = e.target.closest("[data-v]"); if (!b || !S) return; S.roomOpen = b.dataset.v; save(true); toast(S.roomOpen === "friends" ? "🔒 이제 친구만 놀러 올 수 있어요" : "🏠 누구나 놀러 올 수 있어요"); openSettings(); };
   $("setNotif").onclick = async () => { await toggleNotif(); if (!$("modal").hidden && $("setNotif")) openSettings(); };
   $("setDel").onclick = openDeleteAccount;
   if ($("setName")) $("setName").onclick = () => S ? openOwnerName() : toast("먼저 입양부터 해줘");
@@ -1327,7 +1437,10 @@ function toggleLamp() {
 }
 function tickClock() {
   const d = new Date(), h = d.getHours();
-  $("clock").textContent = `${h >= 19 || h < 6 ? "🌙" : "☀️"} ${hhmm(d)}`;
+  const night = h >= 19 || h < 6; let wl = night ? "🌙 맑음" : "☀️ 맑음";
+  try { if (WX && WX !== "clear") wl = WX_LABEL[WX]; } catch (e) { }   // 날씨 불러오기 전엔 기본값
+  const [wi, ...wn] = wl.split(" ");
+  $("clock").innerHTML = `${wi}<span class="wxN"> ${wn.join(" ")} ·</span> ${hhmm(d)}`;   // v42: 시간 + 날씨 한 칩 (모바일은 아이콘만)
   const wasN = document.body.classList.contains("night");
   document.body.classList.toggle("night", h >= 19 || h < 6);
   if (wasN !== (h >= 19 || h < 6)) try { paintNightLight(); } catch (e) { }
@@ -1994,7 +2107,7 @@ async function loadWeather() {
     const j = await r.json();
     WX = wxFromCode(j.current.weather_code); if (typeof plazaOn !== "undefined" && plazaOn) applyPlazaWx();
   } catch (e) { WX = "clear"; }
-  $("wxChip").textContent = WX_LABEL[WX]; $("wxChip").hidden = false;
+  $("wxChip").textContent = WX_LABEL[WX]; tickClock();   // v42: 날씨는 시계 칩에 같이 (칩 한 줄로)
   winKey = null; drawWin(document.body.classList.contains("night"));
 }
 loadWeather(); setInterval(loadWeather, 30 * 60 * 1000);
@@ -2259,7 +2372,7 @@ function openCloset() {
 /* ===== 📮 방명록 ===== */
 function openGuestbook() {
   const g = S.guestbook || [];
-  openModal("📮 방명록", g.length ? `<ul class="visitors">${g.map(v => `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b> <small>· ${v.type === "gift" ? "🎁 선물" : v.type === "note" ? "📮 한마디" : "💗 쓰다듬기"} · ${new Date(v.t).getMonth() + 1}/${new Date(v.t).getDate()} ${hhmm(v.t)}</small>${v.msg ? `<br><span class="gbMsg">“${esc(clean(v.msg))}”</span>` : ""}</span>${v.msg ? gbRep(v.from, v.t) : ""}</li>`).filter((x, i) => !isBlocked(g[i].from)).join("")}</ul>`
+  openModal("📮 방명록", g.length ? `<ul class="visitors">${g.map(v => `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b> <small>· ${v.type === "gift" ? "🎁 선물" : v.type === "note" ? "📮 한마디" : v.type === "look" ? "👀 구경" : "💗 쓰다듬기"} · ${new Date(v.t).getMonth() + 1}/${new Date(v.t).getDate()} ${hhmm(v.t)}</small>${v.msg ? `<br><span class="gbMsg">“${esc(clean(v.msg))}”</span>` : ""}</span>${v.msg ? gbRep(v.from, v.t) : ""}</li>`).filter((x, i) => !isBlocked(g[i].from)).join("")}</ul>`
     : `<p class="mnote">아직 다녀간 친구가 없어. 친구들한테 링크를 공유해봐!</p>`);
   bindGbRep();
 }
@@ -2353,8 +2466,8 @@ for (const ev of ["keydown", "keyup"]) document.addEventListener(ev, e => {
   if (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable) return;
   if (t.id === "mClose" || (gameCleanup && t.tagName === "BUTTON")) e.preventDefault();
 }, true);
-$("guideBook").addEventListener("click", openGuide);
-$("guideBtn").addEventListener("click", openGuide);
+$("guideBook").addEventListener("click", () => openHelp());   // v42: 설명서 → 새 도움말
+$("guideBtn").addEventListener("click", () => openHelp());
 $("decoBtn").addEventListener("click", () => S && openDeco());
 
 /* ===== 돌아다니기 · 쳇바퀴 타기 · 집에 들어가서 자기 ===== */
@@ -2933,7 +3046,7 @@ function drawRank() {
     .filter(r => !isBlocked(r.id))
     .filter(r => rf === "all" || sp(r.d.breed).cat === rf)
     .sort((a, b) => rankScore(b.d, b.id) - rankScore(a.d, a.id) || (b.d.exp || 0) - (a.d.exp || 0));
-  $("rankDesc").textContent = rScope === "world" ? "🌍 전체 레벨 순위 TOP 100 · 10분마다 새로고침" : rm === "week" ? `이번 주(월~일)에 모은 경험치 순서 · 초기화까지 ${weekLeft()}` : rm === "like" ? "친구들한테 받은 ❤️ 좋아요 순서. 친구 집에 놀러가서 눌러줘!" : rm === "fish" ? `이번 주에 낚은 가장 귀한 물고기 순서 🎣 · 초기화까지 ${weekLeft()}` : "👫 나랑 친구들 레벨 순위 · 친구 추가는 👫 친구 버튼";
+  $("rankDesc").textContent = rScope === "world" ? "🌍 전체 레벨 순위 TOP 100 · 10분마다 새로고침" : rm === "week" ? `이번 주(월~일)에 모은 경험치 순서 · 초기화까지 ${weekLeft()}` : rm === "like" ? "친구들한테 받은 ❤️ 좋아요 순서. 친구 집에 놀러가서 눌러줘!" : rm === "fish" ? `이번 주에 낚은 가장 귀한 물고기 순서 🎣 · 초기화까지 ${weekLeft()}` : "👫 나랑 친구들 레벨 순위 · 친구는 ➕ 친구 추가 버튼으로";
   $("podium").innerHTML = list.length >= 3 ? list.slice(0, 3).map((r, i) =>
     `<div class="pd r${i + 1}"><span class="art">${sprA(r.d.breed, !!r.d.sleeping, r.d.acc)}</span><span class="nm">${esc(r.d.name)}</span><span class="ow">${esc(r.d.owner || "친구")}</span><span class="blk">${i + 1}</span></div>`).join("") : "";
   $("rankList").innerHTML = list.length ? list.map((r, i) => {
@@ -2995,7 +3108,7 @@ $("rankList").addEventListener("keydown", e => {
   if (li && e.target === li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); li.click(); }
 });
 
-const friendOf = id => rows.find(r => r.id === id)?.d;
+const friendOf = id => rows.find(r => r.id === id)?.d || topRows.find(r => r.id === id)?.d;   // v42: 전체 TOP 100에서도 놀러가기
 function sceneHTML(d) {                                // 친구네 케이지 (구경용)
   const v = sp(d.breed), L = lvl(d.exp || 0).l, on = new Set(d.deco || []), night = document.body.classList.contains("night");
   const lay = layer => `<div class="dlay">${DECOS.filter(x => x.layer === layer && on.has(x.k)).map(x => { const p = posOf(x, d.pos);
@@ -3066,6 +3179,14 @@ function paintVisitBtns(id, d) {
 }
 function openVisit(id, fromPlaza = false) {
   const d = friendOf(id); if (!d || !S) return;
+  if (id !== uid && d.roomOpen === "friends" && !isFriend(id)) {   // v42: 친구만 구경할 수 있는 방
+    openModal(`🔒 ${d.owner || "친구"}네 집`, `<div class="lockRoom"><div class="lrIco">🔒</div><p><b>${esc(d.owner || "친구")}네</b> 방은 친구만 구경할 수 있어.</p>
+      <div class="mrow">${freqOut.some(r => r.to === id) ? `<button class="ghost" disabled>⏳ 친구 신청함</button>` : `<button class="go" id="lrFr">👫 친구 신청</button>`}<button class="ghost" id="lrNo">닫기</button></div></div>`);
+    $("lrNo").onclick = closeModal;
+    if ($("lrFr")) $("lrFr").onclick = async () => { const b = $("lrFr"); b.disabled = true; b.textContent = "⏳ 보내는 중…"; const ok = await sendFriendReqTo(id, d); b.textContent = ok ? "⏳ 친구 신청함" : "👫 친구 신청"; if (!ok) b.disabled = false; };
+    return;
+  }
+  if (id !== uid) lookVisit(id);                        // v42: 구경만 해도 방명록에 '👀 구경' (하루 1번)
   visitId = id; visitFromPlaza = fromPlaza;
   const v = sp(d.breed);
   openModal(`🏠 ${d.owner || "친구"}네 집`, `
@@ -3152,19 +3273,27 @@ function listenVisits() {
     if (!fresh.length) { for (const { ref: r } of all) updateDoc(r, { applied: true }).catch(console.error); return; }
     for (const { v } of fresh) {
       if (v.type === "gift") { S.hunger = clamp(S.hunger + 20); S.happy = clamp(S.happy + 5); }
-      else S.happy = clamp(S.happy + 10);
-      addLog(`🏠 ${v.owner}네 ${v.name}가 놀러와서 ${v.type === "gift" ? "간식을 선물했어요 🎁" : "쓰다듬어 줬어요 💗"}`);
+      else if (v.type === "pet") S.happy = clamp(S.happy + 10);
+      addLog(v.type === "look" ? `👀 ${v.owner}네 ${v.name}가 우리 방을 구경하고 갔어요` : `🏠 ${v.owner}네 ${v.name}가 놀러와서 ${v.type === "gift" ? "간식을 선물했어요 🎁" : "쓰다듬어 줬어요 💗"}`);
       S.guestbook = [{ t: v.t, owner: v.owner, name: v.name, breed: v.breed, type: v.type, msg: v.msg || "", from: v.from }, ...(S.guestbook || [])].slice(0, 30);
     }
     render(); save(true);
     for (const { ref: r } of all) updateDoc(r, { applied: true }).catch(console.error);
     const html = `<p class="mnote">내가 없는 동안 친구들이 다녀갔어!</p><ul class="visitors">${fresh.map(({ v }) =>
-      `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b><br><small>${v.type === "gift" ? "🎁 간식 선물 · 배부름 +20 · 행복 +5" : "💗 쓰다듬기 · 행복 +10"} · ${hhmm(v.t)}</small>${v.msg ? `<br><span class="gbMsg">“${esc(v.msg)}”</span>` : ""}</span></li>`).join("")}</ul>`;
-    if ($("modal").hidden) openModal("🏠 누가 놀러왔어!", html);
-    else toast(`🏠 ${fresh[0].v.owner}네 ${fresh[0].v.name}가 놀러왔어!`);
+      `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b><br><small>${v.type === "gift" ? "🎁 간식 선물 · 배부름 +20 · 행복 +5" : v.type === "look" ? "👀 구경하고 갔어" : "💗 쓰다듬기 · 행복 +10"} · ${hhmm(v.t)}</small>${v.msg ? `<br><span class="gbMsg">“${esc(v.msg)}”</span>` : ""}</span></li>`).join("")}</ul>`;
+    const onlyLook = fresh.every(({ v }) => v.type === "look");
+    if ($("modal").hidden && !onlyLook) openModal("🏠 누가 놀러왔어!", html);
+    else toast(onlyLook ? `👀 ${fresh[0].v.owner}네가 우리 방을 구경하고 갔어` : `🏠 ${fresh[0].v.owner}네 ${fresh[0].v.name}가 놀러왔어!`);
   }, e => console.error(e));
 }
 
+/* v42 👀 구경 기록: 친구 1명당 하루 1번 (visits/{내uid}_{날짜}_look_1) */
+const lookDone = new Set();
+function lookVisit(id) {
+  const nd = new Date(), day = `${nd.getFullYear()}${String(nd.getMonth() + 1).padStart(2, "0")}${String(nd.getDate()).padStart(2, "0")}`, key = id + day;
+  if (lookDone.has(key)) return; lookDone.add(key);
+  setDoc(doc(db, "hamsters", id, "visits", `${uid}_${day}_look_1`), { from: uid, owner: S.owner, name: S.name, breed: S.breed, type: "look", day, t: Date.now(), applied: false }).catch(() => { });   // 이미 있으면 그냥 넘어가
+}
 /* v23 ❤️ 친구 방 좋아요: 친구 1명당 하루 1번 (likes/{내uid}_{날짜}) → 방 주인이 접속하면 S.likes 에 더해짐 */
 const likedToday = id => S?.liked?.[id] === dayKey();
 function paintLike(id, d) {
@@ -3987,7 +4116,7 @@ function openCal(justStamped) {
   openModal(`📅 ${mo + 1}월 출석 달력${xmas ? " 🎄" : ""}`, `<p class="mnote">${xmas ? "🎄 12월은 크리스마스 특별판! <b>24일엔 한정 트리 머리띠</b>, 25일엔 씨앗 100개!" : "매일 그날 칸에 도장을 찍으면 선물을 받아!"} · 지나간 날은 못 받아 · 이번 달 <b>${got.size}</b>번 찍음</p>
     <div class="cal${xmas ? " xmas" : ""}"><div class="calW">${["일", "월", "화", "수", "목", "금", "토"].map(w => `<b>${w}</b>`).join("")}</div><div class="calG">${cells}</div></div>
     <p class="tMsg" id="calMsg">${got.has(td) ? `✅ 오늘 도장 찍었어! 내일 또 와` : "오늘 칸을 눌러서 도장 쾅! 🐾"}</p>
-    <div class="mrow"><button class="go big" id="calGo" ${got.has(td) ? "disabled" : ""}>${got.has(td) ? "내일 또 만나 🌙" : "🐾 오늘 도장 찍기"}</button></div>`);
+    <div class="mrow"><button class="${got.has(td) ? "ghost" : "go"} big" id="calGo">${got.has(td) ? "내일 또 만나 🌙" : "🐾 오늘 도장 찍기"}</button></div>`);
   const stamp = () => {
     if (S.cal.m !== monKey() || S.cal.d.includes(td)) return;
     S.cal.d = [...S.cal.d, td];
@@ -3997,7 +4126,7 @@ function openCal(justStamped) {
     openCal(td);
     setTimeout(() => { if ($("calMsg")) $("calMsg").innerHTML = `🎉 도장 쾅! <b>${p.i} ${p.txt}</b>${p.t === "acc" ? " · 🎀 옷장에서 씌워줘!" : ""}`; }, 450);
   };
-  $("calGo").onclick = stamp;
+  $("calGo").onclick = () => got.has(td) ? closeModal() : stamp();   // v42: 도장 찍은 뒤엔 '내일 또 만나'로 창 닫기
   $("mBody").querySelector(".calC.can")?.addEventListener("click", stamp);
 }
 /* v36: 날짜가 바뀌면 출석 달력 자동으로 (하루 한 번 · 설정에서 끌 수 있어) */
@@ -4040,6 +4169,15 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v42", items: [
+    "🏆 전체 TOP 100에서도 누르면 🏠 놀러가기",
+    "🏞 광장에서 친구를 누르면 🏠 놀러가기 · 👫 친구 신청 · ⋯ 신고/차단 메뉴 · 수다를 눌러도 똑같이",
+    "👫 친구 코드는 - 없이 6자리 (소문자로 써도 돼) · 신청 결과가 친구 창 안에 바로 보여",
+    "📅 출석 달력 '내일 또 만나' 누르면 창이 닫혀",
+    "📱 모바일에서 상점·랭킹·업적 탭이 옆으로 잘리지 않게 줄바꿈 · ⚙️ 설정 스위치 줄 맞춤",
+    "🏠 ⚙️ 설정 → 내 방 구경: 모두 / 친구만 · 구경만 하고 가도 방명록에 👀 남아",
+    "📖 ⚙️ 설정에 도움말 (키우기 · 꾸미기 · 입양 · 미니게임 · 낚시터 · 광장 · 도시 · 친구 · 이벤트 · 설정 · 안전 · 자주 묻는 질문)",
+    "🕒 시간이랑 날씨를 칩 하나로 합쳤어 · 위쪽 '랭킹 연결됨' 문구는 문제 있을 때만 보여"] },
   { v: "v41", items: [
     "🎉 이벤트 창: 위쪽 🎉 이벤트 버튼 (📮 우체국에서도) · 새 이벤트가 열리면 알려주고 🎁 받기로 보상!",
     "⚙️ 위쪽 이름·로그아웃 칩은 정리했어 · ✏️ 닉네임 바꾸기와 🚪 로그아웃은 ⚙️ 설정에서",
@@ -4059,7 +4197,7 @@ const CHANGELOGS = [
     "⚡ 게임 파일을 압축해서 처음 켤 때 더 빨라 · 업데이트 확인할 때 쓰는 데이터도 확 줄였어",
     "🛡 보안 강화 준비 (App Check)"] },
   { v: "v38", items: [
-    "👫 친구 코드: 랭킹 옆 👫 친구 버튼에서 내 코드(예: ABC-234)를 보내고, 친구 코드를 넣어서 신청 → 수락하면 친구! (최대 100명) · 원래 같이 하던 친구들은 자동으로 친구가 돼",
+    "👫 친구 코드: 랭킹 옆 👫 친구 버튼에서 내 코드(예: ABC234)를 보내고, 친구 코드를 넣어서 신청 → 수락하면 친구! (최대 100명) · 원래 같이 하던 친구들은 자동으로 친구가 돼",
     "🏆 랭킹은 👫 친구 랭킹 + 🌍 전체 TOP 100",
     "📍 광장·도시·낚시터에 채널이 생겼어 (한 채널 30명) · 친구 있는 채널로 먼저 들어가고, 📍 버튼으로 채널을 옮길 수 있어 · 광장 수다는 같은 채널끼리 (최근 2시간)",
     "🔐 내 전체 기록은 나만 볼 수 있고, 다른 사람한테는 이름·모습·방 꾸미기 같은 공개 정보만 보여",
@@ -4217,7 +4355,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v41";
+const APP_VERSION = "v42";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -4367,7 +4505,7 @@ $("logoutBtn").addEventListener("click", async () => {
   location.reload();
 });
 
-const bootTimer = setTimeout(() => { $("status").textContent = "연결이 느려… 새로고침해줘"; }, 10000);
+const bootTimer = setTimeout(() => { $("status").hidden = false; $("status").textContent = "연결이 느려… 새로고침해줘"; }, 10000);
 /* v35: 친구 목록(랭킹) 받기 — 평소엔 실시간, 저데이터 모드면 5분마다 한 번 (광장·도시·낚시터 안에선 실시간) */
 let rowsReady = false, rowsUnsub = null, rowsPollT = 0, rowsAt = 0;
 function wantLive() { return !lowData || plazaOn || cityOn || fishingOpen; }
@@ -4403,7 +4541,7 @@ onAuthStateChanged(auth, async user => {
   // v41: 위쪽 이름·로그아웃 칩은 안 띄움 (닉네임 바꾸기·로그아웃은 ⚙️ 설정에서)
   if (user.email && DEV_EMAILS.includes(user.email.toLowerCase())) $("devBtn").hidden = false;
   // v37: 구글 이름(실명)을 닉네임 기본값으로 넣지 않음 (다른 사람한테 보이니까)
-  $("status").textContent = "랭킹 연결됨 · 친구들과 실시간으로 겨루는 중";
+  $("status").textContent = ""; $("status").hidden = true;   // v42: 잘 연결되면 안내 문구 숨김 (문제 있을 때만 보여)
   rowsReady = true;   // v38: 친구 목록은 내 아이를 불러온 뒤에 (startGame → initSocial)
   try {
     const snap = await getDoc(ref);
@@ -4418,7 +4556,7 @@ onAuthStateChanged(auth, async user => {
     }
   } catch (e) {
     console.error(e);
-    $("status").textContent = "불러오기 실패 (Firestore 규칙/설정 확인)";
+    $("status").hidden = false; $("status").textContent = "불러오기 실패 (Firestore 규칙/설정 확인)";
   }
 });
 
@@ -4465,6 +4603,26 @@ function plazaTouch(id, p) {
   p.wait = Math.max(p.wait, 1.5);
   const m = plazaMisState();
   if (!m.pet) { plazaMis("pet"); toast(`💗 ${p.d.name}${ig(p.d.name)} 좋아해!`); }
+  pzPop(id, p);                                         // v42: 놀러가기 · 친구 신청 · 신고/차단
+}
+/* v42 광장에서 친구 누르면 작은 메뉴 */
+let pzPopT = 0;
+function pzPop(id, p) {
+  const field = $("pzField"); if (!field) return;
+  document.getElementById("pzPop")?.remove(); clearTimeout(pzPopT);
+  const el = document.createElement("div"); el.id = "pzPop"; el.className = "pzPop";
+  const fr = isFriend(id), sent = freqOut.some(r => r.to === id), back = freqIn.some(r => r.from === id);
+  el.innerHTML = `<b>${esc(p.d.owner || "친구")}네 ${esc(p.d.name || "")}</b>
+    <div class="ppBtns"><button data-pp="visit">🏠 놀러가기</button>${fr ? `<button disabled>👫 친구</button>` : sent ? `<button disabled>⏳ 신청함</button>` : `<button data-pp="fr" class="ppFr">👫 ${back ? "신청 수락" : "친구 신청"}</button>`}<button data-pp="more" aria-label="신고·차단">⋯</button></div>`;
+  el.style.left = Math.max(8, Math.min(92, p.x)) + "%"; el.style.top = Math.max(2, p.y - 14) + "%";
+  field.appendChild(el);
+  el.onclick = async e => {
+    const b = e.target.closest("[data-pp]"); if (!b) return; e.stopPropagation();
+    if (b.dataset.pp === "visit") { el.remove(); openVisit(id, true); }
+    if (b.dataset.pp === "more") { el.remove(); openUserMenu({ id, owner: p.d.owner, name: p.d.name, breed: p.d.breed, kind: "user" }); }
+    if (b.dataset.pp === "fr") { b.disabled = true; b.textContent = "⏳ 보내는 중…"; const ok = await sendFriendReqTo(id, p.d); b.textContent = ok ? (isFriend(id) ? "👫 친구" : "⏳ 신청함") : "👫 친구 신청"; if (!ok) b.disabled = false; }
+  };
+  pzPopT = setTimeout(() => el.remove(), 6000);
 }
 function plazaMis(k) {
   if (!S) return;
@@ -6360,7 +6518,7 @@ const CITY = [
   { k: "snack",  n: "🍪 간식 가게",  d: "최애 간식 사기",          wall: "#ffe9f0", roofc: "#e88aa8", aw: "#ff8fb0", go: () => shopAt(["snack"], "🍪 간식 가게"), info: "8가지 간식 · ⭐ 최애 간식은 행복 보너스" },
   { k: "fish",   n: "🎣 낚시 용품점", d: "낚싯대 · 요리",          wall: "#e8f4ff", roofc: "#5f8fb8", aw: "#6fb8e6", roof: "tri", menu: [["🛠 낚싯대 업그레이드", () => fishAt(["rod", "cook"], "🎣 낚시 용품점", "rod")], ["🍳 물고기 요리", () => fishAt(["rod", "cook"], "🎣 낚시 용품점", "cook")]], info: "낚싯대 업그레이드 · 잡은 물고기로 요리 (낚시는 광장 연못이나 오락실에서!)" },
   { k: "museum", n: "🏛 박물관",     d: "업적 · 물고기 도감",       wall: "#f2eee6", roofc: "#b8a68a", aw: "#d9c9a8", win2: true, top: 9, roof: "tri", menu: [["🏆 업적 도감", () => openAchBook()], ["🐟 물고기 도감 (전체)", () => fishAt(["dex"], "🐟 물고기 도감 (전체)", "dex", "all")]], info: "지금까지 모은 업적 · 한정템 · 물고기 전시" },
-  { k: "post",   n: "📮 우체국",     d: "선물함 · 방명록 · 문의",   wall: "#fff0e0", roofc: "#ef6f5c", aw: "#ef4f5a", menu: [["🎉 이벤트", () => openEvents()], ["📬 선물함", () => openMailbox()], ["📒 방명록", () => S && openGuestbook()], ["🙋 문의 게시판", () => openAsk()], ["🐛 버그 제보", () => openBug()], ["📖 게임 설명서", () => openGuide()]], info: "운영자 선물 · 친구 한마디 · 문의 · 설명서" },
+  { k: "post",   n: "📮 우체국",     d: "선물함 · 방명록 · 문의",   wall: "#fff0e0", roofc: "#ef6f5c", aw: "#ef4f5a", menu: [["🎉 이벤트", () => openEvents()], ["📬 선물함", () => openMailbox()], ["📒 방명록", () => S && openGuestbook()], ["🙋 문의 게시판", () => openAsk()], ["🐛 버그 제보", () => openBug()], ["📖 도움말", () => openHelp()]], info: "운영자 선물 · 친구 한마디 · 문의 · 설명서" },
   { k: "bus",    n: "🚏 버스 정류장", d: "바다 · 숲 낚시 여행",     stop: true, go: () => openBus(), info: "🚌 버스 타고 🌊 바다 마을 · 🌲 숲 계곡으로! 거기서만 잡히는 물고기가 있어" },
   { k: "hosp",   n: "🏥 동물병원",   d: "감기 진료 · 비타민",      wall: "#f4fbff", roofc: "#7cc6f0", aw: "#8fd9c9", roof: "tri", go: () => openHospital(), info: "감기 걸린 아이 진료 · 감기 예방 비타민" },
   { k: "arcade", n: "🎰 오락실",     d: "미니게임",                wall: "#efe6ff", roofc: "#8a6ad9", aw: "#b59af0", win2: true, go: () => { fishOnly = ["fish"]; fishName = "🎣 오락실 낚시터"; openGames(); }, info: "미니게임 · 낚시 · 보물 상자 · 📅 출석 달력" }

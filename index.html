@@ -15,7 +15,7 @@
 <meta name="description" content="친구들이랑 랭킹으로 겨루는 픽셀 햄스터 · 작은 동물 키우기">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.min.css?v=41.8">
+<link rel="stylesheet" href="style.min.css?v=42.7">
 <script>/* v31 화면 모드: 기본은 밝게 (휴대폰이 다크모드여도) */try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
@@ -162,7 +162,7 @@
   <!-- ===== 랭킹 ===== -->
   <section id="rank" hidden>
     <div class="rankHead">
-      <div><h2>🏆 랭킹 <small id="rankAge" class="rankAge" hidden></small> <button id="rankRefresh" class="mini rankRf" hidden>🔄 새로고침</button> <button id="frBtn" class="mini frBtn">👫 친구</button></h2>
+      <div><h2>🏆 랭킹 <small id="rankAge" class="rankAge" hidden></small> <button id="rankRefresh" class="mini rankRf" hidden>🔄 새로고침</button> <button id="frBtn" class="mini frBtn">➕ 친구 추가</button></h2>
         <div class="tabs rankScope" id="rankScope"><button data-sc="friend" aria-selected="true">👫 친구</button><button data-sc="world" aria-selected="false">🌍 전체 TOP 100</button></div>
         <p id="rankDesc">👫 나랑 친구들 누적 경험치 순서</p>
         <div class="tabs rankMode" id="rankMode">
@@ -209,6 +209,6 @@
   addEventListener("online", function(){ if(document.getElementById("bootOff")) location.reload(); });
 })();
 </script>
-<script type="module" src="app.min.js?v=41.8"></script>
+<script type="module" src="app.min.js?v=42.7"></script>
 </body>
 </html>

@@ -1592,3 +1592,59 @@ body.hasNotice.hasMtDev #plaza,body.hasNotice.hasMtDev #city{top:calc(var(--ntH,
 .dItem.spItem .spBuy button:only-child{grid-column:1/-1}
 .decoGrid.spGrid{grid-auto-rows:1fr}
 #userChip{display:none!important}
+
+/* ===== v42 ===== */
+.pzPop{position:absolute;transform:translate(-50%,-100%);z-index:999;background:var(--card);border:2px solid var(--coral,#ff8a73);border-radius:14px;padding:8px 10px;box-shadow:0 6px 16px rgb(0 0 0/.18);text-align:center;white-space:nowrap;animation:fadein .15s}
+.pzPop b{display:block;font-size:13px;margin-bottom:6px;font-weight:400}
+.ppBtns{display:flex;gap:5px}.ppBtns button{min-height:0;padding:6px 10px;font-size:12.5px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ppBtns .ppFr{background:var(--coral,#ff8a73);border-color:transparent;color:#fff}.ppBtns button:disabled{opacity:.6}
+.umQuick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}.umQuick button{min-height:44px}
+.frMsg{min-height:1.4em;margin:-4px 0 6px;font-size:13px;color:var(--coral,#ff8a73)}
+.frAdd input{text-transform:uppercase}
+/* v42 디자인 정리 */
+/* 1) 모바일 탭: 옆으로 숨지 않고 줄바꿈 (상점·랭킹·업적·낚시 탭이 잘려 보이던 것) */
+@media(max-width:600px){
+  .tabs{flex-wrap:wrap;overflow-x:visible}
+  .tabs button{padding:0 10px;min-height:36px;font-size:14px}
+}
+/* 2) 설정: 글은 왼쪽, 스위치·버튼은 항상 오른쪽 같은 줄 */
+.setRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;flex-wrap:nowrap}
+.setRow:has(.seg){grid-template-columns:1fr}
+.setRow>div:first-child{min-width:0}
+.setRow .ghost,.setRow .setLink{white-space:nowrap}
+.frHint{color:var(--soft)}
+/* v42: 모바일 위쪽 칩 한 줄로 */
+@media(max-width:600px){
+  .hud{flex-wrap:nowrap;gap:4px}
+  .hud .chip{height:32px!important;min-height:0;padding:2px 8px 0!important;font-size:13px;gap:3px;border-width:2px}
+  .hud .chip.verChip,.hud .chip.evChip{padding:2px 7px 0!important}
+  .wxN{display:none}
+}
+.lockRoom{text-align:center;padding:10px 0}.lrIco{font-size:48px}.lockRoom p{margin:8px 0 14px}
+/* v42 📖 도움말 — 책처럼 */
+.hbook{position:relative;background:light-dark(#fffaf0,#2b221d);border-radius:6px 18px 18px 6px;border-left:14px solid light-dark(#c98a6b,#7a4f3c);
+  box-shadow:inset 10px 0 12px -8px rgb(0 0 0/.25),3px 3px 0 light-dark(#f1e2cc,#3a2e27),6px 6px 0 light-dark(#e8d4b8,#33281f),0 8px 18px rgb(0 0 0/.12);
+  padding:22px 20px 16px 22px;min-height:420px;
+  background-image:repeating-linear-gradient(transparent 0 31px,light-dark(#f0e4d0,#3a2f28) 31px 32px);background-position:0 18px}
+.bkRib{position:absolute;top:-4px;right:26px;width:18px;height:46px;background:var(--coral,#ff8a73);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+.bkToToc{position:absolute;top:10px;left:16px;min-height:0;padding:4px 10px;font:12.5px var(--fB);border-radius:999px;border:1.5px solid light-dark(#e2cdb1,#5a4639);background:light-dark(#fffaf0,#2b221d);color:var(--soft);cursor:pointer}
+.bkHead{text-align:center;margin:14px 0 14px}
+.bkKicker{display:block;font-size:12px;letter-spacing:3px;color:light-dark(#b08a6b,#c9a88c)}
+.bkHead h3{margin:4px 0 2px;font-family:var(--fT);font-weight:400;font-size:24px;color:light-dark(#6b4636,#f6e1d4)}
+.bkIc{font-size:26px}
+.bkSub{display:block;font-size:13px;color:var(--soft);margin-top:2px}
+.bkText ul{margin:0;padding:0;list-style:none}
+.bkText li{position:relative;padding-left:20px;margin:0 0 4px;line-height:32px;font-size:15px}
+.bkText li::before{content:"🐾";position:absolute;left:0;top:0;font-size:11px;opacity:.55}
+.bkToc{list-style:none;padding:0;margin:4px 0 0;counter-reset:none}
+.bkToc button{display:flex;align-items:baseline;gap:8px;width:100%;min-height:0;padding:0 4px;height:32px;line-height:32px;border:0;background:transparent;color:var(--ink);font:15.5px var(--fB);cursor:pointer;text-align:left}
+.bkToc button:hover .tcNm{color:var(--coral,#ff8a73)}
+.tcIc{width:24px;text-align:center}.tcNm{white-space:nowrap}
+.tcDots{flex:1;border-bottom:2px dotted light-dark(#d9c3a6,#5a4639);transform:translateY(-6px)}
+.tcPg{font-family:var(--fT);color:var(--soft);min-width:18px;text-align:right}
+.bkFoot{text-align:center;font-size:12.5px;color:var(--soft);margin:16px 0 0}
+.bkNav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:18px;padding-top:10px;border-top:1.5px solid light-dark(#ecdcc4,#43362e)}
+.bkNav button{min-height:0;padding:6px 10px;border-radius:10px;border:1.5px solid light-dark(#e2cdb1,#5a4639);background:transparent;color:var(--ink);font:13.5px var(--fB);cursor:pointer;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bkNav button:hover{border-color:var(--coral,#ff8a73);color:var(--coral,#ff8a73)}
+.bkPg{font-family:var(--fT);color:var(--soft);font-size:13px;white-space:nowrap}
+@media(max-width:600px){.hbook{padding:20px 14px 14px 16px;border-left-width:10px}.bkText li{font-size:14.5px}}
