@@ -2218,8 +2218,8 @@ function openShop(tab) {
   const card = (art, name, lv, price, has, key, kind) => {
     const locked = L < lv;
     return `<div class="dItem${locked ? " locked" : ""}${has ? " owned" : ""}"><span class="dArt">${art}</span><b>${name}</b>
-      <small>${locked ? `🔒 Lv.${lv}부터` : has ? "보유 중" : `🌻 ${price}`}</small>
-      <button data-buy="${key}" data-kind="${kind}" ${locked || has ? "disabled" : ""}>${has ? "보유 중" : locked ? "잠김" : "구매"}</button></div>`;
+      <small>${locked ? `🔒 Lv.${lv}부터` : has ? "&nbsp;" : `🌻 ${price}`}</small>
+      <button data-buy="${key}" data-kind="${kind}" ${locked || has ? "disabled" : ""}>${has ? "✅ 보유 중" : locked ? "잠김" : "구매"}</button></div>`;
   };
   let body = "";
   const exCard = (art, name, lv, has, note) => `<div class="dItem exItem${has ? " owned" : " locked"}"><span class="dArt">${art}</span><b>${name}</b><small>${note || `🎁 Lv.${lv} 보상 한정`}</small><button disabled>${has ? "보유 중" : "레벨 보상"}</button></div>`;
@@ -2524,7 +2524,9 @@ function climbLoft() {                                // 사다리 → 2층 다�
   walkT = setTimeout(() => {
     moveHam(lad.left, top.bottom, 2.2);                 // 사다리 오르기
     walkT = setTimeout(() => {
-      const lx = 2 + Math.random() * Math.max(4, top.left * 2 - hw - 4);
+      const lr = $("loft").getBoundingClientRect(), cb = cageBox();   // v42: 다락을 옮겨도 다락 위에서만 놀게
+      const l0 = (lr.left - cb.x) / cb.w * 100 + 2, l1 = (lr.right - cb.x) / cb.w * 100 - hw - 2;
+      const lx = l0 + Math.random() * Math.max(0, l1 - l0);
       moveHam(lx, top.bottom, travel(lx));
       walkT = setTimeout(() => {
         ham.classList.remove("walk");
@@ -4188,6 +4190,7 @@ function gRoulette() {
    ========================================================= */
 const CHANGELOGS = [
   { v: "v42", items: [
+    "🪜 2층 다락을 옮겨도 아이가 다락 위로 올라가게 · 🎨 오늘의 미션 게이지 길게 · 어두운 모드 알림 색 · 상점 '보유 중' 중복",
     "🏆 전체 TOP 100에서도 누르면 🏠 놀러가기",
     "🏞 광장에서 친구를 누르면 🏠 놀러가기 · 👫 친구 신청 · ⋯ 신고/차단 메뉴 · 수다를 눌러도 똑같이",
     "👫 친구 코드는 - 없이 6자리 (소문자로 써도 돼) · 신청 결과가 친구 창 안에 바로 보여",
