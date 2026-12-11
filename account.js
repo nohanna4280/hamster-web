@@ -38,6 +38,10 @@ export async function wipeAccount(db, auth, onStep = () => {}) {
   }
   await deleteDoc(doc(db, "pub", uid)).catch(() => {});
   await deleteDoc(doc(db, "invites", uid)).catch(() => {});   // v41 친구 초대 기록
+  try {                                                          // v44 🎨 콘테스트에 낸 방 · 투표 기록
+    const cs = await getDocs(collection(db, "contest"));
+    await Promise.all(cs.docs.flatMap(c => [deleteDoc(doc(db, "contest", c.id, "e", uid)).catch(() => {}), deleteDoc(doc(db, "contest", c.id, "v", uid)).catch(() => {})]));
+  } catch (e) { }
   // 4) 내 아이(게임 데이터)
   onStep("게임 데이터를 지우는 중이에요…");
   await deleteDoc(doc(db, "hamsters", uid));

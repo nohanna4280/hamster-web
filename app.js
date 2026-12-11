@@ -200,7 +200,7 @@ function openDeleteAccount() {
 const FRIEND_MAX = 100, CH_MAX = 30;
 const OG_CUT = new Date("2026-12-11T00:00:00+09:00").getTime();   // v40: v38 배포일(12/11) 전에 입양한 원래 친구들만 서로 자동 친구 (새로 가입한 사람은 X)
 const OG_END = new Date("2027-01-31T00:00:00+09:00").getTime();   // 자동 친구 맺기는 이때까지만 (늦게 업데이트한 친구도 잡히게)
-const PUB_DROP = ["log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code"];
+const PUB_DROP = ["log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined"];
 let lastPubJ = "", devRows = [], topRows = [], topAt = 0, rScope = "friend";
 let friendRows = new Map(), chRows = new Map(), friendUnsubs = [], friendKey = "", chUnsub = null, chCur = 0, chBusy = false, chScan = null;
 let freqIn = [], freqOut = [], freqUnsubs = [], mineUnsub = null, socialOn = false, freqInit = false;
@@ -443,7 +443,7 @@ async function syncPlace() {
       try { m = await scanCh(); } catch (e) { console.error(e); }
       chBusy = false;
       if (!inPlace()) return syncPlace();
-      S.ch = pickCh(m); S.seen = Date.now(); save(true);
+      S.ch = pickCh(m); S.lastCh = S.ch; S.seen = Date.now(); save(true);
       if (plazaOn) subPlazaChat();
     }
     if (chCur !== S.ch) {
@@ -470,14 +470,14 @@ async function openChannels() {
   const max = Math.max(1, ...Object.keys(m).map(Number)), list = [];
   for (let n = 1; n <= max + 1; n++) list.push([n, m[n] || []]);
   $("mBody").innerHTML = `<p class="mnote">한 채널에 ${CH_MAX}명까지 · 광장·도시·낚시터는 같은 채널이야 · 👫 친구가 있는 채널로 가면 같이 놀 수 있어</p>
-    <ul class="chList">${list.map(([n, L]) => { const cnt = L.length + (n === S.ch ? 1 : 0), frs = L.filter(x => x.fr), full = cnt >= CH_MAX && n !== S.ch && !S.hide;
+    <ul class="chList">${list.map(([n, L]) => { const cnt = L.length + (n === S.ch ? 1 : 0), frs = L.filter(x => x.fr), full = cnt >= CH_MAX && n !== S.ch && !meHidden();
       return `<li class="${n === S.ch ? "cur" : ""}"><b>${n}채널</b><span class="chBar"><i style="width:${Math.min(100, cnt / CH_MAX * 100)}%"></i></span><small>${cnt}/${CH_MAX}명${frs.length ? ` · 👫 ${frs.map(x => esc(x.owner || "친구")).slice(0, 3).join(", ")}${frs.length > 3 ? ` 외 ${frs.length - 3}` : ""}` : ""}</small>
         ${n === S.ch ? `<em>✓ 내 채널</em>` : `<button class="${frs.length ? "go" : "ghost"}" data-ch="${n}" ${full ? "disabled" : ""}>${full ? "꽉 참" : "이동"}</button>`}</li>`; }).join("")}</ul>`;
   $("mBody").querySelectorAll("[data-ch]").forEach(b => b.onclick = () => { switchCh(+b.dataset.ch); closeModal(); });
 }
 function switchCh(n) {
   if (!n || n === S.ch) return;
-  S.ch = n; S.seen = Date.now(); save(true); chCur = -1; plazaMsgs = [];
+  S.ch = n; S.lastCh = n; S.seen = Date.now(); save(true); chCur = -1; plazaMsgs = [];
   syncPlace(); if (plazaOn) { subPlazaChat(); paintPlazaLog(); }
   toast(`📍 ${n}채널로 왔어!`);
 }
@@ -595,7 +595,15 @@ const HELP = [
   ["event", "🎉 이벤트", () => `<ul>
     <li>위쪽 <b>🎉 이벤트</b> 버튼(📮 우체국에서도)에서 볼 수 있어요. 새 이벤트가 열리면 한 번 알려 드려요.</li>
     <li>보상은 기간 안에 <b>🎁 받기</b>를 누르면 한 사람당 1번 받을 수 있어요.</li>
+    <li>🤝 <b>채널 협동 목표</b>: 매주 같은 채널 사람들이 함께 채우는 목표가 있어요 (낚시 · 미니게임 · 물 주기 · 밥 주기 중 하나). 내가 ${COOP_MIN}번 이상 보태고 목표가 채워지면 🌻${COOP_RW.seeds} + 🏅${COOP_RW.badges}을 받아요.</li>
+    <li>🎨 <b>꾸미기 콘테스트</b>: 운영자가 열면 지금 내 방 그대로 참가하고(🌻${CT_JOIN}), 마음에 드는 방에 💗 한 표를 줄 수 있어요. 끝나면 순위가 공개되고 1~3등은 선물을 받아요.</li>
     <li>💌 <b>친구 초대</b>: 새 친구는 입양하자마자 🌻${INV_JOIN.seeds}, Lv.${INV_LV}가 되면 🌻${INV_LV_ME.seeds}을 더 받아요. 초대한 사람은 친구가 Lv.${INV_LV}가 될 때 🌻${INV_LV_HOST.seeds} + 🏅${INV_LV_HOST.badges}을 받아요 (최대 ${INV_MAX}명).</li></ul>`],
+  ["garden", "🌻 텃밭 · 주민 의뢰", () => `<ul>
+    <li>메인 화면 <b>🌻 텃밭</b>에서 씨앗 ${GD_PLANT}개로 해바라기를 심어요. <b>서로 다른 날 ${GD_DAYS}번</b> 물을 주면 활짝 펴요.</li>
+    <li>수확하면 🌻 씨앗과 🌼 <b>해바라기 꽃</b>을 받아요. 가끔 ✨ 황금 해바라기가 피면 꽃을 3송이 받아요.</li>
+    <li>친구 집에 놀러 가서 <b>💧 텃밭 물 주기</b>를 누르면 친구 해바라기에 물을 줄 수 있어요 (친구 1명당 하루 1번 · 🌻+3).</li>
+    <li>칸은 처음 ${GD_START}칸이고 씨앗으로 ${GD_MAX}칸까지 늘릴 수 있어요.</li>
+    <li>🏙 도시 <b>🏘 주민센터</b>에는 하루 3개 주민 의뢰가 있어요. 하는 일(낚시 · 밥 주기 등)은 저절로 차고, 물건(물고기 · 🌼 꽃)은 <b>📦 건네주기</b>로 전해요.</li></ul>`],
   ["set", "⚙️ 설정 · 계정", () => `<ul>
     <li>🌗 화면 모드 · 📶 저데이터 모드 · 📅 출석 달력 자동 열기 · 🔔 알림은 <b>이 기기에만</b> 저장돼요.</li>
     <li>✏️ 내 닉네임은 무료로 바꿀 수 있어요 (아이 이름은 ✨ 이름 변경권이 필요해요).</li>
@@ -1306,7 +1314,7 @@ function addLog(m) { S.log = [{ t: Date.now(), m }, ...(S.log || [])].slice(0, 2
 /* v30 🌻 씨앗 통계: 어디서 벌고 어디에 썼는지 (최근 14일 · 운영자 대시보드에서 합산) */
 const SEED_SRC = {
   game: "🎮 미니게임", fish: "🎣 낚시", explore: "🎒 탐험", chest: "🎁 보물 상자", cal: "📅 출석 달력", daily: "☀️ 출석 보너스",
-  mission: "📋 미션", lvup: "🎉 레벨 업", visit: "🏠 친구 집", mail: "📬 선물함", event: "⛄ 이벤트", ghost: "👻 운영자 찾기",
+  mission: "📋 미션", lvup: "🎉 레벨 업", visit: "🏠 친구 집", mail: "📬 선물함", event: "⛄ 이벤트", ghost: "👻 운영자 찾기", garden: "🌻 텃밭", request: "🏘 주민 의뢰",
   shop: "🛋 가구·옷·벽지", bus: "🚌 버스비", toy: "🧸 장난감", family: "🏡 독립 보상", snack: "🍪 간식", special: "🛒 특별 아이템", rod: "🛠 낚싯대", feed: "🍚 밥", gift: "🎁 친구 선물", hospital: "🏥 동물병원"
 };
 function seedLog(n, src) {
@@ -1369,6 +1377,7 @@ function mood() {
 }
 function render() {
   if (!S) return;
+  try { paintGardenDot(); } catch (e) { }
   const v = sp(S.breed), L = lvl(S.exp), food = v.food || "🌻";
   $("hName").textContent = S.name;
   $("hMeta").innerHTML = `${v.n} · <button class="ownEdit" title="닉네임 바꾸기 (무료)">${esc(S.owner)}네 ✏️</button> 아이`;
@@ -2378,7 +2387,7 @@ function openCloset() {
 /* ===== 📮 방명록 ===== */
 function openGuestbook() {
   const g = S.guestbook || [];
-  openModal("📮 방명록", g.length ? `<ul class="visitors">${g.map(v => `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b> <small>· ${v.type === "gift" ? "🎁 선물" : v.type === "note" ? "📮 한마디" : v.type === "look" ? "👀 구경" : "💗 쓰다듬기"} · ${new Date(v.t).getMonth() + 1}/${new Date(v.t).getDate()} ${hhmm(v.t)}</small>${v.msg ? `<br><span class="gbMsg">“${esc(clean(v.msg))}”</span>` : ""}</span>${v.msg ? gbRep(v.from, v.t) : ""}</li>`).filter((x, i) => !isBlocked(g[i].from)).join("")}</ul>`
+  openModal("📮 방명록", g.length ? `<ul class="visitors">${g.map(v => `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b> <small>· ${v.type === "gift" ? "🎁 선물" : v.type === "note" ? "📮 한마디" : v.type === "look" ? "👀 구경" : v.type === "water" ? "💧 물 주기" : "💗 쓰다듬기"} · ${new Date(v.t).getMonth() + 1}/${new Date(v.t).getDate()} ${hhmm(v.t)}</small>${v.msg ? `<br><span class="gbMsg">“${esc(clean(v.msg))}”</span>` : ""}</span>${v.msg ? gbRep(v.from, v.t) : ""}</li>`).filter((x, i) => !isBlocked(g[i].from)).join("")}</ul>`
     : `<p class="mnote">아직 다녀간 친구가 없어. 친구들한테 링크를 공유해봐!</p>`);
   bindGbRep();
 }
@@ -3108,7 +3117,7 @@ function startGame() {
     addLog(`오늘도 출석! (연속 ${S.streak}일) 🌻+10${extra}`);
     setTimeout(() => toast(msg + extra), 400);
   }
-  grantLvRewards(true); render(); save(true); setTimeout(autoBackup, 4000); setInterval(autoBackup, 30 * 60 * 1000); drawRank(); listenVisits(); listenNotes(); listenMail(); listenLikes(); listenNotice(); listenEvents(); listenInvites(); paintMaint(); maybeShowChangelog(); setTimeout(maybeAutoCal, 2500);
+  grantLvRewards(true); render(); save(true); setTimeout(autoBackup, 4000); setInterval(autoBackup, 30 * 60 * 1000); drawRank(); listenVisits(); listenNotes(); listenMail(); listenLikes(); listenNotice(); listenEvents(); listenContests(); setTimeout(listenCoop, 3000); listenInvites(); paintMaint(); maybeShowChangelog(); setTimeout(maybeAutoCal, 2500);
   setTimeout(refreshLikeCounts, 3000); setInterval(() => rm === "like" && refreshLikeCounts(), 5 * 60 * 1000);
   setInterval(heartbeat, 60000);
   setInterval(() => drawRank(), 60000);
@@ -3222,12 +3231,14 @@ function openVisit(id, fromPlaza = false) {
       <button id="vPet"></button>
       <button id="vGift"></button>
     </div>
+    <div class="vWaterRow" id="vWaterBox">${waterBtnHTML(id, d)}</div>
     <div class="likeRow"><button id="vLike" class="likeBtn"></button><span id="likeCnt"></span></div>
     <p class="vNote" id="vNote">친구 1명당 하루에 쓰다듬기 ${VMAX}번 + 선물 ${VMAX}번까지 할 수 있어!</p>
     <div class="vSafe"><span id="vFrBox">${frBtnHTML(id)}</span><button class="ghost" id="vRep">🚨 신고</button><button class="ghost" id="vBlk">🚫 차단</button></div>
     <section class="noteBox"><h4>📮 한마디 남기기 <small>하루 1개 · 오늘 남긴 건 다시 쓰면 고쳐져</small></h4>
       <div class="noteRow"><input id="vMsg" maxlength="30" placeholder="예) ${esc(d.name)}야 귀여워! 또 놀러올게"><button class="go" id="vSend">남기기</button></div>
       <h4 class="nSub">✍️ 내가 남긴 한마디</h4><div id="myNotes"></div></section>`);
+  $("vWaterBox").onclick = e => { if (e.target.closest("#vWater")) waterFriend(id); };   // v44 💧
   $("vSend").onclick = () => sendNote(id);
   $("vMsg").addEventListener("keydown", e => { if (e.key === "Enter") sendNote(id); });
   drawMyNotes(id);
@@ -3297,13 +3308,14 @@ function listenVisits() {
     for (const { v } of fresh) {
       if (v.type === "gift") { S.hunger = clamp(S.hunger + 20); S.happy = clamp(S.happy + 5); }
       else if (v.type === "pet") S.happy = clamp(S.happy + 10);
-      addLog(v.type === "look" ? `👀 ${v.owner}네 ${v.name}가 우리 방을 구경하고 갔어요` : `🏠 ${v.owner}네 ${v.name}가 놀러와서 ${v.type === "gift" ? "간식을 선물했어요 🎁" : "쓰다듬어 줬어요 💗"}`);
+      else if (v.type === "water") applyFriendWater();      // v44 💧 친구가 텃밭에 물
+      addLog(v.type === "water" ? `💧 ${v.owner}네 ${v.name}가 텃밭에 물을 주고 갔어요` : v.type === "look" ? `👀 ${v.owner}네 ${v.name}가 우리 방을 구경하고 갔어요` : `🏠 ${v.owner}네 ${v.name}가 놀러와서 ${v.type === "gift" ? "간식을 선물했어요 🎁" : "쓰다듬어 줬어요 💗"}`);
       S.guestbook = [{ t: v.t, owner: v.owner, name: v.name, breed: v.breed, type: v.type, msg: v.msg || "", from: v.from }, ...(S.guestbook || [])].slice(0, 30);
     }
     render(); save(true);
     for (const { ref: r } of all) updateDoc(r, { applied: true }).catch(console.error);
     const html = `<p class="mnote">내가 없는 동안 친구들이 다녀갔어!</p><ul class="visitors">${fresh.map(({ v }) =>
-      `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b><br><small>${v.type === "gift" ? "🎁 간식 선물 · 배부름 +20 · 행복 +5" : v.type === "look" ? "👀 구경하고 갔어" : "💗 쓰다듬기 · 행복 +10"} · ${hhmm(v.t)}</small>${v.msg ? `<br><span class="gbMsg">“${esc(v.msg)}”</span>` : ""}</span></li>`).join("")}</ul>`;
+      `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b><br><small>${v.type === "gift" ? "🎁 간식 선물 · 배부름 +20 · 행복 +5" : v.type === "water" ? "💧 텃밭에 물 줬어" : v.type === "look" ? "👀 구경하고 갔어" : "💗 쓰다듬기 · 행복 +10"} · ${hhmm(v.t)}</small>${v.msg ? `<br><span class="gbMsg">“${esc(v.msg)}”</span>` : ""}</span></li>`).join("")}</ul>`;
     const onlyLook = fresh.every(({ v }) => v.type === "look");
     if ($("modal").hidden && !onlyLook) openModal("🏠 누가 놀러왔어!", html);
     else toast(onlyLook ? `👀 ${fresh[0].v.owner}네가 우리 방을 구경하고 갔어` : `🏠 ${fresh[0].v.owner}네 ${fresh[0].v.name}가 놀러왔어!`);
@@ -3385,6 +3397,7 @@ function ensureMissions() {
 }
 function mission(k, n = 1) {
   if (!S) return;
+  actEv(k, n);                                           // v44: 주민 의뢰 · 협동 목표도 같이
   ensureMissions();
   const m = S.mission.list.find(x => x.k === k); if (!m) return;
   const goal = MISSIONS[k].goal; if (m.p >= goal) return;
@@ -4192,6 +4205,12 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v44", items: [
+    "🌻 해바라기 텃밭! 씨앗을 심고 3일 동안 물 주면 활짝 · 수확하면 씨앗이랑 🌼 꽃 (친구가 놀러와서 물도 줄 수 있어)",
+    "🏘 도시에 주민센터가 생겼어! 하루 3개 주민 의뢰를 들어주면 씨앗·경험치",
+    "🤝 채널 협동 목표: 같은 채널 친구들이랑 이번 주 목표를 같이 채우면 다 같이 보상",
+    "🎨 꾸미기 콘테스트: 내 방으로 참가하고 마음에 드는 방에 💗 투표 (운영자가 열 때)",
+  ] },
   { v: "v43", items: [
     "👻 요즘 광장에 수상한 그림자가 보인다는 소문이…?",
     "🛒 상점·창을 새로 열면 항상 맨 위부터 보여",
@@ -4387,7 +4406,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v43";
+const APP_VERSION = "v44";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -4453,7 +4472,7 @@ function openDev() {
       <button data-t="explore">탐험 즉시 완료</button><button data-t="cage">케이지 단계 바꾸기 (${S.cage || 1})</button>
       <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="baby">아기 바로 태어나게</button><button data-t="grow">아기 하루 자라기</button><button data-t="nobaby">아기 없애기</button><button data-t="sick">감기 걸리기</button><button data-t="calreset">달력 오늘 초기화</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>
     <section><h4>운영</h4><div class="devTools">
-      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="reports" class="devHot">🚨 신고 관리</button><button data-t="events" class="devHot">🎉 이벤트 관리</button><button data-t="pubfill" class="devHot">🌍 공개 요약 채우기 (TOP 100·친구)</button><button data-t="maint" class="devHot">🛠 서버 점검 켜기/끄기</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
+      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="reports" class="devHot">🚨 신고 관리</button><button data-t="events" class="devHot">🎉 이벤트 관리</button><button data-t="contest" class="devHot">🎨 콘테스트 관리</button><button data-t="pubfill" class="devHot">🌍 공개 요약 채우기 (TOP 100·친구)</button><button data-t="maint" class="devHot">🛠 서버 점검 켜기/끄기</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
   $("mBody").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.breed = b.dataset.sp; render(); save(); openDev(); });
   $("mBody").querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
     const t = b.dataset.t;
@@ -4488,6 +4507,7 @@ function openDev() {
     if (t === "asks") { openAskAdmin(); return; }
     if (t === "reports") { openReports(); return; }
     if (t === "events") { openEventAdmin(); return; }
+    if (t === "contest") { openContestAdmin(); return; }
     if (t === "pubfill") { backfillPub(); return; }
     if (t === "notice") { openNoticeAdmin(); return; }
     if (t === "maint") { openMaintAdmin(); return; }
@@ -4646,8 +4666,12 @@ function pzPop(id, p) {
   const fr = isFriend(id), sent = freqOut.some(r => r.to === id), back = freqIn.some(r => r.from === id);
   el.innerHTML = `<b>${esc(p.d.owner || "친구")}네 ${esc(p.d.name || "")}</b>
     <div class="ppBtns"><button data-pp="visit">🏠 놀러가기</button>${fr ? `<button disabled>👫 친구</button>` : sent ? `<button disabled>⏳ 신청함</button>` : `<button data-pp="fr" class="ppFr">👫 ${back ? "신청 수락" : "친구 신청"}</button>`}<button data-pp="more" aria-label="신고·차단">⋯</button></div>`;
-  el.style.left = Math.max(8, Math.min(92, p.x)) + "%"; el.style.top = Math.max(2, p.y - 14) + "%";
   field.appendChild(el);
+  {                                                     // v44: 광장 가장자리에서 잘리지 않게 (px 로 안쪽에 맞추기)
+    const fw = field.clientWidth, fh = field.clientHeight, pw = el.offsetWidth, ph = el.offsetHeight;
+    const x = Math.max(pw / 2 + 6, Math.min(fw - pw / 2 - 6, p.x / 100 * fw)), y = Math.max(ph + 6, (p.y - 14) / 100 * fh);
+    el.style.left = x + "px"; el.style.top = y + "px";
+  }
   el.onclick = async e => {
     const b = e.target.closest("[data-pp]"); if (!b) return; e.stopPropagation();
     if (b.dataset.pp === "visit") { el.remove(); openVisit(id, true); }
@@ -4702,6 +4726,7 @@ function openPlaza() {
       </div>
       <div class="snBox" id="snBox" hidden></div>
       <div class="pzEmos"><span class="lb">빠른 반응</span>${["👋", "😆", "❤️", "😴", "🎉"].map(e => `<button class="pzEmo" data-e="${e}">${e}</button>`).join("")}${snowFightOn() ? `<button class="pzEmo snowMode" id="snowMode" title="눈싸움">☃️</button>` : ""}<span class="pzMis" id="pzMis"></span></div>
+      <div class="pzCoop" data-coopbox="small"></div>
       ${snowFightOn() ? `<p class="sfInfo" id="sfInfo"></p>` : ""}
     </div>
     <div class="pzChat"><div class="hd">💬 광장 수다<small>오늘 대화 · 최근 ${PLAZA_MAX_MSG}개</small></div>
@@ -4726,9 +4751,10 @@ function openPlaza() {
   if ($("snowMode")) $("snowMode").onclick = toggleSnowMode;
   snowArmed = false; paintSnowFight();
   plazaPets.clear(); plazaSys = [];
-  if (S.hide && evLoaded && !meGhost()) S.hide = false;              // v43: 그림자 이벤트가 끝났으면 다시 보이기
+  if (meGhost()) S.hide = true;                          // v44: 예전 버전에서 켠 그림자도 확실히 숨기
+  else if (S.hide && evLoaded) S.hide = false;              // v43: 그림자 이벤트가 끝났으면 다시 보이기
   S.plaza = Date.now(); S.seen = S.plaza; save(true);
-  paintPlazaMis(); plazaSync(); paintGhostBtn();
+  paintPlazaMis(); plazaSync(); paintGhostBtn(); listenCoop(); paintCoop();
   subPlazaChat();
   let last = performance.now();
   const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; plazaStep(dt); plazaRaf = requestAnimationFrame(loop); };
@@ -4763,7 +4789,7 @@ function plazaSync() {
   for (const { id, d, me, gh: ghx } of list) {
     seenIds.add(id);
     let p = plazaPets.get(id);
-    const gh = !!ghx, gMe = me && !!S.hide;
+    const gh = !!ghx, gMe = me && meHidden();
     const key = `${gh ? "G" : gMe ? "M" : ""}|${d.breed}|${!!d.sleeping}|${JSON.stringify(d.acc || {})}|${d.name}|${d.owner}`;
     if (!p) {
       const x = 12 + Math.random() * 76, y = 62 + Math.random() * 26;
@@ -4860,7 +4886,7 @@ async function sendPlaza() {
   try {
     // 메시지 + 내 '마지막 채팅' 기록을 한 번에 저장 → 규칙이 1초 간격·같은 말 연속을 서버에서도 확인
     const b = writeBatch(db);
-    const gm = !!S.hide;
+    const gm = meHidden();
     b.set(doc(collection(db, "plaza")), { uid, name: gm ? "???" : S.name, owner: gm ? "👻" : S.owner || "", breed: gm ? "ghost" : S.breed, acc: gm ? {} : S.acc || {}, text, t: Date.now(), day: dayKey(), ch: S.ch || 1, hr: hrKey(0), chHr: `${S.ch || 1}_${hrKey(0)}` });
     b.set(doc(db, "plazaRate", uid), { ts: serverTimestamp(), last: text });
     await b.commit();
@@ -4977,7 +5003,9 @@ function paintEvents() {
     </div></div>`; };
   const link = S.code ? `${location.origin}/?invite=${S.code}` : "";
   const invDone = invList.filter(i => i.stage === "lv5").length;
-  box.innerHTML = `${live.length ? live.map(card).join("") : `<p class="mnote">지금 진행 중인 이벤트는 없어 · 새 이벤트가 열리면 알려줄게!</p>`}
+  const ctH = contestCards();
+  box.innerHTML = `${live.length || ctH ? live.map(card).join("") + ctH : `<p class="mnote">지금 진행 중인 이벤트는 없어 · 새 이벤트가 열리면 알려줄게!</p>`}
+    <div class="evCard coopCard"><div class="evIco">🤝</div><div class="evMain"><b>채널 협동 목표 <small class="evTag">매주</small></b><div data-coopbox="big"></div></div></div>
     <div class="evCard ghostCard${ghostLive() && S.ghostDay !== dayKey() ? " live" : ""}"><div class="evIco">👻</div><div class="evMain">
       <b>그림자를 찾아라 <small class="evTag gh">비밀</small></b>
       <p>정체를 알 수 없는 그림자가 가끔 광장 어딘가를 몰래 돌아다닌대.<br>아주 잠깐 모습이 보일 때 톡 누르면 특별 보상! (하루 1번)</p>
@@ -4997,6 +5025,8 @@ function paintEvents() {
     ${soon.length ? `<h4 class="frH">⏳ 곧 열려</h4>${soon.map(card).join("")}` : ""}
     ${past.length ? `<h4 class="frH">📁 지난 이벤트</h4>${past.map(card).join("")}` : ""}`;
   box.querySelectorAll("[data-evget]").forEach(b => b.onclick = () => claimEvent(events.find(e => e.id === b.dataset.evget), b));
+  box.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => openContest(b.dataset.ct));
+  listenCoop(); paintCoop();
   const txt = `🐹 햄찌 키우기 같이 하자! 이 링크로 들어와서 입양하면 우리 바로 친구 되고 🌻${INV_JOIN.seeds}도 받아\n${link}`;
   const copy = async (t, done) => {                        // v41: 복사 (안 되는 브라우저는 글자 선택해두기)
     try { await navigator.clipboard.writeText(t); toast(done); }
@@ -5782,7 +5812,7 @@ function openFishing(tab = "fish") {
     S.fish = { ...(S.fish || {}), [f.k]: (S.fish?.[f.k] || 0) + 1 };
     S.fishBag[f.k] = (S.fishBag[f.k] || 0) + 1;
     const two = isSecond(), fs = two ? HALF2(f.s) : f.s, fx2 = two ? HALF2(gx(3 + (first ? 10 : 0))) : gx(3 + (first ? 10 : 0));
-    addSeeds(fs, "fish"); gain(fx2); mission("game");
+    addSeeds(fs, "fish"); gain(fx2); mission("game"); actEv("fish");
     let extra = (first ? ` · 📖 새로 등록! XP+${fx2}` : ` · XP+${fx2}`) + (two ? " · 🐹 둘째 50%" : "");
     const wk = weekKey();
     if (f.pt && (S.bigFish?.k !== wk || f.pt > (S.bigFish.pt || 0))) { S.bigFish = { k: wk, f: f.k, pt: f.pt }; if (f.pt >= 4) extra += " · 🏆 이번 주 대어 갱신!"; }
@@ -6033,7 +6063,8 @@ let ghostBusy = false, ghostClaimUnsub = null, ghostClaimSeen = null;
 const ghostEv = id => id && events.find(e => e.id === id && e.ghost && evActive(e));
 const isGhost = d => !!ghostEv(d?.ghost);                 // 이 사람이 지금 그림자인지
 const meGhost = () => !!(S && isGhost(S));
-const hidRow = d => d !== S && (d?.hide || isGhost(d));     // 다른 사람 화면에서 빼야 하는 사람 (숨은 운영자)
+const hidRow = d => d !== S && (d?.hide || isGhost(d));
+const meHidden = () => !!S && (!!S.hide || meGhost());     // 나 지금 숨어 있나 (그림자 켜짐 = 무조건 숨음)     // 다른 사람 화면에서 빼야 하는 사람 (숨은 운영자)
 async function toggleGhost() {
   if (!isDev() || !S) return;
   const b = $("pzGhostBtn"); if (b) b.disabled = true;
@@ -6052,9 +6083,16 @@ async function toggleGhost() {
   if (b) b.disabled = false;
   paintGhostBtn(); listenGhostClaims(); if (plazaOn) plazaSync();
 }
+function paintHideNote() {                              // 운영자 화면: 지금 숨어 있는지 안내
+  const f = $("pzField"); if (!f) return;
+  let n = $("pzHideNote");
+  if (!meHidden()) { n?.remove(); return; }
+  if (!n) { n = document.createElement("div"); n.id = "pzHideNote"; n.className = "pzHideNote"; f.appendChild(n); }
+  n.textContent = meGhost() ? "👻 그림자 모드 · 다른 사람 화면엔 내 아이 대신 그림자만 보여 · 수다는 ???로" : "🫥 아직 숨는 중 · 광장을 나가면 원래대로 보여";
+}
 function paintGhostBtn() {
   const b = $("pzGhostBtn"); if (!b) return;
-  const on = meGhost(); b.classList.toggle("on", on); b.textContent = "👻";   // 켜졌는지는 색으로만 (글자가 늘면 우리 집으로 버튼이 밀려서)
+  const on = meGhost(); b.classList.toggle("on", on); b.textContent = "👻"; paintHideNote();   // 켜졌는지는 색으로만 (글자가 늘면 우리 집으로 버튼이 밀려서)
   b.title = on ? "그림자 모드 끄기" : "그림자 모드 (운영자만)";
 }
 function listenGhostClaims() {                            // 운영자: 누가 나를 찾았는지
@@ -6545,6 +6583,7 @@ const ACHS = [
   ["황금 잉어 낚기", "🌟", "전설의 황금 잉어 낚기"], ["철갑상어 낚기", "🐟", "전설의 철갑상어 낚기"],
   ["황금 빙어 낚기", "❄️", "얼음 낚시에서 황금 빙어 낚기 (12~1월)"], ...DEX_ACH.map(a => [a.n, a.i, `${a.d} · 🌻${a.s}`]),
   ["눈덩이 10개 던지기", "☃️", "광장 눈싸움에서 하루 10개 던지기 (12~1월)"],
+  ["해바라기 10송이 수확", "🌻", "텃밭에서 해바라기 10번 수확하기"], ["주민 의뢰 10번", "🏘", "주민 의뢰 10번 들어주기"], ["주민 의뢰 30번", "🏡", "주민 의뢰 30번 들어주기"],
   ["운영자를 찾아라", "👻", "광장을 떠돌던 그림자의 정체는… 운영자였어!", true]   // v43 히든 업적: 받기 전엔 ??? 로
 ];
 function openAchBook(tab = "badge") {
@@ -6654,6 +6693,7 @@ const CITY = [
   { k: "museum", n: "🏛 박물관",     d: "업적 · 물고기 도감",       wall: "#f2eee6", roofc: "#b8a68a", aw: "#d9c9a8", win2: true, top: 9, roof: "tri", menu: [["🏆 업적 도감", () => openAchBook()], ["🐟 물고기 도감 (전체)", () => fishAt(["dex"], "🐟 물고기 도감 (전체)", "dex", "all")]], info: "지금까지 모은 업적 · 한정템 · 물고기 전시" },
   { k: "post",   n: "📮 우체국",     d: "선물함 · 방명록 · 문의",   wall: "#fff0e0", roofc: "#ef6f5c", aw: "#ef4f5a", menu: [["🎉 이벤트", () => openEvents()], ["📬 선물함", () => openMailbox()], ["📒 방명록", () => S && openGuestbook()], ["🙋 문의 게시판", () => openAsk()], ["🐛 버그 제보", () => openBug()], ["📖 도움말", () => openHelp()]], info: "운영자 선물 · 친구 한마디 · 문의 · 설명서" },
   { k: "bus",    n: "🚏 버스 정류장", d: "바다 · 숲 낚시 여행",     stop: true, go: () => openBus(), info: "🚌 버스 타고 🌊 바다 마을 · 🌲 숲 계곡으로! 거기서만 잡히는 물고기가 있어" },
+  { k: "town",   n: "🏘 주민센터",   d: "오늘의 주민 의뢰",        wall: "#eef8e8", roofc: "#6fae6a", aw: "#9ed38a", roof: "tri", go: () => openRequests(), info: "마을 주민들이 남긴 부탁을 들어주면 씨앗이랑 경험치를 받아 (하루 3개)" },
   { k: "hosp",   n: "🏥 동물병원",   d: "감기 진료 · 비타민",      wall: "#f4fbff", roofc: "#7cc6f0", aw: "#8fd9c9", roof: "tri", go: () => openHospital(), info: "감기 걸린 아이 진료 · 감기 예방 비타민" },
   { k: "arcade", n: "🎰 오락실",     d: "미니게임",                wall: "#efe6ff", roofc: "#8a6ad9", aw: "#b59af0", win2: true, go: () => { fishOnly = ["fish"]; fishName = "🎣 오락실 낚시터"; openGames(); }, info: "미니게임 · 낚시 · 보물 상자 · 📅 출석 달력" }
 ];
@@ -6751,7 +6791,7 @@ function openCity() {
       <button class="pzBack cBtnR" id="cHome">🏠 우리 집으로</button><button class="pzBack" id="cPlaza">🏞 광장으로</button></div>
     <div class="cStreet" id="cStreet">
       ${winter ? `<div class="cIt" style="left:0;top:2%;width:7%">${prop("tree")}</div><div class="cIt" style="right:0;top:2%;width:7%">${prop("tree")}</div>` : ""}
-      <div class="cRow">${CITY.map((b, i) => b.stop ? "" : `<button class="cB${i === citySel ? " on" : ""}" data-cb="${i}"><span class="cSign">${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}</span>${bldArt(40, b.top ? 50 : 46, b)}<small>${b.d}</small></button>`).join("")}</div>
+      <div class="cRow">${CITY.map((b, i) => b.stop ? "" : `<button class="cB${i === citySel ? " on" : ""}" data-cb="${i}"><span class="cSign">${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}${b.k === "town" ? `<i class="bTownDot" hidden>!</i>` : ""}</span>${bldArt(40, b.top ? 50 : 46, b)}<small>${b.d}</small></button>`).join("")}</div>
       ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => n * 100 / 10).map(x => `<div class="cIt cLamp" style="left:${x}%">${prop("lampPost")}</div>`).join("")}
       <div class="cLane"></div>
       ${CITY.map((b, i) => b.stop ? `<button class="cB cStop${i === citySel ? " on" : ""}" data-cb="${i}"><span class="cSign">🚏 버스 정류장</span>${prop("busStop")}</button>` : "").join("")}
@@ -6770,7 +6810,7 @@ function openCity() {
   // v28: 건물을 누르면 걸어가서 고르기만 → 아래 '들어가기'를 눌러야 들어감
   el.querySelectorAll(".cB").forEach(b => b.onclick = () => walkCity(+b.dataset.cb, false));
   el.querySelectorAll(".cCard[data-cb]").forEach(b => b.onclick = () => { walkCity(+b.dataset.cb, false); $("cPanel")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
-  paintMailBtn(); paintCityPanel(); walkCity(citySel, false);
+  paintMailBtn(); paintCityPanel(); walkCity(citySel, false); paintCityReqDot();
   S.city = { t: Date.now(), b: citySel }; save(true); setTimeout(paintCityFriends, 300);
 }
 let cityArrived = false;
@@ -6852,3 +6892,358 @@ Object.assign(PROPS, {
   cityCar:   () => carArt(20, "#ef6f8a", "#c9506a", null, { win: 7, ww: 5 }),
   cityTruck: () => carArt(30, "#7ec8ff", "#4a8fd6", "#5aa0e0", { cab: true, wheels: [4, 22] })
 });
+
+/* =========================================================
+   v44 🌻 해바라기 텃밭 · 🤝 채널 협동 목표 · 🎨 꾸미기 콘테스트 · 🏘 주민 의뢰
+   ========================================================= */
+/* 공통: 행동이 생기면 의뢰·협동 목표에 같이 세기 (mission() · 낚시 · 텃밭에서 부름) */
+function actEv(k, n = 1) {
+  if (!S) return;
+  reqProgress(k, n);
+  coopAdd(k, n);
+}
+
+/* ---------- 🌻 해바라기 텃밭 ----------
+   S.garden = { n: 칸 수, plots: [ null | { t: 심은 시각, g: 물 준 날 수, w: 마지막으로 물 준 날(dayKey) } ] }
+   씨앗 10개로 심기 → 서로 다른 날 3번 물 주면 활짝 → 수확: 씨앗 + 🌼 해바라기 꽃 (S.flowers)
+   친구가 놀러와서 💧 물을 주면 (하루 1번) 그날 물 안 준 칸에 다 물이 들어감 */
+const GD_START = 3, GD_MAX = 6, GD_COST = [0, 0, 0, 0, 100, 200, 400], GD_PLANT = 10, GD_DAYS = 3, GD_GOLD = .06;
+Object.assign(PROPS, {
+  gdSoil: () => art(20, 20, ({ E, P }) => { E(10, 17, 9, 2.6, "d"); E(10, 16.4, 7, 1.4, "D"); P(7, 16, "k"); P(12, 17, "k"); }, { d: "#8a5a3c", D: "#a8714c", k: "#6b4630" }, {}),
+  gdSprout: () => art(20, 20, ({ R, E }) => { R(9, 10, 10, 15, "s"); E(7, 10, 2.6, 1.5, "l"); E(12.5, 9, 2.6, 1.5, "l"); E(10, 17, 9, 2.6, "d"); }, { s: "#4f9e45", l: "#7fd06e", d: "#8a5a3c" }, {}),
+  gdStem: () => art(20, 24, ({ R, E }) => { R(9, 6, 10, 19, "s"); E(6.5, 13, 3, 1.6, "l"); E(13, 10, 3, 1.6, "l"); E(10, 5, 2.2, 2.2, "b"); E(10, 21, 9, 2.6, "d"); }, { s: "#4f9e45", l: "#7fd06e", b: "#9ad07a", d: "#8a5a3c" }, {}),
+  gdBud: () => art(20, 28, ({ R, E }) => { R(9, 9, 10, 23, "s"); E(6.5, 17, 3, 1.6, "l"); E(13, 14, 3, 1.6, "l"); E(10, 6, 4, 4, "y"); E(10, 6, 2.2, 2.2, "c"); E(10, 25, 9, 2.6, "d"); }, { s: "#4f9e45", l: "#7fd06e", y: "#ffd34d", c: "#9a6a3a", d: "#8a5a3c" }, { flat: "c" }),
+  gdBloom: () => art(24, 32, ({ R, E, P }) => {
+    R(11, 12, 12, 27, "s"); E(8, 21, 3.4, 1.7, "l"); E(15.5, 18, 3.4, 1.7, "l");
+    for (const [dx, dy] of [[0, -5], [4, -3], [5, 1], [3, 5], [-1, 6], [-5, 4], [-6, 0], [-4, -4]]) E(11.5 + dx, 8 + dy, 2.6, 2.6, "y");
+    E(11.5, 8, 3.6, 3.6, "c"); for (const [x, y] of [[10, 7], [13, 8], [11, 10]]) P(x, y, "C"); E(12, 29, 10, 2.6, "d");
+  }, { s: "#4f9e45", l: "#7fd06e", y: "#ffc928", c: "#8a5a3c", C: "#5e3a22", d: "#8a5a3c" }, { flat: "C" })
+});
+const gd = () => {
+  S.garden ??= { n: GD_START, plots: [] };
+  while (S.garden.plots.length < S.garden.n) S.garden.plots.push(null);
+  return S.garden;
+};
+const gdRipe = p => p && p.g >= GD_DAYS;
+const gdThirsty = p => p && !gdRipe(p) && p.w !== dayKey();
+const gdStage = p => !p ? "gdSoil" : gdRipe(p) ? "gdBloom" : p.g >= 2 ? "gdBud" : p.g >= 1 ? "gdStem" : "gdSprout";
+function gardenNeed() {                     // 메인 버튼 점: 수확할 게 있거나 오늘 물 줄 게 있으면
+  if (!S?.garden) return "";
+  const ps = S.garden.plots || [];
+  return ps.some(gdRipe) ? "ripe" : ps.some(gdThirsty) ? "water" : "";
+}
+function paintGardenDot() {
+  const b = $("gardenBtn"); if (!b) return;
+  const n = gardenNeed();
+  b.innerHTML = `🌻 텃밭${n === "ripe" ? `<i class="gdDot ripe">🌻</i>` : n === "water" ? `<i class="gdDot">💧</i>` : ""}`;
+}
+function openGarden() {
+  if (!S) return;
+  const g = gd(), td = dayKey();
+  const cell = (p, i) => {
+    const st = !p ? "빈 땅" : gdRipe(p) ? "활짝 폈어! 수확하자" : `물 ${p.g}/${GD_DAYS}일${p.w === td ? " · 오늘 물 줬어 💧" : " · 목말라…"}`;
+    const btn = !p ? `<button class="go" data-gp="${i}">🌱 심기 <small>🌻${GD_PLANT}</small></button>`
+      : gdRipe(p) ? `<button class="go gdHarv" data-gh="${i}">🌻 수확</button>`
+      : p.w === td ? `<button class="ghost" disabled>💧 내일 또</button>` : `<button class="gdWat" data-gw="${i}">💧 물 주기</button>`;
+    return `<div class="gdCell${gdRipe(p) ? " ripe" : ""}${gdThirsty(p) ? " dry" : ""}"><div class="gdArt">${prop(gdStage(p))}</div><small>${st}</small>${btn}</div>`;
+  };
+  const next = g.n < GD_MAX ? GD_COST[g.n + 1] : 0;
+  openModal("🌻 해바라기 텃밭", `<p class="mnote">씨앗 ${GD_PLANT}개로 심고, <b>서로 다른 날 ${GD_DAYS}번</b> 물을 주면 활짝 펴! 수확하면 🌻 씨앗이랑 🌼 해바라기 꽃을 받아. 친구가 놀러와서 물을 줄 수도 있어 💧</p>
+    <div class="gdGrid">${g.plots.map(cell).join("")}</div>
+    <div class="gdFoot"><span>🌼 해바라기 꽃 <b>${S.flowers || 0}</b>송이 <small>· 🏘 주민 의뢰에 쓸 수 있어</small></span>
+      ${next ? `<button class="ghost" id="gdMore">➕ 칸 늘리기 <small>🌻${next}</small></button>` : `<small>칸을 다 늘렸어 (${GD_MAX}칸)</small>`}</div>`);
+  const box = $("mBody");
+  box.querySelectorAll("[data-gp]").forEach(b => b.onclick = () => gdPlant(+b.dataset.gp));
+  box.querySelectorAll("[data-gw]").forEach(b => b.onclick = () => gdWater(+b.dataset.gw));
+  box.querySelectorAll("[data-gh]").forEach(b => b.onclick = () => gdHarvest(+b.dataset.gh));
+  if ($("gdMore")) $("gdMore").onclick = gdExpand;
+}
+function gdPlant(i) {
+  const g = gd(); if (g.plots[i]) return;
+  if (S.seeds < GD_PLANT) { toast(`씨앗이 ${GD_PLANT}개 필요해`); return; }
+  addSeeds(-GD_PLANT, "garden"); g.plots[i] = { t: Date.now(), g: 0, w: "" };
+  addLog("🌱 텃밭에 해바라기를 심었어"); toast("🌱 심었어! 오늘부터 물 주자 💧");
+  save(); render(); openGarden();
+}
+function gdWater(i) {
+  const g = gd(), p = g.plots[i], td = dayKey(); if (!p || gdRipe(p) || p.w === td) return;
+  p.w = td; p.g += 1; S.happy = clamp(S.happy + 2);
+  actEv("water");
+  toast(gdRipe(p) ? "🌻 활짝 폈어! 수확하자" : `💧 물 줬어! (${p.g}/${GD_DAYS}일)`);
+  save(); render(); openGarden();
+}
+function gdHarvest(i) {
+  const g = gd(), p = g.plots[i]; if (!gdRipe(p)) return;
+  const two = isSecond(), sd = 20 + Math.floor(Math.random() * 16), gold = Math.random() < GD_GOLD;
+  const seeds = two ? HALF2(sd) : sd, fl = gold ? 3 : 1;
+  g.plots[i] = null; S.flowers = (S.flowers || 0) + fl; S.harvN = (S.harvN || 0) + 1;
+  addSeeds(seeds, "garden"); gain(careXp(6)); actEv("harvest");
+  addLog(`🌻 해바라기 수확! 🌻+${seeds} · 🌼+${fl}${gold ? " (황금 해바라기!)" : ""}`);
+  const bh = S.harvN >= 10 ? giveBadge("해바라기 10송이 수확") : "";
+  toast(gold ? `✨ 황금 해바라기! 🌻+${seeds} · 🌼 꽃 +${fl}` : `🌻 수확! 씨앗 +${seeds} · 🌼 꽃 +1`);
+  if (bh && !bh.includes("이미")) setTimeout(() => toast("🏅 업적: 해바라기 10송이 수확!"), 1600);
+  save(true); render(); openGarden();
+}
+function gdExpand() {
+  const g = gd(); if (g.n >= GD_MAX) return;
+  const c = GD_COST[g.n + 1];
+  if (S.seeds < c) { toast(`씨앗이 ${c}개 필요해`); return; }
+  if (!confirm(`🌻 ${c}개로 텃밭 칸을 하나 늘릴까?`)) return;
+  addSeeds(-c, "garden"); g.n += 1; gd();
+  toast("➕ 텃밭이 넓어졌어!"); save(true); render(); openGarden();
+}
+/* 친구 텃밭에 물 주기 (친구 집 구경 화면) — visits/{내uid}_{날짜}_water_1 */
+const gdFriendThirsty = d => (d?.garden?.plots || []).some(p => p && p.g < GD_DAYS && p.w !== dayKey());
+function waterBtnHTML(id, d) {
+  if (id === uid || !d?.garden) return "";
+  const done = S?.watered?.[id] === dayKey();
+  if (!done && !gdFriendThirsty(d)) return `<button class="ghost" disabled>🌻 텃밭이 촉촉해</button>`;
+  return done ? `<button class="ghost" disabled>💧 오늘 물 줬어</button>` : `<button class="gdWat" id="vWater">💧 텃밭 물 주기 <small>🌻+3</small></button>`;
+}
+async function waterFriend(id) {
+  const d = friendOf(id); if (!d || S?.watered?.[id] === dayKey()) return;
+  const b = $("vWater"); if (b) { b.disabled = true; b.textContent = "⏳ 물 주는 중…"; }
+  const day = dayKey();
+  try {
+    await setDoc(doc(db, "hamsters", id, "visits", `${uid}_${day}_water_1`), { from: uid, owner: S.owner, name: S.name, breed: S.breed, type: "water", day, t: Date.now(), applied: false });
+    S.watered = { ...(S.watered || {}), [id]: day }; addSeeds(3, "visit"); actEv("water");
+    addLog(`💧 ${d.owner || "친구"}네 텃밭에 물을 줬어 🌻+3`); toast("💧 물 줬어! 친구 해바라기가 쑥쑥 · 씨앗 +3");
+    save(); render();
+  } catch (e) { console.error(e); S.watered = { ...(S.watered || {}), [id]: day }; toast("💧 오늘은 이미 물을 줬어"); }
+  if ($("vWaterBox")) $("vWaterBox").innerHTML = waterBtnHTML(id, d);
+}
+function applyFriendWater() {               // 내 텃밭: 친구가 준 물 (그날 안 준 칸 전부)
+  const td = dayKey(); let n = 0;
+  for (const p of gd().plots) if (p && !gdRipe(p) && p.w !== td) { p.w = td; p.g += 1; n++; }
+  return n;
+}
+
+/* ---------- 🏘 도시 주민 의뢰 ----------
+   하루 3개 (날짜 + 내 uid 로 고정) · 진행형은 행동하면 저절로 차고, 배달형은 '건네주기'
+   S.req = { day, list: [{ k, n, p, done }], } · S.reqN = 지금까지 완료한 수 */
+const NPCS = [
+  { i: "🧓", n: "우체국장 할머니" }, { i: "🐻", n: "가구점 곰 사장" }, { i: "🦊", n: "낚시 용품점 여우" },
+  { i: "🐰", n: "간식 가게 토끼" }, { i: "🦉", n: "박물관 부엉이 관장" }, { i: "🐶", n: "동물병원 멍 선생님" }
+];
+const REQ_KINDS = {
+  fish:    { t: n => `물고기를 ${n}마리 낚아 줄래? 오늘 저녁거리가 필요해`, lo: 3, hi: 5, s: 8, x: 4, ico: "🎣" },
+  game:    { t: n => `미니게임 ${n}판만 같이 놀아 줄래?`, lo: 2, hi: 3, s: 10, x: 5, ico: "🎮" },
+  feed:    { t: n => `우리 아이 밥을 ${n}번 챙겨 줘. 배고파 보여서`, lo: 2, hi: 3, s: 8, x: 4, ico: "🍚" },
+  clean:   { t: n => `케이지 청소를 ${n}번 해 주면 좋겠어`, lo: 1, hi: 2, s: 12, x: 6, ico: "🧹" },
+  pet:     { t: n => `아이를 ${n}번 쓰다듬어 줘. 요즘 기운이 없대`, lo: 5, hi: 8, s: 3, x: 2, ico: "🤍" },
+  visit:   { t: n => `친구 집에 ${n}번 놀러 가서 안부 좀 전해 줘`, lo: 1, hi: 2, s: 15, x: 8, ico: "🏠" },
+  water:   { t: n => `텃밭에 물을 ${n}번 줘. 해바라기가 목마르대`, lo: 1, hi: 3, s: 10, x: 5, ico: "💧" },
+  dFish:   { t: n => `물고기 ${n}마리만 가져다줄 수 있어? 박물관에 전시하려고`, lo: 2, hi: 3, s: 18, x: 8, ico: "🐟", give: true },
+  dFlower: { t: n => `🌼 해바라기 꽃 ${n}송이를 가져다줘. 우체국을 꾸미고 싶어`, lo: 1, hi: 2, s: 35, x: 12, ico: "🌼", give: true }
+};
+const REQ_MILES = [[10, "주민 의뢰 10번"], [30, "주민 의뢰 30번"]];
+function seeded(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; }; }
+function ensureReq() {
+  const td = dayKey();
+  if (S.req?.day === td) return S.req;
+  const r = seeded(td + uid), ks = Object.keys(REQ_KINDS), give = ks.filter(k => REQ_KINDS[k].give), prog = ks.filter(k => !REQ_KINDS[k].give);
+  const pick = arr => arr.splice(Math.floor(r() * arr.length), 1)[0];
+  const kinds = [pick(give), pick(prog), pick(prog)], npcs = [...NPCS];
+  S.req = { day: td, list: kinds.map(k => { const K = REQ_KINDS[k], n = K.lo + Math.floor(r() * (K.hi - K.lo + 1)); return { k, n, p: 0, done: false, npc: NPCS.indexOf(pick(npcs)) }; }) };
+  return S.req;
+}
+function reqProgress(k, n) {
+  if (!S || !uid) return;
+  const q = ensureReq(); let hit = false;
+  for (const it of q.list) if (it.k === k && !it.done && !REQ_KINDS[it.k].give && it.p < it.n) { it.p = Math.min(it.n, it.p + n); hit = true; if (it.p >= it.n) toast(`🏘 ${NPCS[it.npc].n}의 부탁을 다 했어! 주민센터에서 보상 받자`); }
+  if (hit) paintCityReqDot();
+}
+const reqHave = it => it.k === "dFlower" ? (S.flowers || 0) : it.k === "dFish" ? Object.values(fishBag()).reduce((a, b) => a + b, 0) : it.p;
+const reqReady = it => !it.done && reqHave(it) >= it.n;
+const reqReward = it => { const K = REQ_KINDS[it.k]; return { s: K.s * it.n + 10, x: K.x * it.n + 5 }; };
+function paintCityReqDot() { const d = document.querySelector(".bTownDot"); if (d && S) d.hidden = !ensureReq().list.some(reqReady); }
+function openRequests() {
+  if (!S) return;
+  const q = ensureReq();
+  const left = (() => { const d = new Date(); d.setHours(24, 0, 0, 0); const m = Math.round((d - Date.now()) / 60000); return `${Math.floor(m / 60)}시간 ${m % 60}분`; })();
+  openModal("🏘 주민센터 · 오늘의 의뢰", `<p class="mnote">마을 주민들이 부탁을 남겼어! 들어주면 씨앗이랑 경험치를 받아 · 새 의뢰까지 ${left}</p>
+    <div class="rqList">${q.list.map((it, i) => { const K = REQ_KINDS[it.k], N = NPCS[it.npc], rw = reqReward(it), have = Math.min(it.n, reqHave(it));
+      return `<div class="rqCard${it.done ? " done" : reqReady(it) ? " ready" : ""}"><div class="rqNpc">${N.i}</div><div class="rqMain">
+        <b>${N.n}</b><p>“${K.t(it.n)}”</p>
+        <div class="rqBar"><i style="width:${have / it.n * 100}%"></i></div>
+        <small>${K.ico} ${K.give ? `가진 것 ${reqHave(it)} / 필요 ${it.n}` : `${have} / ${it.n}`} · 보상 🌻${rw.s} · XP ${rw.x}</small></div>
+        ${it.done ? `<button class="ghost" disabled>✅ 고마워!</button>` : reqReady(it) ? `<button class="go" data-rq="${i}">${K.give ? "📦 건네주기" : "🎁 보상 받기"}</button>` : `<button class="ghost" disabled>${K.give ? "모으는 중" : "하는 중"}</button>`}</div>`; }).join("")}</div>
+    <p class="rqTotal">지금까지 들어준 부탁 <b>${S.reqN || 0}</b>번 ${REQ_MILES.map(([n, a]) => (S.reqN || 0) >= n ? `· 🏅 ${n}번 달성` : `· 🏅 ${n}번이면 업적`).join(" ")}</p>`);
+  $("mBody").querySelectorAll("[data-rq]").forEach(b => b.onclick = () => doRequest(+b.dataset.rq));
+}
+function doRequest(i) {
+  const q = ensureReq(), it = q.list[i]; if (!it || !reqReady(it)) return;
+  if (it.k === "dFlower") S.flowers -= it.n;
+  if (it.k === "dFish") {                   // 많이 가진 물고기부터 (전설 물고기는 마지막에)
+    const bag = fishBag(); let need = it.n;
+    const order = Object.keys(bag).filter(k => bag[k] > 0).sort((a, b) => (["koi", "sturgeon", "goldsmelt"].includes(a) - ["koi", "sturgeon", "goldsmelt"].includes(b)) || bag[b] - bag[a]);
+    for (const k of order) { const t = Math.min(need, bag[k]); bag[k] -= t; need -= t; if (!need) break; }
+  }
+  const rw = reqReward(it), N = NPCS[it.npc];
+  it.done = true; S.reqN = (S.reqN || 0) + 1;
+  addSeeds(rw.s, "request"); gain(rw.x);
+  let extra = ""; for (const [n, a] of REQ_MILES) if (S.reqN === n) extra += giveBadge(a);
+  addLog(`🏘 ${N.n}의 부탁을 들어줬어 🌻+${rw.s} XP+${rw.x}`);
+  toast(`${N.i} “고마워!” 🌻+${rw.s} · XP+${rw.x}`);
+  save(true); render(); openRequests(); paintCityReqDot();
+  if (extra) setTimeout(() => toast(`🏅 업적: 주민 의뢰 ${S.reqN}번!`), 1500);
+}
+
+/* ---------- 🤝 채널 협동 목표 (주간) ----------
+   coop/{주}_{채널} = { k, goal, n } · coop/{id}/m/{uid} = { n, owner } · coop/{id}/got/{uid} = 받음 기록
+   한 주마다 종류가 바뀜 · 내가 5번 이상 보탠 상태에서 채널 목표를 채우면 보상 */
+const COOP_KINDS = [
+  { k: "fish",  n: "물고기 낚기",   i: "🎣", goal: 100 },
+  { k: "game",  n: "미니게임 하기", i: "🎮", goal: 150 },
+  { k: "water", n: "텃밭 물 주기",  i: "💧", goal: 60 },
+  { k: "feed",  n: "밥 주기",       i: "🍚", goal: 200 }
+];
+const COOP_MIN = 5, COOP_RW = { seeds: 150, badges: 1 };
+const coopWeek = () => COOP_KINDS[Math.floor((new Date(weekKey().replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3")).getTime() / 6048e5)) % COOP_KINDS.length];
+const coopCh = () => S?.ch || S?.lastCh || 0;           // 집에 있을 땐 마지막으로 있던 채널
+const coopId = () => coopCh() ? `${weekKey()}_${coopCh()}` : "";
+let coopDoc = null, coopMine = 0, coopGot = false, coopPend = 0, coopUnsub = null, coopMUnsub = null, coopCur = "", coopFlushT = 0;
+function coopAdd(k, n) {
+  const K = coopWeek(); if (k !== K.k || !coopCh()) return;
+  coopPend += n; coopMine += n;
+  clearTimeout(coopFlushT); coopFlushT = setTimeout(coopFlush, 8000);
+  paintCoop();
+}
+async function coopFlush() {
+  const id = coopId(), K = coopWeek(); if (!coopPend || !id || !uid) return;
+  const add = Math.min(50, coopPend); coopPend -= add;
+  try {
+    const b = writeBatch(db);
+    b.set(doc(db, "coop", id), { k: K.k, goal: K.goal, n: increment(add) }, { merge: true });
+    b.set(doc(db, "coop", id, "m", uid), { n: increment(add), owner: String(S.owner || "").slice(0, 10) }, { merge: true });
+    await b.commit();
+  } catch (e) { console.error(e); coopPend += add; }
+  if (coopPend) coopFlushT = setTimeout(coopFlush, 3000);
+}
+function listenCoop() {
+  const id = coopId(); if (!id || id === coopCur || !uid) return;
+  coopCur = id; coopUnsub?.(); coopMUnsub?.(); coopDoc = null; coopMine = 0; coopGot = false;
+  coopUnsub = onSnapshot(doc(db, "coop", id), s => { coopDoc = s.exists() ? s.data() : null; paintCoop(); }, e => console.error(e));
+  coopMUnsub = onSnapshot(doc(db, "coop", id, "m", uid), s => { coopMine = Math.max(coopMine, (s.exists() ? s.data().n : 0) + coopPend); paintCoop(); }, e => console.error(e));
+  getDoc(doc(db, "coop", id, "got", uid)).then(s => { coopGot = s.exists() || S.coopGot === id; paintCoop(); }).catch(() => { });
+}
+setInterval(() => { if (coopCh()) listenCoop(); }, 15000);
+const coopState = () => { const K = coopWeek(), n = Math.min(K.goal, (coopDoc?.n || 0) + coopPend); return { K, n, done: n >= K.goal, mine: coopMine }; };
+function coopHTML(big) {
+  if (!coopCh()) return big ? `<p class="mnote">📍 광장·도시에 한 번 들어가면 채널이 정해져서 같이 할 수 있어</p>` : "";
+  const { K, n, done, mine } = coopState(), canGet = done && mine >= COOP_MIN && !coopGot && S.coopGot !== coopId();
+  return `<div class="coopBox${done ? " done" : ""}"><div class="coopHd">🤝 <b>${coopCh()}채널 이번 주 목표</b> · ${K.i} ${K.n} <b>${K.goal}</b>번 <small>${weekLeft()}</small></div>
+    <div class="coopBar"><i style="width:${n / K.goal * 100}%"></i><span>${n} / ${K.goal}</span></div>
+    <small class="coopMe">내가 보탠 것 <b>${mine}</b>번${mine < COOP_MIN ? ` · ${COOP_MIN}번 이상 보태야 보상` : " ✅"} · 달성하면 🌻${COOP_RW.seeds} + 🏅${COOP_RW.badges}</small>
+    ${canGet ? `<button class="go coopGet" data-coopget>🎁 협동 보상 받기</button>` : coopGot || S.coopGot === coopId() ? `<small class="coopMe">✅ 이번 주 보상 받았어!</small>` : ""}</div>`;
+}
+function paintCoop() {
+  document.querySelectorAll("[data-coopbox]").forEach(el => { el.innerHTML = coopHTML(el.dataset.coopbox === "big"); });
+  document.querySelectorAll("[data-coopget]").forEach(b => b.onclick = claimCoop);
+}
+async function claimCoop() {
+  const id = coopId(); if (!id || coopGot) return;
+  await coopFlush();
+  try {
+    await setDoc(doc(db, "coop", id, "got", uid), { t: Date.now() });
+    coopGot = true; S.coopGot = id; applyGift(COOP_RW, "event");
+    addLog(`🤝 ${coopCh()}채널 협동 목표 달성! 🌻+${COOP_RW.seeds} 🏅+${COOP_RW.badges}`); toast(`🤝 협동 목표 달성! 🌻+${COOP_RW.seeds} · 🏅+${COOP_RW.badges}`);
+    save(true); render();
+  } catch (e) { console.error(e); toast(e.code === "permission-denied" ? "아직 조건이 안 됐거나 이미 받았어" : "받기 실패… 잠시 후 다시"); }
+  paintCoop();
+}
+
+/* ---------- 🎨 꾸미기 콘테스트 ----------
+   contest/{id} = { title, theme, start, end, on, t } (운영자) · e/{uid} = 내 방 그대로 (참가) · v/{uid} = { to } (투표 1표, 바꿀 수 있음)
+   기간 안에 참가 + 투표 · 끝나면 결과 (표 많은 순) · 참가하면 🌻30 */
+const CT_JOIN = 30, CT_PRIZE = [{ seeds: 500, badges: 3 }, { seeds: 300, badges: 2 }, { seeds: 200, badges: 1 }];
+let contests = [], ctUnsub = null;
+const ctActive = c => c.on !== false && c.start <= Date.now() && Date.now() <= c.end;
+const ctRecent = c => c.on !== false && c.end < Date.now() && Date.now() - c.end < 7 * 864e5;
+function listenContests() {
+  if (ctUnsub || !uid) return;
+  ctUnsub = onSnapshot(query(collection(db, "contest"), where("on", "==", true)), q => {
+    contests = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.start - a.start);
+    if ($("evBox")) paintEvents();
+  }, e => console.error(e));
+}
+const roomSnap = () => ({ owner: String(S.owner || "").slice(0, 10), name: String(S.name || "").slice(0, 10), breed: S.breed, acc: S.acc || {}, deco: S.deco || [], pos: S.pos || {}, wall: S.wall || null, floor: S.floor || null, cage: S.cage || 1, light: S.light !== false, exp: S.exp || 0, clean: 100, t: Date.now() });
+function contestCards() {
+  const list = contests.filter(c => ctActive(c) || ctRecent(c));
+  return list.map(c => `<div class="evCard ctCard${ctActive(c) ? " live" : ""}"><div class="evIco">🎨</div><div class="evMain">
+      <b>${esc(c.title)} <small class="evTag">콘테스트</small></b><small>${evFmt(c.start)} ~ ${evFmt(c.end)}${ctActive(c) ? ` · <em>${evLeft(c)}</em>` : " · 끝남 · 결과 발표!"}</small>
+      <p>주제: <b>${esc(c.theme || "자유")}</b><br>${ctActive(c) ? `내 방 그대로 참가하고, 마음에 드는 방에 💗 한 표! (참가하면 🌻${CT_JOIN})` : "투표가 끝났어! 순위를 확인해 봐"}</p>
+      <div class="evAct"><button class="go" data-ct="${esc(c.id)}">${ctActive(c) ? "🎨 콘테스트 보러가기" : "🏆 결과 보기"}</button></div></div></div>`).join("");
+}
+async function openContest(id) {
+  const c = contests.find(x => x.id === id); if (!c || !S) return;
+  openModal(`🎨 ${c.title}`, `<p class="mnote">불러오는 중…</p>`);
+  let es = [], vs = [];
+  try {
+    [es, vs] = await Promise.all([getDocs(collection(db, "contest", id, "e")), getDocs(collection(db, "contest", id, "v"))]).then(([a, b]) => [a.docs.map(d => ({ id: d.id, ...d.data() })), b.docs.map(d => ({ id: d.id, ...d.data() }))]);
+  } catch (e) { console.error(e); $("mBody").innerHTML = `<p class="mnote">못 불러왔어… 잠시 후 다시 해줘</p>`; return; }
+  es = es.filter(e => !isBlocked(e.id));
+  const votes = {}; vs.forEach(v => votes[v.to] = (votes[v.to] || 0) + 1);
+  const myVote = vs.find(v => v.id === uid)?.to, mine = es.find(e => e.id === uid), live = ctActive(c);
+  const ranked = [...es].sort((a, b) => (votes[b.id] || 0) - (votes[a.id] || 0) || a.t - b.t);
+  const show = live ? [...es].sort(() => Math.random() - .5) : ranked;
+  const medal = i => ["🥇", "🥈", "🥉"][i] || "";
+  $("mBody").innerHTML = `<p class="mnote">주제: <b>${esc(c.theme || "자유")}</b> · ${live ? `${evFmt(c.end)}까지 · 참가 ${es.length}명` : `끝남 · 참가 ${es.length}명 · 총 ${vs.length}표`}</p>
+    ${live ? `<div class="ctMe">${mine ? `<span>✅ 참가했어! 방을 바꿨으면 다시 내도 돼</span><button class="ghost" id="ctJoin">🔄 지금 방으로 다시 내기</button>` : `<span>지금 내 방 그대로 참가해! 🌻${CT_JOIN}</span><button class="go" id="ctJoin">🎨 내 방으로 참가</button>`}</div>` : ""}
+    <div class="ctGrid">${show.map(e => { const i = ranked.indexOf(e), me = e.id === uid;
+      return `<div class="ctItem${myVote === e.id ? " voted" : ""}"><div class="ctRoom visitScene">${sceneHTML({ ...e, sleeping: false, seen: 0 })}</div>
+        <div class="ctInfo"><b>${!live && i < 3 ? medal(i) + " " : ""}${esc(e.owner)}네 ${esc(e.name)}</b>
+        ${live ? (me ? `<small>내 방</small>` : `<button class="${myVote === e.id ? "go" : "ghost"}" data-vote="${esc(e.id)}">${myVote === e.id ? "💗 내 한 표" : "🤍 투표"}</button>`) : `<small>💗 ${votes[e.id] || 0}표</small>`}</div></div>`; }).join("") || `<p class="mnote">아직 참가한 방이 없어. 첫 번째로 참가해 봐!</p>`}</div>
+    ${live ? `<p class="mnote">한 사람당 1표 · 다른 방을 누르면 표가 옮겨가 · 순위는 끝나고 공개!</p>` : ""}
+    ${isDev() && !live ? `<div class="mrow"><button class="go" id="ctPrize">🎁 1~3등에게 선물 보내기</button></div>` : ""}`;
+  document.querySelectorAll(".ctRoom").forEach(r => fitScene(r));
+  if ($("ctJoin")) $("ctJoin").onclick = async () => {
+    $("ctJoin").disabled = true;
+    try {
+      await setDoc(doc(db, "contest", id, "e", uid), roomSnap());
+      if (!(S.ctJoined || []).includes(id)) { S.ctJoined = [...(S.ctJoined || []), id].slice(-20); addSeeds(CT_JOIN, "event"); toast(`🎨 참가 완료! 🌻+${CT_JOIN}`); addLog(`🎨 ${c.title} 참가! 🌻+${CT_JOIN}`); save(true); render(); }
+      else toast("🔄 지금 방으로 바꿨어!");
+    } catch (e) { console.error(e); toast("참가 실패… 콘테스트 기간인지 확인해줘"); }
+    openContest(id);
+  };
+  $("mBody").querySelectorAll("[data-vote]").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try { await setDoc(doc(db, "contest", id, "v", uid), { to: b.dataset.vote, t: Date.now() }); toast("💗 투표했어!"); }
+    catch (e) { console.error(e); toast("투표 실패… 잠시 후 다시"); }
+    openContest(id);
+  });
+  if ($("ctPrize")) $("ctPrize").onclick = async () => {
+    const top = ranked.slice(0, 3).filter(e => votes[e.id]);
+    if (!top.length) { toast("표를 받은 방이 없어"); return; }
+    if (!confirm(top.map((e, i) => `${medal(i)} ${e.owner}네 (${votes[e.id]}표)`).join("\n") + "\n\n선물함으로 보낼까?")) return;
+    try {
+      for (const [i, e] of top.entries()) await addDoc(collection(db, "hamsters", e.id, "mail"), { from: OP_NAME, msg: `🎨 ${c.title} ${i + 1}등 축하해! ${medal(i)}\n예쁜 방 보여줘서 고마워`.slice(0, 200), items: CT_PRIZE[i], t: Date.now(), claimed: false });
+      toast("🎁 1~3등에게 선물 보냈어!");
+    } catch (er) { console.error(er); toast("보내기 실패… 규칙 확인"); }
+  };
+}
+async function openContestAdmin() {
+  if (!isDev()) return;
+  let all = []; try { all = (await getDocs(collection(db, "contest"))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.start - a.start); } catch (e) { console.error(e); }
+  const dt = t => new Date(t - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  openModal("🎨 콘테스트 관리", `<section class="evForm"><h4>➕ 새 콘테스트</h4>
+      <label>제목<input id="ctTitle" maxlength="30" placeholder="겨울 방 꾸미기 콘테스트"></label>
+      <label>주제<input id="ctTheme" maxlength="40" placeholder="따뜻한 겨울 방"></label>
+      <div class="evDates"><label>시작<input type="datetime-local" id="ctStart" value="${dt(Date.now())}"></label><label>끝 (투표 마감)<input type="datetime-local" id="ctEnd" value="${dt(Date.now() + 5 * 864e5)}"></label></div>
+      <p class="mnote">기간 동안 참가·투표 같이 · 끝나면 순위 공개 → 결과 화면에서 1~3등 선물 보내기 (🌻500·🏅3 / 🌻300·🏅2 / 🌻200·🏅1)</p>
+      <div class="mrow"><button class="go" id="ctSave">🎨 열기</button></div></section>
+    <section><h4>📋 콘테스트 목록</h4>${all.length ? `<ul class="evAdm">${all.map(x => `<li><span>🎨 <b>${esc(x.title)}</b><small>${evFmt(x.start)} ~ ${evFmt(x.end)} · ${x.on === false ? "⏸ 내림" : ctActive(x) ? "🟢 진행 중" : x.end < Date.now() ? "끝남" : "예정"}</small></span>
+      <span class="evAdmBtns"><button data-cto="${x.id}">👀</button><button data-ctf="${x.id}">${x.on === false ? "▶️" : "⏸"}</button><button data-ctr="${x.id}">🗑</button></span></li>`).join("")}</ul>` : `<p class="mnote">아직 없어</p>`}</section>`);
+  $("ctSave").onclick = async () => {
+    const title = $("ctTitle").value.trim(), start = new Date($("ctStart").value).getTime(), end = new Date($("ctEnd").value).getTime();
+    if (!title) { toast("제목을 적어줘"); return; }
+    if (!(end > start)) { toast("끝이 시작보다 뒤여야 해"); return; }
+    try { await addDoc(collection(db, "contest"), { title: title.slice(0, 30), theme: $("ctTheme").value.trim().slice(0, 40), start, end, on: true, t: Date.now() }); toast("🎨 콘테스트 열었어!"); openContestAdmin(); }
+    catch (e) { console.error(e); toast("실패… Firestore 규칙 게시 확인"); }
+  };
+  const box = $("mBody");
+  box.querySelectorAll("[data-cto]").forEach(b => b.onclick = () => { if (!contests.some(c => c.id === b.dataset.cto)) contests.push(all.find(c => c.id === b.dataset.cto)); openContest(b.dataset.cto); });
+  box.querySelectorAll("[data-ctf]").forEach(b => b.onclick = async () => { const x = all.find(y => y.id === b.dataset.ctf); try { await updateDoc(doc(db, "contest", x.id), { on: x.on === false }); openContestAdmin(); } catch (e) { console.error(e); toast("실패"); } });
+  box.querySelectorAll("[data-ctr]").forEach(b => b.onclick = async () => { if (!confirm("이 콘테스트를 지울까? (참가한 방 기록은 남아)")) return; try { await deleteDoc(doc(db, "contest", b.dataset.ctr)); openContestAdmin(); } catch (e) { console.error(e); toast("실패"); } });
+}
+$("gardenBtn")?.addEventListener("click", () => S && openGarden());

@@ -56,7 +56,7 @@ service cloud.firestore {
           && request.resource.data.day is string && request.resource.data.day.matches("[0-9]{8}")
           // v13: 문서 id = 내uid_날짜_종류_번호(1~3) → 쓰다듬기·선물 각각 하루 3번까지
           && vid.matches(request.auth.uid + "_" + request.resource.data.day + "_" + request.resource.data.type + "_[1-3]")
-          && request.resource.data.type in ["pet", "gift", "look"]
+          && request.resource.data.type in ["pet", "gift", "look", "water"]
           && roomOk(uid)
           && request.resource.data.applied == false
           && request.resource.data.name is string && request.resource.data.name.size() <= 10
@@ -282,6 +282,65 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/events/$(eid)).data.start <= request.time.toMillis()
           && get(/databases/$(database)/documents/events/$(eid)).data.end >= request.time.toMillis();
         allow delete: if isDev();
+      }
+    }
+
+    // v44 🤝 채널 협동 목표: coop/{주}_{채널} = { k, goal, n } · 한 번에 50까지만 늘리기
+    match /coop/{cid} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && cid.matches("[0-9]{8}_[0-9]{1,3}")
+        && request.resource.data.keys().hasOnly(["k", "goal", "n"])
+        && request.resource.data.k is string && request.resource.data.goal is int && request.resource.data.goal >= 10 && request.resource.data.goal <= 2000
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 50;
+      allow update: if request.auth != null
+        && request.resource.data.keys().hasOnly(["k", "goal", "n"])
+        && request.resource.data.k == resource.data.k && request.resource.data.goal == resource.data.goal
+        && request.resource.data.n > resource.data.n && request.resource.data.n - resource.data.n <= 50;
+      match /m/{u} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null && request.auth.uid == u
+          && request.resource.data.keys().hasOnly(["n", "owner"])
+          && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 50
+          && request.resource.data.owner is string && request.resource.data.owner.size() <= 10;
+        allow update: if request.auth != null && request.auth.uid == u
+          && request.resource.data.keys().hasOnly(["n", "owner"])
+          && request.resource.data.n > resource.data.n && request.resource.data.n - resource.data.n <= 50
+          && request.resource.data.owner is string && request.resource.data.owner.size() <= 10;
+        allow delete: if request.auth != null && (request.auth.uid == u || isDev());
+      }
+      // 보상 받음 기록: 목표 달성 + 내가 5번 이상 보탰을 때만 · 한 번만
+      match /got/{u} {
+        allow read: if request.auth != null && (request.auth.uid == u || isDev());
+        allow create: if request.auth != null && request.auth.uid == u
+          && get(/databases/$(database)/documents/coop/$(cid)).data.n >= get(/databases/$(database)/documents/coop/$(cid)).data.goal
+          && get(/databases/$(database)/documents/coop/$(cid)/m/$(u)).data.n >= 5;
+        allow delete: if isDev() || (request.auth != null && request.auth.uid == u);
+      }
+    }
+
+    // v44 🎨 꾸미기 콘테스트: 운영자가 열고 · 기간 안에 내 방으로 참가 · 1인 1표
+    match /contest/{ct} {
+      allow read: if request.auth != null;
+      allow write: if isDev();
+      match /e/{u} {
+        allow read: if request.auth != null;
+        allow create, update: if request.auth != null && request.auth.uid == u
+          && get(/databases/$(database)/documents/contest/$(ct)).data.on == true
+          && get(/databases/$(database)/documents/contest/$(ct)).data.start <= request.time.toMillis()
+          && get(/databases/$(database)/documents/contest/$(ct)).data.end >= request.time.toMillis()
+          && request.resource.data.name is string && request.resource.data.name.size() <= 10
+          && request.resource.data.owner is string && request.resource.data.owner.size() <= 10;
+        allow delete: if request.auth != null && (request.auth.uid == u || isDev());
+      }
+      match /v/{u} {
+        allow read: if request.auth != null;
+        allow create, update: if request.auth != null && request.auth.uid == u
+          && request.resource.data.keys().hasOnly(["to", "t"])
+          && request.resource.data.to is string && request.resource.data.to != u
+          && exists(/databases/$(database)/documents/contest/$(ct)/e/$(request.resource.data.to))
+          && get(/databases/$(database)/documents/contest/$(ct)).data.on == true
+          && get(/databases/$(database)/documents/contest/$(ct)).data.end >= request.time.toMillis();
+        allow delete: if request.auth != null && (request.auth.uid == u || isDev());
       }
     }
 
