@@ -430,7 +430,7 @@ $("frBtn")?.addEventListener("click", openFriends);
 const inPlace = () => plazaOn || cityOn || fishingOpen;
 async function scanCh() {
   const q = await getDocs(query(collection(db, "pub"), where("ch", ">", 0))), now = Date.now(), m = {};
-  q.docs.forEach(d => { const v = d.data(); if (d.id === uid || now - (v.seen || 0) > PLAZA_ON_MS || isBlocked(d.id)) return; (m[v.ch] ??= []).push({ id: d.id, owner: v.owner, name: v.name, fr: isFriend(d.id) }); });
+  q.docs.forEach(d => { const v = d.data(); if (d.id === uid || now - (v.seen || 0) > PLAZA_ON_MS || isBlocked(d.id) || isGhost(v)) return; (m[v.ch] ??= []).push({ id: d.id, owner: v.owner, name: v.name, fr: isFriend(d.id) }); });
   chScan = { t: now, m }; return m;
 }
 function pickCh(m) { const fr = Object.entries(m).filter(([, L]) => L.length < CH_MAX && L.some(x => x.fr)).sort((a, b) => b[1].filter(x => x.fr).length - a[1].filter(x => x.fr).length)[0];   // 친구 많은 채널 먼저
@@ -470,7 +470,7 @@ async function openChannels() {
   const max = Math.max(1, ...Object.keys(m).map(Number)), list = [];
   for (let n = 1; n <= max + 1; n++) list.push([n, m[n] || []]);
   $("mBody").innerHTML = `<p class="mnote">한 채널에 ${CH_MAX}명까지 · 광장·도시·낚시터는 같은 채널이야 · 👫 친구가 있는 채널로 가면 같이 놀 수 있어</p>
-    <ul class="chList">${list.map(([n, L]) => { const cnt = L.length + (n === S.ch ? 1 : 0), frs = L.filter(x => x.fr), full = cnt >= CH_MAX && n !== S.ch;
+    <ul class="chList">${list.map(([n, L]) => { const cnt = L.length + (n === S.ch ? 1 : 0), frs = L.filter(x => x.fr), full = cnt >= CH_MAX && n !== S.ch && !meGhost();
       return `<li class="${n === S.ch ? "cur" : ""}"><b>${n}채널</b><span class="chBar"><i style="width:${Math.min(100, cnt / CH_MAX * 100)}%"></i></span><small>${cnt}/${CH_MAX}명${frs.length ? ` · 👫 ${frs.map(x => esc(x.owner || "친구")).slice(0, 3).join(", ")}${frs.length > 3 ? ` 외 ${frs.length - 3}` : ""}` : ""}</small>
         ${n === S.ch ? `<em>✓ 내 채널</em>` : `<button class="${frs.length ? "go" : "ghost"}" data-ch="${n}" ${full ? "disabled" : ""}>${full ? "꽉 참" : "이동"}</button>`}</li>`; }).join("")}</ul>`;
   $("mBody").querySelectorAll("[data-ch]").forEach(b => b.onclick = () => { switchCh(+b.dataset.ch); closeModal(); });
@@ -580,7 +580,8 @@ const HELP = [
     <li>위쪽 <b>📍 n채널 ▾</b>을 누르면 채널별 인원과 친구를 보고 옮길 수 있어요.</li>
     <li>💬 <b>광장 수다</b>는 같은 채널끼리, 최근 2시간 동안의 대화만 보여요.</li>
     <li>다른 아이를 누르면 쓰다듬기와 함께 <b>🏠 놀러가기 · 👫 친구 신청 · ⋯ 신고/차단</b> 메뉴가 나와요. 수다를 눌러도 같아요.</li>
-    <li>☕ 카페에 앉으면 기운이 천천히 차요. 🎠 그네, ⛄ 겨울 눈사람 만들기, 📋 광장 미션도 있어요.</li></ul>`],
+    <li>☕ 카페에 앉으면 기운이 천천히 차요. 🎠 그네, ⛄ 겨울 눈사람 만들기, 📋 광장 미션도 있어요.</li>
+    <li>🐹 운영자도 가끔 광장에 놀러 와요. 모두가 즐겁게 놀 수 있게 살펴보기도 해요.</li></ul>`],
   ["city", "🏙 도시", () => `<ul>
     <li>📸 사진관 · 🛋 가구점 · 🎀 옷가게 · 🛒 씨앗 마트 · 🍪 간식 가게 · 🎣 낚시 용품점 · 🏛 박물관 · 📮 우체국 · 🎰 오락실 · 🚏 버스 정류장이 있어요.</li>
     <li>📮 <b>우체국</b>: 🎉 이벤트 · 📬 선물함 · 📒 방명록 · 🙋 문의 게시판 · 🐛 버그 제보 · 📖 도움말</li>
@@ -4680,7 +4681,7 @@ function openPlaza() {
   el.className = "pz-" + SEASON;
   el.innerHTML = `<div class="pzWrap">
     <div class="pzTop"><h2>🏞 광장</h2><button class="pzChip chChip" data-chchip>📍 채널</button><span class="pzChip on" id="pzCount">🟢 1명 접속 중</span><span class="pzAvs" id="pzAvs"></span>
-      <span class="pzChip">${SEASON_N[SEASON]}</span><span class="pzChip" id="pzWx">${WX_LABEL[WX] || ""}</span><button class="pzBack" id="pzBack">🏠 우리 집으로</button></div>
+      <span class="pzChip pzSeason">${SEASON_N[SEASON].split(" ").slice(0, 2).join(" ")}<i class="pzWxD"> · </i><span id="pzWx">${WX_LABEL[WX] || ""}</span></span>${isDev() ? `<button class="pzChip pzGhostBtn" id="pzGhostBtn">👻</button>` : ""}<button class="pzBack" id="pzBack">🏠 우리 집으로</button></div>
     <div class="pzRow"><div class="pzMain">
       <div class="pzField" id="pzField">
         <div class="pzHill"></div><div class="pzPath"></div><div class="pzFall"></div>
@@ -4706,6 +4707,7 @@ function openPlaza() {
     <p class="pzTip">💡 친구 아이를 톡 누르면 쓰다듬어 줄 수 있어 💗 (친구 집에 놀러가기는 랭킹에서) · 3분 넘게 안 보이면 집으로 돌아가</p></div>`;
   el.hidden = false; document.body.classList.add("inPlaza");
   $("pzBack").onclick = closePlaza;
+  if ($("pzGhostBtn")) $("pzGhostBtn").onclick = toggleGhost;
   $("pzPond").onclick = () => fishAt(["fish", "dex"], "🎣 광장 연못");
   el.querySelectorAll(".pzSpot").forEach(b => b.onclick = e => { e.stopPropagation(); goSpot(b.dataset.spot); });
   applyPlazaWx(); startSnowman();
@@ -4721,10 +4723,10 @@ function openPlaza() {
   snowArmed = false; paintSnowFight();
   plazaPets.clear(); plazaSys = [];
   S.plaza = Date.now(); S.seen = S.plaza; save(true);
-  paintPlazaMis(); plazaSync(); ghostSync();
+  paintPlazaMis(); plazaSync(); paintGhostBtn();
   subPlazaChat();
   let last = performance.now();
-  const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; plazaStep(dt); ghostStep(dt); plazaRaf = requestAnimationFrame(loop); };
+  const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; plazaStep(dt); plazaRaf = requestAnimationFrame(loop); };
   plazaRaf = requestAnimationFrame(loop);
 }
 function closePlaza() {
@@ -4734,7 +4736,7 @@ function closePlaza() {
   cancelAnimationFrame(plazaRaf); plazaUnsub?.(); plazaUnsub = null;
   const el = $("plaza"); if (el) { el.hidden = true; el.innerHTML = ""; }
   document.body.classList.remove("inPlaza");
-  plazaPets.clear(); ghostEl = null;
+  plazaPets.clear();
   clearInterval(cafeT); cafeT = 0; snUnsub?.(); snUnsub = null;
   if (S) { S.plaza = 0; S.plazaSpot = null; save(true); }
 }
@@ -4744,7 +4746,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && plazaOn &&
 function plazaList() {
   const now = Date.now(), out = [];
   if (S) out.push({ id: uid, d: { ...S, plaza: now, seen: now }, me: true });
-  for (const r of rows) if (r.id !== uid && !(GHOST && r.id === GHOST.by) && r.d.plaza && sameCh(r.d) && now - r.d.plaza < PLAZA_ON_MS && now - (r.d.seen || 0) < PLAZA_ON_MS) out.push({ id: r.id, d: r.d, me: false });
+  for (const r of rows) if (r.id !== uid && r.d.plaza && sameCh(r.d) && now - r.d.plaza < PLAZA_ON_MS && now - (r.d.seen || 0) < PLAZA_ON_MS) out.push({ id: r.id, d: r.d, me: false });
   return out;
 }
 function plazaSync() {
@@ -4753,22 +4755,24 @@ function plazaSync() {
   for (const { id, d, me } of list) {
     seenIds.add(id);
     let p = plazaPets.get(id);
-    const key = `${d.breed}|${!!d.sleeping}|${JSON.stringify(d.acc || {})}|${d.name}|${d.owner}`;
+    const gh = !me && isGhost(d), gMe = me && meGhost();
+    const key = `${gh ? "G" : gMe ? "M" : ""}|${d.breed}|${!!d.sleeping}|${JSON.stringify(d.acc || {})}|${d.name}|${d.owner}`;
     if (!p) {
       const x = 12 + Math.random() * 76, y = 62 + Math.random() * 26;
       p = { x, y, tx: x, ty: y, wait: Math.random() * 2, dir: 1, key: "", el: document.createElement("div"), emoSeen: d.plazaEmo?.t || 0, sbSeen: d.snowball?.t || 0 };
       p.el.className = "pzPet" + (me ? " me" : "");
       p.el.innerHTML = `<div class="pzEmoF"></div><div class="pzBub" hidden></div><div class="pzUmb">${prop("umbrella")}</div><div class="pzSpr"></div><div class="pzSh"></div><div class="pzTag"></div>`;
-      if (!me) p.el.onclick = () => plazaTouch(id, p);
+      if (!me) p.el.onclick = () => p.ghost ? catchGhost(id, p) : plazaTouch(id, p);
       field.appendChild(p.el); plazaPets.set(id, p);
-      if (!me && plazaOn && plazaSys.length < 30 && performance.now() > 1500) plazaSys.push({ t: Date.now(), m: `${petEmo(d.breed)} ${esc(d.name)}(${esc(d.owner || "친구")}네)${hasBat(d.name) ? "이" : "가"} 광장에 놀러 왔어` });
+      if (!me && !gh && plazaOn && plazaSys.length < 30 && performance.now() > 1500) plazaSys.push({ t: Date.now(), m: `${petEmo(d.breed)} ${esc(d.name)}(${esc(d.owner || "친구")}네)${hasBat(d.name) ? "이" : "가"} 광장에 놀러 왔어` });
     }
-    p.d = d; p.me = me;
-    p.el.classList.toggle("ghostMe", !!(me && GHOST && GHOST.by === uid));   // v43: 숨바꼭질 중인 운영자 본인은 반투명
+    p.d = d; p.me = me; p.ghost = gh;
+    p.el.classList.toggle("pzGhost", gh); p.el.classList.toggle("ghostMe", gMe);   // v43 👻
+    if (!gh) p.el.classList.remove("on");
     if (p.key !== key) {
       p.key = key;
-      p.el.querySelector(".pzSpr").innerHTML = sprA(d.breed, !!d.sleeping, d.acc);
-      p.el.querySelector(".pzTag").textContent = `${me ? "⭐ " : ""}${d.name} · ${d.owner || "친구"}네`;
+      p.el.querySelector(".pzSpr").innerHTML = gh ? sprA("golden", false, {}) : sprA(d.breed, !!d.sleeping, d.acc);
+      p.el.querySelector(".pzTag").textContent = gh ? "???" : `${me ? "⭐ " : ""}${gMe ? "👻 " : ""}${d.name} · ${d.owner || "친구"}네`;
       p.el.classList.toggle("zz", !!d.sleeping);
     }
     if (!me) {   // 친구가 낚시 중이면 연못 앞에 나란히, 그네·카페에 있으면 거기로
@@ -4785,8 +4789,9 @@ function plazaSync() {
     if (em && em.t > p.emoSeen) { p.emoSeen = em.t; if (Date.now() - em.t < 15000) showPzEmo(p, em.e); }
   }
   for (const [id, p] of plazaPets) if (!seenIds.has(id)) { p.el.remove(); plazaPets.delete(id); }
-  $("pzCount").textContent = `🟢 ${list.length}명 접속 중`;
-  $("pzAvs").innerHTML = list.slice(0, 10).map(({ d }) => `<span title="${esc(d.name)} · ${esc(d.owner || "")}네">${sprA(d.breed, !!d.sleeping, d.acc)}</span>`).join("") + (list.length > 10 ? `<b>+${list.length - 10}</b>` : "");
+  const vis = list.filter(x => x.me || !isGhost(x.d));     // 그림자는 인원·얼굴에서 빼기
+  $("pzCount").textContent = `🟢 ${vis.length}명 접속 중`;
+  $("pzAvs").innerHTML = vis.slice(0, 10).map(({ d }) => `<span title="${esc(d.name)} · ${esc(d.owner || "")}네">${sprA(d.breed, !!d.sleeping, d.acc)}</span>`).join("") + (vis.length > 10 ? `<b>+${vis.length - 10}</b>` : "");
 }
 function showPzEmo(p, e) {
   const f = p.el.querySelector(".pzEmoF");
@@ -4811,6 +4816,7 @@ function plazaStep(dt) {
         else { const v = 6 * dt / dist; p.x += dx * Math.min(1, v); p.y += dy * Math.min(1, v); if (Math.abs(dx) > .2) p.dir = dx < 0 ? -1 : 1; }
       }
     }
+    if (p.ghost) ghostTick(p, dt);
     p.el.style.left = p.x + "%"; p.el.style.top = p.y + "%"; p.el.style.zIndex = Math.round(p.y * 10);
     p.el.querySelector(".pzSpr").style.transform = `scaleX(${-p.dir})`;
     p.el.classList.toggle("walk", !p.d.sleeping && (p.spot ? !p.at : p.wait <= 0));
@@ -4826,8 +4832,8 @@ function paintPlazaLog() {
   const d = new Date(), wd = "일월화수목금토"[d.getDay()];
   const items = [...plazaMsgs.map(m => ({ t: m.t, m })), ...plazaSys.map(x => ({ t: x.t, sys: x.m }))].sort((a, b) => a.t - b.t);
   log.innerHTML = `<div class="pzDay">${d.getMonth() + 1}월 ${d.getDate()}일 (${wd})</div>` + (items.length ? items.map(x => x.sys ? `<div class="pzSys">${x.sys}</div>` : (() => {
-    const m = x.m, me = m.uid === uid;
-    return `<div class="pzM${me ? " mine" : ""}"${me ? "" : ` data-mid="${esc(m.id || "")}" role="button" tabindex="0" title="눌러서 신고·차단"`}><span class="av">${sprA(m.breed, false, m.acc)}</span><div class="bd"><div class="nm">${esc(m.name)} · ${esc(m.owner || "친구")}네</div><div class="tx">${esc(clean(m.text))}</div></div><span class="tm">${hhmm(m.t)}</span></div>`;
+    const m = x.m, me = m.uid === uid, gm = m.breed === "ghost";   // v43 👻 그림자 운영자 말
+    return `<div class="pzM${me ? " mine" : ""}${gm ? " gMsg" : ""}"${me || gm ? "" : ` data-mid="${esc(m.id || "")}" role="button" tabindex="0" title="눌러서 신고·차단"`}><span class="av">${gm ? sprA("golden", false, {}) : sprA(m.breed, false, m.acc)}</span><div class="bd"><div class="nm">${gm ? "👻 ???" : `${esc(m.name)} · ${esc(m.owner || "친구")}네`}</div><div class="tx">${esc(clean(m.text))}</div></div><span class="tm">${hhmm(m.t)}</span></div>`;
   })()).join("") : `<div class="pzSys">아직 오늘 대화가 없어. 먼저 인사해볼까? 👋</div>`);
   if (atBottom || plazaMsgs.at(-1)?.uid === uid) log.scrollTop = log.scrollHeight;
 }
@@ -4845,7 +4851,8 @@ async function sendPlaza() {
   try {
     // 메시지 + 내 '마지막 채팅' 기록을 한 번에 저장 → 규칙이 1초 간격·같은 말 연속을 서버에서도 확인
     const b = writeBatch(db);
-    b.set(doc(collection(db, "plaza")), { uid, name: S.name, owner: S.owner || "", breed: S.breed, acc: S.acc || {}, text, t: Date.now(), day: dayKey(), ch: S.ch || 1, hr: hrKey(0), chHr: `${S.ch || 1}_${hrKey(0)}` });
+    const gm = meGhost();
+    b.set(doc(collection(db, "plaza")), { uid, name: gm ? "???" : S.name, owner: gm ? "👻" : S.owner || "", breed: gm ? "ghost" : S.breed, acc: gm ? {} : S.acc || {}, text, t: Date.now(), day: dayKey(), ch: S.ch || 1, hr: hrKey(0), chHr: `${S.ch || 1}_${hrKey(0)}` });
     b.set(doc(db, "plazaRate", uid), { ts: serverTimestamp(), last: text });
     await b.commit();
     plazaLastText = text;
@@ -4924,7 +4931,7 @@ function listenEvents() {
     events = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.start - a.start);
     // 내가 받은 이벤트 (이벤트 수가 적어서 하나씩 확인)
     await Promise.all(events.filter(e => (hasItems(e.items) || e.ghost) && !evGot.has(e.id)).map(e => getDoc(doc(db, "events", e.id, "claims", uid)).then(c => { if (c.exists()) evGot.add(e.id); }).catch(() => { })));
-    paintEvChip(); if ($("evBox")) paintEvents(); refreshGhost();
+    paintEvChip(); if ($("evBox")) paintEvents(); paintGhostBtn(); listenGhostClaims(); if (plazaOn) plazaSync();
     maybeEvPopup();
   }, e => console.error(e));
 }
@@ -4955,7 +4962,7 @@ function paintEvents() {
     return `<div class="evCard${act ? " live" : ""}"><div class="evIco">${esc(e.icon || "🎉")}</div><div class="evMain">
       <b>${esc(e.title)}</b><small>${evFmt(e.start)} ~ ${evFmt(e.end)}${act ? ` · <em>${evLeft(e)}</em>` : e.start > now ? " · 예정" : " · 끝남"}</small>
       ${e.desc ? `<p>${esc(e.desc).replace(/\n/g, "<br>")}</p>` : ""}
-      ${e.ghost ? `<p class="evGhost">👻 광장 어딘가에 운영자가 숨어 있어! 가끔 모습이 보일 때 톡 누르면 특별 보상 · 이벤트마다 1번<br><b>${got ? "✅ 이번 이벤트에서 찾았어!" : act ? "🔍 아직 못 찾았어 · 🏞 광장으로 가 보자" : ""}</b></p>` : ""}
+      ${e.ghost ? `<p class="evGhost">👻 가끔 모습이 보일 때 톡 누르면 특별 보상 · 이벤트마다 1번<br><b>${got ? "✅ 이번 이벤트에서 찾았어!" : act ? "🔍 아직 못 찾았어 · 🏞 광장으로 가 보자" : ""}</b></p>` : ""}
       ${items ? `<ul class="mailItems">${giftLines(e.items).map(l => `<li>${l}</li>`).join("")}</ul>` : ""}
       ${items ? `<div class="evAct">${got ? `<button class="ghost" disabled>✅ 받았어</button>` : act ? `<button class="go" data-evget="${esc(e.id)}">🎁 받기</button>` : e.start > now ? `<button class="ghost" disabled>${evFmt(e.start)}부터</button>` : `<button class="ghost" disabled>끝났어</button>`}</div>` : ""}
     </div></div>`; };
@@ -5063,7 +5070,6 @@ async function openEventAdmin(edit) {
       <label>제목<input id="evTitle" maxlength="30" value="${esc(e.title || "")}" placeholder="크리스마스 이벤트"></label>
       <label>설명<textarea id="evDesc" maxlength="300" rows="3" placeholder="크리스마스 기념으로 접속만 하면 선물을 줘!">${esc(e.desc || "")}</textarea></label>
       <div class="evDates"><label>시작<input type="datetime-local" id="evStart" value="${dt(e.start || Date.now())}"></label><label>끝<input type="datetime-local" id="evEnd" value="${dt(e.end || Date.now() + 3 * 864e5)}"></label></div>
-      <label class="evGhostOpt"><input type="checkbox" id="evGhost" ${e.ghost ? "checked" : ""}> 👻 운영자를 찾아라 (기간 동안 광장에 그림자 운영자 등장 · 찾으면 🌻${GHOST_AGAIN}~${GHOST_FIRST} + 히든 업적)</label>
       <h4>🎁 보상 (없어도 돼 · 접속해서 '받기' 누르면 1번)</h4>
       <div class="gsNums">${GIFT_NUMS.map(([k, n, , mx]) => `<label>${n}<input type="number" id="ev_${k}" min="0" max="${mx}" value="${it[k] || 0}"></label>`).join("")}</div>
       <div class="gsSel"><label>🛋 가구<select id="ev_deco" multiple size="4">${opt(DECOS.map(d => [d.k, d.n]), it.deco)}</select></label>
@@ -5084,7 +5090,7 @@ async function openEventAdmin(edit) {
     for (const k of ["deco", "acc"]) { const v = [...$("ev_" + k).selectedOptions].map(o => o.value); if (v.length) items[k] = v; }
     if ((items.seeds || 0) > 5000 || (items.xp || 0) > 5000 || (items.badges || 0) > 10) { toast("⚠️ 씨앗·경험치는 5000, 뱃지는 10 이하로 (받는 사람 저장이 막혀)"); return; }
     const data = { title: title.slice(0, 30), desc: $("evDesc").value.trim().slice(0, 300), icon, start, end, items, on: true, t: Date.now() };
-    if ($("evGhost").checked) { if (Object.keys(items).length) { toast("👻 운영자 찾기 이벤트는 보상칸을 비워줘 (찾으면 자동으로 줘)"); return; } data.ghost = true; data.by = uid; }
+    if (e.ghost) { data.ghost = true; data.by = e.by; data.items = {}; }   // 그림자 이벤트는 그대로 유지
     try { if (edit) await setDoc(doc(db, "events", edit), data); else await addDoc(collection(db, "events"), data); toast(edit ? "💾 고쳤어" : "🎉 이벤트 올렸어! 접속한 친구들한테 바로 떠"); openEventAdmin(); }
     catch (er) { console.error(er); toast("실패… Firestore 규칙 게시 확인"); }
   };
@@ -5800,7 +5806,7 @@ const SPOTS = {
 };
 /* 낚시하는 사람들: 3분 안에 낚시터를 연 사람 */
 const sameCh = d => !S?.ch || d === S || (d?.ch || 0) === S.ch;   // v38: 같은 채널 사람만 같은 곳에 보여
-const isAngler = (d, loc = "pond") => d?.fishing && sameCh(d) && (d.fishLoc || "pond") === loc && Date.now() - d.fishing < PLAZA_ON_MS && Date.now() - (d.seen || 0) < PLAZA_ON_MS;
+const isAngler = (d, loc = "pond") => d?.fishing && sameCh(d) && (d === S || !isGhost(d)) && (d.fishLoc || "pond") === loc && Date.now() - d.fishing < PLAZA_ON_MS && Date.now() - (d.seen || 0) < PLAZA_ON_MS;
 function anglers() {
   const out = [];
   if (S && S.fishing) out.push({ id: uid, d: S, me: true });
@@ -5887,7 +5893,7 @@ function applyPlazaWx() {
   const el = $("plaza"); if (!el) return;
   el.classList.remove(...[...el.classList].filter(c => c.startsWith("wx-")));
   el.classList.add("wx-" + WX);
-  if ($("pzWx")) $("pzWx").textContent = (WX_LABEL[WX] || "") + (WX === "rain" || WX === "storm" ? " · 우산 쓰자 ☂️" : "");
+  if ($("pzWx")) $("pzWx").innerHTML = esc(WX_LABEL[WX] || "") + (WX === "rain" || WX === "storm" ? `<i class="pzUmbT"> · 우산 쓰자 ☂️</i>` : "");
 }
 
 /* =========================================================
@@ -5996,62 +6002,68 @@ function openMaintAdmin() {
 }
 setTimeout(listenMaint, 0);       // 모듈이 다 읽힌 다음에 시작
 /* =========================================================
-   v43 👻 운영자를 찾아라 (히든 업적 · 🎉 이벤트로 열기)
-   운영자가 이벤트 관리에서 '👻 운영자를 찾아라'로 올리면 → 기간 동안 모든 광장에 그림자 햄스터가
-   투명하게 돌아다니다가 가끔 모습을 드러냄 · 보일 때 톡! → 이벤트마다 1번 (claims 기록으로 서버가 막음)
-   처음 찾으면 히든 업적 🏅 + 🌻100 · 그다음 이벤트부터는 🌻30
-   ⏸ 내리기 / ▶️ 다시 = 운영자 그림자 끄기·켜기
+   v43 👻 운영자를 찾아라 · 그림자 모드
+   운영자가 광장에서 👻 버튼 → 내 아이가 다른 사람 화면에서 그림자(???)로 (거의 투명, 가끔 깜빡 보임)
+   · 켜면 '운영자를 찾아라' 이벤트가 자동으로 열리고, 끄면 닫힘 (S.ghost = 이벤트 id → pub 에도 실림)
+   · 접속 인원·얼굴·입장 알림·도시·낚시터 목록에서 빠짐 · 수다는 "👻 ???" 로
+   · 보일 때 톡 → 이벤트마다 1번 (claims 기록) · 처음이면 히든 업적 🏅 + 🌻100, 그다음부터 🌻30
+   · 누가 찾으면 운영자한테 "👀 ○○네가 나를 찾았어!"
    ========================================================= */
-const GHOST_ACH = "운영자를 찾아라", GHOST_FIRST = 100, GHOST_AGAIN = 30;
-let GHOST = null, ghostEl = null, ghostP = null, ghostBusy = false;
-function refreshGhost() {
-  const g = events.find(e => e.ghost && evActive(e)) || null;
-  if ((g?.id || null) === (GHOST?.id || null) && g?.by === GHOST?.by) { GHOST = g; return; }
-  GHOST = g;
-  if (plazaOn) { plazaSync(); ghostSync(); }
+const GHOST_ACH = "운영자를 찾아라", GHOST_FIRST = 100, GHOST_AGAIN = 30, GHOST_HRS = 12;
+let ghostBusy = false, ghostClaimUnsub = null, ghostClaimSeen = null;
+const ghostEv = id => id && events.find(e => e.id === id && e.ghost && evActive(e));
+const isGhost = d => !!ghostEv(d?.ghost);                 // 이 사람이 지금 그림자인지
+const meGhost = () => !!(S && isGhost(S));
+async function toggleGhost() {
+  if (!isDev() || !S) return;
+  const b = $("pzGhostBtn"); if (b) b.disabled = true;
+  try {
+    if (meGhost()) {
+      await updateDoc(doc(db, "events", S.ghost), { on: false, end: Date.now() });
+      S.ghost = null; toast("👻 그림자 모드 끝! 다시 보여");
+    } else {
+      const now = Date.now();
+      const r = await addDoc(collection(db, "events"), { title: "운영자를 찾아라", desc: "광장 어딘가에 운영자가 숨어 있대!\n가끔 모습이 보일 때 톡 눌러 봐 👀", icon: "👻", start: now - 1000, end: now + GHOST_HRS * 36e5, items: {}, on: true, ghost: true, by: uid, t: now });
+      S.ghost = r.id; toast(`👻 그림자 모드 시작! (최대 ${GHOST_HRS}시간)`);
+    }
+    S.seen = Date.now(); save(true);
+  } catch (e) { console.error(e); toast("👻 못 바꿨어… 잠시 후 다시"); }
+  if (b) b.disabled = false;
+  paintGhostBtn(); listenGhostClaims(); if (plazaOn) plazaSync();
 }
-setInterval(refreshGhost, 30000);   // 시작·끝 시간이 지나면 저절로
-function ghostSync() {
-  const field = $("pzField");
-  if (!plazaOn || !field || !GHOST) { ghostEl?.remove(); ghostEl = null; ghostP = null; return; }
-  if (ghostEl && ghostEl.isConnected) return;
-  const x = 15 + Math.random() * 70, y = 62 + Math.random() * 26;
-  ghostP = { x, y, tx: x, ty: y, wait: 1, dir: 1, vis: false, next: Date.now() + 6000 + Math.random() * 10000 };
-  ghostEl = document.createElement("div");
-  ghostEl.className = "pzPet pzGhost";
-  ghostEl.innerHTML = `<div class="pzSpr">${sprA("golden", false, {})}</div><div class="pzSh"></div><div class="pzTag">???</div>`;
-  ghostEl.onclick = e => { e.stopPropagation(); catchGhost(); };
-  field.appendChild(ghostEl);
+function paintGhostBtn() {
+  const b = $("pzGhostBtn"); if (!b) return;
+  const on = meGhost(); b.classList.toggle("on", on); b.textContent = on ? "👻 그림자 중" : "👻";
+  b.title = on ? "그림자 모드 끄기" : "그림자 모드 (운영자만)";
 }
-function ghostStep(dt) {
-  if (!ghostEl || !ghostP) return;
-  const g = ghostP, now = Date.now();
-  if (now > g.next) {                        // 숨었다 ↔ 보였다
-    g.vis = !g.vis;
-    g.next = now + (g.vis ? 3500 + Math.random() * 1500 : 15000 + Math.random() * 20000);
-    ghostEl.classList.toggle("on", g.vis);
-  }
-  if (g.wait > 0) g.wait -= dt;
-  else {
-    const dx = g.tx - g.x, dy = g.ty - g.y, dist = Math.hypot(dx, dy);
-    if (dist < .4) { g.wait = .8 + Math.random() * 2.5; g.tx = 8 + Math.random() * 84; g.ty = 60 + Math.random() * 30; }
-    else { const v = (g.vis ? 4 : 9) * dt / dist; g.x += dx * Math.min(1, v); g.y += dy * Math.min(1, v); if (Math.abs(dx) > .2) g.dir = dx < 0 ? -1 : 1; }
-  }
-  ghostEl.style.left = g.x + "%"; ghostEl.style.top = g.y + "%"; ghostEl.style.zIndex = Math.round(g.y * 10) + 1;
-  ghostEl.querySelector(".pzSpr").style.transform = `scaleX(${-g.dir})`;
-  ghostEl.classList.toggle("walk", g.wait <= 0);
+function listenGhostClaims() {                            // 운영자: 누가 나를 찾았는지
+  const id = meGhost() ? S.ghost : null;
+  if (ghostClaimSeen?.id === id) return;
+  ghostClaimUnsub?.(); ghostClaimUnsub = null; ghostClaimSeen = { id, n: null };
+  if (!id) return;
+  ghostClaimUnsub = onSnapshot(collection(db, "events", id, "claims"), q => {
+    const first = ghostClaimSeen.n === null; ghostClaimSeen.n = q.size;
+    if (first) return;
+    q.docChanges().filter(c => c.type === "added").forEach(c => { const o = c.doc.data().owner || "누군가"; toast(`👀 ${o}네가 나를 찾았어!`); notify("👀 들켰다!", `${o}네가 나를 찾았어`, "ghost"); });
+  }, e => console.error(e));
 }
-async function catchGhost() {
-  if (!ghostP?.vis || !GHOST || !S) return;
-  if (GHOST.by === uid) { toast("👻 운영자 본인은 못 잡아~"); return; }
-  ghostP.vis = false; ghostP.next = Date.now() + 20000 + Math.random() * 20000;
-  ghostEl.classList.remove("on"); ghostEl.classList.add("poof"); setTimeout(() => ghostEl?.classList.remove("poof"), 700);
-  const first = !(S.achieved || []).includes(GHOST_ACH);
-  if (evGot.has(GHOST.id) || ghostBusy) { toast("👻 이번 이벤트에선 이미 찾았어! 다음에 또 나타날지도…"); return; }
+function ghostTick(p, dt) {                               // 그림자: 숨었다 ↔ 잠깐 보였다
+  const now = Date.now();
+  if (!p.gNext) { p.gVis = false; p.gNext = now + 6000 + Math.random() * 10000; }
+  if (now > p.gNext) { p.gVis = !p.gVis; p.gNext = now + (p.gVis ? 3500 + Math.random() * 1500 : 15000 + Math.random() * 20000); }
+  p.el.classList.toggle("on", !!p.gVis);
+}
+async function catchGhost(id, p) {
+  if (!p?.gVis || !S) return;
+  const ev = ghostEv(p.d.ghost); if (!ev) return;
+  p.gVis = false; p.gNext = Date.now() + 20000 + Math.random() * 20000;
+  p.el.classList.remove("on"); p.el.classList.add("poof"); setTimeout(() => p.el.classList.remove("poof"), 700);
+  if (evGot.has(ev.id) || ghostBusy) { toast("👻 이번 이벤트에선 이미 찾았어! 다음에 또 나타날지도…"); return; }
   ghostBusy = true;
-  try { await setDoc(doc(db, "events", GHOST.id, "claims", uid), { t: Date.now(), owner: String(S.owner || "").slice(0, 10) }); }   // 이벤트마다 1번
-  catch (e) { ghostBusy = false; console.error(e); evGot.add(GHOST.id); toast("👻 이번 이벤트에선 이미 찾았어!"); return; }
-  ghostBusy = false; evGot.add(GHOST.id); S.ghostN = (S.ghostN || 0) + 1;
+  try { await setDoc(doc(db, "events", ev.id, "claims", uid), { t: Date.now(), owner: String(S.owner || "").slice(0, 10) }); }   // 이벤트마다 1번 (서버 규칙)
+  catch (e) { ghostBusy = false; console.error(e); evGot.add(ev.id); toast("👻 이번 이벤트에선 이미 찾았어!"); return; }
+  ghostBusy = false; evGot.add(ev.id); S.ghostN = (S.ghostN || 0) + 1;
+  const first = !(S.achieved || []).includes(GHOST_ACH);
   if (first) {
     const bh = giveBadge(GHOST_ACH); addSeeds(GHOST_FIRST, "ghost");
     addLog(`👻 히든 업적! 운영자를 찾았다 🌻+${GHOST_FIRST}`);
@@ -6769,7 +6781,7 @@ function enterCity(i) {
   $("mBody").querySelectorAll("[data-cm]").forEach(x => x.onclick = () => b.menu[+x.dataset.cm][1]());
 }
 /* v31 👥 도시에도 친구들 보이기 (S.city = { t, b }: 언제·어느 건물 앞) */
-const cityNow = d => d?.city && sameCh(d) && Date.now() - (d.city.t || 0) < PLAZA_ON_MS && Date.now() - (d.seen || 0) < PLAZA_ON_MS;
+const cityNow = d => d?.city && sameCh(d) && (d === S || !isGhost(d)) && Date.now() - (d.city.t || 0) < PLAZA_ON_MS && Date.now() - (d.seen || 0) < PLAZA_ON_MS;
 function cityMark(i) { if (!S) return; S.city = { t: Date.now(), b: i ?? citySel }; save(); }
 const hashN = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 function paintCityFriends() {

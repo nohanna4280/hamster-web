@@ -1692,3 +1692,27 @@ header{margin-bottom:14px}
 .evGhost{background:light-dark(#f1ecff,#352f45);border-radius:12px;padding:8px 10px;font-size:13px}
 .evGhostOpt{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0}
 .abHid:not(.ok) .abI{filter:grayscale(1)}
+/* v43 광장 위쪽 줄: 한 줄로 (계절·날씨 한 칩, 좁으면 얼굴 줄이고 숨김) */
+.pzTop{flex-wrap:nowrap;min-width:0}
+.pzTop>*{flex:none;white-space:nowrap}
+.pzTop .pzAvs{flex:0 1 auto;min-width:0;overflow:hidden}
+.pzWxD,.pzUmbT{font-style:normal}
+@media(max-width:900px){
+  .pzTop{gap:6px}.pzTop h2{font-size:24px}
+  .pzChip,.pzChip.chChip{font-size:13px;padding:4px 9px}
+  .pzBack{padding:6px 12px;font-size:14px}
+  .pzAvs,.pzUmbT{display:none}
+}
+@media(max-width:600px){
+  .pzTop{gap:4px}.pzTop h2{font-size:20px}
+  .pzChip,.pzChip.chChip{font-size:11.5px;padding:3px 7px}
+  .pzSeason{display:none}
+  .pzBack{padding:5px 9px;font-size:13px}
+}
+/* v43 👻 그림자 모드 (광장 친구 아이에 붙음) */
+.pzPet.pzGhost .pzUmb{display:none}
+.pzPet.pzGhost:not(.on) .pzBub,.pzPet.pzGhost:not(.on) .pzEmoF{visibility:hidden}
+.pzGhostBtn{cursor:pointer;font-family:inherit}
+.pzGhostBtn.on{background:#3a3444;color:#e8e0ff;border-color:#8a74c0}
+.pzM.gMsg .av{filter:grayscale(1) brightness(.38) drop-shadow(0 0 4px rgb(150 120 255/.6))}
+.pzM.gMsg .nm{color:#7a64b0}
