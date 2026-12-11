@@ -1451,8 +1451,8 @@ tickClock();
 setInterval(tickClock, 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tickClock(); });
 
-function fx(t) {
-  const c = $("cage").getBoundingClientRect(), r = $("ham").getBoundingClientRect();
+function fx(t, at = "ham") {
+  const c = $("cage").getBoundingClientRect(), r = $(at).getBoundingClientRect();
   const e = document.createElement("div");
   e.className = "fx"; e.textContent = t;
   e.style.left = (r.left - c.left + r.width / 2 - 10 + (Math.random() * 30 - 15)) + "px";
@@ -2649,6 +2649,19 @@ function pet() {
   render(); save();
 }
 $("ham").addEventListener("click", pet);
+/* v42: 케이지에서 둘째도 바로 쓰다듬기 (돌보는 아이는 안 바뀜) */
+let petCd2 = 0;
+function pet2() {
+  const p = S?.pet2; if (!p) return;
+  if (p.sleeping) { toast(`쉿… ${p.name}${ig(p.name)} 자고 있어`); return; }
+  if (p.explore && p.explore.until > Date.now()) { toast(`${p.name}${ig(p.name)} 탐험 중이야 🎒`); return; }
+  if (Date.now() < petCd2) return;
+  petCd2 = Date.now() + 600;
+  if ((p.happy ?? 0) < 70) gain(careXp(2));
+  p.happy = clamp((p.happy ?? 0) + 8 * ((TRAITS[p.trait] || {}).pet || 1)); fx("💗", "ham2"); mission("pet");
+  if (++petCount % 5 === 0) addLog(`${p.name}${hasBat(p.name) ? "을" : "를"} 쓰다듬어 줬더니 기분이 좋아졌어요`);
+  render(); save();
+}
 $("aPet").addEventListener("click", pet);
 $("aFeed").addEventListener("click", () => {
   const food = sp(S.breed).food || "🌻";
@@ -3708,7 +3721,7 @@ function walk2() {
   walk2T = setTimeout(() => { el.classList.remove("walk"); walk2T = setTimeout(walk2, 3500 + Math.random() * 6000); }, dur * 1000);
 }
 walk2T = setTimeout(walk2, 4000);
-// v42: 케이지에서 둘째를 눌러도 첫째↔둘째가 바뀌지 않아 (바꾸기는 위쪽 탭에서만)
+$("ham2").addEventListener("click", pet2);   // v42: 둘째를 누르면 둘째 쓰다듬기 (첫째↔둘째 바꾸기는 위쪽 탭에서만)
 $("petTabs").addEventListener("click", e => {
   if (e.target.closest("[data-swap]")) swapPets();
   if (e.target.closest("[data-adopt2]")) openAdopt2();
@@ -4177,7 +4190,7 @@ const CHANGELOGS = [
     "📱 모바일에서 상점·랭킹·업적 탭이 옆으로 잘리지 않게 줄바꿈 · ⚙️ 설정 스위치 줄 맞춤",
     "🏠 ⚙️ 설정 → 내 방 구경: 모두 / 친구만 · 구경만 하고 가도 방명록에 👀 남아",
     "📖 ⚙️ 설정에 도움말 (키우기 · 꾸미기 · 입양 · 미니게임 · 낚시터 · 광장 · 도시 · 친구 · 이벤트 · 설정 · 안전 · 자주 묻는 질문)",
-    "🐹 케이지에서 둘째를 눌러도 돌보는 아이가 안 바뀌어 (바꾸기는 위쪽 탭에서)",
+    "🐹 케이지에서 첫째·둘째를 각각 눌러서 같이 쓰다듬을 수 있어 (돌보는 아이 바꾸기는 위쪽 탭에서)",
     "🕒 시간이랑 날씨를 칩 하나로 합쳤어 · 위쪽 '랭킹 연결됨' 문구는 문제 있을 때만 보여"] },
   { v: "v41", items: [
     "🎉 이벤트 창: 위쪽 🎉 이벤트 버튼 (📮 우체국에서도) · 새 이벤트가 열리면 알려주고 🎁 받기로 보상!",
