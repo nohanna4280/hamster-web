@@ -6815,13 +6815,13 @@ function openCity() {
   el.className = "wx-" + WX + (winter ? " cWinter" : "");
   el.innerHTML = `<div class="cWrap">
     <div class="cTop"><h2>🏙 <span class="cTn">해바라기 </span>도시</h2><button class="pzChip chChip" data-chchip>📍 채널</button><span class="pzChip cSea">${winter ? "❄️ 겨울 거리" : "🌳 거리"}</span><span class="pzChip cWx">${wx}</span><span class="pzChip" id="cSeeds">🌻 ${S.seeds} · 🏅 ${S.badges || 0}</span>
-      <button class="pzBack cBtnR" id="cHome" title="우리 집으로">🏠<span class="cBt"> 우리 집으로</span></button><button class="pzBack" id="cPlaza" title="광장으로">🏞<span class="cBt"> 광장으로</span></button></div>
+      <button class="pzBack cBtnR" id="cHome" title="우리 집으로"><span class="cBi">🏠</span><span class="cBt"> 우리 집으로</span><span class="cBs">우리 집</span></button><button class="pzBack" id="cPlaza" title="광장으로"><span class="cBi">🏞</span><span class="cBt"> 광장으로</span><span class="cBs">광장</span></button></div>
     <div class="cStSc" id="cStSc"><div class="cStreet" id="cStreet">
       ${winter ? `<div class="cIt" style="left:0;top:2%;width:7%">${prop("tree")}</div><div class="cIt" style="right:0;top:2%;width:7%">${prop("tree")}</div>` : ""}
-      <div class="cRow">${CITY.map((b, i) => b.stop ? "" : `<button class="cB${i === citySel ? " on" : ""}${b.top ? " tall" : ""}" data-cb="${i}"><span class="cSign">${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}${b.k === "town" ? `<i class="bTownDot" hidden>!</i>` : ""}</span>${bldArt(40, b.top ? 50 : 46, b)}<small>${b.d}</small></button>`).join("")}</div>
+      <div class="cRow">${CITY.map((b, i) => b.stop ? "" : `<button class="cB${i === citySel ? " on" : ""}${b.top ? " tall" : ""}" data-cb="${i}"><span class="cSign"><i class="cSe">${b.n.split(" ")[0]} </i>${b.n.split(" ").slice(1).join(" ")}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}${b.k === "town" ? `<i class="bTownDot" hidden>!</i>` : ""}</span>${bldArt(40, b.top ? 50 : 46, b)}<small>${b.d}</small></button>`).join("")}</div>
       ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => n * 100 / 10).map(x => `<div class="cIt cLamp" style="left:${x}%">${prop("lampPost")}</div>`).join("")}
       <div class="cLane"></div>
-      ${CITY.map((b, i) => b.stop ? `<button class="cB cStop${i === citySel ? " on" : ""}" data-cb="${i}"><span class="cSign">🚏 버스 정류장</span>${prop("busStop")}</button>` : "").join("")}
+      ${CITY.map((b, i) => b.stop ? `<button class="cB cStop${i === citySel ? " on" : ""}" data-cb="${i}"><span class="cSign"><i class="cSe">🚏 </i>버스 정류장</span>${prop("busStop")}</button>` : "").join("")}
       <div class="cCar up c1">${prop("cityBus")}</div><div class="cCar up c2">${prop("cityTaxi")}</div>
       <div class="cCar dn c3">${prop("cityCar")}</div><div class="cCar dn c4">${prop("cityTruck")}</div>
       <div class="cFrBox" id="cFr"></div>

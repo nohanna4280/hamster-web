@@ -1858,3 +1858,22 @@ header{margin-bottom:14px}
   .cCard b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .cCard small{display:none}
 }
+
+/* v44-12 📱 폰 도시 위쪽 버튼: 아이콘 대신 글씨(우리 집 · 광장) */
+.cBs{display:none}
+@media(max-width:700px){
+  .cTop .cBi{display:none}
+  .cTop .cBs{display:inline}
+  .cTop .pzBack{font-size:14px;padding:5px 10px}
+}
+
+/* v44-12 📱 미니 거리 덜 빽빽하게: 거리 넓히고(높이는 그대로) 간판은 이모지 빼고 글씨만 */
+.cSe{font-style:normal}
+@media(max-width:700px){
+  .cStreet{width:860px;aspect-ratio:auto;height:250px}
+  .cRow{gap:2.2%}
+  .cSe{display:none}
+  .cSign{font-size:11px;padding:1px 6px;top:-13px}
+  .cB.cStop .cSign{font-size:11px;top:-15px}
+  .cMe{width:44px}
+}
