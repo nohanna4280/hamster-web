@@ -1909,3 +1909,9 @@ header{margin-bottom:14px}
 @media(max-width:600px){.sellBtns{flex-direction:column;align-items:stretch}.sellBtns button{min-height:32px;font-size:12px}}
 /* v45: 폰 위쪽 칩 줄에 🪙 코인이 들어가서 좁은 폰(430px 이하)에선 📅 n일째 칩은 숨김 */
 @media(max-width:430px){.hud #dayChip{display:none}}
+/* v45-2 🪙 코인 바꾸기 팝업 · 🍳 요리마다 n/3 */
+.coinAsk{display:flex;align-items:center;justify-content:center;gap:14px;background:var(--wall);border:2px solid #e8c24a;border-radius:16px;padding:12px;margin:10px 0}
+.coinAsk div{display:flex;flex-direction:column;align-items:center}.coinAsk small{color:var(--soft);font-size:12px}
+.coinAsk b{font-family:var(--fT);font-weight:400;font-size:20px}.coinAsk span{font-size:22px;color:var(--soft)}
+.ckCnt{font-size:11px;color:#2f8a77;background:light-dark(#eafaf4,#1f3a33);border-radius:8px;padding:1px 6px;margin-left:4px;font-family:inherit;white-space:nowrap}
+.ckCnt.none{color:var(--soft);background:var(--wall)}

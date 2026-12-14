@@ -224,7 +224,9 @@ function rebuildRows() {
 let frSigLast = "";
 const frSig = () => friendIds().map(id => { const d = friendRows.get(id); return id + ":" + (d ? (d.name || "") + (Date.now() - (d.seen || 0) < PLAZA_ON_MS ? "on" + (d.ch || 0) : "off") : "-"); }).join("|") + "#" + freqIn.map(r => r.id).join(",") + "#" + freqOut.map(r => r.id).join(",");
 function chunks(a, n = 30) { const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; }
-function friendIds() { return [...new Set((S?.friends || []).filter(i => i && i !== uid))].slice(0, FRIEND_MAX); }
+// v45-2: 친구 id 는 글자·숫자만 (이상한 값이 하나 섞이면 친구 불러오기 전체가 멈추던 것)
+const okUid = i => typeof i === "string" && /^[A-Za-z0-9]{6,64}$/.test(i);
+function friendIds() { return [...new Set((S?.friends || []).filter(i => okUid(i) && i !== uid))].slice(0, FRIEND_MAX); }
 // v45: 친구 목록이 가끔 1명만 뜨던 것 → 캐시에서 먼저 온 일부 결과(fromCache)로는 지우지 않고 더하기만, 서버 결과가 오면 정리
 function applyPub(q, ids) {
   if (!q.metadata?.fromCache) for (const id of ids) friendRows.delete(id);
@@ -236,18 +238,20 @@ function subFriends(force) {
   friendUnsubs.forEach(f => f && f()); friendUnsubs = [];
   for (const id of [...friendRows.keys()]) if (!ids.includes(id)) friendRows.delete(id);
   if (!ids.length) { rebuildRows(); return; }
-  if (live) for (const c of chunks(ids)) friendUnsubs.push(onSnapshot(query(collection(db, "pub"), where(documentId(), "in", c)), q => applyPub(q, c), e => { console.error(e); pollChunk(c); }));   // v45: 실시간이 끊기면 한 번 직접 받아오기
+  if (live) for (const c of chunks(ids)) {
+    try { friendUnsubs.push(onSnapshot(query(collection(db, "pub"), where(documentId(), "in", c)), q => applyPub(q, c), e => { console.error(e); pollChunk(c); })); }   // v45: 실시간이 끊기면 한 번 직접 받아오기
+    catch (e) { console.error(e); pollChunk(c); }                 // v45-2: 구독 자체가 안 되면 한 명씩
+  }
   else pollFriends();
 }
 setInterval(() => { if (S && uid && document.visibilityState === "visible" && friendIds().some(id => !friendRows.has(id))) pollFriends(); }, 120000);   // v45: 빠진 친구 자동으로 채우기
 async function pollChunk(c) {                         // v45: 묶음 하나가 실패하면 한 명씩 받아오기 (한 명 때문에 다 안 뜨는 것 방지)
   try { applyPub(await getDocs(query(collection(db, "pub"), where(documentId(), "in", c))), c); return; } catch (e) { console.error(e); }
-  for (const id of c) { try { const d = await getDoc(doc(db, "pub", id)); if (d.exists()) friendRows.set(id, d.data()); } catch (e) { } }
+  for (const id of c) { try { const d = await getDoc(doc(db, "pub", id)); if (d.exists()) friendRows.set(id, d.data()); } catch (e) { console.error(id, e); } }
   rebuildRows();
 }
 async function pollFriends() {
-  try { for (const c of chunks(friendIds())) applyPub(await getDocs(query(collection(db, "pub"), where(documentId(), "in", c))), c); }
-  catch (e) { console.error(e); }
+  for (const c of chunks(friendIds())) await pollChunk(c);   // v45-2: 묶음 하나가 실패해도 나머지는 받기
   if (!friendIds().length) rebuildRows();
 }
 // 다른 기기·탭에서 더 최신으로 저장했는지 (내 문서 1개만 듣기)
@@ -257,12 +261,16 @@ function listenMine() {
 }
 async function initSocial() {
   if (socialOn || !S || !uid) return; socialOn = true;
-  listenMine();
-  await ensureCode();
-  await ogMigrate();
-  listenFreq();
-  await inviteJoin(); inviteLvCheck();      // v41 친구 초대
-  syncRowsMode();
+  // v45-2: 앞 단계 하나가 실패해도 친구 목록(syncRowsMode)은 꼭 시작
+  const step = async (n, f) => { try { await f(); } catch (e) { console.error("social:" + n, e); } };
+  await step("mine", listenMine);
+  await step("code", ensureCode);
+  await step("og", ogMigrate);
+  await step("freq", listenFreq);
+  await step("invite", async () => { await inviteJoin(); inviteLvCheck(); });      // v41 친구 초대
+  const bad = (S.friends || []).filter(i => !okUid(i));
+  if (bad.length) { console.warn("이상한 친구 id 정리", bad); S.friends = (S.friends || []).filter(okUid); }
+  await step("rows", syncRowsMode);
   save(true);                                         // 공개 요약(pub) 처음 만들기
 }
 /* 🔑 친구 코드 */
@@ -378,6 +386,7 @@ function openFriends() {
   openModal("👫 친구", `<div id="frBox"></div>`);
   paintFriends();
   if (friendIds().some(id => !friendRows.has(id))) pollFriends();   // v45: 빠진 친구가 있으면 서버에서 다시 받기
+  if (isDev() && $("frBox")) $("frBox").insertAdjacentHTML("afterend", `<div class="mrow"><button class="ghost" id="frDiag">🛠 (운영자) 친구 목록 점검 · 복구</button></div>`), $("frDiag").onclick = openFriendDiag;
 }
 function paintFriends() {
   const box = $("frBox"); if (!box) return;
@@ -412,6 +421,26 @@ function paintFriends() {
   box.querySelectorAll("[data-cancel]").forEach(b => b.onclick = () => deleteDoc(doc(db, "freq", b.dataset.cancel)).then(() => toast("신청 취소")).catch(console.error));
   box.querySelectorAll("[data-visit]").forEach(b => b.onclick = () => openVisit(b.dataset.visit));
   box.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { const d = friendRows.get(b.dataset.del); if (confirm(`${d?.owner || "친구"}네를 친구에서 뺄까?`)) removeFriend(b.dataset.del, d?.owner); });
+}
+/* v45-2 🛠 운영자: 친구 목록 점검 · 복구 (백업에서 되살리기 · 원래 친구 다시 넣기) */
+async function openFriendDiag() {
+  if (!isDev() || !S) return;
+  const raw = S.friends || [], bad = raw.filter(i => !okUid(i)), ids = friendIds(), miss = ids.filter(id => !friendRows.has(id));
+  let bk = [];
+  try { bk = (await getDocs(collection(db, "hamsters", uid, "backups"))).docs.map(d => ({ id: d.id, n: (d.data().friends || []).filter(okUid).length, f: (d.data().friends || []).filter(okUid) })).sort((a, b) => b.id.localeCompare(a.id)); } catch (e) { console.error(e); }
+  const best = bk.reduce((a, b) => (b.n > (a?.n || 0) ? b : a), null);
+  openModal("🛠 친구 목록 점검", `<ul class="mnote" style="line-height:1.8">
+      <li>내 친구 목록: <b>${raw.length}</b>개 (이상한 값 <b>${bad.length}</b>개${bad.length ? `: <code>${esc(JSON.stringify(bad).slice(0, 80))}</code>` : ""})</li>
+      <li>화면에 불러온 친구: <b>${ids.length - miss.length}</b> / ${ids.length}${miss.length ? ` · 못 불러온 ${miss.length}명 (공개 요약이 없거나 아직 업데이트 안 한 친구)` : ""}</li>
+      <li>원래 친구(OG) 기록: ${(S.ogSeen || []).length}명 · 내 입양일 ${new Date(S.born || 0).toLocaleDateString("ko-KR")}</li>
+      <li>백업: ${bk.length ? bk.map(b => `${b.id.slice(4, 6)}/${b.id.slice(6)} 친구 ${b.n}명`).join(" · ") : "없음"}</li></ul>
+    <div class="mrow" style="flex-wrap:wrap;gap:8px">
+      ${best && best.f.some(id => !ids.includes(id)) ? `<button class="go" id="fdBk">💾 백업(${best.id.slice(4, 6)}/${best.id.slice(6)})에서 빠진 친구 ${best.f.filter(id => !ids.includes(id)).length}명 되살리기</button>` : ""}
+      <button class="ghost" id="fdOg">👫 원래 친구(OG) 다시 넣기</button>
+      <button class="ghost" id="fdRe">🔄 다시 불러오기</button></div>`);
+  if ($("fdBk")) $("fdBk").onclick = () => { S.friends = [...new Set([...(S.friends || []).filter(okUid), ...best.f])].slice(0, FRIEND_MAX); save(true); subFriends(true); toast("💾 백업에서 친구를 되살렸어!"); setTimeout(openFriendDiag, 1500); };
+  $("fdOg").onclick = async () => { S.ogSeen = []; await ogMigrate(); subFriends(true); setTimeout(openFriendDiag, 1500); };
+  $("fdRe").onclick = async () => { S.friends = (S.friends || []).filter(okUid); save(true); subFriends(true); await pollFriends(); openFriendDiag(); };
 }
 /* 🌍 전체 TOP 100 (10분에 한 번만 새로 받기) */
 async function loadTop(force) {
@@ -1342,12 +1371,31 @@ const COIN = "🪙", DAILY_COIN = 3;
 const coinP = p => Math.max(2, Math.ceil((+p || 0) / 5));      // 예전 씨앗 가격 → 코인 가격 (5:1)
 function addCoins(n) { n = Math.round(+n || 0); S.coins = Math.max(0, (S.coins || 0) + n); }
 const COIN_MIG_MAX = 5000;                                      // 한 번에 늘 수 있는 양(규칙) 안쪽으로
-function coinMigrate() {                                        // 기존 유저: 씨앗 절반을 5:1로 코인으로 한 번 바꿔주기
+function coinMigrate() {                                        // v45-2: 기존 유저는 먼저 물어보고 바꿔주기
   if (S.coinMig) { S.coins ??= 0; return; }
-  const half = Math.floor((S.seeds || 0) / 2), c = Math.min(COIN_MIG_MAX, Math.floor(half / 5));
-  S.coins = (S.coins || 0) + c; if (c) addSeeds(-c * 5, "coin"); S.coinMig = true;
-  if (c) { addLog(`🪙 새 화폐 코인이 생겼어요! 씨앗 ${c * 5}개 → 🪙 ${c}`); setTimeout(() => toast(`🪙 새 화폐 '코인'이 생겼어! 씨앗 ${c * 5}개를 🪙 ${c}코인으로 바꿔줬어`), 1800); }
+  S.coins ??= 0;
+  const ask = () => {
+    if (!S || S.coinMig) return;
+    if (!$("modal").hidden || $("agreeGate") || plazaOn || cityOn) { setTimeout(ask, 2000); return; }
+    const half = Math.floor((S.seeds || 0) / 2), c = Math.min(COIN_MIG_MAX, Math.floor(half / 5));
+    openModal("🪙 새 화폐 '코인'이 생겼어!", `<p class="mnote">이제 <b>🎀 옷 · 🛋 가구 · 🖼 벽지 · 🏗 집 확장 · ✨ 특별 아이템</b>은 <b>🪙 코인</b>으로 사.<br>
+      🌻 씨앗은 그대로 밥 · 간식 · 낚싯대 · 미니게임에 써.</p>
+      <div class="coinAsk"><div><small>지금 씨앗</small><b>🌻 ${S.seeds}</b></div><span>→</span><div><small>바꾸면</small><b>🌻 ${S.seeds - c * 5} + 🪙 ${c}</b></div></div>
+      <p class="mnote">씨앗 <b>절반(${c * 5}개)</b>을 <b>5개 = 🪙1</b>로 바꿔줄게. <b>지금 한 번만</b> 고를 수 있어!<br>안 바꿔도 🐟 물고기 팔기 · 🏘 주민 의뢰 · 📅 출석으로 코인을 모을 수 있어.</p>
+      <div class="mrow">${c ? `<button class="go" id="cmYes">🪙 바꿀래! (+${c})</button>` : ""}<button class="ghost" id="cmNo">${c ? "안 바꿀래" : "알겠어"}</button></div>`);
+    const done = yes => {
+      if (S.coinMig) return closeModal();
+      const c2 = Math.min(COIN_MIG_MAX, Math.floor(Math.floor((S.seeds || 0) / 2) / 5));
+      if (yes && c2) { addCoins(c2); addSeeds(-c2 * 5, "coin"); addLog(`🪙 씨앗 ${c2 * 5}개를 코인 ${c2}개로 바꿨어요`); toast(`🪙 코인 ${c2}개 받았어! 옷가게·가구점에서 써봐`); }
+      else toast("🪙 코인은 물고기를 팔아서 모아보자 🎣");
+      S.coinMig = true; render(); save(true); closeModal();
+    };
+    if ($("cmYes")) $("cmYes").onclick = () => done(true);
+    $("cmNo").onclick = () => done(false);
+  };
+  setTimeout(ask, 1000);
 }
+
 
 /* ===== 시간 흐름 (최대 48시간치) ===== */
 /* v30 🤒 감기: 청결 20 밑으로 6시간 넘게 있으면 걸림 → 🏥 동물병원에서 진료 */
@@ -5763,8 +5811,8 @@ function paintAnglers() {
 let fishOnly = null, fishName = "";
 function fishAt(only, name, tab, loc = "pond") { fishOnly = only; fishName = name || ""; fishLoc = loc; openFishing(tab || (only ? only[0] : "fish")); }
 /* v45 🐟 물고기 팔기 (코인) · 🍳 요리 하루 3번 */
-const COOK_MAX = 3;
-const cookLeft = () => COOK_MAX - (S.cookDay?.d === today() ? S.cookDay.n : 0);
+const COOK_MAX = 3;                                    // v45-2: 요리 하나당 하루 3번
+const cookLeft = k => COOK_MAX - (S.cookDay?.d === today() ? (S.cookDay.m?.[k] || 0) : 0);
 const fishCoin = f => f.r === "꽝" ? 1 : f.r === "흔함" ? (f.s >= 4 ? 2 : 1) : f.r === "희귀" ? Math.max(3, Math.round(f.s / 3)) : 15;
 function sellFish(k, all) {
   const f = fishOf(k), bag = fishBag(), have = bag[k] || 0; if (!f || !have) return;
@@ -5798,12 +5846,12 @@ function openFishing(tab = "fish") {
   const paneHTML = t => {
     if (t === "dex") return dex();
     if (t === "cook") {
-      const bag = fishBag(), have = FISH.filter(f => bag[f.k]), left = cookLeft();
+      const bag = fishBag(), have = FISH.filter(f => bag[f.k]);
       return `<p class="mnote">잡은 물고기로 요리해서 <b>${esc(S.name)}</b>한테 먹여줘! (도감 숫자는 그대로, 가방에서만 빠져)</p>
-      <p class="ckLeft${left <= 0 ? " none" : ""}">🍳 오늘 요리 <b>${COOK_MAX - left} / ${COOK_MAX}</b>${left <= 0 ? " · 오늘은 끝! 내일 또 만들자" : ` · ${left}번 더 할 수 있어`}</p>
+      <p class="ckLeft">🍳 요리마다 <b>하루 ${COOK_MAX}번</b>까지 만들 수 있어 · 밤 12시에 다시 채워져</p>
       <div class="fiBag">${have.length ? have.map(f => `<span><i>${fishArt(f)}</i>${f.n} ×${bag[f.k]}</span>`).join("") : `<em>가방이 비었어. 낚시하러 가자 🎣</em>`}</div>
-      <div class="ckList">${RECIPES.map(r => { const ok = canCook(r) && left > 0;
-        return `<div class="ckItem ${canCook(r) ? "" : "no"}"><span class="ckI">${r.i}</span><div><b>${r.n}</b><small>${Object.entries(r.need).map(([k, n]) => `${fishOf(k).n} ${bag[k] || 0}/${n}`).join(" · ")}</small><em>${r.d}</em></div><button class="go" data-ck="${r.k}" ${ok ? "" : "disabled"}>${canCook(r) && left <= 0 ? "내일" : "요리"}</button></div>`; }).join("")}</div>`;
+      <div class="ckList">${RECIPES.map(r => { const left = cookLeft(r.k), ok = canCook(r) && left > 0;
+        return `<div class="ckItem ${canCook(r) ? "" : "no"}"><span class="ckI">${r.i}</span><div><b>${r.n} <small class="ckCnt${left <= 0 ? " none" : ""}">오늘 ${COOK_MAX - left}/${COOK_MAX}</small></b><small>${Object.entries(r.need).map(([k, n]) => `${fishOf(k).n} ${bag[k] || 0}/${n}`).join(" · ")}</small><em>${r.d}</em></div><button class="go" data-ck="${r.k}" ${ok ? "" : "disabled"}>${left <= 0 ? "내일" : "요리"}</button></div>`; }).join("")}</div>`;
     }
     if (t === "sell") {
       const bag = fishBag(), have = FISH.filter(f => bag[f.k]), junk = have.filter(f => f.r === "꽝");
@@ -5855,13 +5903,13 @@ function openFishing(tab = "fish") {
     const x = $("fiPaneX");
     if (t === "cook") x.querySelectorAll("[data-ck]").forEach(b => b.onclick = () => {
       const r = RECIPES.find(y => y.k === b.dataset.ck); if (!r || !canCook(r)) return;
-      if (cookLeft() <= 0) { toast(`🍳 요리는 하루 ${COOK_MAX}번까지야! 내일 또 만들자`); return; }
+      if (cookLeft(r.k) <= 0) { toast(`🍳 ${r.n}은(는) 하루 ${COOK_MAX}번까지야! 내일 또 만들자`); return; }
       if (S.sleeping) { toast("자고 있어서 못 먹어 💤"); return; }
       if (S.explore) { toast("탐험 중이라 집에 없어 🎒"); return; }
       for (const [k, n] of Object.entries(r.need)) S.fishBag[k] -= n;
-      S.cookDay = { d: today(), n: COOK_MAX - cookLeft() + 1 };
+      const m = S.cookDay?.d === today() ? { ...(S.cookDay.m || {}) } : {}; m[r.k] = (m[r.k] || 0) + 1; S.cookDay = { d: today(), m };
       r.fx(); addLog(`🍳 ${r.n} 요리해서 먹였어요! (${r.d})`); render(); save(true);
-      toast(`${r.i} ${r.n} 완성! 냠냠 (${r.d}) · 오늘 ${COOK_MAX - cookLeft()}/${COOK_MAX}`); if ($("cage")) fx(r.i);
+      toast(`${r.i} ${r.n} 완성! 냠냠 (${r.d}) · 오늘 ${COOK_MAX - cookLeft(r.k)}/${COOK_MAX}`); if ($("cage")) fx(r.i);
       showTab("cook");
     });
     if (t === "sell") {
