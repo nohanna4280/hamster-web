@@ -689,6 +689,7 @@ function openHelp(tab) {                              // v42: 책처럼 (목차 
 
 /* 📱 안드로이드 뒤로가기: 앱이 꺼지지 않고 창·광장·도시를 하나씩 닫기 */
 let navPushed = false, navIgnore = false, navT = 0;
+try { history.scrollRestoration = "manual"; } catch (e) { }   // v46-4: 뒤로가기 처리할 때 예전 스크롤 위치로 튀던 것 (배치 완료하면 꾸미기 버튼 쪽으로 올라가던 것)
 const navOpenNow = () => !$("modal").hidden || plazaOn || cityOn || (typeof editing !== "undefined" && editing);
 function navSync() {
   navT = 0;
@@ -2355,22 +2356,29 @@ function setEditing(on) {
   editing = on;
   document.body.classList.toggle("editing", on);
   navSoon();
-  $("editBar").hidden = !on; if ($("ebMenu")) $("ebMenu").hidden = true;
+  $("editBar").hidden = !on;
   if (on) { editPos0 = JSON.parse(JSON.stringify(S?.pos || {})); toast("가구를 끌어서 원하는 자리에 놓아봐!"); requestAnimationFrame(() => $("cage")?.scrollIntoView({ behavior: "smooth", block: "center" })); }   // v46: 방으로 화면 맞추기
 }
-$("editDone").addEventListener("click", () => { setEditing(false); save(true); toast("배치 저장 완료 ✨"); });
-// v46-3 ↺ 초기화 메뉴: 되돌리기(옮기기 시작 전 자리) · 기본 가구만 · 모든 가구
+$("editDone").addEventListener("click", () => {
+  const y = scrollY; setEditing(false); save(true); toast("배치 저장 완료 ✨");
+  setTimeout(() => scrollTo({ top: y }), 60);                    // v46-4: 완료해도 방을 보고 있던 그대로
+});
+// v46-4 ↺ 초기화: 창으로 고르기 (되돌리기 · 기본 가구만 · 모든 가구) — 폰에서도 크게 누르기 쉽게
 let editPos0 = null;
 const isBaseKey = k => k.startsWith("@");
-$("editReset")?.addEventListener("click", e => { e.stopPropagation(); const m = $("ebMenu"); m.hidden = !m.hidden; $("editReset").setAttribute("aria-expanded", !m.hidden); });
-document.addEventListener("pointerdown", e => { if (!e.target.closest(".ebWrap") && $("ebMenu") && !$("ebMenu").hidden) { $("ebMenu").hidden = true; $("editReset").setAttribute("aria-expanded", false); } });
-$("ebMenu")?.addEventListener("click", e => {
-  const b = e.target.closest("[data-rs]"); if (!b || !S) return;
-  const k = b.dataset.rs, P = { ...(S.pos || {}) };
-  if (k === "undo") { S.pos = JSON.parse(JSON.stringify(editPos0 || P)); toast("↶ 옮기기 전 자리로 되돌렸어"); }
-  if (k === "base") { if (!confirm("집·쳇바퀴·밥그릇 같은 기본 가구만 처음 자리로 돌릴까?")) return; for (const x of Object.keys(P)) if (isBaseKey(x)) delete P[x]; S.pos = P; toast("🏠 기본 가구를 처음 자리로 돌려놨어"); }
-  if (k === "all") { if (!confirm("산 가구 · 기본 가구 · 다락까지 전부 처음 자리로 돌릴까?")) return; S.pos = {}; toast("🧹 모든 가구를 처음 자리로 돌려놨어"); }
-  $("ebMenu").hidden = true; renderDeco(); save(true);
+$("editReset")?.addEventListener("click", () => {
+  if (!S) return;
+  openModal("↺ 가구 위치 초기화", `<p class="mnote">어디까지 처음으로 돌릴까? 고른 뒤에도 계속 옮길 수 있어.</p>
+    <div class="cMenu rsMenu"><button data-rs="undo">↶ 옮기기 전으로 되돌리기<small>이번에 위치 옮기기 누르기 전 자리로</small></button>
+      <button data-rs="base">🏠 기본 가구 초기화<small>집 · 쳇바퀴 · 밥그릇 · 물병 · 건초 · 터널만</small></button>
+      <button data-rs="all" class="rsAll">🧹 모든 가구 초기화<small>산 가구 · 기본 가구 · 다락까지 전부</small></button></div>`);
+  $("mBody").querySelectorAll("[data-rs]").forEach(b => b.onclick = () => {
+    const k = b.dataset.rs, P = { ...(S.pos || {}) };
+    if (k === "undo") { S.pos = JSON.parse(JSON.stringify(editPos0 || P)); toast("↶ 옮기기 전 자리로 되돌렸어"); }
+    if (k === "base") { for (const x of Object.keys(P)) if (isBaseKey(x)) delete P[x]; S.pos = P; toast("🏠 기본 가구를 처음 자리로 돌려놨어"); }
+    if (k === "all") { if (!confirm("산 가구 · 기본 가구 · 다락까지 전부 처음 자리로 돌릴까?")) return; S.pos = {}; toast("🧹 모든 가구를 처음 자리로 돌려놨어"); }
+    closeModal(); renderDeco(); save(true);
+  });
 });
 $("cage").addEventListener("pointerdown", e => {
   if (!editing) return;
@@ -2678,7 +2686,7 @@ function openModal(title, html) {
   if (fresh) $("mBody").scrollTop = 0;                    // 보이게 한 다음에 올려야 먹혀
   navSoon();
 }
-function closeModal() { paid2 = false; shopOnly = fishOnly = null; if (fishLoc !== "pond") { const trip = fishLoc === "sea" || fishLoc === "forest"; fishLoc = "pond"; if (trip && cityOn) setTimeout(() => toast("🚌 도시로 돌아왔어!"), 200); } if (gameCleanup) { gameCleanup(); gameCleanup = null; } $("modal").hidden = true; lastFocus?.focus?.(); navSoon();
+function closeModal() { paid2 = false; shopOnly = fishOnly = null; if (fishLoc !== "pond") { const trip = fishLoc === "sea" || fishLoc === "forest"; fishLoc = "pond"; if (trip && cityOn) setTimeout(() => toast("🚌 도시로 돌아왔어!"), 200); } if (gameCleanup) { gameCleanup(); gameCleanup = null; } $("modal").hidden = true; lastFocus?.focus?.({ preventScroll: true }); navSoon();   // v46-4: 창 닫을 때 원래 버튼 쪽으로 화면이 튀지 않게
   if (typeof pendingCL !== "undefined" && pendingCL) { pendingCL = false; setTimeout(openChangelog, 300); } }
 /* v36: 낚시터에서 나갈 땐 한 번 물어보기 */
 function userClose() {

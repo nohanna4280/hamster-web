@@ -1964,3 +1964,12 @@ body.editing .cage .obj.dragging{cursor:grabbing;outline-style:solid;filter:drop
 .editBar .ebMenu button{background:transparent;color:#ffe3d3;border-radius:10px;min-height:36px;padding:0 12px;font-size:14px;white-space:nowrap;text-align:left;justify-content:flex-start}
 .editBar .ebMenu button:hover{background:rgb(255 255 255/.1)}
 .editBar .ebMenu button[data-rs="all"]{color:#ffb3a6}
+/* v46-4 ↺ 초기화 창 */
+.rsMenu{grid-template-columns:1fr}
+.rsMenu button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:8px 14px;gap:2px}
+.rsMenu button small{font-family:var(--fB,"Gowun Dodum",sans-serif);font-size:12px;color:var(--soft)}
+.rsMenu .rsAll{color:#c0503f}
+/* v46-4 친구 집: 👫 친구 신청 버튼이 그림자(4px) 때문에 신고·차단보다 내려가 보이던 것 */
+.vSafe #vFrBox{display:inline-flex;align-items:center}
+.vSafe #vFrBox .go{box-shadow:0 2px 0 #d95f4c;transform:translateY(-1px);line-height:1.2}
+.vSafe button{line-height:1.2}

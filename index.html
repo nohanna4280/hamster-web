@@ -15,7 +15,7 @@
 <meta name="description" content="친구들이랑 랭킹으로 겨루는 픽셀 햄스터 · 작은 동물 키우기">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.min.css?v=46.3">
+<link rel="stylesheet" href="style.min.css?v=46.5">
 <script>/* v31 화면 모드: 기본은 밝게 (휴대폰이 다크모드여도) */try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
@@ -114,7 +114,7 @@
         <div class="moodtag" id="mood">…</div>
         <div class="plate" id="plate">이름표</div>
         <div class="awaySign" id="awaySign" hidden></div>
-        <div class="editBar" id="editBar" hidden><span class="ebT">🖐 가구를 끌어서 옮겨봐</span> <span class="ebWrap"><button id="editReset" class="ghost" aria-expanded="false">↺ 초기화 ▾</button><span class="ebMenu" id="ebMenu" hidden><button data-rs="undo">↶ 옮기기 전으로 되돌리기</button><button data-rs="base">🏠 기본 가구 초기화</button><button data-rs="all">🧹 모든 가구 초기화</button></span></span> <button id="editDone">완료</button></div>
+        <div class="editBar" id="editBar" hidden><span class="ebT">🖐 가구를 끌어서 옮겨봐</span> <button id="editReset" class="ghost">↺ 초기화</button> <button id="editDone">완료</button></div>
       </div>
       <p class="hint">친구를 눌러서 쓰다듬어 줘. 안 들어와도 시간이 지나면 배고파지고 지저분해져.</p>
     </div>
@@ -212,6 +212,6 @@
   addEventListener("online", function(){ if(document.getElementById("bootOff")) location.reload(); });
 })();
 </script>
-<script type="module" src="app.min.js?v=46.3"></script>
+<script type="module" src="app.min.js?v=46.5"></script>
 </body>
 </html>
