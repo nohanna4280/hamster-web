@@ -1932,3 +1932,5 @@ header{margin-bottom:14px}
 .glItem small{color:var(--soft);font-size:12px}
 .glTo{display:flex;flex-wrap:wrap;gap:4px}.glTo span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:12px}
 .glIt{color:var(--ink)!important}.glMsg{font-style:italic}
+/* v45-4 🍳 "오늘 n/3"을 요리 이름 바로 오른쪽 한 줄에 (기존 .ckItem small 이 블록이라 혼자 다음 줄로 떨어지던 것) */
+.ckItem b .ckCnt{display:inline;margin:0 0 0 6px;font-family:var(--fB,"Gowun Dodum",sans-serif);font-size:12px;vertical-align:1px;white-space:nowrap}
