@@ -1915,3 +1915,20 @@ header{margin-bottom:14px}
 .coinAsk b{font-family:var(--fT);font-weight:400;font-size:20px}.coinAsk span{font-size:22px;color:var(--soft)}
 .ckCnt{font-size:11px;color:#2f8a77;background:light-dark(#eafaf4,#1f3a33);border-radius:8px;padding:1px 6px;margin-left:4px;font-family:inherit;white-space:nowrap}
 .ckCnt.none{color:var(--soft);background:var(--wall)}
+/* v45-3 🍳 요리 n/3 은 강조 없이 작은 회색 글씨로 · 위 안내도 일반 안내처럼 */
+.ckCnt{color:var(--soft);background:none;padding:0;margin-left:6px;font-size:12px;font-weight:400;border-radius:0}
+.ckCnt.none{color:#c0705f;background:none}
+.ckLeft{background:none;border:0;padding:0;color:var(--soft);font-size:13px}
+/* v45-3 🎫 동물 변경권: 같이 못 사는 동물은 흐리게 */
+.tkGrid button{display:flex;flex-direction:column;align-items:center;gap:2px}
+.tkGrid button small{font-size:10.5px;color:var(--soft);font-family:var(--fB,inherit)}
+.tkGrid button.tkNo{opacity:.45;filter:grayscale(.7)}
+.tkGrid button.tkNo:hover{opacity:.75}
+.tkGrid button.on{outline:3px solid var(--coral);outline-offset:-3px}
+.tkNote{background:var(--wall);border-radius:12px;padding:8px 10px}
+/* v45-3 📜 선물 보낸 기록 */
+.glList{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.glItem{background:var(--wall);border:2px solid var(--line);border-radius:14px;padding:8px 12px;display:grid;gap:4px}
+.glItem small{color:var(--soft);font-size:12px}
+.glTo{display:flex;flex-wrap:wrap;gap:4px}.glTo span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:12px}
+.glIt{color:var(--ink)!important}.glMsg{font-style:italic}

@@ -1368,7 +1368,7 @@ function addSeeds(n, src) { n = Math.round(+n || 0); S.seeds += n; seedLog(n, sr
 /* v45 🪙 코인: 꾸미기·옷·특별 아이템은 코인, 밥·간식·미니게임·낚싯대 같은 돌보기는 씨앗
    코인은 🐟 물고기 팔기 · 🏘 주민 의뢰 · 📅 출석으로 벌어 */
 const COIN = "🪙", DAILY_COIN = 3;
-const coinP = p => Math.max(2, Math.ceil((+p || 0) / 5));      // 예전 씨앗 가격 → 코인 가격 (5:1)
+const coinP = p => Math.max(5, Math.ceil((+p || 0) / 2));      // v45-3: 예전 씨앗 가격 → 코인 가격 (2:1, 최소 5) · 물고기 팔기로 코인이 많이 풀릴 걸 생각해서 올림
 function addCoins(n) { n = Math.round(+n || 0); S.coins = Math.max(0, (S.coins || 0) + n); }
 const COIN_MIG_MAX = 5000;                                      // 한 번에 늘 수 있는 양(규칙) 안쪽으로
 function coinMigrate() {                                        // v45-2: 기존 유저는 먼저 물어보고 바꿔주기
@@ -2496,7 +2496,7 @@ function openGuide() {
       <li><b>액세서리</b>: ${Object.values(ACCS).map(a => `${a.n}(Lv.${a.lv}·🪙${coinP(a.price)})`).join(", ")} — 모자 칸 1개 + 얼굴 칸 1개</li>
       <li><b>케이지 확장</b>: ${UPGRADES.map(u => `${u.n}(Lv.${u.lv}·🪙${coinP(u.price)})`).join(" → ")}</li></ul></section>
     <section><h4>🏷️ 이름 바꾸기</h4><ul>
-      <li>아이 이름: ✨ 특별 상점의 <b>이름 변경권</b>(🪙40)</li>
+      <li>아이 이름: ✨ 특별 상점의 <b>이름 변경권</b>(🪙100)</li>
       <li>내 닉네임(ㅇㅇ네): <b>무료</b> — 오른쪽 위 내 이름이나 프로필의 "ㅇㅇ네 ✏️"를 눌러줘</li></ul></section>
     <section><h4>🐣 둘째 입양</h4><ul>
       <li><b>Lv.${ADOPT2_LV}</b>이 되거나 ✨ 특별 상점의 <b>둘째 입양권</b>으로 한 마리 더 데려올 수 있어 (최대 2마리).</li>
@@ -3651,11 +3651,11 @@ document.addEventListener("visibilitychange", checkUpdate);
    뱃지: 미니게임에서 좋은 기록을 내면 1개씩
    ========================================================= */
 const SPECIALS = {
-  potion: { n: "성격 바꾸기 물약", i: "🧪", d: "성격을 원하는 걸로 바꿔줘", seeds: 150, coins: 30, badges: 5 },
-  ticket: { n: "동물 변경권",     i: "🎫", d: "이름·레벨·가구는 그대로, 동물 종류만 바꿔", seeds: 300, coins: 60, badges: 10 },
+  potion: { n: "성격 바꾸기 물약", i: "🧪", d: "성격을 원하는 걸로 바꿔줘", seeds: 150, coins: 75, badges: 5 },
+  ticket: { n: "동물 변경권",     i: "🎫", d: "이름·레벨·가구는 그대로, 동물 종류만 바꿔", seeds: 300, coins: 150, badges: 10 },
   drink:  { n: "에너지 드링크",   i: "🥤", d: "지금 돌보는 아이 기운 +10 (사자마자 바로 마셔) · 하루 5개까지", seeds: 100, badges: null },
-  rename: { n: "이름 변경권",     i: "🏷️", d: "우리 아이 이름을 새로 지어줘 (둘째가 있으면 골라서). 내 닉네임(ㅇㅇ네)은 무료!", seeds: 200, coins: 40, badges: null },
-  adopt2: { n: "둘째 입양권",     i: "🐣", d: "Lv.15 전에도 둘째를 데려올 수 있어 (같이 살 수 있는 동물만)", seeds: 400, coins: 80, badges: 30 }
+  rename: { n: "이름 변경권",     i: "🏷️", d: "우리 아이 이름을 새로 지어줘 (둘째가 있으면 골라서). 내 닉네임(ㅇㅇ네)은 무료!", seeds: 200, coins: 100, badges: null },
+  adopt2: { n: "둘째 입양권",     i: "🐣", d: "Lv.15 전에도 둘째를 데려올 수 있어 (같이 살 수 있는 동물만)", seeds: 400, coins: 200, badges: 30 }
 };
 function giveBadge(why) {
   S.achieved ??= [];
@@ -3726,14 +3726,53 @@ function buySpecial(k, pay) {
       addLog(`🧪 성격이 ${old} → ${S.trait}(으)로 바뀌었어요`); toast(`🧪 성격이 ${S.trait}(으)로 바뀌었어!`); closeModal();
     });
   }
-  if (k === "ticket") {
-    openModal("🎫 동물 변경권", `<p class="mnote">어떤 친구로 바꿀까? 이름·레벨·가구·액세서리는 그대로야.</p>
-      ${S.pet2 ? `<p class="mnote">둘째 ${esc(S.pet2.name)}랑 같이 살 수 있는 동물로만 바꿀 수 있어.</p>` : ""}
-      <div class="devGrid">${Object.entries(SPECIES).filter(([, v]) => !v.rare).map(([s, v]) => `<button data-sp2="${s}" ${s === S.breed || (S.pet2 && groupOf(s) !== groupOf(S.pet2.breed)) ? "disabled" : ""}><span>${spr(s)}</span>${v.short}</button>`).join("")}</div>`);
-    $("mBody").querySelectorAll("[data-sp2]").forEach(b => b.onclick = () => {
-      const old = sp(S.breed).n; S.breed = b.dataset.sp2; done();
-      addLog(`🎫 ${old} → ${sp(S.breed).n}(으)로 변신!`); toast(`🎫 ${sp(S.breed).n}(으)로 바뀌었어!`); closeModal();
-    });
+  if (k === "ticket") {                       // v45-3: 첫째/둘째 골라서 · 같이 못 사는 동물은 흐리게 → 누르면 둘이 같이 바꾸기
+    const pets = S.pet2 ? [{ who: "main", p: S }, { who: "pet2", p: S.pet2 }] : [{ who: "main", p: S }];
+    if (isSecond()) pets.reverse();                                   // 탭은 늘 첫째 → 둘째 순서
+    const lab = w => !S.pet2 ? "" : (w === "main") === !isSecond() ? "첫째" : "둘째";
+    const petOf = w => w === "pet2" ? S.pet2 : S;
+    const price = n => pay === "coins" ? it.coins * n : pay === "badges" ? it.badges * n : it.seeds * n;
+    const unit = pay === "coins" ? "🪙" : pay === "badges" ? "🏅" : "🌻";
+    const wallet = () => pay === "coins" ? (S.coins || 0) : pay === "badges" ? (S.badges || 0) : S.seeds;
+    const payExtra = () => { if (pay === "coins") addCoins(-it.coins); else if (pay === "badges") S.badges -= it.badges; else addSeeds(-it.seeds, "special"); };
+    let who = "main";                                                  // 지금 돌보는 아이부터
+    const draw = () => {
+      const me = petOf(who), ot = S.pet2 ? petOf(who === "main" ? "pet2" : "main") : null, oL = ot ? lab(who === "main" ? "pet2" : "main") : "";
+      const can = s => !ot || groupOf(s) === groupOf(ot.breed);
+      openModal("🎫 동물 변경권", `${S.pet2 ? `<div class="tabs" id="tkTabs">${pets.map(x => `<button data-w="${x.who}" aria-selected="${x.who === who}">${lab(x.who)} ${esc(x.p.name)}</button>`).join("")}</div>` : ""}
+        <p class="mnote"><b>${S.pet2 ? lab(who) + " " : ""}${esc(me.name)}</b>를 어떤 동물로 바꿀까? 이름·레벨·가구·액세서리는 그대로야. (${unit} ${price(1)})</p>
+        ${ot ? `<p class="mnote tkNote">${oL} <b>${esc(ot.name)}</b>(${sp(ot.breed).short})랑 같이 살 수 있는 동물만 바로 바꿀 수 있어. <b>흐린 동물</b>은 둘이 같이 바꾸면 돼 (변경권 2장 ${unit} ${price(2)})</p>` : ""}
+        <div class="devGrid tkGrid">${Object.entries(SPECIES).filter(([, v]) => !v.rare).map(([s, v]) => `<button data-sp2="${s}" class="${can(s) ? "" : "tkNo"}" ${s === me.breed ? "disabled" : ""}><span>${spr(s)}</span>${v.short}${s === me.breed ? "<small>지금</small>" : can(s) ? "" : "<small>같이 못 살아</small>"}</button>`).join("")}</div>`);
+      $("mBody").querySelectorAll("[data-w]").forEach(b => b.onclick = () => { who = b.dataset.w; draw(); });
+      $("mBody").querySelectorAll("[data-sp2]").forEach(b => b.onclick = () => {
+        const s2 = b.dataset.sp2;
+        if (can(s2)) { const old = sp(me.breed).n; me.breed = s2; done(); addLog(`🎫 ${me.name}: ${old} → ${sp(s2).n}(으)로 변신!`); toast(`🎫 ${me.name}(이)가 ${sp(s2).n}(으)로 바뀌었어!`); closeModal(); return; }
+        both(s2, me, ot, oL);
+      });
+    };
+    // 같이 못 사는 동물 → 다른 아이도 같은 무리로 같이 바꾸기 (예: 개구리 + 개구리)
+    const both = (s2, me, ot, oL) => {
+      const g = groupOf(s2), list = g ? BUDDY[g].list.filter(x => SPECIES[x] && !SPECIES[x].rare) : [s2];
+      let pick = list.includes(s2) ? s2 : list[0];
+      const d2 = () => {
+        openModal("🎫 둘이 같이 바꾸기", `<p class="mnote"><b>${esc(me.name)}</b>를 <b>${sp(s2).short}</b>(으)로 바꾸려면, ${oL} <b>${esc(ot.name)}</b>도 같이 살 수 있는 동물로 바꿔야 해.${g ? `<br>💡 ${BUDDY[g].why}` : ""}</p>
+          <p class="mnote">${esc(ot.name)}는 뭘로 바꿀까?</p>
+          <div class="devGrid tkGrid">${list.map(x => `<button data-pk="${x}" class="${x === pick ? "on" : ""}"><span>${spr(x)}</span>${SPECIES[x].short}${x === ot.breed ? "<small>지금</small>" : ""}</button>`).join("")}</div>
+          <div class="coinAsk"><div><small>${esc(me.name)}</small><b>${sp(s2).short}</b></div><span>+</span><div><small>${esc(ot.name)}</small><b>${SPECIES[pick].short}</b></div></div>
+          <div class="mrow"><button class="ghost" id="tkBack">← 돌아가기</button><button class="go" id="tkGo">🎫 둘 다 바꾸기 ${unit} ${price(pick === ot.breed ? 1 : 2)}</button></div>`);
+        $("mBody").querySelectorAll("[data-pk]").forEach(b => b.onclick = () => { pick = b.dataset.pk; d2(); });
+        $("tkBack").onclick = draw;
+        $("tkGo").onclick = () => {
+          const n = pick === ot.breed ? 1 : 2;
+          if (wallet() < price(n)) { toast(`${unit} ${price(n) - wallet()}개 모자라!`); return; }
+          if (n === 2) payExtra();
+          me.breed = s2; ot.breed = pick; done();
+          addLog(`🎫 ${me.name} → ${sp(s2).n}, ${ot.name} → ${sp(pick).n} 둘이 같이 변신!`); toast(`🎫 ${me.name}랑 ${ot.name} 둘 다 바뀌었어! 이제 같이 살 수 있어`); closeModal();
+        };
+      };
+      d2();
+    };
+    draw();
   }
 }
 
@@ -4555,7 +4594,7 @@ function openDev() {
       <button data-t="explore">탐험 즉시 완료</button><button data-t="cage">케이지 단계 바꾸기 (${S.cage || 1})</button>
       <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="garden">🌻 텃밭 다 자라게</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="baby">아기 바로 태어나게</button><button data-t="grow">아기 하루 자라기</button><button data-t="nobaby">아기 없애기</button><button data-t="sick">감기 걸리기</button><button data-t="calreset">달력 오늘 초기화</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>
     <section><h4>운영</h4><div class="devTools">
-      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="reports" class="devHot">🚨 신고 관리</button><button data-t="events" class="devHot">🎉 이벤트 관리</button><button data-t="contest" class="devHot">🎨 콘테스트 관리</button><button data-t="ghostlog" class="devHot">👻 그림자 기록</button><button data-t="pubfill" class="devHot">🌍 공개 요약 채우기 (TOP 100·친구)</button><button data-t="maint" class="devHot">🛠 서버 점검 켜기/끄기</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
+      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="giftlog" class="devHot">📜 선물·복원 보낸 기록</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="reports" class="devHot">🚨 신고 관리</button><button data-t="events" class="devHot">🎉 이벤트 관리</button><button data-t="contest" class="devHot">🎨 콘테스트 관리</button><button data-t="ghostlog" class="devHot">👻 그림자 기록</button><button data-t="pubfill" class="devHot">🌍 공개 요약 채우기 (TOP 100·친구)</button><button data-t="maint" class="devHot">🛠 서버 점검 켜기/끄기</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
   $("mBody").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.breed = b.dataset.sp; render(); save(); openDev(); });
   $("mBody").querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
     const t = b.dataset.t;
@@ -4588,6 +4627,7 @@ function openDev() {
     if (t === "nopet2") delete S.pet2;
     if (t === "chlog") { closeModal(); openChangelog(); return; }
     if (t === "gift") { openGiftSend(); return; }
+    if (t === "giftlog") { openGiftLog(); return; }
     if (t === "asks") { openAskAdmin(); return; }
     if (t === "reports") { openReports(); return; }
     if (t === "events") { openEventAdmin(); return; }
@@ -5322,6 +5362,27 @@ function alertGift(over) {
   box.innerHTML = `⚠️ 한 번에 보내기엔 너무 많아: ${over.join(" · ")}<br><small>한도를 넘으면 받는 친구 게임이 저장을 못 해. 한도 안으로 나눠서 여러 번 보내거나, 큰 복원은 📊 대시보드의 백업 복원을 써줘.</small>`;
   box.scrollIntoView({ behavior: "smooth", block: "center" });
 }
+/* v45-3 📜 선물·복원 보낸 기록 (giftLog · 운영자만 읽기/쓰기) */
+const GL_KIND = { gift: "📬 선물", restore: "🔧 복원(문의 답장)", contest: "🎨 콘테스트 상" };
+function logGift(kind, to, msg, items) {
+  addDoc(collection(db, "giftLog"), { kind, to: to.slice(0, 200), n: to.length, msg: String(msg || "").slice(0, 200), items: items || {}, by: String(S?.owner || OP_NAME).slice(0, 10), t: Date.now() })
+    .catch(e => { console.error(e); toast("⚠️ 보낸 기록 저장 실패 (Firestore 규칙 게시 확인)"); });
+}
+async function openGiftLog() {
+  if (!isDev()) return;
+  openModal("📜 선물·복원 보낸 기록", `<p class="mnote">불러오는 중…</p>`);
+  let list = [];
+  try { list = (await getDocs(query(collection(db, "giftLog"), orderBy("t", "desc"), limit(100)))).docs.map(d => ({ id: d.id, ...d.data() })); }
+  catch (e) { console.error(e); $("mBody").innerHTML = `<p class="mnote">못 불러왔어… Firestore 규칙을 새로 게시했는지 확인해줘</p>`; return; }
+  const draw = (f = "") => {
+    const q = f.trim(), L = list.filter(g => !q || g.to.some(x => (x.owner + x.name).includes(q)) || (g.msg || "").includes(q));
+    $("glList").innerHTML = L.length ? L.map(g => `<li class="glItem"><div><b>${GL_KIND[g.kind] || g.kind}</b> <small>${new Date(g.t).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} · ${g.n}명</small></div>
+      <div class="glTo">${g.to.slice(0, 30).map(x => `<span>${esc(x.owner || "?")}네 ${esc(x.name || "")}</span>`).join("")}${g.n > 30 ? `<span>외 ${g.n - 30}명</span>` : ""}</div>
+      ${giftLines(g.items).length ? `<small class="glIt">${giftLines(g.items).join(" · ")}</small>` : ""}${g.msg ? `<small class="glMsg">“${esc(g.msg)}”</small>` : ""}</li>`).join("") : `<li class="mnote">기록이 없어</li>`;
+  };
+  $("mBody").innerHTML = `<p class="mnote">최근 100건 · v45-3부터 기록돼 (그 전에 보낸 건 없어)</p><input id="glQ" placeholder="받은 사람 이름 / 편지로 찾기" style="width:100%;margin-bottom:8px"><ul class="glList" id="glList"></ul>`;
+  draw(); $("glQ").oninput = e => draw(e.target.value);
+}
 async function openGiftSend(pre = {}) {
   if (!isDev()) { toast("운영자만 쓸 수 있어"); return; }
   await loadDevRows();
@@ -5359,6 +5420,7 @@ async function openGiftSend(pre = {}) {
     try {
       const v = { from: OP_NAME, msg, items, t: Date.now(), claimed: false };
       await Promise.all(to.map(id => addDoc(collection(db, "hamsters", id, "mail"), v)));
+      logGift(pre.askId ? "restore" : "gift", to.map(id => { const d = people.find(r => r.id === id)?.d || {}; return { id, owner: d.owner || "", name: d.name || "" }; }), msg, items);
       if (pre.askId) await updateDoc(doc(db, "inquiries", pre.askId), { status: "done", reply: pre.reply || msg || "처리했어!", replyAt: Date.now(), gift: giftLines(items).join(", ") });
       toast(`📬 ${to.length}명에게 보냈어!`);
       pre.askId ? openAskAdmin() : closeModal();
@@ -7406,7 +7468,8 @@ async function openContest(id) {
     if (!top.length) { toast("표를 받은 방이 없어"); return; }
     if (!confirm(top.map((e, i) => `${medal(i)} ${e.owner}네 (${votes[e.id]}표)`).join("\n") + "\n\n선물함으로 보낼까?")) return;
     try {
-      for (const [i, e] of top.entries()) await addDoc(collection(db, "hamsters", e.id, "mail"), { from: OP_NAME, msg: `🎨 ${c.title} ${i + 1}등 축하해! ${medal(i)}\n예쁜 방 보여줘서 고마워`.slice(0, 200), items: CT_PRIZE[i], t: Date.now(), claimed: false });
+      for (const [i, e] of top.entries()) { await addDoc(collection(db, "hamsters", e.id, "mail"), { from: OP_NAME, msg: `🎨 ${c.title} ${i + 1}등 축하해! ${medal(i)}\n예쁜 방 보여줘서 고마워`.slice(0, 200), items: CT_PRIZE[i], t: Date.now(), claimed: false });
+        logGift("contest", [{ id: e.id, owner: e.owner || "", name: e.name || "" }], `🎨 ${c.title} ${i + 1}등`, CT_PRIZE[i]); }
       toast("🎁 1~3등에게 선물 보냈어!");
     } catch (er) { console.error(er); toast("보내기 실패… 규칙 확인"); }
   };
