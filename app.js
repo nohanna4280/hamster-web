@@ -204,9 +204,12 @@ const PUB_DROP = ["log", "guestbook", "blocked", "visited", "friends", "ogSeen",
 let lastPubJ = "", devRows = [], topRows = [], topAt = 0, rScope = "friend";
 let friendRows = new Map(), chRows = new Map(), friendUnsubs = [], friendKey = "", chUnsub = null, chCur = 0, chBusy = false, chScan = null;
 let freqIn = [], freqOut = [], freqUnsubs = [], mineUnsub = null, socialOn = false, freqInit = false;
+// v45-5: 계정(처음 입양) 시각 = 첫째·둘째 중 더 먼저 온 아이 · 둘째로 바꿔 보면 S.born 이 둘째 날짜가 돼서
+//        운영자 계정이 '새 가입자'로 잘못 판단 → 원래 친구들이 친구 목록에서 빠지던 버그
+const acctBorn = d => { const a = [d?.born, d?.pet2?.born].filter(x => typeof x === "number" && x > 0); return a.length ? Math.min(...a) : 0; };
 function pubOf(d) {
   const o = {}; for (const [k, v] of Object.entries(d)) if (!PUB_DROP.includes(k)) o[k] = v;
-  o.og = (d.born || 0) < OG_CUT; o.ch = d.ch || 0;
+  o.og = acctBorn(d) < OG_CUT; o.ch = d.ch || 0;
   return o;
 }
 const hrKey = off => { const d = new Date(Date.now() + off * 3600e3); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}${String(d.getHours()).padStart(2, "0")}`; };
@@ -289,7 +292,7 @@ const frSay = t => { frMsg = t; if ($("frMsg")) $("frMsg").textContent = t; };
 async function ogMigrate() {
   if (Date.now() > OG_END) return;
   // v40: 새로 가입했는데 원래 친구들이 자동으로 들어온 경우 되돌리기
-  if (!((S.born || 0) < OG_CUT)) {
+  if (!(acctBorn(S) < OG_CUT)) {
     if (S.ogSeen?.length) { const og = new Set(S.ogSeen); S.friends = (S.friends || []).filter(id => !og.has(id)); S.ogSeen = []; save(true); }
     return;
   }
@@ -432,7 +435,7 @@ async function openFriendDiag() {
   openModal("🛠 친구 목록 점검", `<ul class="mnote" style="line-height:1.8">
       <li>내 친구 목록: <b>${raw.length}</b>개 (이상한 값 <b>${bad.length}</b>개${bad.length ? `: <code>${esc(JSON.stringify(bad).slice(0, 80))}</code>` : ""})</li>
       <li>화면에 불러온 친구: <b>${ids.length - miss.length}</b> / ${ids.length}${miss.length ? ` · 못 불러온 ${miss.length}명 (공개 요약이 없거나 아직 업데이트 안 한 친구)` : ""}</li>
-      <li>원래 친구(OG) 기록: ${(S.ogSeen || []).length}명 · 내 입양일 ${new Date(S.born || 0).toLocaleDateString("ko-KR")}</li>
+      <li>원래 친구(OG) 기록: ${(S.ogSeen || []).length}명 · 처음 입양일 ${new Date(acctBorn(S)).toLocaleDateString("ko-KR")}</li>
       <li>백업: ${bk.length ? bk.map(b => `${b.id.slice(4, 6)}/${b.id.slice(6)} 친구 ${b.n}명`).join(" · ") : "없음"}</li></ul>
     <div class="mrow" style="flex-wrap:wrap;gap:8px">
       ${best && best.f.some(id => !ids.includes(id)) ? `<button class="go" id="fdBk">💾 백업(${best.id.slice(4, 6)}/${best.id.slice(6)})에서 빠진 친구 ${best.f.filter(id => !ids.includes(id)).length}명 되살리기</button>` : ""}
@@ -5090,7 +5093,7 @@ const evLeft = e => { const ms = e.end - evNow(); if (ms <= 0) return "끝남"; 
 const hasItems = it => it && giftLines(it).length > 0;
 // v45: 선물 있는 이벤트는 내가 입양(가입)한 뒤에 올라온 것만 보여 · 받기 (가입 전에 끝난/올라온 선물은 안 뜨게)
 const evMadeAt = e => e.t0 || e.t || e.start || 0;
-const evForMe = e => !hasItems(e.items) || !S?.born || evMadeAt(e) >= S.born;
+const evForMe = e => !hasItems(e.items) || !acctBorn(S) || evMadeAt(e) >= acctBorn(S);
 function listenEvents() {
   if (evUnsub || !uid) return;
   evUnsub = onSnapshot(query(collection(db, "events"), where("on", "==", true)), async q => {
@@ -5280,7 +5283,7 @@ let mailUnsub = null, mailQueue = [], mailBusy = false;
 function listenMail() {
   if (mailUnsub || !uid) return;
   mailUnsub = onSnapshot(query(collection(db, "hamsters", uid, "mail"), where("claimed", "==", false)), q => {
-    mailQueue = q.docs.map(x => ({ ref: x.ref, id: x.id, v: x.data() })).filter(m => !S?.born || (m.v.t || 0) >= S.born).sort((a, b) => a.v.t - b.v.t);   // v45: 가입 전에 온 선물은 안 띄움
+    mailQueue = q.docs.map(x => ({ ref: x.ref, id: x.id, v: x.data() })).filter(m => !acctBorn(S) || (m.v.t || 0) >= acctBorn(S)).sort((a, b) => a.v.t - b.v.t);   // v45: 가입 전에 온 선물은 안 띄움
     paintMailBtn(); showMail();
   }, e => console.error(e));
 }
@@ -5336,7 +5339,7 @@ async function openMailbox() {
   openModal(mailQueue.length ? `📬 내 선물함 · 새 선물 ${mailQueue.length}개` : "📬 내 선물함", `<p class="mnote">운영자가 보낸 선물·복원 아이템이 여기 모여. 안 받은 선물은 여기서도 받을 수 있어.</p><div class="mailList" id="mailList"><p class="mnote">불러오는 중…</p></div>`);
   try {
     const q = await getDocs(collection(db, "hamsters", uid, "mail"));
-    const list = q.docs.map(d => ({ ref: d.ref, id: d.id, v: d.data() })).filter(m => !S?.born || (m.v.t || 0) >= S.born).sort((a, b) => (a.v.claimed - b.v.claimed) || b.v.t - a.v.t);
+    const list = q.docs.map(d => ({ ref: d.ref, id: d.id, v: d.data() })).filter(m => !acctBorn(S) || (m.v.t || 0) >= acctBorn(S)).sort((a, b) => (a.v.claimed - b.v.claimed) || b.v.t - a.v.t);
     const box = $("mailList"); if (!box) return;
     if (!list.length) { box.innerHTML = `<div class="mailEmpty">📭<p>아직 받은 선물이 없어</p></div>`; return; }
     box.innerHTML = list.map((m, i) => {
