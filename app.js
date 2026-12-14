@@ -4479,6 +4479,7 @@ const CHANGELOGS = [
   { v: "v46", items: [
     "🪙 새 화폐 '코인'이 생겼어! 🎀 옷 · 🛋 가구 · 🖼 벽지 · 🏗 집 확장 · ✨ 특별 아이템은 코인으로 사 (🌻 씨앗은 밥 · 간식 · 낚싯대 · 미니게임용)",
     "💰 🎣 낚시 용품점에서 물고기 팔기 → 🪙 코인 · 주민 의뢰 🪙2 · 매일 출석 🪙3",
+    "🏦 도시에 은행이 생겼어! 🌻 씨앗 ↔ 🪙 코인 바꾸기 (씨앗 10개 = 🪙1 · 하루 20코인까지 / 🪙1 = 씨앗 5개)",
     "🛋 새 가구! 🥁 드러머의 집(드럼 세트 · 기타 앰프 · 밴드 포스터 · 무대 조명 · 드럼스틱 꽂이 + 방음 스펀지 벽 · 무대 바닥)",
     "👕 옷 칸이 생겼어! 🚀 우주 헬멧 · 우주복 · 멜빵바지 · 노란 우비 · 빨간 니트 · 니트 비니 + 옷가게 🎁 세트(10% 할인)",
     "🏠 꾸미기에서 집 · 쳇바퀴 · 밥그릇 같은 기본 가구도 옮길 수 있어 (↺ 초기화: 되돌리기 · 기본 가구 · 모든 가구) · 러그는 밥그릇 뒤로",
@@ -7077,6 +7078,7 @@ const CITY = [
   { k: "post",   n: "📮 우체국",     d: "선물함 · 방명록 · 문의",   wall: "#fff0e0", roofc: "#ef6f5c", aw: "#ef4f5a", menu: [["🎉 이벤트", () => openEvents()], ["📬 선물함", () => openMailbox()], ["📒 방명록", () => S && openGuestbook()], ["🙋 문의 게시판", () => openAsk()], ["🐛 버그 제보", () => openBug()], ["📖 도움말", () => openHelp()]], info: "운영자 선물 · 친구 한마디 · 문의 · 설명서" },
   { k: "bus",    n: "🚏 버스 정류장", d: "바다 · 숲 낚시 여행",     stop: true, go: () => openBus(), info: "🚌 버스 타고 🌊 바다 마을 · 🌲 숲 계곡으로! 거기서만 잡히는 물고기가 있어" },
   { k: "town",   n: "🏘 주민센터",   d: "오늘의 주민 의뢰",        wall: "#eef8e8", roofc: "#6fae6a", aw: "#9ed38a", roof: "tri", go: () => openRequests(), info: "마을 주민들이 남긴 부탁을 들어주면 씨앗이랑 경험치를 받아 (하루 3개)" },
+  { k: "bank",   n: "🏦 은행",       d: "씨앗 ↔ 코인 바꾸기",      wall: "#fff6dc", roofc: "#c9a24a", aw: "#e8c86a", roof: "tri", win2: true, go: () => openBank(), info: "🌻 씨앗을 🪙 코인으로 (하루 한도 있어) · 🪙 코인을 🌻 씨앗으로" },
   { k: "hosp",   n: "🏥 동물병원",   d: "감기 진료 · 비타민",      wall: "#f4fbff", roofc: "#7cc6f0", aw: "#8fd9c9", roof: "tri", go: () => openHospital(), info: "감기 걸린 아이 진료 · 감기 예방 비타민" },
   { k: "arcade", n: "🎰 오락실",     d: "미니게임",                wall: "#efe6ff", roofc: "#8a6ad9", aw: "#b59af0", win2: true, go: () => { fishOnly = ["fish"]; fishName = "🎣 오락실 낚시터"; openGames(); }, info: "미니게임 · 낚시 · 보물 상자 · 📅 출석 달력" }
 ];
@@ -7128,6 +7130,40 @@ function rideBus(k) {
   openModal("🚌 출발!", `<div class="busRide" style="background:${t.c}"><i class="busGo">${prop("cityBus")}</i><span class="busMe">${sprA(S.breed, false, S.acc)}</span></div><p class="tMsg">${t.n}(으)로 가는 중… 🎶</p>`);
   setTimeout(() => { if ($("mTitle")?.textContent === "🚌 출발!") { addLog(`🚌 ${t.n}로 낚시 여행! 🌻-${BUS_FARE}`); fishAt(["fish", "dex"], `${t.n} 낚시터`, "fish", k); } }, 1600);
 }
+/* v46 🏦 은행: 씨앗 ↔ 코인 (씨앗→코인은 비싸고 하루 한도 · 코인→씨앗은 자유 → 왔다 갔다 하면 손해라 불리기 X) */
+const BANK_S2C = 10, BANK_C2S = 5, BANK_DAY_MAX = 20;
+const bankLeft = () => BANK_DAY_MAX - (S.bankDay?.d === today() ? S.bankDay.c : 0);
+function openBank() {
+  if (!S) return;
+  const left = bankLeft(), maxC = Math.min(left, Math.floor(S.seeds / BANK_S2C)), maxS = S.coins || 0;
+  openModal("🏦 은행", `<div class="bkWallet"><span>🌻 씨앗 <b>${S.seeds}</b></span><span>🪙 코인 <b>${S.coins || 0}</b></span></div>
+    <section class="bankBox"><h4>🌻 씨앗 → 🪙 코인 <small>씨앗 ${BANK_S2C}개 = 🪙1 · 오늘 ${BANK_DAY_MAX - left}/${BANK_DAY_MAX}</small></h4>
+      <div class="bankRow"><input type="number" id="bkC" min="1" max="${Math.max(1, maxC)}" value="${Math.min(5, Math.max(maxC, 0))}" ${maxC < 1 ? "disabled" : ""}><span>🪙</span>
+        <div class="bankQuick">${[1, 5, 10].map(n => `<button class="ghost" data-qc="${n}" ${n > maxC ? "disabled" : ""}>${n}</button>`).join("")}<button class="ghost" data-qc="${maxC}" ${maxC < 1 ? "disabled" : ""}>최대</button></div></div>
+      <p class="bankPrev" id="bkCPrev"></p>
+      <button class="go" id="bkCGo" ${maxC < 1 ? "disabled" : ""}>${left <= 0 ? "오늘은 다 바꿨어 · 내일 또 와" : maxC < 1 ? `씨앗이 ${BANK_S2C}개 이상 있어야 해` : "🪙 코인으로 바꾸기"}</button></section>
+    <section class="bankBox"><h4>🪙 코인 → 🌻 씨앗 <small>🪙1 = 씨앗 ${BANK_C2S}개 · 한도 없음</small></h4>
+      <div class="bankRow"><input type="number" id="bkS" min="1" max="${Math.max(1, maxS)}" value="${Math.min(5, maxS)}" ${maxS < 1 ? "disabled" : ""}><span>🪙 내기</span>
+        <div class="bankQuick">${[1, 5, 10].map(n => `<button class="ghost" data-qs="${n}" ${n > maxS ? "disabled" : ""}>${n}</button>`).join("")}<button class="ghost" data-qs="${maxS}" ${maxS < 1 ? "disabled" : ""}>전부</button></div></div>
+      <p class="bankPrev" id="bkSPrev"></p>
+      <button class="go" id="bkSGo" ${maxS < 1 ? "disabled" : ""}>${maxS < 1 ? "코인이 없어" : "🌻 씨앗으로 바꾸기"}</button></section>
+    <p class="mnote">💡 씨앗 → 코인은 비싸고 하루 ${BANK_DAY_MAX}코인까지야. 코인은 🐟 물고기 팔기 · 🏘 주민 의뢰 · 📅 출석으로 모으는 게 이득!</p>`);
+  const nC = () => Math.max(0, Math.min(maxC, Math.floor(+$("bkC").value || 0))), nS = () => Math.max(0, Math.min(maxS, Math.floor(+$("bkS").value || 0)));
+  const prev = () => { $("bkCPrev").textContent = maxC >= 1 ? `🌻 ${nC() * BANK_S2C} → 🪙 ${nC()}` : ""; $("bkSPrev").textContent = maxS >= 1 ? `🪙 ${nS()} → 🌻 ${nS() * BANK_C2S}` : ""; };
+  prev(); $("bkC").oninput = prev; $("bkS").oninput = prev;
+  $("mBody").querySelectorAll("[data-qc]").forEach(b => b.onclick = () => { $("bkC").value = b.dataset.qc; prev(); });
+  $("mBody").querySelectorAll("[data-qs]").forEach(b => b.onclick = () => { $("bkS").value = b.dataset.qs; prev(); });
+  $("bkCGo").onclick = () => {
+    const c = nC(); if (c < 1) { toast("몇 코인으로 바꿀지 적어줘"); return; }
+    addSeeds(-c * BANK_S2C, "bank"); addCoins(c); S.bankDay = { d: today(), c: BANK_DAY_MAX - bankLeft() + c };
+    addLog(`🏦 씨앗 ${c * BANK_S2C}개 → 🪙 ${c}`); toast(`🏦 🪙 ${c}코인으로 바꿨어!`); render(); save(true); openBank();
+  };
+  $("bkSGo").onclick = () => {
+    const c = nS(); if (c < 1) { toast("몇 코인을 바꿀지 적어줘"); return; }
+    addCoins(-c); addSeeds(c * BANK_C2S, "bank");
+    addLog(`🏦 🪙 ${c} → 씨앗 ${c * BANK_C2S}개`); toast(`🏦 🌻 씨앗 ${c * BANK_C2S}개로 바꿨어!`); render(); save(true); openBank();
+  };
+}
 /* v30 🏥 동물병원 */
 const agoShort = t => { const m = Math.max(0, Math.floor((Date.now() - t) / 60000)); return m < 60 ? `${m}분` : m < 1440 ? `${Math.floor(m / 60)}시간` : `${Math.floor(m / 1440)}일`; };
 function paintSickDot() { const d = $("sickDot"); if (d) d.hidden = !(S?.sick || S?.pet2?.sick); paintHospHi(); }
@@ -7168,7 +7204,7 @@ function openHospital() {
 }
 let cityOn = false, citySel = 0, cityWalkT = 0;
 /* v44 시안 B 📱 폰 도시 카드 묶음 (PC는 카드 안 씀) — 목록에 없는 새 건물은 놀거리로 */
-const CITY_GROUPS = [["🛍 가게", ["furn", "cloth", "mart", "snack", "fish"]], ["🏛 마을", ["post", "town", "hosp", "museum", "photo"]], ["🎡 놀거리", ["arcade", "bus"]]];
+const CITY_GROUPS = [["🛍 가게", ["furn", "cloth", "mart", "snack", "fish"]], ["🏛 마을", ["post", "bank", "town", "hosp", "museum", "photo"]], ["🎡 놀거리", ["arcade", "bus"]]];
 function cityGroups() {
   const used = new Set(CITY_GROUPS.flatMap(g => g[1]));
   return CITY_GROUPS.map(([g, ks], j) => [g, [...ks.map(k => CITY.findIndex(b => b.k === k)).filter(i => i >= 0), ...(j === CITY_GROUPS.length - 1 ? [...CITY.keys()].filter(i => !used.has(CITY[i].k)) : [])]]);

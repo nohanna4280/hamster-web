@@ -1973,3 +1973,18 @@ body.editing .cage .obj.dragging{cursor:grabbing;outline-style:solid;filter:drop
 .vSafe #vFrBox{display:inline-flex;align-items:center}
 .vSafe #vFrBox .go{box-shadow:0 2px 0 #d95f4c;transform:translateY(-1px);line-height:1.2}
 .vSafe button{line-height:1.2}
+/* v46 🏦 은행 */
+.bkWallet{display:flex;justify-content:space-around;gap:8px;background:var(--wall);border:2px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:10px;font-size:14px}
+.bkWallet b{font-family:var(--fT);font-weight:400;font-size:18px;margin-left:4px}
+.bankBox{background:var(--wall);border:2px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:10px;display:grid;gap:8px}
+.bankBox h4{margin:0;font-family:var(--fT);font-weight:400;font-size:16px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.bankBox h4 small{font-family:var(--fB,"Gowun Dodum",sans-serif);font-size:12px;color:var(--soft)}
+.bankRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bankRow input{width:84px;height:40px;box-sizing:border-box;border:2px solid var(--line);border-radius:12px;padding:0 10px;font:inherit;font-size:16px;background:var(--card);color:var(--ink)}
+.bankQuick{display:flex;gap:4px;margin-left:auto}
+.bankQuick button{min-height:34px;padding:0 10px;font-size:13px}
+.bankPrev{margin:0;font-family:var(--fT);font-size:15px;color:var(--coral);min-height:1.2em}
+.bankBox .go{justify-self:stretch;min-height:42px;font-size:16px}
+@media(max-width:420px){.bankQuick{margin-left:0;width:100%}.bankQuick button{flex:1}}
+.bankQuick button{background:var(--card);border:2px solid var(--line);border-radius:10px;color:var(--ink)}
+.bankQuick button:disabled{opacity:.4}
