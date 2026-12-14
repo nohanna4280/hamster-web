@@ -2,6 +2,9 @@
 
 친구들이랑 랭킹으로 겨루는 픽셀 작은 동물 키우기 (HTML/CSS/JS + Firebase, Vercel 배포)
 
+## v46-7
+- 🛠 개발자 메뉴 → 🪙 코인 팝업 미리보기 (`coinAskModal(true)` · 눌러도 실제 데이터 안 바뀜)
+
 ## v46-6
 - 🏦 도시에 은행 (`CITY` k: "bank", 🏛 마을 묶음) → `openBank`
   - 🌻 씨앗 10개 → 🪙1 (`BANK_S2C`) · 하루 🪙20까지 (`BANK_DAY_MAX`, `S.bankDay`)

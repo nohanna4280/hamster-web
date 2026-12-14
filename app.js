@@ -1421,27 +1421,32 @@ const COIN = "🪙", DAILY_COIN = 3;
 const coinP = p => Math.max(5, Math.ceil((+p || 0) / 2));      // v45-3: 예전 씨앗 가격 → 코인 가격 (2:1, 최소 5) · 물고기 팔기로 코인이 많이 풀릴 걸 생각해서 올림
 function addCoins(n) { n = Math.round(+n || 0); S.coins = Math.max(0, (S.coins || 0) + n); }
 const COIN_MIG_MAX = 5000;                                      // 한 번에 늘 수 있는 양(규칙) 안쪽으로
+// v46-7: 코인 바꾸기 창 (preview = 운영자 미리보기 · 눌러도 아무것도 안 바뀜)
+function coinAskModal(preview) {
+  const half = Math.floor((S.seeds || 0) / 2), c = Math.min(COIN_MIG_MAX, Math.floor(half / 5));
+  openModal("🪙 새 화폐 '코인'이 생겼어!", `${preview ? `<p class="mnote" style="color:#c0503f">👀 운영자 미리보기 · 눌러도 실제로는 안 바뀌어</p>` : ""}<p class="mnote">이제 <b>🎀 옷 · 🛋 가구 · 🖼 벽지 · 🏗 집 확장 · ✨ 특별 아이템</b>은 <b>🪙 코인</b>으로 사.<br>
+    🌻 씨앗은 그대로 밥 · 간식 · 낚싯대 · 미니게임에 써.</p>
+    <div class="coinAsk"><div><small>지금 씨앗</small><b>🌻 ${S.seeds}</b></div><span>→</span><div><small>바꾸면</small><b>🌻 ${S.seeds - c * 5} + 🪙 ${c}</b></div></div>
+    <p class="mnote">씨앗 <b>절반(${c * 5}개)</b>을 <b>5개 = 🪙1</b>로 바꿔줄게. <b>지금 한 번만</b> 고를 수 있어!<br>안 바꿔도 🐟 물고기 팔기 · 🏘 주민 의뢰 · 📅 출석 · 🏦 은행으로 코인을 모을 수 있어.</p>
+    <div class="mrow">${c ? `<button class="go" id="cmYes">🪙 바꿀래! (+${c})</button>` : ""}<button class="ghost" id="cmNo">${c ? "안 바꿀래" : "알겠어"}</button></div>`);
+  const done = yes => {
+    if (preview) { toast(`👀 미리보기라 그대로야 (${yes ? "바꿀래" : "안 바꿀래"} 눌렀을 때 창)`); closeModal(); return; }
+    if (S.coinMig) return closeModal();
+    const c2 = Math.min(COIN_MIG_MAX, Math.floor(Math.floor((S.seeds || 0) / 2) / 5));
+    if (yes && c2) { addCoins(c2); addSeeds(-c2 * 5, "coin"); addLog(`🪙 씨앗 ${c2 * 5}개를 코인 ${c2}개로 바꿨어요`); toast(`🪙 코인 ${c2}개 받았어! 옷가게·가구점에서 써봐`); }
+    else toast("🪙 코인은 물고기를 팔아서 모아보자 🎣");
+    S.coinMig = true; render(); save(true); closeModal();
+  };
+  if ($("cmYes")) $("cmYes").onclick = () => done(true);
+  $("cmNo").onclick = () => done(false);
+}
 function coinMigrate() {                                        // v45-2: 기존 유저는 먼저 물어보고 바꿔주기
   if (S.coinMig) { S.coins ??= 0; return; }
   S.coins ??= 0;
   const ask = () => {
     if (!S || S.coinMig) return;
     if (!$("modal").hidden || $("agreeGate") || plazaOn || cityOn) { setTimeout(ask, 2000); return; }
-    const half = Math.floor((S.seeds || 0) / 2), c = Math.min(COIN_MIG_MAX, Math.floor(half / 5));
-    openModal("🪙 새 화폐 '코인'이 생겼어!", `<p class="mnote">이제 <b>🎀 옷 · 🛋 가구 · 🖼 벽지 · 🏗 집 확장 · ✨ 특별 아이템</b>은 <b>🪙 코인</b>으로 사.<br>
-      🌻 씨앗은 그대로 밥 · 간식 · 낚싯대 · 미니게임에 써.</p>
-      <div class="coinAsk"><div><small>지금 씨앗</small><b>🌻 ${S.seeds}</b></div><span>→</span><div><small>바꾸면</small><b>🌻 ${S.seeds - c * 5} + 🪙 ${c}</b></div></div>
-      <p class="mnote">씨앗 <b>절반(${c * 5}개)</b>을 <b>5개 = 🪙1</b>로 바꿔줄게. <b>지금 한 번만</b> 고를 수 있어!<br>안 바꿔도 🐟 물고기 팔기 · 🏘 주민 의뢰 · 📅 출석으로 코인을 모을 수 있어.</p>
-      <div class="mrow">${c ? `<button class="go" id="cmYes">🪙 바꿀래! (+${c})</button>` : ""}<button class="ghost" id="cmNo">${c ? "안 바꿀래" : "알겠어"}</button></div>`);
-    const done = yes => {
-      if (S.coinMig) return closeModal();
-      const c2 = Math.min(COIN_MIG_MAX, Math.floor(Math.floor((S.seeds || 0) / 2) / 5));
-      if (yes && c2) { addCoins(c2); addSeeds(-c2 * 5, "coin"); addLog(`🪙 씨앗 ${c2 * 5}개를 코인 ${c2}개로 바꿨어요`); toast(`🪙 코인 ${c2}개 받았어! 옷가게·가구점에서 써봐`); }
-      else toast("🪙 코인은 물고기를 팔아서 모아보자 🎣");
-      S.coinMig = true; render(); save(true); closeModal();
-    };
-    if ($("cmYes")) $("cmYes").onclick = () => done(true);
-    $("cmNo").onclick = () => done(false);
+    coinAskModal(false);
   };
   setTimeout(ask, 1000);
 }
@@ -4752,7 +4757,7 @@ function openDev() {
       <button data-t="explore">탐험 즉시 완료</button><button data-t="cage">케이지 단계 바꾸기 (${S.cage || 1})</button>
       <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="garden">🌻 텃밭 다 자라게</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="baby">아기 바로 태어나게</button><button data-t="grow">아기 하루 자라기</button><button data-t="nobaby">아기 없애기</button><button data-t="sick">감기 걸리기</button><button data-t="calreset">달력 오늘 초기화</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>
     <section><h4>운영</h4><div class="devTools">
-      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="giftlog" class="devHot">📜 선물·복원 보낸 기록</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="reports" class="devHot">🚨 신고 관리</button><button data-t="events" class="devHot">🎉 이벤트 관리</button><button data-t="contest" class="devHot">🎨 콘테스트 관리</button><button data-t="ghostlog" class="devHot">👻 그림자 기록</button><button data-t="pubfill" class="devHot">🌍 공개 요약 채우기 (TOP 100·친구)</button><button data-t="maint" class="devHot">🛠 서버 점검 켜기/끄기</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
+      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="giftlog" class="devHot">📜 선물·복원 보낸 기록</button><button data-t="coinask" class="devHot">🪙 코인 팝업 미리보기</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="reports" class="devHot">🚨 신고 관리</button><button data-t="events" class="devHot">🎉 이벤트 관리</button><button data-t="contest" class="devHot">🎨 콘테스트 관리</button><button data-t="ghostlog" class="devHot">👻 그림자 기록</button><button data-t="pubfill" class="devHot">🌍 공개 요약 채우기 (TOP 100·친구)</button><button data-t="maint" class="devHot">🛠 서버 점검 켜기/끄기</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
   $("mBody").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.breed = b.dataset.sp; render(); save(); openDev(); });
   $("mBody").querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
     const t = b.dataset.t;
@@ -4786,6 +4791,7 @@ function openDev() {
     if (t === "chlog") { closeModal(); openChangelog(); return; }
     if (t === "gift") { openGiftSend(); return; }
     if (t === "giftlog") { openGiftLog(); return; }
+    if (t === "coinask") { coinAskModal(true); return; }
     if (t === "asks") { openAskAdmin(); return; }
     if (t === "reports") { openReports(); return; }
     if (t === "events") { openEventAdmin(); return; }
