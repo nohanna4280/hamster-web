@@ -1934,3 +1934,26 @@ header{margin-bottom:14px}
 .glIt{color:var(--ink)!important}.glMsg{font-style:italic}
 /* v45-4 🍳 "오늘 n/3"을 요리 이름 바로 오른쪽 한 줄에 (기존 .ckItem small 이 블록이라 혼자 다음 줄로 떨어지던 것) */
 .ckItem b .ckCnt{display:inline;margin:0 0 0 6px;font-family:var(--fB,"Gowun Dodum",sans-serif);font-size:12px;vertical-align:1px;white-space:nowrap}
+/* v46 🧶 러그는 맨 아래 바닥 층 (밥그릇·집·쳇바퀴 뒤) */
+#lay-mat{z-index:0}
+.vcage .dlay.dl-mat{z-index:0}
+/* v46 🥁 드러머의 집: 방음 스펀지 벽 · 무대 나무 바닥 */
+.cage.wl-stage,.sw.wl-stage{background:#4a2a3a}
+.cage.wl-stage::before,.sw.wl-stage::before{background:conic-gradient(from 45deg,#5a3446 25%,#3e2232 0 50%,#5a3446 0 75%,#3e2232 0) 0 0/22px 22px;opacity:1}
+.cage.fl-stage .floor,.sw.fl-stage .floor{background:repeating-linear-gradient(90deg,#3a2c26 0 38px,#2a1f1b 38px 40px),#3a2c26;border-top-color:#ffcf5a}
+/* v46 👫 친구 코드 칸 · 신청 버튼 높이 맞추기 (버튼 아래 그림자만큼 칸에도) */
+.frAdd{align-items:stretch}
+.frAdd input{height:44px;box-sizing:border-box;padding:0 12px;border-width:2px;background:var(--card);box-shadow:0 4px 0 var(--line)}
+.frAdd .go{height:44px;min-height:44px;padding:0 18px;font-size:16px;white-space:nowrap;flex:none}
+/* v46 🎀 옷가게 세트 */
+.accSets{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:0 0 12px}
+.accSet{display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 10px;align-items:center;background:var(--wall);border:2px solid var(--line);border-radius:16px;padding:10px 12px}
+.accSet .asArt{grid-row:span 3}.accSet .asArt svg{width:64px;height:auto;display:block}
+.accSet b{font-family:var(--fT);font-weight:400;font-size:16px}.accSet small{color:var(--soft);font-size:12px}
+.accSet .go{grid-column:2;min-height:36px;font-size:14px;padding:0 12px;justify-self:start}
+.accSet .go s{opacity:.7;font-size:11px;margin-left:4px}
+/* v46 🏠 꾸미기: 기본 가구도 끌어서 옮기기 */
+body.editing .cage #house,body.editing .cage #wheel,body.editing .cage #bowl,body.editing .cage #bottle,body.editing .cage #hay,body.editing .cage #tunnel,body.editing .cage #pond{cursor:grab;outline:2px dashed #4fbfa4;outline-offset:2px;border-radius:4px;touch-action:none}
+body.editing .cage .obj.dragging{cursor:grabbing;outline-style:solid;filter:drop-shadow(0 6px 4px rgb(0 0 0/.2))}
+.editBar #editReset{background:transparent;border:1.5px solid #ffe3d3;color:#ffe3d3}
+@media(max-width:420px){.editBar .ebT{display:none}.editBar{padding-left:6px}}

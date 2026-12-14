@@ -1017,10 +1017,24 @@ const ACCS = {
   antlers:     { n: "루돌프 뿔",  slot: "hat",  lv: 1, price: 0, ex: true, ach: "antlers" },
   beard:       { n: "산타 수염",  slot: "face", lv: 1, price: 0, ex: true, ach: "beard" },
   snowscarf:   { n: "눈사람 목도리", slot: "neck", lv: 1, price: 0, ex: true, ach: "snowscarf" },
+  // v46 👕 옷 칸(body) · 🚀 우주복 · 세트로 사면 10% 할인 (ACC_SETS)
+  spacehelm:  { n: "우주 헬멧",     slot: "hat",  lv: 6, price: 80 },
+  spacesuit:  { n: "우주복",        slot: "body", lv: 6, price: 120 },
+  overalls:   { n: "멜빵바지",      slot: "body", lv: 2, price: 50 },
+  raincoat:   { n: "노란 우비",     slot: "body", lv: 3, price: 55 },
+  rainhat:    { n: "우비 모자",     slot: "hat",  lv: 3, price: 30 },
+  sweater:    { n: "빨간 니트",     slot: "body", lv: 4, price: 50 },
+  beanie:     { n: "니트 비니",     slot: "hat",  lv: 4, price: 30 },
   // v30 출석 달력 한정
   treeband:    { n: "트리 머리띠", slot: "hat", lv: 1, price: 0, ex: true, note: "📅 12월 24일 출석 한정" }
 };
-const SLOT_N = { hat: "모자 칸", face: "얼굴 칸", neck: "목 칸" };
+const SLOT_N = { hat: "모자 칸", face: "얼굴 칸", neck: "목 칸", body: "옷 칸" };
+const ACC_SETS = {                                       // v46 🎀 옷가게 세트 (모자란 것만 10% 싸게 사고 한 번에 입혀줘)
+  astro: { n: "🚀 우주비행사 세트", d: "우주 헬멧 + 우주복 · 별까지 날아가자!", items: ["spacehelm", "spacesuit"] },
+  rain:  { n: "🌧 비 오는 날 세트",  d: "노란 우비 + 우비 모자 · 첨벙첨벙 산책",   items: ["raincoat", "rainhat"] },
+  knit:  { n: "🧶 겨울 니트 세트",   d: "빨간 니트 + 니트 비니 + 줄무늬 목도리",   items: ["sweater", "beanie", "scarf"] },
+  farm:  { n: "🌾 시골 농부 세트",   d: "멜빵바지 + 밀짚모자 · 텃밭 갈 준비 끝",   items: ["overalls", "straw"] }
+};
 const HEAD = { ham: 7, guinea: 7, frog: 9, hedge: 6, sugar: 7, rabbit: 8, chip: 7 };
 const EYES = k => SHAPE[k] === "frog" ? { y: 7.5, l: 9.5, r: 22.5 } : { y: 13.5, l: 9, r: 23 };
 function accRects(k, id) {
@@ -1103,6 +1117,38 @@ function accRects(k, id) {
       for (const cx of [ey.l, ey.r]) HRT.forEach((row, dy) => [...row].forEach((ch, dx) => ch === "X" && P(Math.round(cx) - 3 + dx, Math.round(ey.y) - 3 + dy, "h")));
       R(Math.round(ey.l + 4), Math.round(ey.y - 2), Math.round(ey.r - 4), Math.round(ey.y - 2), "f");
     }
+    // v46 👕 옷: 아랫배 쪽(몸통 아래)만 덮어 · 동물마다 몸 모양이 달라서 타원 안쪽만
+    const fr = SHAPE[k] === "frog", by = Math.round(ey.y + (fr ? 7 : 6.5));   // 옷 시작 줄 (입 바로 아래)
+    const inBody = (x, y) => y >= by && inE(x, y, 16, fr ? 16 : 15.5, fr ? 14.6 : 14.2, fr ? 11.5 : 12.4);
+    if (id === "spacesuit") {
+      R(0, by, 31, 27, "W", inBody); R(0, by, 31, by, "S", inBody);                    // 하얀 우주복 + 목 테두리
+      R(12, by + 2, 19, by + 5, "S", inBody); P(13, by + 3, "r"); P(15, by + 3, "j"); P(17, by + 3, "c"); P(18, by + 4, "v");   // 가슴 조종판
+      R(3, by + 2, 6, by + 3, "B", inBody); R(25, by + 2, 28, by + 3, "B", inBody);   // 팔 파란 줄
+    }
+    if (id === "spacehelm") {
+      for (let y = 0; y < 28; y++) for (let x = 0; x < 32; x++) { const d = Math.hypot((x + .5 - 16) / 15.6, (y + .5 - 13.5) / 13.4); if (d >= .9 && d <= 1.02 && y < ey.y + 5) P(x, y, "Q"); }   // 유리 헬멧 테두리
+      R(5, Math.round(h + 1), 6, Math.round(h + 4), "L"); P(7, Math.round(h + 1), "L");   // 유리 반짝
+      R(16, h - 6, 16, h - 2, "S"); E(16, h - 7, 1.4, 1.4, "r");                     // 안테나
+    }
+    if (id === "overalls") {
+      R(0, by + 2, 31, 27, "D", inBody);                                              // 청바지 천
+      R(9, by - 1, 10, by + 2, "D"); R(21, by - 1, 22, by + 2, "D");                  // 멜빵 끈
+      R(12, by + 3, 19, by + 6, "d", inBody); P(9, by + 2, "c"); P(22, by + 2, "c");  // 앞주머니 · 단추
+    }
+    if (id === "raincoat") {
+      R(0, by, 31, 27, "Y", inBody); R(15, by, 16, 27, "y", inBody);                   // 노란 우비 + 지퍼
+      for (const yy of [by + 2, by + 4]) { P(14, yy, "k"); P(17, yy, "k"); }
+    }
+    if (id === "rainhat") { E(16, h - .5, 7, 3.2, "Y", (x, y) => y <= h); E(16, h + .6, 12, 1.6, "Y"); R(9, h, 23, h, "y"); }
+    if (id === "sweater") {
+      R(0, by, 31, 27, "r", inBody); R(0, by, 31, by, "R", inBody);
+      const Pc = (x, y, c) => inBody(x, y) && P(x, y, c);
+      for (let x = 2; x < 31; x += 4) { Pc(x, by + 3, "w"); Pc(x + 1, by + 2, "w"); Pc(x + 1, by + 4, "w"); Pc(x + 2, by + 3, "w"); }   // 눈꽃 무늬
+    }
+    if (id === "beanie") {
+      E(16, h, 8.5, 4.4, "r", (x, y) => y <= h); R(7, h - 1, 25, h + 1, "R");
+      for (let x = 9; x < 24; x += 3) P(x, h - 3, "R"); E(16, h - 5, 1.8, 1.8, "w");
+    }
     if (id === "bowtie" || id === "scarf") {
       const n = Math.round(ey.y + (SHAPE[k] === "frog" ? 9 : 10));
       if (id === "bowtie") {
@@ -1114,14 +1160,14 @@ function accRects(k, id) {
         R(19, n + 2, 21, n + 6, "r"); R(19, n + 4, 21, n + 4, "w");
       }
     }
-  }, { r: "#ef4f5a", R: "#b8323d", p: "#ff6fa8", c: "#ffd93f", w: "#ffffff", s: "#f2d27a", b: "#ef6f5c", y: "#ffcf3f", g: "#ff6b8a", j: "#6fd8ff", f: "#5a3a2c", k: "#26202a", L: "#ffffff", n: "#3f4d8c", N: "#2c3666", h: "#ff5c8a", v: "#6fbf6a", a: "#9a6a42", z: "#ff6b6b" },
-  { flat: "fkLpcwyRNz", outline: !["glasses", "sunglasses", "heartglass"].includes(id), noOut: "" });
+  }, { r: "#ef4f5a", R: "#b8323d", p: "#ff6fa8", c: "#ffd93f", w: "#ffffff", s: "#f2d27a", b: "#ef6f5c", y: "#ffcf3f", g: "#ff6b8a", j: "#6fd8ff", f: "#5a3a2c", k: "#26202a", L: "#ffffff", n: "#3f4d8c", N: "#2c3666", h: "#ff5c8a", v: "#6fbf6a", a: "#9a6a42", W: "#f4f6fa", S: "#b9c2cf", B: "#5f8fd6", Q: "#9fd8ff", D: "#5a7fc0", d: "#4a6aa8", Y: "#ffd23f", z: "#ff6b6b" },
+  { flat: "fkLpcwyRNz", outline: !["glasses", "sunglasses", "heartglass", "spacehelm"].includes(id), noOut: "" });
   return svg.replace(/^<svg[^>]*>|<\/svg>$/g, "");
 }
 function sprA(k, sleep, acc) {
   const base = spr(k, sleep);
-  if (!acc || (!acc.hat && !acc.face && !acc.neck)) return base;
-  return base.replace("</svg>", accRects(k, acc.neck) + accRects(k, acc.face) + accRects(k, acc.hat) + "</svg>");
+  if (!acc || (!acc.hat && !acc.face && !acc.neck && !acc.body)) return base;
+  return base.replace("</svg>", accRects(k, acc.body) + accRects(k, acc.neck) + accRects(k, acc.face) + accRects(k, acc.hat) + "</svg>");
 }
 const liveA = (k, acc) => `<span class="lv2">${sprA(k, false, acc)}<span class="blinkL">${sprA(k, true, acc)}</span></span>`;
 
@@ -1832,7 +1878,7 @@ PROPS.win = key => {
    ========================================================= */
 const DECOS = [
   { k: "ball",    n: "말랑 공",     lv: 1, price: 12, x: 52, y: 84, w: 6,   layer: "front" },
-  { k: "rug",     n: "폭신 러그",   lv: 2, price: 15, x: 26, y: 84, w: 46,  layer: "floor" },
+  { k: "rug",     n: "폭신 러그",   lv: 2, price: 15, x: 26, y: 84, w: 46,  layer: "mat" },   // v46: 바닥에 까는 거라 밥그릇·집보다 뒤
   { k: "tree",    n: "미니 트리",   lv: 2, price: 40, x: 45, y: 50, w: 12,  layer: "floor" },
   { k: "garland", n: "가랜드",      lv: 3, price: 20, x: 0,  y: 0,  w: 100, layer: "wall", lockX: true },
   { k: "cushion", n: "민트 쿠션",   lv: 4, price: 25, x: 63, y: 80, w: 15,  layer: "front" },
@@ -1906,6 +1952,12 @@ const DECOS = [
   { k: "neonsign",    n: "네온 하트",      st: "gamer",   lv: 3, price: 40, x: 56, y: 6,  w: 11, layer: "wall" },
   { k: "padcush",     n: "게임패드 쿠션",  st: "gamer",   lv: 2, price: 30, x: 28, y: 85, w: 12, layer: "front" },
   { k: "speaker",     n: "스피커",         st: "gamer",   lv: 3, price: 35, x: 4,  y: 72, w: 6,  layer: "front" },
+  // v46 🥁 드러머의 집
+  { k: "drumkit",     n: "드럼 세트",      st: "drummer", lv: 5, price: 80, x: 40, y: 47, w: 30, layer: "floor" },
+  { k: "ampstack",    n: "기타 앰프",      st: "drummer", lv: 3, price: 40, x: 30, y: 54, w: 9,  layer: "floor" },
+  { k: "bandposter",  n: "밴드 포스터",    st: "drummer", lv: 2, price: 30, x: 62, y: 6,  w: 12, layer: "wall" },
+  { k: "spotlight",   n: "무대 조명",      st: "drummer", lv: 4, price: 35, x: 48, y: 0,  w: 8,  layer: "wall" },
+  { k: "sticks",      n: "드럼스틱 꽂이",  st: "drummer", lv: 2, price: 25, x: 4,  y: 72, w: 6,  layer: "front" },
   // v32 공용 · 동물별 추가
   { k: "piano",       n: "미니 피아노",    lv: 6, price: 70, x: 62, y: 42, w: 17, layer: "floor" },
   { k: "fishbowl",    n: "금붕어 어항",    lv: 4, price: 45, x: 87, y: 70, w: 10, layer: "front" },
@@ -1937,6 +1989,7 @@ const STYLES = {        // v32: '누구의 방' 컨셉
   simple:  { n: "🤍 깔끔쟁이 원룸",     d: "하얀 벽, 원목 협탁, 딱 필요한 것만 · 정리 끝!",          wall: "simple",  floor: "oak" },
   natural: { n: "🌿 숲속 화가의 오두막", d: "라탄 의자에 앉아 이젤에 그림 그리기 · 식물 한가득",      wall: "natural", floor: "rattan" },
   astro:   { n: "🌙 천문학자의 다락방", d: "망원경으로 별 보기 · 별자리 지도랑 행성 모빌",           wall: "astro",   floor: "navy" },
+  drummer: { n: "🥁 드러머의 집",      d: "방음 스펀지 벽 앞에 드럼 세트 · 앰프 켜고 둥둥 탁!",      wall: "stage",   floor: "stage" },
   gamer:   { n: "🎮 게이머의 방",       d: "네온 불빛 아래 모니터 책상 · 오락기까지 풀세팅",         wall: "neon",    floor: "mat" }
 };
 const SET_OFF = .9;                                    // 세트로 사면 10% 할인
@@ -1945,6 +1998,35 @@ const SP_TAB = { ham: "🐹 햄스터", frog: "🐸 개구리", sugar: "🐿 날
 const spGroup = b => sp(b).fam || (sp(b).cat === "ham" ? "ham" : sp(b).base || b);
 const mySpGroups = () => new Set([S?.breed && spGroup(S.breed), S?.pet2?.breed && spGroup(S.pet2.breed)].filter(Boolean));
 let furnSub = null;   // "common" | "ham" | "frog" | "sugar" | "guinea" | "hedgehog"
+/* v46 🥁 드러머의 집 가구 그림 */
+Object.assign(PROPS, {
+  drumkit: () => art(56, 40, ({ R, E, P }) => {
+    R(6, 9, 7, 37, "m"); E(7, 8, 7.5, 2.2, "c"); E(7, 7.6, 5, 1, "C");                // 왼쪽 심벌
+    R(49, 7, 50, 37, "m"); E(49, 6, 7.5, 2.2, "c"); E(49, 5.6, 5, 1, "C");            // 오른쪽 심벌
+    R(3, 36, 11, 37, "m"); R(45, 36, 54, 37, "m");
+    R(15, 15, 27, 21, "r"); E(21, 15, 6, 2.6, "w"); E(21, 21, 6, 1.8, "R", (x, y) => y >= 21); R(17, 16, 17, 21, "y");   // 왼쪽 탐
+    R(30, 14, 42, 20, "r"); E(36, 14, 6, 2.6, "w"); E(36, 20, 6, 1.8, "R", (x, y) => y >= 20); R(40, 15, 40, 20, "y");   // 오른쪽 탐
+    E(28, 28, 11.5, 11.5, "r"); E(28, 28, 9.6, 9.6, "w");                             // 베이스 드럼
+    for (const [dx, dy] of [[0, -3], [3, -1], [2, 3], [-2, 3], [-3, -1]]) P(28 + dx, 28 + dy, "c"); E(28, 28, 1.6, 1.6, "c");   // 별
+    R(4, 25, 17, 30, "s"); E(10.5, 25, 6.5, 2.4, "w"); R(4, 30, 17, 30, "S"); R(9, 31, 11, 37, "m");   // 스네어
+    R(41, 27, 52, 33, "r"); E(46.5, 27, 6, 2.2, "w"); R(43, 34, 44, 37, "m"); R(49, 34, 50, 37, "m");  // 플로어 탐
+  }, { m: "#9aa0ab", c: "#ffd04a", C: "#fff2a8", w: "#f4f1ea", r: "#d9455a", R: "#a8303f", y: "#ffd04a", s: "#c9ccd4", S: "#9aa0ab" }, { flat: "cCm", noOut: "mcC" }),
+  ampstack: () => art(22, 30, ({ R, E }) => {
+    R(1, 0, 20, 29, "b"); R(2, 1, 19, 5, "B"); for (const x of [5, 9, 13, 17]) E(x, 3, 1.1, 1.1, "g");
+    R(3, 8, 18, 27, "k"); E(10.5, 17.5, 6.2, 6.2, "s"); E(10.5, 17.5, 2.6, 2.6, "k"); R(3, 26, 18, 27, "B");
+  }, { b: "#3a3540", B: "#ffcf5a", g: "#f4f1ea", k: "#1e1b22", s: "#55505c" }, { flat: "g" }),
+  bandposter: () => art(24, 30, ({ R, E, P }) => {
+    R(0, 0, 23, 29, "p"); R(2, 2, 21, 27, "q"); E(12, 13, 6, 6, "r"); E(12, 13, 4, 4, "w"); E(12, 13, 1.6, 1.6, "r");
+    R(4, 22, 19, 23, "y"); R(6, 25, 17, 25, "y"); P(5, 4, "y"); P(18, 6, "y"); P(19, 18, "w"); P(4, 17, "w");
+  }, { p: "#2a2030", q: "#5a2a5a", r: "#ef4f5a", w: "#ffffff", y: "#ffd04a" }, { flat: "yw" }),
+  spotlight: () => art(18, 22, ({ R, E }) => {
+    R(8, 0, 9, 5, "k"); R(3, 5, 14, 6, "k"); R(4, 7, 13, 15, "b"); E(8.5, 15.5, 5.5, 3, "y"); E(8.5, 15.5, 3.4, 1.6, "w");
+  }, { k: "#4a4552", b: "#2e2a36", y: "#ffe27a", w: "#fffbe0" }, { flat: "yw" }),
+  sticks: () => art(16, 28, ({ R, E }) => {
+    R(4, 2, 5, 18, "s"); R(10, 1, 11, 18, "s"); R(7, 3, 8, 18, "t"); E(4.5, 2, 1.2, 1.2, "S"); E(10.5, 1, 1.2, 1.2, "S"); E(7.5, 3, 1.2, 1.2, "S");
+    R(1, 17, 14, 27, "c"); R(1, 17, 14, 18, "C"); R(3, 21, 12, 22, "C");
+  }, { s: "#e8c38a", t: "#d9b07a", S: "#c99a5a", c: "#d9455a", C: "#a8303f" }, {})
+});
 /* v31 🐾 동물별 가구 그림 */
 Object.assign(PROPS, {
   // 🐹 햄스터
@@ -2205,7 +2287,7 @@ function renderDeco() {
   $("cage").classList.toggle("big", c >= 3);
   $("cage").classList.toggle("famRoom", c >= 4);
   const placed = new Set(S?.deco || []);
-  ["wall", "floor", "front"].forEach(layer => {
+  ["mat", "wall", "floor", "front"].forEach(layer => {
     const box = $("lay-" + layer);
     const want = DECOS.filter(d => d.layer === layer && placed.has(d.k));
     box.querySelectorAll(".dk").forEach(el => { if (!placed.has(el.dataset.k)) el.remove(); });
@@ -2219,6 +2301,34 @@ function renderDeco() {
     });
   });
   placeLoft(S?.pos?.loft?.x ?? 0);
+  placeObjs();
+}
+/* v46 🏠 기본 가구(집·쳇바퀴·밥그릇·물병·건초·터널·연못)도 꾸미기에서 옮기기 · S.pos["@집"] = { x: 왼쪽 %, y: 바닥에서 % } */
+const BASE_OBJ = { house: "vho", wheel: "vw", bowl: "vb", bottle: "vbo", hay: "vh", tunnel: "vt", pond: "vp" };
+const objPosCss = p => p ? `left:${p.x}%;bottom:${p.y}%;right:auto;top:auto;` : "";
+function placeObjs() {
+  for (const id of Object.keys(BASE_OBJ)) {
+    const el = $(id); if (!el) continue; const p = S?.pos?.["@" + id];
+    if (p) { el.style.left = p.x + "%"; el.style.bottom = p.y + "%"; el.style.right = "auto"; el.style.top = "auto"; }
+    else { el.style.left = el.style.bottom = el.style.right = el.style.top = ""; }
+  }
+}
+function dragObj(e, el) {
+  e.preventDefault();
+  const c = cageBox(), r = el.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top;
+  el.classList.add("dragging"); el.setPointerCapture(e.pointerId); let np = null;
+  const move = ev => {
+    const x = Math.max(0, Math.min(100 - r.width / c.w * 100, (ev.clientX - ox - c.x) / c.w * 100));
+    const top = Math.max(0, Math.min(c.h - r.height, ev.clientY - oy - c.y)), y = (c.h - top - r.height) / c.h * 100;
+    np = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+    el.style.left = np.x + "%"; el.style.bottom = np.y + "%"; el.style.right = "auto"; el.style.top = "auto";
+  };
+  const up = () => {
+    el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up);
+    el.classList.remove("dragging");
+    if (np) { S.pos = { ...(S.pos || {}), ["@" + el.id]: np }; save(); }
+  };
+  el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
 }
 
 /* v36 넓은 케이지: 원래 방(기본 높이) 기준 위치를 유지 → 바닥·앞 가구는 바닥에서 같은 거리, 벽 가구는 같은 비율 */
@@ -2246,12 +2356,18 @@ function setEditing(on) {
   document.body.classList.toggle("editing", on);
   navSoon();
   $("editBar").hidden = !on;
-  if (on) toast("가구를 끌어서 원하는 자리에 놓아봐!");
+  if (on) { toast("가구를 끌어서 원하는 자리에 놓아봐!"); requestAnimationFrame(() => $("cage")?.scrollIntoView({ behavior: "smooth", block: "center" })); }   // v46: 방으로 화면 맞추기
 }
 $("editDone").addEventListener("click", () => { setEditing(false); save(true); toast("배치 저장 완료 ✨"); });
+$("editReset")?.addEventListener("click", () => {                 // v46: 가구 + 기본 가구 + 다락 위치 처음으로
+  if (!confirm("가구랑 기본 가구(집·쳇바퀴·밥그릇…) 위치를 전부 처음 자리로 돌릴까?")) return;
+  S.pos = {}; renderDeco(); save(true); toast("↺ 처음 자리로 돌려놨어");
+});
 $("cage").addEventListener("pointerdown", e => {
   if (!editing) return;
   if (e.target.closest("#loft,#ladder") && (S.cage || 1) >= 2) { dragLoft(e); return; }   // v36: 2층 다락도 옆으로 옮기기
+  const ob = !e.target.closest(".dk") && e.target.closest(Object.keys(BASE_OBJ).map(k => "#" + k).join(","));
+  if (ob) { dragObj(e, ob); return; }                                                     // v46: 기본 가구도
   const el = e.target.closest(".dk"); if (!el) return;
   e.preventDefault();
   const d = decoOf(el.dataset.k), c = cageBox(), r = el.getBoundingClientRect();
@@ -2322,7 +2438,12 @@ function openShop(tab) {
   }
   const achCard = (k, a) => { const [n, need] = ACH_ACC[k].prog(), has = aOwned.has(k);
     return `<div class="dItem exItem achItem${has ? " owned" : " locked"}"><span class="dArt">${sprA(S.breed, false, { [a.slot]: k })}</span><b>${a.n}</b><small>🏆 업적: ${ACH_ACC[k].ach}</small><small class="achProg">${has ? "✅ 달성!" : `진행 ${Math.min(n, need)} / ${need}`}</small><button disabled>${has ? "보유 중" : "업적 보상"}</button></div>`; };
-  if (shopTab === "acc") body = Object.entries(ACCS).map(([k, a]) => a.ach ? achCard(k, a) : a.ex ? exCard(sprA(S.breed, false, { [a.slot]: k }), a.n, a.lv, aOwned.has(k), a.note) : card(sprA(S.breed, false, { [a.slot]: k }), a.n, a.lv, a.price, aOwned.has(k), k, "acc")).join("");
+  if (shopTab === "acc") body = `</div><h4 class="shopSub">🎁 세트 (모자란 것만 10% 싸게 · 바로 입혀줘)</h4><div class="accSets">${Object.entries(ACC_SETS).map(([sk, st]) => {
+      const miss = st.items.filter(k => !aOwned.has(k)), lock = st.items.some(k => L < ACCS[k].lv), full = miss.reduce((a, k) => a + coinP(ACCS[k].price), 0), cost = Math.ceil(full * SET_OFF);
+      const look = {}; st.items.forEach(k => look[ACCS[k].slot] = k);
+      return `<div class="accSet"><span class="asArt">${sprA(S.breed, false, look)}</span><b>${st.n}</b><small>${st.d}</small>
+        <button class="go" data-aset="${sk}" ${lock ? "disabled" : ""}>${lock ? `🔒 Lv.${Math.max(...st.items.map(k => ACCS[k].lv))}부터` : miss.length ? `🪙 ${cost}${miss.length > 1 ? ` <s>${full}</s>` : ""} 사고 입기` : "👕 세트로 입기"}</button></div>`; }).join("")}</div>
+      <h4 class="shopSub">🎀 하나씩</h4><div class="decoGrid">` + Object.entries(ACCS).map(([k, a]) => a.ach ? achCard(k, a) : a.ex ? exCard(sprA(S.breed, false, { [a.slot]: k }), a.n, a.lv, aOwned.has(k), a.note) : card(sprA(S.breed, false, { [a.slot]: k }), a.n, a.lv, a.price, aOwned.has(k), k, "acc")).join("");
   if (shopTab === "theme") {
     const ow = new Set(S.themes || []);
     const tcard = (kind, k, t) => { const has = k === "basic" || ow.has(kind + ":" + k), cur = (kind === "wall" ? S.wall : S.floor) === k || (k === "basic" && !(kind === "wall" ? S.wall : S.floor)), locked = L < t.lv;
@@ -2368,6 +2489,7 @@ function openShop(tab) {
   $("mBody").querySelectorAll("[data-sty]").forEach(b => b.onclick = () => { styleSub = b.dataset.sty; openShop("style"); });
   if ($("styAll")) $("styAll").onclick = () => applyStyle(styleSub);
   $("mBody").querySelectorAll("[data-buy]").forEach(b => b.onclick = () => buy(b.dataset.kind, b.dataset.buy));
+  $("mBody").querySelectorAll("[data-aset]").forEach(b => b.onclick = () => buyAccSet(b.dataset.aset));
   $("mBody").querySelectorAll("[data-sp3]").forEach(b => b.onclick = () => buySpecial(b.dataset.sp3, b.dataset.pay));
   $("mBody").querySelectorAll("[data-snack]").forEach(b => b.onclick = () => buySnack(b.dataset.snack));
   $("mBody").querySelectorAll("[data-th]").forEach(b => b.onclick = () => { const [kind, k] = b.dataset.th.split(":"); if (buyTheme(kind, k)) openShop(); });
@@ -2411,6 +2533,17 @@ function applyStyle(k) {                       // v32: 세트로 사고(10% 할�
   toast(`🏠 ${st.n} 스타일 완성!${cost ? ` (🪙${cost}, ${full - cost}개 할인)` : ""}`);
   render(); save(true); openShop("style");
 }
+function buyAccSet(sk) {                         // v46 🎀 옷 세트: 없는 것만 10% 싸게 사고 다 입혀줘
+  const st = ACC_SETS[sk]; if (!st) return;
+  const own = new Set(S.accOwned || []), miss = st.items.filter(k => !own.has(k)), cost = Math.ceil(miss.reduce((a, k) => a + coinP(ACCS[k].price), 0) * SET_OFF);
+  if (st.items.some(k => lvl(S.exp).l < ACCS[k].lv)) { toast("레벨이 모자라!"); return; }
+  if (cost && (S.coins || 0) < cost) { toast(`코인이 ${cost - (S.coins || 0)}개 모자라! 🐟 물고기를 팔아보자`); return; }
+  if (cost) { addCoins(-cost); mission("shop"); }
+  S.accOwned = [...new Set([...(S.accOwned || []), ...st.items])];
+  const a = { ...(S.acc || {}) }; st.items.forEach(k => a[ACCS[k].slot] = k); S.acc = a;
+  addLog(`🎀 ${st.n}${cost ? ` 🪙-${cost}` : " 입었어요"}`); toast(`🎀 ${st.n} 입었어!${cost ? ` (🪙${cost})` : ""}`);
+  render(); save(true); drawRank(); openShop("acc");
+}
 function buy(kind, key) {
   const item = kind === "furn" ? decoOf(key) : kind === "acc" ? ACCS[key] : UPGRADES.find(u => String(u.k) === key);
   if (!item) return;
@@ -2429,7 +2562,7 @@ function buy(kind, key) {
 /* ===== 🎨 꾸미기 (산 가구 놓기/치우기) ===== */
 function openDeco() {
   const owned = DECOS.filter(d => (S.owned || []).includes(d.k)), on = new Set(S.deco || []);
-  openModal("🎨 방 꾸미기", owned.length ? `<p class="mnote">산 가구를 놓거나 치울 수 있어. 위치는 <b>🖐 위치 옮기기</b>로 끌어서 바꿔!</p>
+  openModal("🎨 방 꾸미기", owned.length ? `<p class="mnote">산 가구를 놓거나 치울 수 있어. 위치는 <b>🖐 위치 옮기기</b>로 끌어서 바꿔! (집·쳇바퀴·밥그릇 같은 기본 가구도 옮길 수 있어)</p>
     <div class="decoGrid">${owned.map(d => `<div class="dItem"><span class="dArt">${prop(d.k)}</span><b>${d.n}</b>
       <button data-k="${d.k}">${on.has(d.k) ? "치우기" : "놓기"}</button></div>`).join("")}</div>
     <div class="mrow"><button class="go" id="editStart">🖐 위치 옮기기</button><button class="ghost" id="posReset">기본 위치로</button><button class="ghost" id="toShop">🛒 상점 가기</button></div>`
@@ -2440,7 +2573,7 @@ function openDeco() {
     S.deco = [...set]; renderDeco(); save(); openDeco();
   });
   $("editStart")?.addEventListener("click", () => { closeModal(); setEditing(true); });
-  $("posReset")?.addEventListener("click", () => { S.pos = {}; renderDeco(); save(); toast("기본 위치로 돌려놨어"); });
+  $("posReset")?.addEventListener("click", () => { if (!confirm("가구랑 기본 가구(집·쳇바퀴·밥그릇…) 위치를 전부 처음 자리로 돌릴까?")) return; S.pos = {}; renderDeco(); save(); toast("↺ 처음 자리로 돌려놨어"); });
   $("toShop").onclick = () => shopAt(null, "", "furn");
 }
 
@@ -2448,7 +2581,7 @@ function openDeco() {
 function openCloset() {
   const has = Object.entries(ACCS).filter(([k]) => (S.accOwned || []).includes(k)), acc = S.acc || {};
   openModal("🎀 옷장", `<div class="closetTop"><span class="closetArt">${sprA(S.breed, false, acc)}</span>
-      <p class="mnote">모자 칸 1개 + 얼굴 칸 1개를 같이 쓸 수 있어. 랭킹이랑 친구 집에서도 보여!</p></div>
+      <p class="mnote">모자 · 얼굴 · 목 · 👕 옷 칸을 하나씩 같이 쓸 수 있어. 랭킹이랑 친구 집에서도 보여!</p></div>
     ${has.length ? `<div class="decoGrid">${has.map(([k, a]) => `<div class="dItem"><span class="dArt">${sprA(S.breed, false, { [a.slot]: k })}</span><b>${a.n}</b>
       <small>${SLOT_N[a.slot] || a.slot}</small><button data-acc="${k}">${acc[a.slot] === k ? "벗기" : "입기"}</button></div>`).join("")}</div>`
       : `<p class="mnote">아직 액세서리가 없어.</p>`}
@@ -3221,7 +3354,7 @@ $("rankList").addEventListener("keydown", e => {
 const friendOf = id => rows.find(r => r.id === id)?.d || topRows.find(r => r.id === id)?.d;   // v42: 전체 TOP 100에서도 놀러가기
 function sceneHTML(d) {                                // 친구네 케이지 (구경용)
   const v = sp(d.breed), L = lvl(d.exp || 0).l, on = new Set(d.deco || []), night = document.body.classList.contains("night");
-  const lay = layer => `<div class="dlay">${DECOS.filter(x => x.layer === layer && on.has(x.k)).map(x => { const p = posOf(x, d.pos);
+  const lay = layer => `<div class="dlay dl-${layer}">${DECOS.filter(x => x.layer === layer && on.has(x.k)).map(x => { const p = posOf(x, d.pos);
     return `<div class="dk${LAMPS.includes(x.k) && d.light !== false ? " lampOn" : ""}" data-l="${layer}" data-y="${p.y}" style="left:${p.x}%;top:${p.y}%;width:${x.w}%">${prop(x.k)}</div>`; }).join("")}</div>`;
   const lit = d.light !== false && (d.deco || []).some(k => LAMPS.includes(k)), nightC = isNight() && !d.sleeping ? (lit ? " lampLit" : " nightDim") : "";   // v40: 친구 방도 밤 조명
   const lx = Math.max(0, Math.min(LOFT_MAX, d.pos?.loft?.x ?? 0));
@@ -3241,12 +3374,12 @@ function sceneHTML(d) {                                // 친구네 케이지 (�
     <div class="win">${prop("win", WX + "|" + (night ? 1 : 0))}</div>
     <div class="shelf"><span class="plant">${prop("plant")}</span><span class="frame">${sprA(d.breed, false, d.acc)}</span></div>
     <div class="obj loft" style="left:${lx}%">${prop("loft")}</div><div class="obj ladder" style="left:${loftLadder(lx)}%">${prop("ladder").replace("<svg", '<svg preserveAspectRatio="none"')}</div>
-    <div class="floor"></div>${lay("floor")}
-    ${v.terra ? `<div class="obj vp">${prop("pond")}</div>` : `<div class="obj vh">${prop("hay")}</div><div class="obj vt">${prop("tunnel")}</div>`}
-    ${!v.terra && !v.noWheel ? `<div class="obj vw"><span class="stand">${prop("stand")}</span><span class="rot">${prop("ring")}</span></div>` : ""}
-    <div class="obj vho">${prop("house")}</div>
-    <div class="obj vb${(d.hunger ?? 100) < 30 ? " empty" : ""}"><span class="food">${prop("food")}</span><span class="dish">${prop("dish")}</span></div>
-    <div class="obj vbo">${prop("bottle")}</div>
+    <div class="floor"></div>${lay("mat")}${lay("floor")}
+    ${v.terra ? `<div class="obj vp" style="${objPosCss(d.pos?.["@pond"])}">${prop("pond")}</div>` : `<div class="obj vh" style="${objPosCss(d.pos?.["@hay"])}">${prop("hay")}</div><div class="obj vt" style="${objPosCss(d.pos?.["@tunnel"])}">${prop("tunnel")}</div>`}
+    ${!v.terra && !v.noWheel ? `<div class="obj vw" style="${objPosCss(d.pos?.["@wheel"])}"><span class="stand">${prop("stand")}</span><span class="rot">${prop("ring")}</span></div>` : ""}
+    <div class="obj vho" style="${objPosCss(d.pos?.["@house"])}">${prop("house")}</div>
+    <div class="obj vb${(d.hunger ?? 100) < 30 ? " empty" : ""}" style="${objPosCss(d.pos?.["@bowl"])}"><span class="food">${prop("food")}</span><span class="dish">${prop("dish")}</span></div>
+    <div class="obj vbo" style="${objPosCss(d.pos?.["@bottle"])}">${prop("bottle")}</div>
     ${lay("front")}
     <div class="dirt" style="opacity:${dirt}"></div>
     <div class="lightsDim"><i class="nightGlow"></i></div>
@@ -3537,7 +3670,8 @@ const WALLS = {
   simple:  { n: "화이트 라인",   lv: 2, price: 35, st: "simple" },
   natural: { n: "세이지 그린",   lv: 3, price: 40, st: "natural" },
   astro:   { n: "밤하늘 지도",   lv: 4, price: 50, st: "astro" },
-  neon:    { n: "네온 그리드",   lv: 4, price: 50, st: "gamer" }
+  neon:    { n: "네온 그리드",   lv: 4, price: 50, st: "gamer" },
+  stage:   { n: "방음 스펀지",   lv: 3, price: 45, st: "drummer" }
 };
 const FLOORS = {
   basic: { n: "기본 톱밥",   lv: 1, price: 0 },
@@ -3554,7 +3688,8 @@ const FLOORS = {
   oak:    { n: "밝은 오크 마루", lv: 2, price: 35, st: "simple" },
   rattan: { n: "라탄 매트",     lv: 3, price: 40, st: "natural" },
   navy:   { n: "별빛 카펫",     lv: 4, price: 45, st: "astro" },
-  mat:    { n: "게이밍 매트",   lv: 4, price: 45, st: "gamer" }
+  mat:    { n: "게이밍 매트",   lv: 4, price: 45, st: "gamer" },
+  stage:  { n: "무대 나무 바닥", lv: 3, price: 40, st: "drummer" }
 };
 const themeCls = d => `${d.wall && d.wall !== "basic" ? " wl-" + d.wall : ""}${d.floor && d.floor !== "basic" ? " fl-" + d.floor : ""}`;
 function applyTheme() {
@@ -4198,13 +4333,13 @@ function gChest() {
       $("chMsg").textContent = p.t === "none" ? "아쉽다! 다음엔 꼭…" : `🎉 ${p.txt}`;
       setTimeout(() => {                                   // 나머지 상자도 살짝 공개
         $("mBody").querySelectorAll(".chest").forEach((o, j) => { if (j !== i) { o.classList.add("opened", "peek"); o.querySelector(".cArt").innerHTML = prop("chest", 1); o.querySelector(".cTxt").textContent = prizes[j].txt; } });
-        $("chRow").hidden = false; $("chAgain").disabled = chestLeft() <= 0;
-        $("chAgain").textContent = chestLeft() > 0 ? `한 번 더 (${chestLeft()}번 남음)` : "오늘은 끝!";
+        $("chRow").hidden = false;
+        $("chAgain").textContent = chestLeft() > 0 ? `한 번 더 (${chestLeft()}번 남음)` : "오늘은 끝! 돌아가기";   // v46: 다 열면 누르면 목록으로
       }, 700);
       render(); save(true);
     }, 700);
   });
-  $("chAgain").onclick = () => gChest();
+  $("chAgain").onclick = () => chestLeft() > 0 ? gChest() : openGames();
   $("chBack").onclick = () => openGames();
 }
 
@@ -4324,11 +4459,13 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
-  { v: "v45", items: [
-    "🪙 새 화폐 '코인'! 🎀 옷 · 🛋 가구 · 🖼 벽지 · 🏗 확장 · ✨ 특별 아이템은 코인으로 사 (🌻 씨앗은 밥 · 간식 · 낚싯대 · 미니게임용) · 지금 씨앗 절반을 코인으로 바꿔줬어",
+  { v: "v46", items: [
+    "🪙 새 화폐 '코인'이 생겼어! 🎀 옷 · 🛋 가구 · 🖼 벽지 · 🏗 집 확장 · ✨ 특별 아이템은 코인으로 사 (🌻 씨앗은 밥 · 간식 · 낚싯대 · 미니게임용)",
     "💰 🎣 낚시 용품점에서 물고기 팔기 → 🪙 코인 · 주민 의뢰 🪙2 · 매일 출석 🪙3",
-    "🎣 낚시하다가 도감·요리를 봐도 던진 찌가 그대로 · 🍳 요리는 하루 3번까지",
-    "🏥 아픈 아이가 있으면 도시 동물병원이 반짝 · 🏙 도시는 항상 왼쪽에서 출발",
+    "🛋 새 가구! 🥁 드러머의 집(드럼 세트 · 기타 앰프 · 밴드 포스터 · 무대 조명 · 드럼스틱 꽂이 + 방음 스펀지 벽 · 무대 바닥)",
+    "👕 옷 칸이 생겼어! 🚀 우주 헬멧 · 우주복 · 멜빵바지 · 노란 우비 · 빨간 니트 · 니트 비니 + 옷가게 🎁 세트(10% 할인)",
+    "🏠 꾸미기에서 집 · 쳇바퀴 · 밥그릇 같은 기본 가구도 옮길 수 있어 (↺ 처음 자리 버튼) · 러그는 밥그릇 뒤로",
+    "🎣 낚시하다 도감을 봐도 찌가 그대로 · 🍳 요리는 요리마다 하루 3번 · 🏥 아프면 동물병원 반짝 · 🎫 동물 변경권으로 둘이 같이 바꾸기",
   ] },
   { v: "v44", items: [
     "🌻 해바라기 텃밭! 씨앗을 심고 3일 동안 물 주면 활짝 · 수확하면 씨앗이랑 🌼 꽃 (친구가 놀러와서 물도 줄 수 있어)",
@@ -4531,7 +4668,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v45";
+const APP_VERSION = "v46";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
