@@ -1957,3 +1957,10 @@ body.editing .cage #house,body.editing .cage #wheel,body.editing .cage #bowl,bod
 body.editing .cage .obj.dragging{cursor:grabbing;outline-style:solid;filter:drop-shadow(0 6px 4px rgb(0 0 0/.2))}
 .editBar #editReset{background:transparent;border:1.5px solid #ffe3d3;color:#ffe3d3}
 @media(max-width:420px){.editBar .ebT{display:none}.editBar{padding-left:6px}}
+/* v46-3 ↺ 초기화 메뉴 */
+.ebWrap{position:relative;display:inline-flex}
+.ebMenu{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;background:#3b2a33;border-radius:14px;padding:6px;box-shadow:0 6px 16px rgb(0 0 0/.25);z-index:7}
+.ebMenu[hidden]{display:none}
+.editBar .ebMenu button{background:transparent;color:#ffe3d3;border-radius:10px;min-height:36px;padding:0 12px;font-size:14px;white-space:nowrap;text-align:left;justify-content:flex-start}
+.editBar .ebMenu button:hover{background:rgb(255 255 255/.1)}
+.editBar .ebMenu button[data-rs="all"]{color:#ffb3a6}

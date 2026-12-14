@@ -2355,13 +2355,22 @@ function setEditing(on) {
   editing = on;
   document.body.classList.toggle("editing", on);
   navSoon();
-  $("editBar").hidden = !on;
-  if (on) { toast("가구를 끌어서 원하는 자리에 놓아봐!"); requestAnimationFrame(() => $("cage")?.scrollIntoView({ behavior: "smooth", block: "center" })); }   // v46: 방으로 화면 맞추기
+  $("editBar").hidden = !on; if ($("ebMenu")) $("ebMenu").hidden = true;
+  if (on) { editPos0 = JSON.parse(JSON.stringify(S?.pos || {})); toast("가구를 끌어서 원하는 자리에 놓아봐!"); requestAnimationFrame(() => $("cage")?.scrollIntoView({ behavior: "smooth", block: "center" })); }   // v46: 방으로 화면 맞추기
 }
 $("editDone").addEventListener("click", () => { setEditing(false); save(true); toast("배치 저장 완료 ✨"); });
-$("editReset")?.addEventListener("click", () => {                 // v46: 가구 + 기본 가구 + 다락 위치 처음으로
-  if (!confirm("가구랑 기본 가구(집·쳇바퀴·밥그릇…) 위치를 전부 처음 자리로 돌릴까?")) return;
-  S.pos = {}; renderDeco(); save(true); toast("↺ 처음 자리로 돌려놨어");
+// v46-3 ↺ 초기화 메뉴: 되돌리기(옮기기 시작 전 자리) · 기본 가구만 · 모든 가구
+let editPos0 = null;
+const isBaseKey = k => k.startsWith("@");
+$("editReset")?.addEventListener("click", e => { e.stopPropagation(); const m = $("ebMenu"); m.hidden = !m.hidden; $("editReset").setAttribute("aria-expanded", !m.hidden); });
+document.addEventListener("pointerdown", e => { if (!e.target.closest(".ebWrap") && $("ebMenu") && !$("ebMenu").hidden) { $("ebMenu").hidden = true; $("editReset").setAttribute("aria-expanded", false); } });
+$("ebMenu")?.addEventListener("click", e => {
+  const b = e.target.closest("[data-rs]"); if (!b || !S) return;
+  const k = b.dataset.rs, P = { ...(S.pos || {}) };
+  if (k === "undo") { S.pos = JSON.parse(JSON.stringify(editPos0 || P)); toast("↶ 옮기기 전 자리로 되돌렸어"); }
+  if (k === "base") { if (!confirm("집·쳇바퀴·밥그릇 같은 기본 가구만 처음 자리로 돌릴까?")) return; for (const x of Object.keys(P)) if (isBaseKey(x)) delete P[x]; S.pos = P; toast("🏠 기본 가구를 처음 자리로 돌려놨어"); }
+  if (k === "all") { if (!confirm("산 가구 · 기본 가구 · 다락까지 전부 처음 자리로 돌릴까?")) return; S.pos = {}; toast("🧹 모든 가구를 처음 자리로 돌려놨어"); }
+  $("ebMenu").hidden = true; renderDeco(); save(true);
 });
 $("cage").addEventListener("pointerdown", e => {
   if (!editing) return;
@@ -4464,7 +4473,7 @@ const CHANGELOGS = [
     "💰 🎣 낚시 용품점에서 물고기 팔기 → 🪙 코인 · 주민 의뢰 🪙2 · 매일 출석 🪙3",
     "🛋 새 가구! 🥁 드러머의 집(드럼 세트 · 기타 앰프 · 밴드 포스터 · 무대 조명 · 드럼스틱 꽂이 + 방음 스펀지 벽 · 무대 바닥)",
     "👕 옷 칸이 생겼어! 🚀 우주 헬멧 · 우주복 · 멜빵바지 · 노란 우비 · 빨간 니트 · 니트 비니 + 옷가게 🎁 세트(10% 할인)",
-    "🏠 꾸미기에서 집 · 쳇바퀴 · 밥그릇 같은 기본 가구도 옮길 수 있어 (↺ 처음 자리 버튼) · 러그는 밥그릇 뒤로",
+    "🏠 꾸미기에서 집 · 쳇바퀴 · 밥그릇 같은 기본 가구도 옮길 수 있어 (↺ 초기화: 되돌리기 · 기본 가구 · 모든 가구) · 러그는 밥그릇 뒤로",
     "🎣 낚시하다 도감을 봐도 찌가 그대로 · 🍳 요리는 요리마다 하루 3번 · 🏥 아프면 동물병원 반짝 · 🎫 동물 변경권으로 둘이 같이 바꾸기",
   ] },
   { v: "v44", items: [
