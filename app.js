@@ -5234,7 +5234,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-15";
+const APP_VERSION = "v56-16";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5463,8 +5463,10 @@ onAuthStateChanged(auth, async user => {
   rowsReady = true;   // v38: 친구 목록은 내 아이를 불러온 뒤에 (startGame → initSocial)
   try {
     const snap = await getDoc(ref);
-    try { const ms = await getDoc(doc(db, "notice", "maint")); setMaintWin(ms.exists() ? ms.data() : null); } catch (e) { }   // v32: 점검 시간 먼저 알고 계산
+    try { const ms = await getDoc(doc(db, "notice", "maint")); const md = ms.exists() ? ms.data() : null; setMaintWin(md);   // v32: 점검 시간 먼저 알고 계산
+      if (md?.on && !isDev()) { maintNow = md; maintLock = true; } } catch (e) { }                   // v56-16: 들어올 때 이미 점검 중이면 게임 말고 점검 화면부터
     getDoc(doc(db, "bans", uid)).then(b => { banned = b.exists(); }).catch(() => { });
+    if (maintLock && !isDev()) { if (snap.exists()) { S = { ...snap.data() }; lastRev = S.rev || 0; } showMaintScreen(); return; }   // v56-16
     if (snap.exists()) { S = { ...snap.data() }; lastRev = S.rev || 0; await agreeGate(); startGame(); }
     else {
       await agreeGate();
@@ -7453,7 +7455,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.15;
+const APP_BUILD = 56.16;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8249,6 +8251,7 @@ function listenMaint() {
     setMaintWin(m);
     maintNow = m && m.on ? m : null;
     if (!maintNow && was) endMaint(); else paintMaint();
+    if (maintNow && !authKnown && $("bootLoad")) { maintLock = true; showMaintScreen(); }   // v56-16: 로그인 확인이 늦어도 점검 안내가 먼저 (운영자면 로그인 뒤 paintMaint에서 바로 치움)
   }, e => console.error(e));
 }
 /* 운영자 점검 띠: 위쪽 칩을 가리지 않게 화면 맨 위 띠로 + 그만큼 아래로 내리기 */
