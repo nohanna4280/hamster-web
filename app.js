@@ -630,14 +630,40 @@ const HELP = [
     <li>게임이 끝나면 <b>🔁 다시 하기</b>(바로 시작) · 🎮 다른 게임 · 나가기 중에서 고를 수 있어요.</li>
     <li>좋은 기록을 내면 🏅 <b>뱃지</b>를 받아요. 뱃지로 특별 상점 아이템을 살 수 있어요.</li>
     <li>🎁 보물 상자는 하루 ${CHEST_MAX}번, ⭕ OX 퀴즈는 하루 1번, 🎒 탐험은 기운 30으로 몇 시간 다녀와요.</li>
-    <li>📅 <b>출석 달력</b>에는 하루 1번 도장을 찍을 수 있어요. 날마다 선물이 달라요.</li></ul>`],
+    <li>📅 <b>출석 달력</b>에는 하루 1번 도장을 찍을 수 있어요. 날마다 선물이 달라요.</li>
+    <li>처음 하는 게임은 <b>하는 법 카드</b>가 한 번 떠요. 게임 시작 화면의 <b>❓</b> 버튼으로 다시 볼 수 있어요.</li></ul>`],
   ["fish", "🎣 낚시터", () => `<ul>
     <li>찌를 던지고 기다리다가 <b>찌가 쏙 들어가면 한 번만</b> 당겨 주세요 (클릭/스페이스 · 기운 ${FISH_COST}).</li>
     <li>🏞 <b>연못</b>: 미니게임 낚시 · 광장 연못 · 오락실 낚시터 (겨울에는 ❄️ 얼음 낚시 물고기도 잡혀요)</li>
     <li>🌊 <b>바다</b> · 🌲 <b>숲 계곡</b>: 도시 🚏 버스 정류장에서 버스를 타고 가요 (🌻${BUS_FARE}). 그곳에서만 잡히는 물고기가 있어요.</li>
     <li>낚시터마다 <b>📖 그 지역 도감</b> 탭이 있어요. 🏛 박물관에서는 전체 도감과 지역별 도감 업적을 볼 수 있어요 (연못 🌻60 · 바다 🌻80 · 숲 🌻80 · 전체 🌻150).</li>
     <li>🛠 낚싯대 업그레이드와 🍳 요리는 🏙 도시 → 🎣 낚시 용품점에서 할 수 있어요.</li>
-    <li>함께 낚시하는 사람이 많으면 6자리와 "+N명"으로 보여요.</li></ul>`],
+    <li>함께 낚시하는 사람이 많으면 6자리와 "+N명"으로 보여요.</li>
+    <li>🐠 <b>수족관</b>을 사면 잡은 물고기를 방에서 키울 수 있어요. 🏆 주말엔 <b>낚시 대회</b>도 열려요 (낚시 용품점).</li>
+    <li>낚시터의 <b>❓</b> 버튼을 누르면 낚시 하는 법을 그림으로 다시 볼 수 있어요.</li></ul>`],
+  ["bug", "🦋 곤충 채집", () => `<ul>
+    <li>곤충은 <b>🦋 꽃나비 숲</b>에 살아요. 🏙 도시 → 🚏 버스 정류장 → 🦋 곤충 채집 여행 (🌻${BUS_FARE}) · 도착하면 30분 동안 숲에 있어요.</li>
+    <li>날아다니는 곤충을 <b>톡 눌러서</b> 잡아요. 한 번에 ${BUG_SPAWN}마리 · 기운 ${BUG_EN} · 하루 ${BUG_DAY}번. 조금 지나면 날아가 버려요.</li>
+    <li>✨ 희귀 · 🌈 전설 곤충은 도망갈 수도 있어요. 잡으면 🌻 씨앗, 처음 잡은 곤충은 🪙 코인 보너스!</li>
+    <li>☀️ 낮(나비 · 벌) · 🌙 밤(장수풍뎅이 · 반딧불이) · 계절(매미 여름, 고추잠자리 가을, 눈꽃 벌레 겨울)마다 나오는 곤충이 달라요.</li>
+    <li>📖 <b>곤충 도감</b>(☰ 메뉴 → 📖 도감 · 🏛 박물관)에서 모은 곤충을 보고, 6 · 12 · 18종을 모으면 보상을 받아요.</li></ul>`],
+  ["bus", "🚏 버스 여행", () => `<ul>
+    <li>🏙 도시 <b>🚏 버스 정류장</b>에서 여행을 떠나요. 왕복 🌻${BUS_FARE}.</li>
+    <li>🎣 <b>낚시 여행</b>: 🌊 바다 마을 · 🌲 숲 계곡 — 거기서만 잡히는 물고기 6종씩 (전설 물고기도!)</li>
+    <li>🦋 <b>곤충 채집 여행</b>: 🦋 꽃나비 숲 — 곤충 18종. 숲에 있는 30분 동안은 버스비 없이 다시 채집할 수 있어요.</li>
+    <li>🤒 감기에 걸리면 여행을 갈 수 없어요. 🏥 동물병원부터 가요.</li></ul>`],
+  ["season", "🎫 시즌 패스 · 알바", () => `<ul>
+    <li>🎫 <b>시즌 패스</b>(무료)는 매달 1일에 새로 시작해요. 밥 주기 · 낚시 · 곤충 채집 · 알바 · 출석 등을 하면 ⭐ 별이 쌓여요.</li>
+    <li>별 ${SP_TIER}개마다 1단계 · 모두 ${SP_N}단계예요. 하루에 별은 최대 ${SP_DAYCAP}개까지 모을 수 있어요.</li>
+    <li>단계마다 🪙 · 🌻 보상, ${SP_N}단계엔 <b>그달 한정 옷</b>! 받지 않은 보상은 그달 안에 받아야 해요.</li>
+    <li>💼 <b>알바</b>: 🏙 도시 → 💼 알바 구인소. 빵집 · 카페 · 수산시장 · 경찰 · 소방 · 군인 알바로 🪙 코인을 벌어요 (하루 ${JOB_DAY}번 · 기운 사용).</li>
+    <li>알바 가는 동안 아이는 집에 없어요. 앱을 꺼도 시간은 흘러가요. 끝나면 우리 집 쪽지를 눌러 알바비를 받아요.</li>
+    <li>👮 경찰 · 🚒 소방 · 🪖 군인 알바는 그 직업 옷 세트를 입고 가면 알바비 <b>+50%</b>!</li></ul>`],
+  ["money", "💰 코인 · 씨앗", () => `<ul>
+    <li>🌻 <b>씨앗</b>: 밥 · 간식 · 미니게임 · 낚싯대 같은 돌보기에 써요. 미니게임 · 출석 · 미션 · 텃밭 등으로 벌어요.</li>
+    <li>🪙 <b>코인</b>: 가구 · 옷 · 특별 아이템 같은 꾸미기에 써요. 물고기 팔기 · 알바 · 주민 의뢰 · 출석 · 시즌 패스로 벌어요.</li>
+    <li>🏦 <b>은행</b>(🏙 도시)에서 씨앗 ↔ 코인을 바꿀 수 있어요 (씨앗 → 코인은 하루 한도가 있어요).</li>
+    <li>💰 <b>내역</b>: 위쪽 🌻 · 🪙 칩을 누르면 최근 14일 동안 어디서 벌고 어디에 썼는지 그래프로 볼 수 있어요.</li></ul>`],
   ["plaza", "🏞 광장 · 채널", () => `<ul>
     <li>광장 · 도시 · 낚시터는 <b>채널</b>로 나뉘어 있어요 (한 채널 ${CH_MAX}명). 친구가 있는 채널로 먼저 들어가요.</li>
     <li>위쪽 <b>📍 n채널 ▾</b>을 누르면 채널별 인원과 친구를 보고 옮길 수 있어요.</li>
@@ -646,9 +672,11 @@ const HELP = [
     <li>☕ 카페에 앉으면 기운이 천천히 차요. 🎠 그네, ⛄ 겨울 눈사람 만들기, 📋 광장 미션도 있어요.</li>
     <li>🐹 운영자도 가끔 광장에 놀러 와요. 모두가 즐겁게 놀 수 있게 살펴보기도 해요.</li></ul>`],
   ["city", "🏙 도시", () => `<ul>
-    <li>📸 사진관 · 🛋 가구점 · 🎀 옷가게 · 🛒 씨앗 마트 · 🍪 간식 가게 · 🎣 낚시 용품점 · 🏛 박물관 · 📮 우체국 · 🎰 오락실 · 🚏 버스 정류장이 있어요.</li>
+    <li>📸 사진관 · 🛋 가구점 · 🎀 옷가게 · 🛒 씨앗 마트 · 🍪 간식 가게 · 🎣 낚시 용품점 · 🏛 박물관 · 📮 우체국 · 💼 알바 구인소 · 🏦 은행 · 🏘 주민센터 · 🎰 오락실 · 🚏 버스 정류장이 있어요.</li>
     <li>📮 <b>우체국</b>: 🎉 이벤트 · 📬 선물함 · 📒 방명록 · 🙋 문의 게시판 · 🐛 버그 제보 · 📖 도움말</li>
-    <li>🏛 <b>박물관</b>: 🏆 업적 도감 · 🐟 전체 물고기 도감</li></ul>`],
+    <li>🏛 <b>박물관</b>: 🏆 업적 도감 · 🐟 전체 물고기 도감 · 🦋 곤충 도감</li>
+    <li>💼 <b>알바 구인소</b>: 알바하고 🪙 코인 벌기 · 🏦 <b>은행</b>: 씨앗 ↔ 코인 · 🏘 <b>주민센터</b>: 주민 의뢰 · 이야기 · 마을 투표</li>
+    <li>🚏 <b>버스 정류장</b>: 🎣 낚시 여행(바다 · 숲 계곡) · 🦋 곤충 채집 여행(꽃나비 숲)</li></ul>`],
   ["friend", "👫 친구", () => `<ul>
     <li>랭킹 옆 <b>➕ 친구 추가</b>에서 내 친구 코드(6자리)를 보내거나, 친구 코드를 입력해 신청할 수 있어요. 상대가 수락하면 친구가 돼요 (최대 ${FRIEND_MAX}명).</li>
     <li>광장 · 랭킹 · 친구 집에서도 바로 <b>👫 친구 신청</b>을 보낼 수 있어요.</li>
@@ -3367,12 +3395,14 @@ function startGameK(k) {
     const can = !S.sleeping && !S.sick && S.energy >= g.cost;
     openModal(`${g.i} ${g.n}`, `<div class="gStart"><div class="gsIco">${g.i}</div><p>${esc(g.d)}</p>
       <p class="gsCost">⚡ 기운 <b>-${g.cost}</b> · 지금 기운 <b class="${can ? "" : "lo"}">${Math.floor(S.energy)}</b>${isSecond() ? " · 🐹 둘째라 보상 50%" : ""}</p>
-      <div class="mrow"><button class="ghost" id="gsBack">← 다른 게임</button><button class="go big" id="gsGo" ${can ? "" : "disabled"}>▶ 시작하기</button></div></div>`);
+      <div class="mrow"><button class="ghost" id="gsBack">← 다른 게임</button>${GAME_HOW[k] ? gdBtn("g_" + k) : ""}<button class="go big" id="gsGo" ${can ? "" : "disabled"}>▶ 시작하기</button></div></div>`);
+    if (GAME_HOW[k]) guideOnce("g_" + k);
     $("gsBack").onclick = () => openGames();
     $("gsGo").onclick = () => { gameOk = k; startGameK(k); gameOk = null; };
     setTimeout(() => $("gsGo")?.focus({ preventScroll: true }), 50);
     return;
   }
+  if (["explore", "chest", "quiz"].includes(k)) guideOnce("g_" + k);   // v55-5 기운 안 드는 놀이도 처음 한 번
   if (k === "explore") { lastGame = null; return openExplore(); }
   if (k === "chest") return gChest();
   if (k === "cal") return openCal();
@@ -4847,6 +4877,10 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v55-5", items: [
+    "📘 처음 하는 놀이는 그림 가이드가 한 번 떠요 (🎣 낚시 · 🦋 곤충 채집 · 🎮 미니게임 14가지) · ❓ 버튼으로 언제든 다시 보기",
+    "📖 도움말에 새 장: 🦋 곤충 채집 · 🚏 버스 여행 · 🎫 시즌 패스 · 알바 · 💰 코인 · 씨앗 (도시 · 낚시 · 미니게임 장도 최신으로)",
+  ] },
   { v: "v55-4", items: [
     "🚏 버스 정류장을 🎣 낚시 여행 · 🦋 곤충 채집 여행으로 나눴어요 · 곤충은 새 여행지 🦋 꽃나비 숲에서!",
   ] },
@@ -5113,7 +5147,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v55-4";
+const APP_VERSION = "v55-5";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -6600,6 +6634,67 @@ function initTabBar() {
 }
 
 /* =========================================================
+   v55-5 📘 처음 한 번만 뜨는 그림 가이드 (낚시 · 곤충 채집 · 미니게임) · ❓ 버튼으로 다시 보기
+   ========================================================= */
+const GAME_HOW = {
+  timing: ["🎡", ["바늘이 쳇바퀴 둘레를 빙글빙글 돌아요", "바늘이 <b>초록 칸</b>에 왔을 때 딱 한 번 눌러요 (스페이스도 OK)", "3판 중에 많이 맞힐수록 씨앗 UP"]],
+  memory: ["🃏", ["카드 12장이 뒤집혀 있어요", "두 장씩 눌러서 <b>같은 그림</b>을 찾아요", "적게 뒤집을수록 보상이 커져요"]],
+  catch:  ["🌻", ["위에서 씨앗이 떨어져요", "<b>← →</b> (또는 화면 양쪽 누르기)로 햄찌를 움직여 받아요", "🪨 돌멩이는 피해요! 20초 동안"]],
+  maze:   ["🧀", ["미로 어딘가에 간식이 있어요", "<b>방향키 / WASD</b> (폰은 화면 버튼)로 움직여요", "빨리 도착하면 보너스!"]],
+  simon:  ["🥕", ["간식들이 순서대로 반짝여요", "반짝인 <b>순서 그대로</b> 눌러요", "맞힐 때마다 순서가 하나씩 길어져요"]],
+  spot:   ["🔍", ["두 방 그림이 나란히 보여요", "<b>다른 곳 3개</b>를 찾아서 눌러요", "60초 안에 다 찾으면 성공"]],
+  stack:  ["🗼", ["씨앗이 좌우로 움직여요", "<b>딱 맞을 때</b> 눌러서 떨어뜨려요 (스페이스도 OK)", "빗나간 부분은 잘려요 · 높이 쌓을수록 보상 UP"]],
+  cups:   ["🥤", ["컵 하나에 씨앗이 숨어요", "컵이 섞이는 걸 <b>눈으로 따라가요</b>", "씨앗이 든 컵을 눌러요 × 3판"]],
+  rps:    ["✊", ["우리 아이랑 가위바위보!", "가위 · 바위 · 보 중 하나를 골라요", "3판 2선승 · 성격마다 자주 내는 손이 있어요"]],
+  count:  ["🧮", ["씨앗이 <b>잠깐만</b> 보여요", "몇 개였는지 골라요", "판마다 점점 많아져요 × 3판"]],
+  puzzle: ["🧩", ["우리 아이 그림이 9조각으로 섞여 있어요", "<b>두 칸</b>을 차례로 누르면 자리가 바뀌어요", "적게 바꿀수록 보상 UP"]],
+  quiz:   ["⭕", ["하루 3문제 동물 상식 OX", "O 또는 X를 골라요", "맞힐 때마다 씨앗 2개 · 틀려도 설명을 알려줘요"]],
+  explore:["🎒", ["아이를 30분~3시간 탐험 보내요", "기다리는 동안 다른 걸 해도 돼요", "돌아오면 씨앗이랑 가끔 아이템을 물어와요"]],
+  chest:  ["🎁", ["상자 3개 중 하나를 골라요", "씨앗 · 경험치 · 가끔 아이템!", "꽝도 있어요 · 하루 몇 번만"]],
+};
+const gdPond = (dip) => `<div class="gdPond"><span class="gdHam">${sprA(S?.breed || "golden", false, S?.acc)}</span><i class="gdRod"></i><i class="gdLine"></i><i class="gdBob${dip ? " dip" : ""}"></i>${dip ? `<b class="gdBang">!</b><span class="gdTap">👆</span>` : ""}</div>`;
+const GUIDES = () => ({                                     // 함수로: 아래쪽 상수(BUG_SPAWN 등)를 쓸 때 읽기
+  fish: { t: "🎣 낚시 하는 법", cards: [
+    { a: () => gdPond(false), h: "① 찌를 던져요", p: `<b>🎣 던지기</b>를 누르면 찌가 물에 둥둥 떠요 · 기운 ${FISH_COST}` },
+    { a: () => gdPond(true), h: "② 쏙! 들어가면 당겨요", p: "찌가 <b>쏙 들어가는 순간 한 번만</b> 눌러요 (클릭 · 스페이스)<br>너무 빨리 누르거나 늦으면 놓쳐요" },
+    { a: () => `<div class="gdRow"><span>🐟</span><span>📖</span><span>💰</span><span>🍳</span></div>`, h: "③ 도감 · 팔기 · 요리", p: "잡은 물고기는 📖 도감에 기록돼요 · 💰 팔면 코인 · 🍳 요리도 할 수 있어요<br>🌊 바다 · 🌲 숲 계곡엔 거기서만 잡히는 물고기가 있어요" },
+  ] },
+  bug: { t: "🦋 곤충 채집 하는 법", cards: [
+    { a: () => `<div class="gdField">${["cabbage", "lady", "bee"].map((k, i) => `<span style="left:${12 + i * 30}%;animation-delay:${i * .3}s">${bugIco(k)}</span>`).join("")}</div>`, h: "① 곤충이 날아다녀요", p: `한 번에 곤충 ${BUG_SPAWN}마리가 하나씩 나타나요 · 기운 ${BUG_EN} · 하루 ${BUG_DAY}번` },
+    { a: () => `<div class="gdField"><span class="still" style="left:40%">${bugIco("swallow")}</span><i class="gdNetDemo"></i><span class="gdTap" style="left:56%;top:58%">👆</span></div>`, h: "② 톡! 눌러서 잡아요", p: "곤충을 바로 눌러요 · 조금 지나면 날아가 버려요<br>✨ 희귀 · 🌈 전설은 <b>도망갈 수도</b> 있어요" },
+    { a: () => `<div class="gdRow"><span>☀️</span><span>🌙</span><span>🍂</span><span>❄️</span></div>`, h: "③ 시간 · 계절마다 달라요", p: "낮엔 나비 · 벌, 밤엔 장수풍뎅이 · 반딧불이<br>계절에만 나오는 곤충도 있어요 · 처음 잡으면 🪙 보너스 · 📖 도감 6 · 12 · 18종 보상" },
+  ] },
+});
+function guideDef(k) {
+  const G = GUIDES(); if (G[k]) return G[k];
+  if (k.startsWith("g_")) { const gk = k.slice(2), g = GAMES.find(x => x.k === gk), h = GAME_HOW[gk]; if (!g || !h) return null;
+    return { t: `${g.i} ${g.n} 하는 법`, cards: [{ a: () => `<div class="gdBig">${h[0]}</div>`, h: g.n, p: `<ol class="gdSteps">${h[1].map(x => `<li>${x}</li>`).join("")}</ol>` }] }; }
+  return null;
+}
+function showGuide(k, force) {
+  if (!S || $("guideOv")) return;
+  const def = guideDef(k); if (!def) return;
+  if (!force && S.gd?.[k]) return;
+  let i = 0; const n = def.cards.length;
+  const el = document.createElement("div"); el.id = "guideOv"; el.className = "guideOv";
+  const done = () => { S.gd = { ...(S.gd || {}), [k]: 1 }; save(); el.classList.add("out"); setTimeout(() => el.remove(), 250); };
+  const paint = () => { const c = def.cards[i];
+    el.innerHTML = `<div class="gdBox" role="dialog" aria-label="${def.t}"><div class="gdHead"><b>${def.t}</b>${n > 1 ? `<span>${i + 1} / ${n}</span>` : ""}</div>
+      <div class="gdArt">${c.a()}</div><h4>${c.h}</h4><div class="gdP">${c.p}</div>
+      ${n > 1 ? `<div class="gdDots">${def.cards.map((_, j) => `<i class="${j === i ? "on" : ""}"></i>`).join("")}</div>` : ""}
+      <div class="mrow">${i < n - 1 ? `<button class="ghost" id="gdSkip">건너뛰기</button><button class="go" id="gdNext">다음 ▶</button>` : `${i > 0 ? `<button class="ghost" id="gdPrev">◀ 이전</button>` : ""}<button class="go" id="gdOk">알겠어요!</button>`}</div>
+      <small class="gdFoot">❓ 버튼을 누르면 언제든 다시 볼 수 있어요</small></div>`;
+    el.querySelectorAll("svg").forEach(v => v.style.width = "100%");
+    if ($("gdSkip")) $("gdSkip").onclick = done; if ($("gdOk")) $("gdOk").onclick = done;
+    if ($("gdNext")) $("gdNext").onclick = () => { i++; paint(); }; if ($("gdPrev")) $("gdPrev").onclick = () => { i--; paint(); };
+  };
+  document.body.appendChild(el); paint();
+}
+const guideOnce = k => setTimeout(() => { if (!$("modal").hidden) showGuide(k); }, 260);
+document.addEventListener("click", e => { const b = e.target.closest("[data-gd]"); if (b) { e.preventDefault(); showGuide(b.dataset.gd, true); } });
+const gdBtn = k => `<button class="ghost gdQ" data-gd="${k}" title="하는 법" aria-label="하는 법 보기">❓</button>`;
+
+/* =========================================================
    v55-2 💰 코인·씨앗 내역 (최근 14일 · 어디서 벌고 어디에 썼는지)
    ========================================================= */
 const LEDGER_SRC = { ...SEED_SRC, job: "💼 알바", tut: "🐣 새내기 미션", bank: "🏦 은행", coin: "🔄 코인으로 바꾸기", exchange: "🔄 씨앗 → 코인", story: "📖 주민 이야기",
@@ -6712,9 +6807,10 @@ function openBugs() {
   openModal("🦋 곤충 채집", `<div class="bugIntro"><div class="bugScene ${night ? "night" : ""}">${["cabbage", "lady", "bee"].map((k, i) => `<span style="left:${18 + i * 28}%;animation-delay:${i * .4}s">${night ? bugIco(["moth", "firefly", "rhino"][i]) : bugIco(k)}</span>`).join("")}</div>
     <p class="bugWhere">🦋 꽃나비 숲 · ${mmss(forestUntil - Date.now())} 더 있을 수 있어요</p><p>${night ? "🌙 밤이라 밤에만 나오는 곤충이 있어요" : "☀️ 낮이라 나비·벌이 많아요"} · 이번 달 지금 만날 수 있는 곤충 <b>${now}종</b></p>
     <p class="mnote">잠자리채로 톡! 눌러서 잡아요 · 한 번에 곤충 ${BUG_SPAWN}마리 · ⚡ 기운 ${BUG_EN} · 오늘 <b>${bugLeft()}번</b> 남음<br>희귀·전설은 도망갈 수도 있어요 · 처음 잡은 곤충은 🪙 보너스!</p>
-    <div class="mrow"><button class="ghost" id="bugDex">📖 곤충 도감 ${got}/${Object.keys(BUGS).length}</button><button class="go big" id="bugGo" ${bugLeft() && !S.sleeping ? "" : "disabled"}>${S.sleeping ? "💤 자는 중" : bugLeft() ? "🥅 채집하러 가기" : "오늘은 끝!"}</button></div></div>`);
+    <div class="mrow"><button class="ghost" id="bugDex">📖 곤충 도감 ${got}/${Object.keys(BUGS).length}</button>${gdBtn("bug")}<button class="go big" id="bugGo" ${bugLeft() && !S.sleeping ? "" : "disabled"}>${S.sleeping ? "💤 자는 중" : bugLeft() ? "🥅 채집하러 가기" : "오늘은 끝!"}</button></div></div>`);
   $("bugDex").onclick = () => openBugDex();
   $("bugGo").onclick = bugStart;
+  guideOnce("bug");
 }
 function bugStart() {
   if (!bugLeft() || S.sleeping) return;
@@ -7023,7 +7119,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 55.4;
+const APP_BUILD = 55.5;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -7523,6 +7619,7 @@ function sellJunk() {
 }
 function openFishing(tab = "fish") {
   if (!S) return;
+  if (tab === "fish" && (!fishOnly || fishOnly.includes("fish"))) guideOnce("fish");   // v55-5 처음 한 번 가이드
   if (fishOnly && !fishOnly.includes(tab)) tab = fishOnly[0];
   fishBag();
   const tok = { on: true }; let st = "idle", timer = 0, cur = tab;
@@ -7578,7 +7675,7 @@ function openFishing(tab = "fish") {
       <p class="fiWith" id="fiWith"></p>
       <div class="fiStat"><span>⚡ 내 기운 <b id="fiEn">${Math.floor(S.energy)}</b> / 100</span><span>던지기 ${FISH_COST}씩 · 앞으로 <b id="fiLeft">${Math.floor(S.energy / FISH_COST)}</b>번</span></div>
       <p class="tMsg" id="fiMsg">어디 던져볼까? 🎣</p>
-      <div class="mrow"><button class="go big" id="fiBtn">🎣 던지기</button></div>
+      <div class="mrow"><button class="go big" id="fiBtn">🎣 던지기</button>${gdBtn("fish")}</div>
       ${cupKey() ? `<button class="fiCup" id="fiCup">🏆 주말 낚시 대회 중! 내 점수 <b>${cupPt(cupKey())}점</b> · 순위 보기 →</button>` : ""}
       <p class="fiWeek">🏆 이번 주 대어: ${bf ? `<b>${bf.n}</b> (${bf.r}) · 랭킹 🎣 대어 탭에 올라가 있어!` : "아직 없어 · 희귀한 걸 낚을수록 높은 순위!"}</p>`;
   }
