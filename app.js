@@ -214,7 +214,7 @@ function openDeleteAccount() {
 const FRIEND_MAX = 100, CH_MAX = 30;
 const OG_CUT = new Date("2026-12-11T00:00:00+09:00").getTime();   // v40: v38 배포일(12/11) 전에 입양한 원래 친구들만 서로 자동 친구 (새로 가입한 사람은 X)
 const OG_END = new Date("2027-01-31T00:00:00+09:00").getTime();   // 자동 친구 맺기는 이때까지만 (늦게 업데이트한 친구도 잡히게)
-const PUB_DROP = ["cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
+const PUB_DROP = ["opc", "cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
 let lastPubJ = "", devRows = [], topRows = [], topAt = 0, rScope = "friend";
 let friendRows = new Map(), chRows = new Map(), friendUnsubs = [], friendKey = "", chUnsub = null, chCur = 0, chBusy = false, chScan = null;
 let freqIn = [], freqOut = [], freqUnsubs = [], mineUnsub = null, socialOn = false, freqInit = false;
@@ -3774,7 +3774,7 @@ function startGame() {
   try { initTabBar(); } catch (e) { console.error(e); }
   setTimeout(() => loadPolls(), 4000); setInterval(() => loadPolls(), 6e5);
   if (!S.agree && pendingAgree) S.agree = pendingAgree;    // v37 약관 동의 기록
-  S.friends ??= []; setTimeout(initSocial, 600);           // v38 친구 코드 · 친구 목록 · 채널
+  S.friends ??= []; setTimeout(initSocial, 600); setTimeout(listenOpc, 2500);   // v56-3 🏆 운영자 대회           // v38 친구 코드 · 친구 목록 · 채널
   S.owned ??= [...(S.deco || [])]; S.pos ??= {}; S.acc ??= {}; S.accOwned ??= []; S.cage ??= 1;   // v8 이전 데이터 호환
   S.badges ??= 0; S.themes ??= []; S.wall ??= "basic"; S.floor ??= "basic"; S.seen = Date.now(); ensureMissions();
   $("badgeChip").hidden = false;
@@ -4924,6 +4924,9 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v56-3", items: [
+    "🏆 깜짝 대회! 운영자가 여는 낚시 · 곤충 대회가 생겼어요 (예: 광장 연못에서 전설 물고기를 제일 먼저 잡기) · 우승하면 📬 선물함으로 보상 · 🔔 알림에서 확인",
+  ] },
   { v: "v56", items: [
     "🦋 곤충 업데이트! 🏙 도시 → 🚏 버스 정류장 → 🦋 꽃나비 숲에서 잠자리채로 톡! 곤충 18종 (낮 · 밤 · 계절마다 달라요) · 처음 잡으면 🪙 보너스",
     "📖 곤충 도감 (☰ 메뉴 → 📖 도감 · 🏛 박물관) · 6 · 12 · 18종 모으면 보상",
@@ -5200,7 +5203,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56";
+const APP_VERSION = "v56-3";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5258,7 +5261,7 @@ const petEmo = k => ({ frog: "🐸", hedgehog: "🦔", sugar: "🐿️", guinea:
 // v48-2: 개발자 메뉴 정리 → 📊 운영 / 👀 미리보기(데이터 안 바뀜) / 🧪 테스트(내 데이터 바뀜) 탭
 let devTab = "ops";
 const DEV_OPS = [["dash", "📊", "대시보드 · 백업 복원"], ["gift", "📬", "선물 · 복원 보내기"], ["giftlog", "📜", "보낸 기록"], ["asks", "🙋", "문의 게시판"], ["reports", "🚨", "신고 관리"],
-  ["events", "🎉", "이벤트"], ["contest", "🎨", "콘테스트"], ["notice", "📢", "실시간 공지"], ["maint", "🛠", "서버 점검"], ["ghostlog", "👻", "그림자 기록"], ["pubfill", "🌍", "공개 요약 채우기"], ["polls", "🗳", "투표 관리"]];
+  ["events", "🎉", "이벤트"], ["contest", "🎨", "콘테스트"], ["notice", "📢", "실시간 공지"], ["maint", "🛠", "서버 점검"], ["ghostlog", "👻", "그림자 기록"], ["pubfill", "🌍", "공개 요약 채우기"], ["polls", "🗳", "투표 관리"], ["opcup", "🏆", "대회 열기"]];
 const DEV_PREV = [["coinask", "🪙", "코인 바꾸기 팝업"], ["tutprev", "🐣", "새내기 7일 미션"], ["chlog", "🆕", "업데이트 소식"], ["prologue", "🎬", "프롤로그"], ["update", "🔄", "새 버전 알림"], ["review", "⭐", "리뷰 요청"], ["back", "💝", "복귀 보상"], ["force", "📲", "강제 업데이트"]];
 function openDev() {
   if (!S) { toast("먼저 입양부터 해줘"); return; }
@@ -5284,6 +5287,7 @@ function openDev() {
     if (t === "coin") addCoins(50, "dev");
     if (t === "tutprev") { openTutPreview(); return; }
     if (t === "polls") { openPollAdmin(); return; }
+    if (t === "opcup") { openOpcAdmin(); return; }
     if (t === "full" || t === "low") BARS.forEach(([k]) => S[k] = t === "full" ? 100 : 15);
     if (t === "sleep") { S.sleeping = !S.sleeping; S.last = Date.now(); }
     if (t === "trait") { const ks = Object.keys(TRAITS); S.trait = ks[(ks.indexOf(S.trait) + 1) % ks.length]; }
@@ -6926,7 +6930,7 @@ function bugStart() {
     done = true; cancelAnimationFrame(raf);
     S.bugs = S.bugs || {}; let seeds = 0, coins = 0; const fresh = [];
     let cupPt = 0; const bag = bugBag();
-    for (const k of caught) { const b = BUGS[k], nw = !S.bugs[k]; if (nw) { fresh.push(k); coins += BUG_NEW[b.r]; } S.bugs[k] = (S.bugs[k] || 0) + 1; bag[k] = (bag[k] || 0) + 1; seeds += BUG_SEED[b.r]; cupPt += bugCupAdd(k, nw); }
+    for (const k of caught) { const b = BUGS[k], nw = !S.bugs[k]; if (nw) { fresh.push(k); coins += BUG_NEW[b.r]; } S.bugs[k] = (S.bugs[k] || 0) + 1; bag[k] = (bag[k] || 0) + 1; seeds += BUG_SEED[b.r]; cupPt += bugCupAdd(k, nw); try { opcHit("bug", b.r); } catch (e) { } }
     if (seeds) addSeeds(seeds, "bug"); if (coins) addCoins(coins, "bug");
     if (caught.length) { tut("bug", caught.length); gain(careXp(4 + caught.length)); addLog(`🦋 곤충 채집: ${caught.map(k => BUGS[k].n).join(", ")}${fresh.length ? ` · 새 곤충 ${fresh.length}종!` : ""}`); }
     save(true); render();
@@ -6955,6 +6959,168 @@ function openBugDex() {
   $("mBody").querySelectorAll("[data-bm]").forEach(b => b.onclick = () => { const n = +b.dataset.bm, rw = BUG_MS.find(x => x[0] === n)?.[1]; if (!rw || (S.bugMs || []).includes(n)) return; S.bugMs = [...(S.bugMs || []), n]; applyGift(rw, "bug"); addLog(`📖 곤충 도감 ${n}종 달성 보상!`); save(true); render(); openBugDex(); });
   $("bugGo2").onclick = () => openBugs(); $("bugBag3").onclick = () => openBugBag();
 }
+
+/* =========================================================
+   v56-3 🏆 운영자 대회: 개발자 탭에서 직접 열기 (낚시 · 곤충)
+   - 먼저 잡기(전설 · 희귀 이상): 조건을 채운 사람이 자리(1~3등)를 직접 차지 → 내 선물함에 보상 (자동, 운영자가 없어도 됨)
+   - 많이 잡기 · 점수: 기간이 끝나면 운영자 앱이 순위대로 자리 + 선물함 보상 (운영자가 접속하면 자동으로 확정)
+   opcup/{cid} · opcup/{cid}/e/{uid} (내 기록) · opcup/{cid}/win/{1|2|3} (우승 자리)
+   ========================================================= */
+const OPC_LOC = { plaza: "🏞 광장 연못", pond: "🏞 연못 (광장 · 오락실 · 미니게임)", sea: "🌊 바다 마을", forest: "🌲 숲 계곡", any: "🎣 아무 낚시터", bugwood: "🦋 꽃나비 숲" };
+const OPC_GOAL = { legend: "🌟 전설을 제일 먼저 잡기", rare: "✨ 희귀 이상을 제일 먼저 잡기", most: "🔢 가장 많이 잡기", score: "🏅 점수 높은 순 (흔함 1 · 희귀 4 · 전설 12)" };
+const OPC_PRESET = [
+  { n: "🏞 광장 연못 · 전설 먼저", kind: "fish", loc: "plaza", goal: "legend", coins: 100, winners: 1 },
+  { n: "🎣 낚시 · 많이 잡기", kind: "fish", loc: "any", goal: "most", coins: 60, winners: 3 },
+  { n: "🦋 곤충 · 전설 먼저", kind: "bug", loc: "bugwood", goal: "legend", coins: 100, winners: 1 },
+  { n: "🦋 곤충 · 점수", kind: "bug", loc: "bugwood", goal: "score", coins: 60, winners: 3 },
+];
+const opcTitle = c => `${c.dayN ? c.dayN + " " : ""}${OPC_LOC[c.loc].replace(/ \(.*\)/, "")} ${c.kind === "bug" ? "곤충 채집" : "낚시"} 대회`;
+const opcRwTxt = r => [r?.coins ? `🪙 ${r.coins}` : "", r?.seeds ? `🌻 ${r.seeds}` : ""].filter(Boolean).join(" · ");
+const opcAuto = c => `${opcTitle(c)} 개최했습니다~! ${c.goal === "legend" ? `${c.kind === "bug" ? "전설 곤충" : "전설 물고기"}를 제일 빨리 잡은 사람` : c.goal === "rare" ? "희귀 이상을 제일 빨리 잡은 사람" : c.goal === "most" ? "가장 많이 잡은 사람" : "점수가 가장 높은 사람"}${c.winners > 1 ? ` ${c.winners}명` : ""}에게는 ${opcRwTxt(c.reward)} 보상 드립니다!`;
+let opcList = [], opcUnsub = null;
+const opcLive = c => c.on && Date.now() >= c.start && Date.now() <= c.end;
+function listenOpc() {
+  if (opcUnsub || !uid) return;
+  opcUnsub = onSnapshot(query(collection(db, "opcup"), where("on", "==", true)), q => {
+    const was = new Set(opcList.map(c => c.id));
+    opcList = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.start - a.start);
+    let seen = []; try { seen = JSON.parse(localStorage.getItem("opcSeen") || "[]"); } catch (e) { }
+    for (const c of opcList) if (opcLive(c) && !was.has(c.id) && !seen.includes(c.id)) { setTimeout(() => toast(`🏆 ${c.title} 시작! 🔔 알림에서 확인해요`), 1200); seen.push(c.id); }
+    try { localStorage.setItem("opcSeen", JSON.stringify(seen.slice(-30))); } catch (e) { }
+    try { paintBell(); } catch (e) { }
+    if (isDev()) setTimeout(opcFinalizeEnded, 3000);
+  }, () => { });
+}
+const opcMatch = (c, kind) => {
+  if (!opcLive(c) || c.kind !== kind) return false;
+  if (kind === "bug") return true;
+  if (c.loc === "any") return true;
+  if (c.loc === "plaza") return plazaOn && fishLoc === "pond";
+  return c.loc === fishLoc;
+};
+const OPC_PT = { "흔함": 1, "희귀": 4, "전설": 12, "꽝": 0 };
+let opcWon = {};
+function opcHit(kind, r) {                                    // 물고기/곤충 잡을 때마다
+  if (!S || !uid || r === "꽝") return "";
+  let out = "";
+  for (const c of opcList.filter(x => opcMatch(x, kind))) {
+    const my = S.opc?.[c.id] || { n: 0, pt: 0 };
+    const nx = { n: my.n + 1, pt: my.pt + (OPC_PT[r] || 0) };
+    S.opc = { ...Object.fromEntries(Object.entries(S.opc || {}).filter(([k]) => opcList.some(x => x.id === k))), [c.id]: nx };
+    setDoc(doc(db, "opcup", c.id, "e", uid), { n: nx.n, pt: nx.pt, owner: String(S.owner || "").slice(0, 10), name: String(S.name || "").slice(0, 12), breed: S.breed, t: Date.now() }).catch(e => console.warn("opc e", e));
+    if ((c.goal === "legend" && r === "전설") || (c.goal === "rare" && (r === "희귀" || r === "전설"))) opcClaim(c);
+    out = ` · 🏆 ${c.title}${c.goal === "score" ? ` +${OPC_PT[r]}점` : c.goal === "most" ? ` ${nx.n}마리` : ""}`;
+  }
+  return out;
+}
+async function opcClaim(c) {
+  if (opcWon[c.id]) return; opcWon[c.id] = true;
+  try {
+    for (let i = 1; i <= (c.winners || 1); i++) {
+      const ref = doc(db, "opcup", c.id, "win", String(i)), w = await getDoc(ref);
+      if (w.exists()) { if (w.data().u === uid) return; continue; }
+      try {
+        await setDoc(ref, { u: uid, owner: String(S.owner || "").slice(0, 10), name: String(S.name || "").slice(0, 12), breed: S.breed, t: serverTimestamp() });
+      } catch (e) { continue; }                                // 다른 사람이 먼저 차지 → 다음 자리
+      await setDoc(doc(db, "hamsters", uid, "mail", "opc_" + c.id), { from: OP_NAME, kind: "opcup", cid: c.id, slot: String(i), msg: `🏆 ${c.title} ${c.winners > 1 ? i + "등 " : "우승 "}보상입니다! 축하해요 🎉`.slice(0, 200), items: c.reward || {}, t: Date.now(), claimed: false });
+      addLog(`🏆 ${c.title} ${c.winners > 1 ? i + "등" : "우승"}! 선물함을 확인해요`);
+      setTimeout(() => { setMood("shock", 1500); toast(`🏆 ${c.title} ${c.winners > 1 ? i + "등" : "우승"}! 📬 선물함에 보상이 왔어요`); }, 900);
+      return;
+    }
+  } catch (e) { console.warn("opc claim", e); opcWon[c.id] = false; }
+}
+async function opcWins(c) { const out = []; for (let i = 1; i <= (c.winners || 1); i++) { try { const w = await getDoc(doc(db, "opcup", c.id, "win", String(i))); if (w.exists()) out.push({ slot: i, ...w.data() }); } catch (e) { } } return out; }
+async function opcTop(c, n = 10) { try { const q = await getDocs(query(collection(db, "opcup", c.id, "e"), orderBy(c.goal === "most" ? "n" : "pt", "desc"), limit(n))); return q.docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { return []; } }
+const opcLeft = c => { const m = Math.max(0, Math.round((c.end - Date.now()) / 6e4)); return m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`; };
+async function openOpc(cid) {
+  const list = cid ? opcList.filter(c => c.id === cid) : opcList.filter(opcLive);
+  if (!list.length) { openModal("🏆 대회", emptyArt("지금 열린 대회가 없어요 · 운영자가 대회를 열면 🔔 알림으로 알려줘요")); return; }
+  openModal("🏆 진행 중인 대회", `<div id="opcBox"><p class="mnote">불러오는 중…</p></div>`);
+  const html = [];
+  for (const c of list) {
+    const wins = await opcWins(c), first = c.goal === "legend" || c.goal === "rare", top = first ? [] : await opcTop(c), my = S.opc?.[c.id];
+    const full = first && wins.length >= (c.winners || 1);
+    html.push(`<div class="opcCard"><h4>🏆 ${esc(c.title)}</h4><p>${esc(c.msg || "")}</p>
+      <div class="opcMeta"><span>📍 ${OPC_LOC[c.loc]}</span><span>🎯 ${OPC_GOAL[c.goal]}</span><span>🎁 ${c.winners > 1 ? `${c.winners}명 · ` : ""}${opcRwTxt(c.reward)}</span><span>⏰ ${full ? "마감!" : opcLive(c) ? `${opcLeft(c)} 남음` : "끝"}</span></div>
+      ${first ? `<ol class="opcWin">${Array.from({ length: c.winners || 1 }, (_, i) => { const w = wins.find(x => x.slot === i + 1); return `<li>${["🥇", "🥈", "🥉"][i]} ${w ? `<b>${esc(w.owner || "")}네 ${esc(w.name || "")}</b>${w.u === uid ? " (나!)" : ""}` : `<span class="soft">아직 비어 있어요</span>`}</li>`; }).join("")}</ol>`
+        : `<ol class="opcWin">${top.length ? top.map((e, i) => `<li>${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1} <b>${esc(e.owner || "")}네 ${esc(e.name || "")}</b> · ${c.goal === "most" ? `${e.n}마리` : `${e.pt}점`}${e.id === uid ? " (나!)" : ""}</li>`).join("") : `<li class="soft">아직 기록이 없어요</li>`}</ol>`}
+      ${my ? `<p class="mnote">내 기록: ${my.n}마리 · ${my.pt}점</p>` : ""}
+      ${opcLive(c) && !full ? `<div class="mrow"><button class="go" data-opgo="${c.id}">${c.kind === "bug" ? "🦋 채집하러 가기" : "🎣 낚시하러 가기"}</button></div>` : ""}</div>`);
+  }
+  if (!$("opcBox")) return;
+  $("opcBox").innerHTML = html.join("");
+  $("mBody").querySelectorAll("[data-opgo]").forEach(b => b.onclick = () => { const c = opcList.find(x => x.id === b.dataset.opgo); if (!c) return;
+    if (c.kind === "bug") return openBugs();
+    if (c.loc === "plaza") { closeModal(); if (!plazaOn) openPlaza(); setTimeout(() => toast("🏞 광장 연못을 눌러 낚시해요!"), 600); return; }
+    if (c.loc === "sea" || c.loc === "forest") return openBus();
+    fishLoc = "pond"; fishAt(["fish", "dex"], "🎣 연못 낚시터"); });
+}
+// 운영자: 대회 열기 · 관리
+async function openOpcAdmin(pi = 0) {
+  if (!isDev()) return;
+  const P = OPC_PRESET[pi];
+  let past = []; try { past = (await getDocs(query(collection(db, "opcup"), orderBy("start", "desc"), limit(8)))).docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { }
+  const sel = (id, o, v) => `<select id="${id}">${Object.entries(o).map(([k, n]) => `<option value="${k}" ${k === v ? "selected" : ""}>${n}</option>`).join("")}</select>`;
+  const DUR = { 1: "1시간", 3: "3시간", 6: "6시간", mid: "오늘 밤 12시까지", 24: "24시간", fri: "이번 주 금요일 밤까지" };
+  openModal("🏆 대회 열기 (운영자)", `<p class="mnote">먼저 잡기 대회는 조건을 채운 사람이 <b>자동으로</b> 우승하고 선물함으로 보상을 받아요. 많이 잡기 · 점수 대회는 기간이 끝난 뒤 운영자가 접속하면 자동으로 확정돼요.</p>
+    <div class="chips opcPre">${OPC_PRESET.map((p, i) => `<button class="${i === pi ? "on" : ""}" data-opp="${i}">${p.n}</button>`).join("")}</div>
+    <div class="opcForm">
+      <label>종류 ${sel("opKind", { fish: "🎣 낚시", bug: "🦋 곤충" }, P.kind)}</label>
+      <label>장소 ${sel("opLoc", OPC_LOC, P.loc)}</label>
+      <label>방식 ${sel("opGoal", OPC_GOAL, P.goal)}</label>
+      <label>기간 ${sel("opDur", DUR, "3")}</label>
+      <label>우승자 수 ${sel("opWin", { 1: "1명", 2: "2명", 3: "3명" }, String(P.winners))}</label>
+      <label>🪙 코인 <input id="opCoin" type="number" min="0" max="5000" value="${P.coins}"></label>
+      <label>🌻 씨앗 <input id="opSeed" type="number" min="0" max="5000" value="0"></label>
+      <label class="wide">제목 <input id="opTitle" maxlength="40"></label>
+      <label class="wide">안내 문구 (광장 · 알림에 보여요) <textarea id="opMsg" maxlength="200" rows="3"></textarea></label>
+    </div>
+    <div class="mrow"><button class="go big" id="opOpen">🏆 대회 열기</button></div>
+    <h4 class="setH">최근 대회</h4>
+    <div class="opcPast">${past.length ? past.map(c => `<div><b>${esc(c.title)}</b><small>${new Date(c.start).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" })} · ${OPC_GOAL[c.goal].split(" ")[0]} · ${opcRwTxt(c.reward)} · ${c.done ? "✅ 확정" : opcLive(c) ? "🟢 진행 중" : c.on ? "⏰ 끝남 (확정 전)" : "⏹ 닫힘"}</small>
+      <span>${opcLive(c) ? `<button class="ghost mini" data-opend="${c.id}">끝내기</button>` : ""}${!c.done && Date.now() > c.end && c.on ? `<button class="go mini" data-opfin="${c.id}">결과 확정 · 보상</button>` : ""}<button class="ghost mini" data-opsee="${c.id}">보기</button></span></div>`).join("") : `<p class="mnote">아직 연 대회가 없어</p>`}</div>`);
+  const kindSync = () => { const k = $("opKind").value; [...$("opLoc").options].forEach(o => o.hidden = k === "bug" ? o.value !== "bugwood" : o.value === "bugwood"); if (k === "bug") $("opLoc").value = "bugwood"; else if ($("opLoc").value === "bugwood") $("opLoc").value = "plaza"; };
+  const auto = () => { const c = { kind: $("opKind").value, loc: $("opLoc").value, goal: $("opGoal").value, winners: +$("opWin").value, reward: { coins: +$("opCoin").value || 0, seeds: +$("opSeed").value || 0 } };
+    const wd = new Date().getDay(); c.dayN = wd === 0 || wd === 6 ? "주말" : "평일";
+    $("opTitle").value = opcTitle(c); $("opMsg").value = opcAuto({ ...c, title: $("opTitle").value }); };
+  kindSync(); auto();
+  ["opKind", "opLoc", "opGoal", "opWin", "opCoin", "opSeed"].forEach(id => $(id).addEventListener("change", () => { if (id === "opKind") kindSync(); auto(); }));
+  $("mBody").querySelectorAll("[data-opp]").forEach(b => b.onclick = () => openOpcAdmin(+b.dataset.opp));
+  $("opOpen").onclick = async () => {
+    const d = $("opDur").value, now = Date.now(); let end = now + (+d || 3) * 36e5;
+    if (d === "mid") { const t = new Date(); t.setHours(24, 0, 0, 0); end = t.getTime(); }
+    if (d === "fri") { const t = new Date(); t.setDate(t.getDate() + ((5 - t.getDay() + 7) % 7)); t.setHours(24, 0, 0, 0); end = t.getTime(); }
+    const reward = {}; if (+$("opCoin").value > 0) reward.coins = Math.min(5000, +$("opCoin").value); if (+$("opSeed").value > 0) reward.seeds = Math.min(5000, +$("opSeed").value);
+    if (!reward.coins && !reward.seeds) { toast("보상을 넣어줘"); return; }
+    const c = { title: $("opTitle").value.trim().slice(0, 40) || "햄찌 대회", msg: $("opMsg").value.trim().slice(0, 200), kind: $("opKind").value, loc: $("opLoc").value, goal: $("opGoal").value, winners: +$("opWin").value, reward, start: now, end, on: true, done: false };
+    if (!confirm(`${c.title}\n${c.msg}\n\n${new Date(end).toLocaleString("ko-KR")}까지 · 열까?`)) return;
+    try { await addDoc(collection(db, "opcup"), c); toast("🏆 대회를 열었어! 모두에게 알림이 가"); openOpcAdmin(pi); }
+    catch (e) { console.error(e); toast("실패… Firestore 규칙(opcup)을 확인해줘"); }
+  };
+  $("mBody").querySelectorAll("[data-opend]").forEach(b => b.onclick = async () => { if (!confirm("지금 끝낼까?")) return; try { await updateDoc(doc(db, "opcup", b.dataset.opend), { end: Date.now() - 1000 }); toast("⏹ 끝냈어"); openOpcAdmin(pi); } catch (e) { toast("실패"); } });
+  $("mBody").querySelectorAll("[data-opfin]").forEach(b => b.onclick = async () => { const c = past.find(x => x.id === b.dataset.opfin); await opcFinalize(c, true); openOpcAdmin(pi); });
+  $("mBody").querySelectorAll("[data-opsee]").forEach(b => b.onclick = async () => { const c = past.find(x => x.id === b.dataset.opsee); if (!opcList.some(x => x.id === c.id)) opcList.push(c); openOpc(c.id); });
+}
+// 끝난 대회 확정: 먼저 잡기 → 닫기만 · 많이/점수 → 순위대로 자리 + 선물함
+async function opcFinalize(c, loud) {
+  if (!isDev() || !c || c.done || Date.now() <= c.end) return;
+  try {
+    let n = 0;
+    if (c.goal === "most" || c.goal === "score") {
+      const top = (await opcTop(c, c.winners || 1)).filter(e => (c.goal === "most" ? e.n : e.pt) > 0);
+      for (const [i, e] of top.entries()) {
+        const slot = String(i + 1);
+        await setDoc(doc(db, "opcup", c.id, "win", slot), { u: e.id, owner: e.owner || "", name: e.name || "", breed: e.breed || "golden", t: serverTimestamp() });
+        await setDoc(doc(db, "hamsters", e.id, "mail", "opc_" + c.id), { from: OP_NAME, kind: "opcup", cid: c.id, slot, msg: `🏆 ${c.title} ${c.winners > 1 ? slot + "등 " : "우승 "}보상입니다! 축하해요 🎉`.slice(0, 200), items: c.reward || {}, t: Date.now(), claimed: false });
+        n++;
+      }
+      logGift("gift", top.map(e => ({ id: e.id, owner: e.owner || "", name: e.name || "" })), `🏆 ${c.title} 보상`, c.reward || {});
+    }
+    await updateDoc(doc(db, "opcup", c.id), { done: true, on: false });
+    if (loud) toast(`✅ ${c.title} 확정${n ? ` · ${n}명에게 보상 보냄` : ""}`);
+  } catch (e) { console.error("opc fin", e); if (loud) toast("확정 실패… 규칙을 확인해줘"); }
+}
+async function opcFinalizeEnded() { for (const c of opcList.filter(c => c.on && !c.done && Date.now() > c.end)) await opcFinalize(c, false); }
 
 /* =========================================================
    v56 🦋 곤충 업데이트 2: 🫙 곤충 가방 · 💰 팔기 · 🖼 표본 액자 · 🏆 평일 곤충 채집 대회
@@ -7255,7 +7421,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.2;
+const APP_BUILD = 56.3;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -7641,6 +7807,7 @@ function bellItems() {
   try { const sc = spClaimable(); if (sc) add(sc, "🎫", `시즌 패스 보상 ${sc}개를 받을 수 있어요`, openSeason, sc); } catch (e) { }
   if (jobDone()) add(1, "💼", "알바가 끝났어요! 알바비 받기", openJobs);
   try { if (bugCupClaimable()) add(1, "🏆", "곤충 채집 대회 보상을 받을 수 있어요!", openBugCup); } catch (e) { }
+  try { opcList.filter(opcLive).forEach(c => add(0, "🏆", `${c.title} 진행 중! · ${opcLeft(c)} 남음`, () => openOpc(c.id), 0)); } catch (e) { }
   if (cupClaimable()) add(1, "🏆", "주말 낚시 대회 보상을 받을 수 있어!", openFishCup);
   if (S.wsSeen !== weekKey()) add(1, "🛍", "이번 주 한정 상점이 새로 바뀌었어", openWeekShop);
   if (!calDone()) add(1, "📅", "오늘 출석 도장 아직 안 찍었어", () => openCal());
@@ -7895,7 +8062,7 @@ function openFishing(tab = "fish") {
     if (f.k === "koi") giveBadge("황금 잉어 낚기");
     if (f.k === "sturgeon") giveBadge("철갑상어 낚기");
     if (f.k === "goldsmelt") giveBadge("황금 빙어 낚기");
-    extra += checkDex() + cupAdd(f);
+    extra += checkDex() + cupAdd(f); try { extra += opcHit("fish", f.r); } catch (e) { }
     checkAchAcc();
     if ((S.badges || 0) > b0) extra += ` · 🏅 뱃지 +${S.badges - b0}`;
     addLog(`🎣 ${f.n}${f.r === "꽝" ? "…를 건졌다" : "를 낚았다!"} 🌻+${fs}`);
