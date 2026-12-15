@@ -3097,11 +3097,18 @@ function sizeModal() {
   const m = $("modal"); if (!m || m.hidden) return;
   if (innerWidth > 700) { m.classList.remove("mSmall"); return; }
   // v56-8: 클래스를 뗐다 붙이면 등장 애니메이션이 두 번 돌아서 → 떼지 않고 내용 높이만 재서 정하기
-  const b = $("mBody"), last = b.lastElementChild;
+  const b = $("mBody"), last = b.lastElementChild, fill0 = b.querySelector(".gdGrid, .fillMe");
+  if (fill0) fill0.style.height = "";                        // 늘려둔 칸은 먼저 원래대로 해놓고 재기
   const contentH = last ? last.getBoundingClientRect().bottom - b.getBoundingClientRect().top + b.scrollTop + 24 : 0;
   const need = (m.querySelector(".mhead")?.offsetHeight || 60) + contentH;
-  const small = need < innerHeight * .58 && !$("fiPond") && !$("bugField");
+  // v56-11: 건물 안 고르기 메뉴(주민센터·우체국·낚시 용품점…)·☰ 메뉴는 버튼 수와 상관없이 항상 작은 팝업 → 고른 다음 화면이 전체 화면
+  const isMenu = !!b.querySelector(":scope > .cMenu, :scope > .tbMenuG") && !b.querySelector(".fiPond, #bugField, .gdGrid");
+  const bigPage = !!b.querySelector(".hospList");      // v56-11: 동물병원처럼 꼭 전체 화면이어야 하는 곳
+  const small = bigPage ? false : isMenu ? !fullLock && need < innerHeight * .9 : !fullLock && need < innerHeight * (m.classList.contains("mSmall") ? .75 : .58) && !$("fiPond") && !$("bugField");   // 이미 작은 창이면 글꼴·그림이 늦게 떠서 조금 커져도 그대로 (작은 창→전체 화면 두 번 뜨는 것 막기)
   if (small !== m.classList.contains("mSmall")) m.classList.toggle("mSmall", small);
+  // v56-10: 전체 화면인데 내용이 짧으면 큰 그림 칸(텃밭 등)을 늘려서 아래 빈칸 없이
+  const fill = !small && b.querySelector(".gdGrid, .fillMe");
+  if (fill) { const gap = b.clientHeight - contentH; if (gap > 24) fill.style.height = (fill.classList.contains("fillMe") ? fill.offsetHeight + gap - 6 : Math.min(fill.offsetHeight + gap - 6, fill.offsetHeight * 2.2)) + "px"; }
 }
 addEventListener("resize", () => sizeModal());
 function openModal(title, html) {
@@ -3109,13 +3116,14 @@ function openModal(title, html) {
   if ($("modal").hidden) lastFocus = document.activeElement;
   const fresh = $("modal").hidden || $("mTitle").textContent !== title;   // v43: 새로 연 창은 맨 위부터 (같은 창 다시 그릴 땐 그대로)
   $("mTitle").textContent = title; $("mBody").innerHTML = html;
-  $("modal").classList.toggle("mStay", !$("modal").hidden);       // v56-8 이미 열린 창 안에서 바뀔 땐 다시 튀어나오지 않게
+  $("modal").classList.toggle("mStay", !$("modal").hidden && !fresh);       // v56-8 이미 열린 창 안에서 바뀔 땐 다시 튀어나오지 않게
   $("modal").hidden = false; document.body.classList.add("mOpen"); $("mClose").focus({ preventScroll: true });
   if (fresh) $("mBody").scrollTop = 0;                    // 보이게 한 다음에 올려야 먹혀
   sizeModal(); clearTimeout(sizeModal.t); sizeModal.t = setTimeout(sizeModal, 400);
   navSoon();
 }
-function closeModal() { paid2 = false; shopOnly = fishOnly = null; if (fishLoc !== "pond") { const trip = fishLoc === "sea" || fishLoc === "forest"; fishLoc = "pond"; if (trip && cityOn) setTimeout(() => toast("🚌 도시로 돌아왔어!"), 200); } if (gameCleanup) { gameCleanup(); gameCleanup = null; } $("modal").hidden = true; document.body.classList.remove("mOpen"); lastFocus?.focus?.({ preventScroll: true }); navSoon();   // v46-4: 창 닫을 때 원래 버튼 쪽으로 화면이 튀지 않게
+let fullLock = false;   // v56-11: 고르기 메뉴에서 고른 다음 화면은 전체 화면
+function closeModal() { fullLock = false; paid2 = false; shopOnly = fishOnly = null; if (fishLoc !== "pond") { const trip = fishLoc === "sea" || fishLoc === "forest"; fishLoc = "pond"; if (trip && cityOn) setTimeout(() => toast("🚌 도시로 돌아왔어!"), 200); } if (gameCleanup) { gameCleanup(); gameCleanup = null; } $("modal").hidden = true; document.body.classList.remove("mOpen"); lastFocus?.focus?.({ preventScroll: true }); navSoon();   // v46-4: 창 닫을 때 원래 버튼 쪽으로 화면이 튀지 않게
   if (typeof pendingCL !== "undefined" && pendingCL) { pendingCL = false; setTimeout(openChangelog, 300); } }
 /* v36: 낚시터에서 나갈 땐 한 번 물어보기 */
 function userClose() {
@@ -4939,6 +4947,16 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v56-12", items: [
+    "🚏 버스 정류장 낚시 여행 카드에도 물고기들이 물 위로 퐁퐁 뛰어올라요",
+  ] },
+  { v: "v56-11", items: [
+    "🏙 건물에 들어가면 작은 고르기 창이 먼저 → 고르면 전체 화면으로 (낚시 용품점 · 우체국 · 박물관 · ☰ 메뉴도)",
+    "🏛 박물관 창이 두 번 뜨던 것 고침 · 🏥 동물병원은 전체 화면으로 꽉 차게 · 🚏 버스 정류장 안내 줄바꿈",
+  ] },
+  { v: "v56-10", items: [
+    "🛒 특별 상점 · 🌻 텃밭 화면이 깨져 보이던 것 고침 · 텃밭은 폰 화면에 꽉 차게",
+  ] },
   { v: "v56-7", items: [
     "📱 짧은 알림 · 확인 창은 화면 가운데 작은 팝업으로 (새 버전 알림도 귀엽게)",
     "📱 휴대폰에서는 창이 화면 전체로 열려요 (앱처럼) · 왼쪽 위 ‹ 로 뒤로 가기 · 메뉴 버튼 줄 맞춤",
@@ -5223,7 +5241,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-7";
+const APP_VERSION = "v56-12";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -6676,6 +6694,7 @@ function paintTab() {
 }
 function openMenu() {
   if (!S) return;
+  fullLock = false;
   // v55-3: 묶음별로 정리 (도시 건물에 있는 알바·투표함 등은 도시에서)
   const groups = [
     ["🎮 놀기", [["🎮", "미니게임", openGames], ["🎫", "시즌 패스", () => openSeason()], ["📖", "도감", () => openDexPick()]]],
@@ -6685,7 +6704,7 @@ function openMenu() {
   ];
   const items = groups.flatMap(g => g[1]); let j = 0;
   openModal("☰ 메뉴", `<div class="tbMenuG">${groups.map(([h, list]) => `<h5>${h}</h5><div class="tbMenu">${list.map(([i, n]) => `<button data-mn="${j++}"><span>${i}</span>${n}</button>`).join("")}</div>`).join("")}</div>`);
-  $("mBody").querySelectorAll("[data-mn]").forEach(b => b.onclick = () => items[+b.dataset.mn][2]());
+  $("mBody").querySelectorAll("[data-mn]").forEach(b => b.onclick = () => menuGo(items[+b.dataset.mn][2]));
 }
 function initTabBar() {
   if ($("tabBar")) return;
@@ -6723,41 +6742,41 @@ const GAME_HOW = {
   explore:["🎒", ["아이를 30분~3시간 탐험 보내요", "기다리는 동안 다른 걸 해도 돼요", "돌아오면 씨앗이랑 가끔 아이템을 물어와요"]],
   chest:  ["🎁", ["상자 3개 중 하나를 골라요", "씨앗 · 경험치 · 가끔 아이템!", "꽝도 있어요 · 하루 몇 번만"]],
 };
-const gdPond = (dip) => `<div class="gdPond"><span class="gdHam">${sprA(S?.breed || "golden", false, S?.acc)}</span><i class="gdRod"></i><i class="gdLine"></i><i class="gdBob${dip ? " dip" : ""}"></i>${dip ? `<b class="gdBang">!</b><span class="gdTap">👆</span>` : ""}</div>`;
+const guPond = (dip) => `<div class="guPond"><span class="guHam">${sprA(S?.breed || "golden", false, S?.acc)}</span><i class="guRod"></i><i class="guLine"></i><i class="guBob${dip ? " dip" : ""}"></i>${dip ? `<b class="guBang">!</b><span class="guTap">👆</span>` : ""}</div>`;
 const GUIDES = () => ({                                     // 함수로: 아래쪽 상수(BUG_SPAWN 등)를 쓸 때 읽기
   fish: { t: "🎣 낚시 하는 법", cards: [
-    { a: () => gdPond(false), h: "① 찌를 던져요", p: `<b>🎣 던지기</b>를 누르면 찌가 물에 둥둥 떠요 · 기운 ${FISH_COST}` },
-    { a: () => gdPond(true), h: "② 쏙! 들어가면 당겨요", p: "찌가 <b>쏙 들어가는 순간 한 번만</b> 눌러요 (클릭 · 스페이스)<br>너무 빨리 누르거나 늦으면 놓쳐요" },
-    { a: () => `<div class="gdRow"><span>🐟</span><span>📖</span><span>💰</span><span>🍳</span></div>`, h: "③ 도감 · 팔기 · 요리", p: "잡은 물고기는 📖 도감에 기록돼요 · 💰 팔면 코인 · 🍳 요리도 할 수 있어요<br>🌊 바다 · 🌲 숲 계곡엔 거기서만 잡히는 물고기가 있어요" },
+    { a: () => guPond(false), h: "① 찌를 던져요", p: `<b>🎣 던지기</b>를 누르면 찌가 물에 둥둥 떠요 · 기운 ${FISH_COST}` },
+    { a: () => guPond(true), h: "② 쏙! 들어가면 당겨요", p: "찌가 <b>쏙 들어가는 순간 한 번만</b> 눌러요 (클릭 · 스페이스)<br>너무 빨리 누르거나 늦으면 놓쳐요" },
+    { a: () => `<div class="guRow"><span>🐟</span><span>📖</span><span>💰</span><span>🍳</span></div>`, h: "③ 도감 · 팔기 · 요리", p: "잡은 물고기는 📖 도감에 기록돼요 · 💰 팔면 코인 · 🍳 요리도 할 수 있어요<br>🌊 바다 · 🌲 숲 계곡엔 거기서만 잡히는 물고기가 있어요" },
   ] },
   plaza: { t: "🏞 광장 둘러보기", cards: [
-    { a: () => `<div class="gdField gdGreen"><span class="gdPet" style="left:14%">${sprA(S.breed, false, S.acc)}</span><span class="gdPet" style="left:58%">${sprA("rabbit", false, {})}</span><b class="gdChat" style="left:52%">안녕! 👋</b></div>`, h: "① 친구들이 모이는 곳", p: "같은 <b>채널</b>에 있는 친구들이 보여요 · 바닥을 누르면 그쪽으로 걸어가요" },
-    { a: () => `<div class="gdRow"><span>💬</span><span>👫</span><span>🏠</span><span>🚨</span></div>`, h: "② 수다 · 친구 · 놀러가기", p: "💬 수다로 이야기해요 · 다른 아이를 누르면 👫 친구 신청 · 🏠 놀러가기 · 🚨 신고/차단" },
-    { a: () => `<div class="gdRow"><span>☕</span><span>🎠</span><span>⛄</span><span>📋</span></div>`, h: "③ 광장에서 놀기", p: "☕ 카페에 앉으면 기운이 천천히 차요 · 🎠 그네 · ⛄ 겨울 눈사람 · 📋 광장 미션" },
+    { a: () => `<div class="guField guGreen"><span class="guPet" style="left:14%">${sprA(S.breed, false, S.acc)}</span><span class="guPet" style="left:58%">${sprA("rabbit", false, {})}</span><b class="guChat" style="left:52%">안녕! 👋</b></div>`, h: "① 친구들이 모이는 곳", p: "같은 <b>채널</b>에 있는 친구들이 보여요 · 바닥을 누르면 그쪽으로 걸어가요" },
+    { a: () => `<div class="guRow"><span>💬</span><span>👫</span><span>🏠</span><span>🚨</span></div>`, h: "② 수다 · 친구 · 놀러가기", p: "💬 수다로 이야기해요 · 다른 아이를 누르면 👫 친구 신청 · 🏠 놀러가기 · 🚨 신고/차단" },
+    { a: () => `<div class="guRow"><span>☕</span><span>🎠</span><span>⛄</span><span>📋</span></div>`, h: "③ 광장에서 놀기", p: "☕ 카페에 앉으면 기운이 천천히 차요 · 🎠 그네 · ⛄ 겨울 눈사람 · 📋 광장 미션" },
   ] },
   city: { t: "🏙 도시 둘러보기", cards: [
-    { a: () => `<div class="gdRow"><span>🛋</span><span>🎀</span><span>🏦</span><span>🏥</span><span>🚏</span></div>`, h: "① 건물마다 할 일이 달라요", p: "옆으로 밀어서 거리를 구경하고 · <b>건물을 누르면</b> 들어가요" },
-    { a: () => `<div class="gdRow"><span>💼</span><span>🏘</span><span>🏛</span><span>📮</span></div>`, h: "② 꼭 가볼 곳", p: "💼 알바 구인소(코인 벌기) · 🏘 주민센터(의뢰 · 투표) · 🏛 박물관(도감) · 📮 우체국(선물함 · 문의)" },
-    { a: () => `<div class="gdRow"><span>🚌</span><span>🌊</span><span>🌲</span><span>🦋</span></div>`, h: "③ 버스 타고 여행", p: "🚏 버스 정류장에서 🎣 낚시 여행(바다 · 숲 계곡)이나 🦋 곤충 채집 여행(꽃나비 숲)을 떠나요" },
+    { a: () => `<div class="guRow"><span>🛋</span><span>🎀</span><span>🏦</span><span>🏥</span><span>🚏</span></div>`, h: "① 건물마다 할 일이 달라요", p: "옆으로 밀어서 거리를 구경하고 · <b>건물을 누르면</b> 들어가요" },
+    { a: () => `<div class="guRow"><span>💼</span><span>🏘</span><span>🏛</span><span>📮</span></div>`, h: "② 꼭 가볼 곳", p: "💼 알바 구인소(코인 벌기) · 🏘 주민센터(의뢰 · 투표) · 🏛 박물관(도감) · 📮 우체국(선물함 · 문의)" },
+    { a: () => `<div class="guRow"><span>🚌</span><span>🌊</span><span>🌲</span><span>🦋</span></div>`, h: "③ 버스 타고 여행", p: "🚏 버스 정류장에서 🎣 낚시 여행(바다 · 숲 계곡)이나 🦋 곤충 채집 여행(꽃나비 숲)을 떠나요" },
   ] },
   deco: { t: "🎨 방 꾸미는 법", cards: [
-    { a: () => `<div class="gdField gdRoom"><span class="still gdMove" style="left:30%;top:26%;width:86px">${prop("sofa")}</span><span class="gdTap" style="left:52%;top:50%">👆</span></div>`, h: "① 끌어서 옮겨요", p: "가구를 <b>꾹 누른 채로 끌면</b> 원하는 자리에 놓을 수 있어요" },
-    { a: () => `<div class="gdRow"><span>🛋</span><span>🎨</span><span>↺</span><span>✅</span></div>`, h: "② 놓기 · 색 · 초기화", p: "🎨 꾸미기 목록에서 가구를 <b>놓기 · 치우기</b>, 일부 가구는 🎨 색도 바꿀 수 있어요 · ↺ 초기화는 처음 자리로 · 다 하면 <b>완료</b>" },
+    { a: () => `<div class="guField guRoom"><span class="still guMove" style="left:30%;top:26%;width:86px">${prop("sofa")}</span><span class="guTap" style="left:52%;top:50%">👆</span></div>`, h: "① 끌어서 옮겨요", p: "가구를 <b>꾹 누른 채로 끌면</b> 원하는 자리에 놓을 수 있어요" },
+    { a: () => `<div class="guRow"><span>🛋</span><span>🎨</span><span>↺</span><span>✅</span></div>`, h: "② 놓기 · 색 · 초기화", p: "🎨 꾸미기 목록에서 가구를 <b>놓기 · 치우기</b>, 일부 가구는 🎨 색도 바꿀 수 있어요 · ↺ 초기화는 처음 자리로 · 다 하면 <b>완료</b>" },
   ] },
   garden: { t: "🌻 텃밭 가꾸는 법", cards: [
-    { a: () => `<div class="gdRow"><span>🌱</span><span>💧</span><span>🌿</span><span>🌻</span></div>`, h: "① 심고 · 물 주고 · 수확", p: `씨앗 ${GD_PLANT}개로 심고 <b>서로 다른 날 ${GD_DAYS}번</b> 물을 주면 활짝 펴요` },
-    { a: () => `<div class="gdRow"><span>🌼</span><span>✨</span><span>👫</span></div>`, h: "② 꽃 · 황금 해바라기 · 친구", p: "수확하면 🌻 씨앗과 🌼 꽃 · 가끔 ✨ 황금 해바라기! · 친구 집 텃밭에 물을 주면 🌻+3" },
+    { a: () => `<div class="guRow"><span>🌱</span><span>💧</span><span>🌿</span><span>🌻</span></div>`, h: "① 심고 · 물 주고 · 수확", p: `씨앗 ${GD_PLANT}개로 심고 <b>서로 다른 날 ${GD_DAYS}번</b> 물을 주면 활짝 펴요` },
+    { a: () => `<div class="guRow"><span>🌼</span><span>✨</span><span>👫</span></div>`, h: "② 꽃 · 황금 해바라기 · 친구", p: "수확하면 🌻 씨앗과 🌼 꽃 · 가끔 ✨ 황금 해바라기! · 친구 집 텃밭에 물을 주면 🌻+3" },
   ] },
   bug: { t: "🦋 곤충 채집 하는 법", cards: [
-    { a: () => `<div class="gdField">${["cabbage", "lady", "bee"].map((k, i) => `<span style="left:${12 + i * 30}%;animation-delay:${i * .3}s">${bugIco(k)}</span>`).join("")}</div>`, h: "① 곤충이 날아다녀요", p: `한 번에 곤충 ${BUG_SPAWN}마리가 하나씩 나타나요 · 기운 ${BUG_EN} · 하루 ${BUG_DAY}번` },
-    { a: () => `<div class="gdField"><span class="still" style="left:40%">${bugIco("swallow")}</span><i class="gdNetDemo"></i><span class="gdTap" style="left:56%;top:58%">👆</span></div>`, h: "② 톡! 눌러서 잡아요", p: "곤충을 바로 눌러요 · 조금 지나면 날아가 버려요<br>✨ 희귀 · 🌈 전설은 <b>도망갈 수도</b> 있어요" },
-    { a: () => `<div class="gdRow"><span>☀️</span><span>🌙</span><span>🍂</span><span>❄️</span></div>`, h: "③ 시간 · 계절마다 달라요", p: "낮엔 나비 · 벌, 밤엔 장수풍뎅이 · 반딧불이<br>계절에만 나오는 곤충도 있어요 · 처음 잡으면 🪙 보너스 · 📖 도감 6 · 12 · 18종 보상" },
+    { a: () => `<div class="guField">${["cabbage", "lady", "bee"].map((k, i) => `<span style="left:${12 + i * 30}%;animation-delay:${i * .3}s">${bugIco(k)}</span>`).join("")}</div>`, h: "① 곤충이 날아다녀요", p: `한 번에 곤충 ${BUG_SPAWN}마리가 하나씩 나타나요 · 기운 ${BUG_EN} · 하루 ${BUG_DAY}번` },
+    { a: () => `<div class="guField"><span class="still" style="left:40%">${bugIco("swallow")}</span><i class="guNetDemo"></i><span class="guTap" style="left:56%;top:58%">👆</span></div>`, h: "② 톡! 눌러서 잡아요", p: "곤충을 바로 눌러요 · 조금 지나면 날아가 버려요<br>✨ 희귀 · 🌈 전설은 <b>도망갈 수도</b> 있어요" },
+    { a: () => `<div class="guRow"><span>☀️</span><span>🌙</span><span>🍂</span><span>❄️</span></div>`, h: "③ 시간 · 계절마다 달라요", p: "낮엔 나비 · 벌, 밤엔 장수풍뎅이 · 반딧불이<br>계절에만 나오는 곤충도 있어요 · 처음 잡으면 🪙 보너스 · 📖 도감 6 · 12 · 18종 보상" },
   ] },
 });
 function guideDef(k) {
   const G = GUIDES(); if (G[k]) return G[k];
   if (k.startsWith("g_")) { const gk = k.slice(2), g = GAMES.find(x => x.k === gk), h = GAME_HOW[gk]; if (!g || !h) return null;
-    return { t: `${g.i} ${g.n} 하는 법`, cards: [{ a: () => `<div class="gdBig">${h[0]}</div>`, h: g.n, p: `<ol class="gdSteps">${h[1].map(x => `<li>${x}</li>`).join("")}</ol>` }] }; }
+    return { t: `${g.i} ${g.n} 하는 법`, cards: [{ a: () => `<div class="guBig">${h[0]}</div>`, h: g.n, p: `<ol class="guSteps">${h[1].map(x => `<li>${x}</li>`).join("")}</ol>` }] }; }
   return null;
 }
 function showGuide(k, force) {
@@ -6768,11 +6787,11 @@ function showGuide(k, force) {
   const el = document.createElement("div"); el.id = "guideOv"; el.className = "guideOv";
   const done = () => { S.gd = { ...(S.gd || {}), [k]: 1 }; save(); el.classList.add("out"); setTimeout(() => el.remove(), 250); };
   const paint = () => { const c = def.cards[i];
-    el.innerHTML = `<div class="gdBox" role="dialog" aria-label="${def.t}"><div class="gdHead"><b>${def.t}</b>${n > 1 ? `<span>${i + 1} / ${n}</span>` : ""}</div>
-      <div class="gdArt">${c.a()}</div><h4>${c.h}</h4><div class="gdP">${c.p}</div>
-      ${n > 1 ? `<div class="gdDots">${def.cards.map((_, j) => `<i class="${j === i ? "on" : ""}"></i>`).join("")}</div>` : ""}
+    el.innerHTML = `<div class="guBox" role="dialog" aria-label="${def.t}"><div class="guHead"><b>${def.t}</b>${n > 1 ? `<span>${i + 1} / ${n}</span>` : ""}</div>
+      <div class="guArt">${c.a()}</div><h4>${c.h}</h4><div class="guP">${c.p}</div>
+      ${n > 1 ? `<div class="guDots">${def.cards.map((_, j) => `<i class="${j === i ? "on" : ""}"></i>`).join("")}</div>` : ""}
       <div class="mrow">${i < n - 1 ? `<button class="ghost" id="gdSkip">건너뛰기</button><button class="go" id="gdNext">다음 ▶</button>` : `${i > 0 ? `<button class="ghost" id="gdPrev">◀ 이전</button>` : ""}<button class="go" id="gdOk">알겠어요!</button>`}</div>
-      <small class="gdFoot">❓ 버튼을 누르면 언제든 다시 볼 수 있어요</small></div>`;
+      <small class="guFoot">❓ 버튼을 누르면 언제든 다시 볼 수 있어요</small></div>`;
     el.querySelectorAll("svg").forEach(v => v.style.width = "100%");
     if ($("gdSkip")) $("gdSkip").onclick = done; if ($("gdOk")) $("gdOk").onclick = done;
     if ($("gdNext")) $("gdNext").onclick = () => { i++; paint(); }; if ($("gdPrev")) $("gdPrev").onclick = () => { i--; paint(); };
@@ -7331,7 +7350,7 @@ function openSeason() {
       <div class="spFin">${fin.acc ? `<span class="spFinArt">${sprA(S.breed, false, { ...S.acc, hat: fin.acc[0] })}</span><small>30단계<br>${ACCS[fin.acc[0]].n}</small>` : `<small>30단계<br>${spLine(fin)}</small>`}</div></div>
     <div class="spStat"><b>⭐ ${tier >= SP_N ? "완주!" : `${tier}단계`}</b><div class="spBar"><i style="width:${inT / SP_TIER * 100}%"></i></div><small>${tier >= SP_N ? `⭐ ${sp.st}` : `${inT}/${SP_TIER}`}</small></div>
     ${cl ? `<div class="mrow"><button class="go" id="spAll">🎁 보상 ${cl}개 모두 받기</button></div>` : ""}
-    <div class="spGrid">${Array.from({ length: SP_N }, (_, k) => { const i = k + 1, r = spReward(i), got = sp.got.includes(i), ok = i <= tier;
+    <div class="spsGrid">${Array.from({ length: SP_N }, (_, k) => { const i = k + 1, r = spReward(i), got = sp.got.includes(i), ok = i <= tier;
       return `<button class="spT${got ? " got" : ok ? " ok" : ""}${i % 10 === 0 ? " big" : ""}" data-sp="${i}" ${ok && !got ? "" : "disabled"} title="${spLine(r)}"><em>${i}</em><span>${got ? "✅" : spIco(r)}</span><small>${r.acc ? "한정 옷" : r.coins ? "🪙" + r.coins : r.seeds ? "🌻" + r.seeds : ""}</small></button>`; }).join("")}</div>
     <h4 class="setH">⭐ 별 모으는 법 · 오늘 ${sp.dt || 0}/${SP_DAYCAP}</h4>
     <div class="spSrc">${SP_SRC.map(([k, n, v, cap]) => `<div class="${(sp.dc[k] || 0) >= cap ? "full" : ""}"><span>${n}</span><small>⭐${v} · ${sp.dc[k] || 0}/${cap}</small></div>`).join("")}</div>
@@ -7441,7 +7460,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.9;
+const APP_BUILD = 56.12;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -9037,8 +9056,8 @@ function openBus() {
   const bugN = Object.keys(S.bugs || {}).length, bugAll = Object.keys(BUGS).length;
   const card = t => t.bug
     ? `<button class="busCard bugTrip" data-bus="${t.k}"><span class="busKind bug">🦋 곤충 채집</span><span class="busPic" style="background:${t.c}"><i>${prop("cityBus")}</i><span class="busBugs">${["cabbage", "swallow", "lady"].map(k => `<em>${bugIco(k)}</em>`).join("")}</span></span><b>${t.n}</b><small>나비 · 풍뎅이 · 잠자리 · 반딧불이… 낮과 밤, 계절마다 다른 곤충 ${bugAll}종</small><em>📖 ${bugN} / ${bugAll} · 🌻${BUS_FARE}</em></button>`
-    : `<button class="busCard" data-bus="${t.k}"><span class="busKind">🎣 낚시</span><span class="busPic" style="background:${t.c}"><i>${prop("cityBus")}</i></span><b>${t.n}</b><small>${FISH.filter(f => f.loc === t.k).map(f => f.r === "전설" ? (S.fish?.[f.k] ? `⭐ ${f.n}` : "⭐ ???") : f.n).join(" · ")}</small><em>📖 ${got(t.k)} / 6 · 🌻${BUS_FARE}</em></button>`;
-  openModal("🚏 버스 정류장", `<p class="mnote">버스 타고 놀러 가자! 왕복 요금 <b>🌻${BUS_FARE}</b><br>🎣 <b>낚시</b>: 거기서만 잡히는 물고기 (기운 ${FISH_COST}씩) · 🦋 <b>곤충 채집</b>: 잠자리채로 톡! (기운 ${BUG_EN}씩)</p>
+    : `<button class="busCard" data-bus="${t.k}"><span class="busKind">🎣 낚시</span><span class="busPic" style="background:${t.c}"><i>${prop("cityBus")}</i><span class="busFish">${FISH.filter(f => f.loc === t.k && f.r !== "전설" && !f.crab && !f.snail && !f.boot && !f.can).slice(0, 3).map(f => `<em><i>${fishArt(f)}</i><s></s></em>`).join("")}</span></span><b>${t.n}</b><small>${FISH.filter(f => f.loc === t.k).map(f => f.r === "전설" ? (S.fish?.[f.k] ? `⭐ ${f.n}` : "⭐ ???") : f.n).join(" · ")}</small><em>📖 ${got(t.k)} / 6 · 🌻${BUS_FARE}</em></button>`;
+  openModal("🚏 버스 정류장", `<p class="mnote">버스 타고 놀러 가자! 왕복 요금 <b>🌻${BUS_FARE}</b><br>🎣 <b>낚시</b>: 거기서만 잡히는 물고기 (기운 ${FISH_COST}씩)<br>🦋 <b>곤충 채집</b>: 잠자리채로 톡! (기운 ${BUG_EN}씩)</p>
     <h5 class="busH">🎣 낚시 여행</h5><div class="busList">${BUS_TRIPS.filter(t => !t.bug).map(card).join("")}</div>
     <h5 class="busH">🦋 곤충 채집 여행</h5><div class="busList one">${BUS_TRIPS.filter(t => t.bug).map(card).join("")}</div>`);
   $("mBody").querySelectorAll("[data-bus]").forEach(b => b.onclick = () => rideBus(b.dataset.bus));
@@ -9147,7 +9166,7 @@ function openHospital() {
   if (isSecond()) pets.reverse();
   const now = Date.now();
   openModal("🏥 동물병원", `<p class="mnote">청결이 <b>${DIRTY_LV}</b> 밑으로 <b>6시간</b> 넘게 있으면 감기에 걸려 🤧 감기 걸리면 <b>기운이 반만 차고</b>, 미니게임·낚시·탐험을 못 해. 기분도 빨리 떨어져!</p>
-    <div class="ckList">${pets.map(({ who, p }) => { const vit = (p.vit || 0) > now, ex = p.explore && p.explore.until > now;
+    <div class="ckList hospList fillMe">${pets.map(({ who, p }) => { const vit = (p.vit || 0) > now, ex = p.explore && p.explore.until > now;
       return `<div class="ckItem hosp ${p.sick ? "sick" : "own"}"><span class="ckI">${sprA(p.breed, false, p.acc)}</span><div><b>${esc(p.name)} ${p.sick ? "🤒 감기" : p.dirtySince ? "🤧 꼬질꼬질" : "😊 건강"}</b>
         <small>${p.sick ? `아픈 지 ${agoShort(p.sick.t)} · 진료받으면 바로 나아` : p.dirtySince ? `청결 ${Math.round(p.clean)} · ${Math.max(0, Math.ceil((SICK_AFTER - (now - p.dirtySince)) / 3600e3))}시간 안에 씻겨줘!` : `청결 ${Math.round(p.clean)} · 튼튼해!`}${vit ? ` · 💊 비타민 ${Math.ceil((p.vit - now) / 864e5)}일 남음` : ""}</small></div>
         <div class="rodBuy">${p.sick ? `<button class="go" data-cure="${who}" ${ex ? "disabled" : ""}>🩺 진료 🌻${CURE_PRICE}</button>` : ""}<button data-vit="${who}" ${vit || p.sick ? "disabled" : ""}>💊 비타민 🌻${VIT_PRICE}</button></div></div>`; }).join("")}</div>
@@ -9240,11 +9259,18 @@ function paintCityPanel() {
   p.innerHTML = `<span class="cpI">${b.n.split(" ")[0]}</span><div><b>${b.n.split(" ").slice(1).join(" ")}</b> · ${b.info}<br><small>${b.menu ? b.menu.map(m => m[0]).join(" · ") : "들어가기를 누르면 가게로 들어가"}</small></div><button class="go" id="cEnter">🚪 들어가기</button>`;
   $("cEnter").onclick = () => enterCity(citySel);
 }
+function menuGo(fn) {   // v56-11: 작은 고르기 팝업 → 고른 화면은 전체 화면으로
+  fullLock = true;
+  const r = fn();
+  if (!$("modal").hidden) { if (fullLock) sizeModal(); }
+  return r;
+}
 function enterCity(i) {
+  fullLock = false;
   const b = CITY[i]; citySel = i;
   if (b.go) return b.go();
   openModal(b.n, `<p class="mnote">${b.info}</p><div class="cMenu">${b.menu.map((m, j) => `<button data-cm="${j}">${m[0]}${b.k === "post" && j === 0 && mailQueue.length ? ` <span class="mailNew">새 선물 ${mailQueue.length}</span>` : ""}</button>`).join("")}</div>`);
-  $("mBody").querySelectorAll("[data-cm]").forEach(x => x.onclick = () => b.menu[+x.dataset.cm][1]());
+  $("mBody").querySelectorAll("[data-cm]").forEach(x => x.onclick = () => menuGo(b.menu[+x.dataset.cm][1]));
 }
 /* v31 👥 도시에도 친구들 보이기 (S.city = { t, b }: 언제·어느 건물 앞) */
 const cityNow = d => d?.city && sameCh(d) && !hidRow(d) && Date.now() - (d.city.t || 0) < PLAZA_ON_MS && Date.now() - (d.seen || 0) < PLAZA_ON_MS;

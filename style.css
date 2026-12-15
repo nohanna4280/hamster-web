@@ -2372,7 +2372,7 @@ body{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left)
 .spFinArt{width:58px;background:#fff;border-radius:12px;padding:2px;box-shadow:0 0 0 2px #c9d9ff}.spFinArt svg{width:100%;display:block}
 .spStat{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin:10px 0 6px}
 .spStat .spBar i{background:linear-gradient(90deg,#ffd76a,#ffb13a)}
-.spGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:8px 0}
+.spsGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:8px 0}
 .spT{min-height:0;padding:4px 2px;border-radius:10px;background:#f2ede8;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;gap:0;color:#9a8a80;cursor:default}
 .spT em{font-style:normal;font-size:10px;font-weight:700}.spT span{font-size:18px;line-height:1.2;filter:grayscale(.7);opacity:.6}.spT small{font-size:9.5px;white-space:nowrap}
 .spT.big{background:#efe8ff}
@@ -2459,34 +2459,34 @@ body{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left)
 /* v55-5 📘 그림 가이드 */
 .guideOv{position:fixed;inset:0;z-index:9100;display:grid;place-items:center;padding:16px;background:rgb(40 25 20/.5);animation:fadeIn .2s}
 .guideOv.out{opacity:0;transition:opacity .25s}
-.gdBox{width:min(360px,100%);background:var(--card,#fffaf3);border-radius:22px;padding:16px 16px 12px;box-shadow:0 8px 0 rgb(0 0 0/.08),0 18px 40px rgb(0 0 0/.2);text-align:center;animation:lvPop .35s cubic-bezier(.2,1.4,.4,1)}
-.gdHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.gdHead b{font-family:var(--fT);font-size:17px;color:var(--coral)}.gdHead span{font-size:12px;color:var(--soft)}
-.gdArt{position:relative;height:130px;border-radius:16px;overflow:hidden;background:var(--wall);display:grid;place-items:center}
-.gdBox h4{margin:12px 0 4px;font-family:var(--fT);font-size:18px;font-weight:400}
-.gdP{font-size:13.5px;line-height:1.55;color:var(--ink);min-height:44px}
-.gdSteps{text-align:left;margin:4px auto 0;padding-left:22px;max-width:280px}.gdSteps li{margin:3px 0}
-.gdDots{display:flex;justify-content:center;gap:6px;margin:10px 0 2px}.gdDots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.gdDots i.on{background:var(--coral);width:18px;border-radius:4px}
-.gdBox .mrow{justify-content:center;margin-top:10px}
-.gdFoot{display:block;margin-top:8px;font-size:11px;color:var(--soft)}
-.gdBig{font-size:64px;line-height:1;animation:bob 1.4s ease-in-out infinite}
-.gdRow{display:flex;gap:14px;font-size:38px}.gdRow span{animation:bugBob 1.6s ease-in-out infinite}.gdRow span:nth-child(2){animation-delay:.2s}.gdRow span:nth-child(3){animation-delay:.4s}.gdRow span:nth-child(4){animation-delay:.6s}
-.gdPond{position:absolute;inset:0;background:linear-gradient(#d9f2ff 0 45%,#7cc6e8 45%)}
-.gdHam{position:absolute;left:8%;top:14%;width:70px}
-.gdRod{position:absolute;left:30%;top:22%;width:70px;height:4px;background:#8a5a3a;border-radius:3px;transform:rotate(-18deg);transform-origin:left}
-.gdLine{position:absolute;left:calc(30% + 64px);top:12%;width:1px;height:50%;background:#5a4a40;transform:rotate(-8deg);transform-origin:top}
-.gdBob{position:absolute;left:calc(30% + 74px);top:58%;width:14px;height:18px;border-radius:50% 50% 45% 45%;background:linear-gradient(#ff6b5a 0 50%,#fff 50%);box-shadow:0 0 0 2px #fff6;animation:gdFloat 1.4s ease-in-out infinite}
-.gdBob.dip{animation:gdDip 1.2s ease-in-out infinite}
+.guBox{width:min(360px,100%);background:var(--card,#fffaf3);border-radius:22px;padding:16px 16px 12px;box-shadow:0 8px 0 rgb(0 0 0/.08),0 18px 40px rgb(0 0 0/.2);text-align:center;animation:lvPop .35s cubic-bezier(.2,1.4,.4,1)}
+.guHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.guHead b{font-family:var(--fT);font-size:17px;color:var(--coral)}.guHead span{font-size:12px;color:var(--soft)}
+.guArt{position:relative;height:130px;border-radius:16px;overflow:hidden;background:var(--wall);display:grid;place-items:center}
+.guBox h4{margin:12px 0 4px;font-family:var(--fT);font-size:18px;font-weight:400}
+.guP{font-size:13.5px;line-height:1.55;color:var(--ink);min-height:44px}
+.guSteps{text-align:left;margin:4px auto 0;padding-left:22px;max-width:280px}.guSteps li{margin:3px 0}
+.guDots{display:flex;justify-content:center;gap:6px;margin:10px 0 2px}.guDots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.guDots i.on{background:var(--coral);width:18px;border-radius:4px}
+.guBox .mrow{justify-content:center;margin-top:10px}
+.guFoot{display:block;margin-top:8px;font-size:11px;color:var(--soft)}
+.guBig{font-size:64px;line-height:1;animation:bob 1.4s ease-in-out infinite}
+.guRow{display:flex;gap:14px;font-size:38px}.guRow span{animation:bugBob 1.6s ease-in-out infinite}.guRow span:nth-child(2){animation-delay:.2s}.guRow span:nth-child(3){animation-delay:.4s}.guRow span:nth-child(4){animation-delay:.6s}
+.guPond{position:absolute;inset:0;background:linear-gradient(#d9f2ff 0 45%,#7cc6e8 45%)}
+.guHam{position:absolute;left:8%;top:14%;width:70px}
+.guRod{position:absolute;left:30%;top:22%;width:70px;height:4px;background:#8a5a3a;border-radius:3px;transform:rotate(-18deg);transform-origin:left}
+.guLine{position:absolute;left:calc(30% + 64px);top:12%;width:1px;height:50%;background:#5a4a40;transform:rotate(-8deg);transform-origin:top}
+.guBob{position:absolute;left:calc(30% + 74px);top:58%;width:14px;height:18px;border-radius:50% 50% 45% 45%;background:linear-gradient(#ff6b5a 0 50%,#fff 50%);box-shadow:0 0 0 2px #fff6;animation:gdFloat 1.4s ease-in-out infinite}
+.guBob.dip{animation:gdDip 1.2s ease-in-out infinite}
 @keyframes gdFloat{50%{transform:translateY(-3px)}}
 @keyframes gdDip{0%,40%{transform:none}55%,80%{transform:translateY(12px) scaleY(.6)}100%{transform:none}}
-.gdBang{position:absolute;left:calc(30% + 70px);top:28%;font-family:var(--fT);font-size:26px;color:#ff5a4a;animation:chipBump .6s infinite}
-.gdTap{position:absolute;right:16%;bottom:12%;font-size:32px;animation:gdTapA 1.2s ease-in-out infinite}
+.guBang{position:absolute;left:calc(30% + 70px);top:28%;font-family:var(--fT);font-size:26px;color:#ff5a4a;animation:chipBump .6s infinite}
+.guTap{position:absolute;right:16%;bottom:12%;font-size:32px;animation:gdTapA 1.2s ease-in-out infinite}
 @keyframes gdTapA{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-.gdField{position:absolute;inset:0;background:linear-gradient(#d9f2ff 0 55%,#a8dc86 55%)}
-.gdField span{position:absolute;top:24%;width:46px;animation:bugBob 1.6s ease-in-out infinite}.gdField span.still{animation:none;top:30%}
-.gdField svg{width:100%;display:block}
-.gdNetDemo{position:absolute;left:calc(40% - 6px);top:calc(30% - 6px);width:58px;height:58px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #c9a27a;animation:netSwing 1.2s ease-out infinite}
+.guField{position:absolute;inset:0;background:linear-gradient(#d9f2ff 0 55%,#a8dc86 55%)}
+.guField span{position:absolute;top:24%;width:46px;animation:bugBob 1.6s ease-in-out infinite}.guField span.still{animation:none;top:30%}
+.guField svg{width:100%;display:block}
+.guNetDemo{position:absolute;left:calc(40% - 6px);top:calc(30% - 6px);width:58px;height:58px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #c9a27a;animation:netSwing 1.2s ease-out infinite}
 .gdQ{min-width:44px;padding:0 10px;font-size:18px}
-html.lessMotion .gdBox,html.lessMotion .gdArt *{animation:none!important}
+html.lessMotion .guBox,html.lessMotion .guArt *{animation:none!important}
 /* v56 🫙 곤충 가방 · 🖼 표본 액자 · 🏆 곤충 대회 */
 .bugBagList{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
 .bugBagIt{background:var(--wall);border-radius:12px;padding:7px 6px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px}
@@ -2501,10 +2501,10 @@ html.lessMotion .gdBox,html.lessMotion .gdArt *{animation:none!important}
 .cupRank li.empty{display:block;text-align:center;color:var(--soft);font-size:13px;padding:10px}
 .bugCupLine{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:12.5px;background:#fff6e0;border-radius:999px;padding:4px 6px 4px 12px;margin:2px auto 8px;width:fit-content}
 .bugCupLine .mini{min-height:0;padding:3px 10px;font-size:12px}
-.gdGreen{background:linear-gradient(#d9f2ff 0 55%,#a8dc86 55%)}.gdRoom{background:linear-gradient(#ffe9d9 0 70%,#e8c9a8 70%)}
-.gdPet{position:absolute;bottom:12%;width:70px}.gdPet svg,.gdMove svg{width:100%;display:block}
-.gdChat{position:absolute;top:12%;background:#fff;border-radius:12px;padding:4px 10px;font-size:13px;box-shadow:0 2px 0 rgb(0 0 0/.1)}
-.gdMove{animation:gdSlide 2s ease-in-out infinite}@keyframes gdSlide{50%{transform:translateX(24px)}}
+.guGreen{background:linear-gradient(#d9f2ff 0 55%,#a8dc86 55%)}.guRoom{background:linear-gradient(#ffe9d9 0 70%,#e8c9a8 70%)}
+.guPet{position:absolute;bottom:12%;width:70px}.guPet svg,.guMove svg{width:100%;display:block}
+.guChat{position:absolute;top:12%;background:#fff;border-radius:12px;padding:4px 10px;font-size:13px;box-shadow:0 2px 0 rgb(0 0 0/.1)}
+.guMove{animation:gdSlide 2s ease-in-out infinite}@keyframes gdSlide{50%{transform:translateX(24px)}}
 /* v56-3 🏆 운영자 대회 */
 .opcPre{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.opcPre button{min-height:0;padding:5px 10px;font-size:12.5px;border-radius:999px;background:var(--wall);border:2px solid transparent}.opcPre button.on{border-color:var(--coral);color:var(--coral)}
 .opcForm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -2595,3 +2595,37 @@ html.lessMotion #modal .mbox{animation:none}
 #modal.mStay .mbox{animation:none!important}
 /* v56-9: 작은 팝업은 내용 높이만큼 (점검 띠가 켜져 있을 때 전체 높이로 늘어나던 것) */
 @media(max-width:700px){#modal.mSmall .mbox{height:auto!important}body.hasMtDev #modal.mSmall{padding-top:calc(var(--mtH,0px) + 16px)!important}}
+/* v56-10 🌻 텃밭: 칸이 늘어나면 그림도 같이 커지게 */
+@media(max-width:700px){
+  #modal .gdGrid{grid-auto-rows:1fr}
+  #modal .gdCell{justify-content:space-between}
+  #modal .gdCell .gdArt{flex:1;height:auto;min-height:58px;display:flex;align-items:center;justify-content:center;width:100%}
+  #modal .gdCell .gdArt svg{max-height:100%;width:auto;max-width:100%}
+}
+@media(max-width:700px){#modal .gdCell .gdArt{align-items:center}#modal .gdCell .gdArt svg{width:min(90%,120px);height:auto;max-height:none}}
+/* v56-11 고르기 메뉴는 작은 팝업으로 (버튼 많아도) */
+@media(max-width:700px){#modal.mSmall .mbody{flex:0 1 auto;min-height:0;overflow-y:auto}#modal.mSmall .cMenu{gap:8px}#modal.mSmall .cMenu button{min-height:54px}#modal.mSmall .tbMenuG h5{margin:8px 0 6px}}
+/* v56-11 🏥 동물병원 전체 화면 · 카드가 화면을 채우게 */
+@media(max-width:700px){
+  #modal .hospList{display:flex;flex-direction:column;gap:10px}
+  #modal .hospList .ckItem.hosp{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:16px 14px}
+  #modal .hospList .ckItem.hosp .ckI{width:auto;height:auto;display:block}
+  #modal .hospList .ckItem.hosp small{text-align:center}
+  #modal .hospList .ckItem.hosp .ckI svg{width:110px;height:auto}
+  #modal .hospList .ckItem.hosp > div{display:flex;flex-direction:column;align-items:center;gap:4px}
+  #modal .hospList .ckItem.hosp b{font-size:17px}
+  #modal .hospList .rodBuy{justify-content:center;margin-top:6px}
+}
+/* v56-12 🚏 낚시 여행 카드: 물고기가 물 위로 퐁퐁 뛰어오름 */
+.busFish{position:absolute;right:4%;bottom:0;width:46%;height:48%;pointer-events:none}
+.busFish em{position:absolute;bottom:10%;width:36px}
+.busFish em:nth-child(1){left:6%}.busFish em:nth-child(2){left:40%}.busFish em:nth-child(3){left:72%}
+.busFish em i{position:static;width:100%;display:block;transform-origin:50% 60%;animation:busFishJump 2.4s ease-in-out infinite;opacity:0}
+.busFish em i svg{width:100%!important;height:auto!important;display:block}
+.busFish em s{position:absolute;left:50%;bottom:-2px;width:26px;height:7px;margin-left:-13px;border-radius:50%;border:2px solid rgb(255 255 255/.85);border-top-color:transparent;animation:busSplash 2.4s ease-out infinite;opacity:0}
+.busFish em:nth-child(2) i,.busFish em:nth-child(2) s{animation-delay:.8s}
+.busFish em:nth-child(3) i,.busFish em:nth-child(3) s{animation-delay:1.6s}
+@keyframes busFishJump{0%{transform:translate(-10px,10px) rotate(-50deg);opacity:0}8%{opacity:1}25%{transform:translate(0,-26px) rotate(0)}45%{transform:translate(10px,8px) rotate(55deg);opacity:1}52%,100%{transform:translate(10px,14px) rotate(60deg);opacity:0}}
+@keyframes busSplash{0%,4%{transform:scale(.3);opacity:0}8%{opacity:.9}22%{transform:scale(1.2);opacity:0}44%{transform:translateX(10px) scale(.3);opacity:0}48%{transform:translateX(10px) scale(.6);opacity:.9}62%,100%{transform:translateX(10px) scale(1.3);opacity:0}}
+html.lessMotion .busFish em i{animation:none;opacity:1;transform:translateY(-6px) rotate(-10deg)}html.lessMotion .busFish em s{display:none}
+@media(prefers-reduced-motion:reduce){.busFish em i{animation:none;opacity:1}.busFish em s{display:none}}
