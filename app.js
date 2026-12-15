@@ -1444,7 +1444,9 @@ function addSeeds(n, src) { n = Math.round(+n || 0); S.seeds += n; seedLog(n, sr
 /* v45 🪙 코인: 꾸미기·옷·특별 아이템은 코인, 밥·간식·미니게임·낚싯대 같은 돌보기는 씨앗
    코인은 🐟 물고기 팔기 · 🏘 주민 의뢰 · 📅 출석으로 벌어 */
 const COIN = "🪙", DAILY_COIN = 3;
-const coinP = p => Math.max(5, Math.ceil((+p || 0) / 2));      // v45-3: 예전 씨앗 가격 → 코인 가격 (2:1, 최소 5) · 물고기 팔기로 코인이 많이 풀릴 걸 생각해서 올림
+// v47-3: 코인 가격은 5 단위로 딱 떨어지게 (10 · 15 · 25 · 100 · 125 …) · 예전 씨앗 가격 × 0.8, 최소 10
+const nice5 = n => Math.max(10, Math.ceil((+n || 0) / 5) * 5);
+const coinP = p => nice5((+p || 0) * .8);
 function addCoins(n) { n = Math.round(+n || 0); S.coins = Math.max(0, (S.coins || 0) + n); }
 const COIN_MIG_MAX = 5000;                                      // 한 번에 늘 수 있는 양(규칙) 안쪽으로
 // v46-7: 코인 바꾸기 창 (preview = 운영자 미리보기 · 눌러도 아무것도 안 바뀜)
@@ -2044,7 +2046,7 @@ Object.assign(PROPS, {
     R(0, 1, 39, 3, "k"); R(0, 24, 39, 26, "k"); R(3, 26, 5, 29, "k"); R(34, 26, 36, 29, "k");
   }, { g: "#cfeefc", w: "#9fdcf5", W: "#c9f0ff", s: "#f2d79c", v: "#6fbf6a", V: "#4fa04a", r: "#ff9f8c", k: "#6b5a52" }, { flat: "wWs", noOut: "wWsvVr" })
 });
-const TANK_CAPS = [3, 6, 10], TANK_UP = [0, 50, 100], TANK_BUY = 60;
+const TANK_CAPS = [3, 6, 10], TANK_UP = [0, 100, 200], TANK_BUY = 120;
 const tankCap = () => TANK_CAPS[Math.min(2, S?.tankLv || 0)];
 function tankFishHTML(list) {
   return `<span class="tkFish">${(list || []).slice(0, 10).map((k, i) => { const f = fishOf(k); if (!f) return "";
@@ -2056,7 +2058,7 @@ const COL_BASE = { sofa: 355, rug: 355, hammock: 355, ribboncush: 340, leopardso
 const COLORABLE = Object.keys(COL_BASE);
 const DECO_COLORS = [["🩷 핑크", 345], ["🩵 하늘", 200], ["💜 라벤더", 265], ["💚 민트", 150], ["💛 레몬", 52]];
 const colChoices = k => [["기본", 0], ...DECO_COLORS.filter(([, h]) => Math.min(Math.abs(h - COL_BASE[k]), 360 - Math.abs(h - COL_BASE[k])) > 30)];   // 원래 색이랑 비슷한 건 빼기
-const COLOR_PRICE = 10;
+const COLOR_PRICE = 20;
 const colFilterK = (k, hue) => hue && COL_BASE[k] != null ? `hue-rotate(${hue - COL_BASE[k]}deg)` : "";
 const decoColOf = (d, k) => (d?.decoCol || {})[k] || 0;
 function decoHTML(k, d) {                       // v47: 어항은 물고기까지 · 나머지는 그림 그대로
@@ -2535,12 +2537,12 @@ function openShop(tab) {
     body = `</div><div class="furnTabs"><button data-fs="common" aria-selected="${furnSub === "common"}">🏠 공용</button><button data-fs="ham" aria-selected="${furnSub === "ham"}">🐹 햄스터</button><button data-fs="${isOdd ? furnSub : (odd.find(g => mine.has(g)) || "frog")}" aria-selected="${isOdd}">🐾 다른 동물</button></div>
       ${isOdd ? `<div class="furnTabs sub">${odd.map(g => `<button data-fs="${g}" aria-selected="${furnSub === g}">${SP_TAB[g]}${mine.has(g) ? " ⭐" : ""}</button>`).join("")}</div>` : ""}
       ${furnSub !== "common" ? `<p class="mnote">${SP_TAB[furnSub]} 전용 가구야 · ${mine.has(furnSub) ? "우리 집 아이 거라 살 수 있어! ⭐" : "이 동물을 키우는 친구만 살 수 있어 (둘째도 OK)"}</p>` : `<p class="mnote">어떤 동물이든 다 쓸 수 있는 가구야</p>`}
-      <div class="decoGrid">${list.map(d => d.ex ? exCard(prop(d.k), d.n, d.lv, owned.has(d.k), d.wk ? "🛍 주간 상점 한정" : null) : d.sp ? spCard(d) : card(prop(d.k), d.n, d.lv, d.price, owned.has(d.k), d.k, "furn")).join("")}`;
+      <div class="decoGrid">${list.map(d => d.k === "aquarium" ? `<div class="dItem${owned.has(d.k) ? " owned" : ""}"><span class="dArt">${prop(d.k)}</span><b>${d.n}</b><small>${owned.has(d.k) ? "&nbsp;" : `🪙 ${TANK_BUY}`}</small><button data-tankshop="1">${owned.has(d.k) ? "🐠 물고기 넣기" : "구매"}</button></div>` : d.ex ? exCard(prop(d.k), d.n, d.lv, owned.has(d.k), d.wk ? "🛍 주간 상점 한정" : null) : d.sp ? spCard(d) : card(prop(d.k), d.n, d.lv, d.price, owned.has(d.k), d.k, "furn")).join("")}`;
   }
   const achCard = (k, a) => { const [n, need] = ACH_ACC[k].prog(), has = aOwned.has(k);
     return `<div class="dItem exItem achItem${has ? " owned" : " locked"}"><span class="dArt">${sprA(S.breed, false, { [a.slot]: k })}</span><b>${a.n}</b><small>🏆 업적: ${ACH_ACC[k].ach}</small><small class="achProg">${has ? "✅ 달성!" : `진행 ${Math.min(n, need)} / ${need}`}</small><button disabled>${has ? "보유 중" : "업적 보상"}</button></div>`; };
   if (shopTab === "acc") body = `</div><h4 class="shopSub">🎁 세트 (모자란 것만 10% 싸게 · 바로 입혀줘)</h4><div class="accSets">${Object.entries(ACC_SETS).map(([sk, st]) => {
-      const miss = st.items.filter(k => !aOwned.has(k)), lock = st.items.some(k => L < ACCS[k].lv), full = miss.reduce((a, k) => a + coinP(ACCS[k].price), 0), cost = Math.ceil(full * SET_OFF);
+      const miss = st.items.filter(k => !aOwned.has(k)), lock = st.items.some(k => L < ACCS[k].lv), full = miss.reduce((a, k) => a + coinP(ACCS[k].price), 0), cost = nice5(full * SET_OFF);
       const look = {}; st.items.forEach(k => look[ACCS[k].slot] = k);
       return `<div class="accSet"><span class="asArt">${sprA(S.breed, false, look)}</span><b>${st.n}</b><small>${st.d}</small>
         <button class="go" data-aset="${sk}" ${lock ? "disabled" : ""}>${lock ? `🔒 Lv.${Math.max(...st.items.map(k => ACCS[k].lv))}부터` : miss.length ? `🪙 ${cost}${miss.length > 1 ? ` <s>${full}</s>` : ""} 사고 입기` : "👕 세트로 입기"}</button></div>`; }).join("")}</div>
@@ -2560,7 +2562,7 @@ function openShop(tab) {
     const st = STYLES[styleSub], items = DECOS.filter(d => d.st === styleSub), ow = new Set(S.themes || []);
     const wOwn = ow.has("wall:" + st.wall), fOwn = ow.has("floor:" + st.floor), W = WALLS[st.wall], F = FLOORS[st.floor];
     const need = [...(!wOwn && L >= W.lv ? [W.price] : []), ...(!fOwn && L >= F.lv ? [F.price] : []), ...items.filter(d => !owned.has(d.k) && L >= d.lv).map(d => d.price)];
-    const needC = need.map(coinP), setPrice = Math.ceil(needC.reduce((a, b) => a + b, 0) * SET_OFF), locked = [W, F, ...items].some(x => L < x.lv);
+    const needC = need.map(coinP), setPrice = nice5(needC.reduce((a, b) => a + b, 0) * SET_OFF), locked = [W, F, ...items].some(x => L < x.lv);
     const tcard2 = (kind, k, t, has) => `<div class="dItem${L < t.lv ? " locked" : ""}${has ? " owned" : ""}"><span class="dArt">${swatch(kind, k)}</span><b>${kind === "wall" ? "🧱" : "🟫"} ${t.n}</b><small>${L < t.lv ? `🔒 Lv.${t.lv}부터` : has ? "보유 중" : `🪙 ${coinP(t.price)}`}</small>
       <button data-th="${kind}:${k}" ${L < t.lv ? "disabled" : ""}>${has ? ((kind === "wall" ? S.wall : S.floor) === k ? "사용 중" : "바꾸기") : L < t.lv ? "잠김" : "구매"}</button></div>`;
     body = `</div><div class="furnTabs">${Object.entries(STYLES).map(([k, v]) => `<button data-sty="${k}" aria-selected="${styleSub === k}">${v.n}</button>`).join("")}</div>
@@ -2591,6 +2593,7 @@ function openShop(tab) {
   if ($("styAll")) $("styAll").onclick = () => applyStyle(styleSub);
   $("mBody").querySelectorAll("[data-buy]").forEach(b => b.onclick = () => buy(b.dataset.kind, b.dataset.buy));
   $("mBody").querySelectorAll("[data-aset]").forEach(b => b.onclick = () => buyAccSet(b.dataset.aset));
+  $("mBody").querySelectorAll("[data-tankshop]").forEach(b => b.onclick = () => openTank());   // v47-2: 가구 상점에서도 어항 사기
   $("mBody").querySelectorAll("[data-sp3]").forEach(b => b.onclick = () => buySpecial(b.dataset.sp3, b.dataset.pay));
   $("mBody").querySelectorAll("[data-snack]").forEach(b => b.onclick = () => buySnack(b.dataset.snack));
   $("mBody").querySelectorAll("[data-th]").forEach(b => b.onclick = () => { const [kind, k] = b.dataset.th.split(":"); if (buyTheme(kind, k)) openShop(); });
@@ -2621,7 +2624,7 @@ function applyStyle(k) {                       // v32: 세트로 사고(10% 할�
   const st = STYLES[k], L = lvl(S.exp).l, items = DECOS.filter(d => d.st === k), ow = new Set(S.themes || []), own = new Set(S.owned || []);
   const W = WALLS[st.wall], F = FLOORS[st.floor];
   const buyW = !ow.has("wall:" + st.wall) && L >= W.lv, buyF = !ow.has("floor:" + st.floor) && L >= F.lv, buyI = items.filter(d => !own.has(d.k) && L >= d.lv);
-  const full = (buyW ? coinP(W.price) : 0) + (buyF ? coinP(F.price) : 0) + buyI.reduce((a, d) => a + coinP(d.price), 0), cost = Math.ceil(full * SET_OFF);
+  const full = (buyW ? coinP(W.price) : 0) + (buyF ? coinP(F.price) : 0) + buyI.reduce((a, d) => a + coinP(d.price), 0), cost = nice5(full * SET_OFF);
   if (cost && (S.coins || 0) < cost) { toast(`코인이 ${cost - (S.coins || 0)}개 모자라!`); return; }
   if (cost) { addCoins(-cost); mission("shop"); }
   const themes = new Set(S.themes || []); if (buyW) themes.add("wall:" + st.wall); if (buyF) themes.add("floor:" + st.floor); S.themes = [...themes];
@@ -2636,7 +2639,7 @@ function applyStyle(k) {                       // v32: 세트로 사고(10% 할�
 }
 function buyAccSet(sk) {                         // v46 🎀 옷 세트: 없는 것만 10% 싸게 사고 다 입혀줘
   const st = ACC_SETS[sk]; if (!st) return;
-  const own = new Set(S.accOwned || []), miss = st.items.filter(k => !own.has(k)), cost = Math.ceil(miss.reduce((a, k) => a + coinP(ACCS[k].price), 0) * SET_OFF);
+  const own = new Set(S.accOwned || []), miss = st.items.filter(k => !own.has(k)), cost = miss.length ? nice5(miss.reduce((a, k) => a + coinP(ACCS[k].price), 0) * SET_OFF) : 0;
   if (st.items.some(k => lvl(S.exp).l < ACCS[k].lv)) { toast("레벨이 모자라!"); return; }
   if (cost && (S.coins || 0) < cost) { toast(`코인이 ${cost - (S.coins || 0)}개 모자라! 🐟 물고기를 팔아보자`); return; }
   if (cost) { addCoins(-cost); mission("shop"); }
@@ -2785,7 +2788,7 @@ function openGuide() {
       <li><b>액세서리</b>: ${Object.values(ACCS).filter(a => !a.wk).map(a => `${a.n}(Lv.${a.lv}·🪙${coinP(a.price)})`).join(", ")} — 모자 칸 1개 + 얼굴 칸 1개</li>
       <li><b>케이지 확장</b>: ${UPGRADES.map(u => `${u.n}(Lv.${u.lv}·🪙${coinP(u.price)})`).join(" → ")}</li></ul></section>
     <section><h4>🏷️ 이름 바꾸기</h4><ul>
-      <li>아이 이름: ✨ 특별 상점의 <b>이름 변경권</b>(🪙100)</li>
+      <li>아이 이름: ✨ 특별 상점의 <b>이름 변경권</b>(🪙200)</li>
       <li>내 닉네임(ㅇㅇ네): <b>무료</b> — 오른쪽 위 내 이름이나 프로필의 "ㅇㅇ네 ✏️"를 눌러줘</li></ul></section>
     <section><h4>🐣 둘째 입양</h4><ul>
       <li><b>Lv.${ADOPT2_LV}</b>이 되거나 ✨ 특별 상점의 <b>둘째 입양권</b>으로 한 마리 더 데려올 수 있어 (최대 2마리).</li>
@@ -3943,11 +3946,11 @@ document.addEventListener("visibilitychange", checkUpdate);
    뱃지: 미니게임에서 좋은 기록을 내면 1개씩
    ========================================================= */
 const SPECIALS = {
-  potion: { n: "성격 바꾸기 물약", i: "🧪", d: "성격을 원하는 걸로 바꿔줘", seeds: 150, coins: 75, badges: 5 },
-  ticket: { n: "동물 변경권",     i: "🎫", d: "이름·레벨·가구는 그대로, 동물 종류만 바꿔", seeds: 300, coins: 150, badges: 10 },
+  potion: { n: "성격 바꾸기 물약", i: "🧪", d: "성격을 원하는 걸로 바꿔줘", seeds: 150, coins: 150, badges: 5 },
+  ticket: { n: "동물 변경권",     i: "🎫", d: "이름·레벨·가구는 그대로, 동물 종류만 바꿔", seeds: 300, coins: 300, badges: 10 },
   drink:  { n: "에너지 드링크",   i: "🥤", d: "지금 돌보는 아이 기운 +10 (사자마자 바로 마셔) · 하루 5개까지", seeds: 100, badges: null },
-  rename: { n: "이름 변경권",     i: "🏷️", d: "우리 아이 이름을 새로 지어줘 (둘째가 있으면 골라서). 내 닉네임(ㅇㅇ네)은 무료!", seeds: 200, coins: 100, badges: null },
-  adopt2: { n: "둘째 입양권",     i: "🐣", d: "Lv.15 전에도 둘째를 데려올 수 있어 (같이 살 수 있는 동물만)", seeds: 400, coins: 200, badges: 30 }
+  rename: { n: "이름 변경권",     i: "🏷️", d: "우리 아이 이름을 새로 지어줘 (둘째가 있으면 골라서). 내 닉네임(ㅇㅇ네)은 무료!", seeds: 200, coins: 200, badges: null },
+  adopt2: { n: "둘째 입양권",     i: "🐣", d: "Lv.15 전에도 둘째를 데려올 수 있어 (같이 살 수 있는 동물만)", seeds: 400, coins: 400, badges: 30 }
 };
 function giveBadge(why) {
   S.achieved ??= [];
@@ -6284,7 +6287,7 @@ function openTank() {
     $("tkBuy").onclick = () => {
       if ((S.coins || 0) < TANK_BUY) { toast(`코인이 ${TANK_BUY - (S.coins || 0)}개 모자라! 물고기를 팔아보자`); return; }
       addCoins(-TANK_BUY); S.owned = [...new Set([...(S.owned || []), "aquarium"])]; S.deco = [...new Set([...(S.deco || []), "aquarium"])]; S.tank = S.tank || []; S.tankLv = S.tankLv || 0;
-      addLog(`🐠 물고기 어항을 샀어요 🪙-${TANK_BUY}`); toast("🐠 어항을 방에 놓았어! 물고기를 넣어줘"); renderDeco(); render(); save(true); openTank();
+      addLog(`🐠 물고기 어항을 샀어요 🪙-${TANK_BUY}`); toast("🐠 어항을 방에 놓았어! 물고기를 넣고 🎨 꾸미기 → 🖐 위치 옮기기로 자리도 바꿔봐"); renderDeco(); render(); save(true); openTank();
     };
     return;
   }
@@ -6297,7 +6300,8 @@ function openTank() {
     <div class="fiBag">${tank.length ? tank.map((k, i) => `<button class="tkChip" data-out="${i}"><i>${fishArt(fishOf(k))}</i>${fishOf(k).n} <small>꺼내기</small></button>`).join("") : "<em>아직 비었어</em>"}</div>
     <h4 class="fiH">🎒 가방</h4>
     <div class="fiBag">${have.length ? have.map(f => `<button class="tkChip" data-in="${f.k}" ${tank.length >= cap ? "disabled" : ""}><i>${fishArt(f)}</i>${f.n} ×${bag[f.k]} <small>넣기</small></button>`).join("") : "<em>넣을 물고기가 없어. 낚시하러 가자 🎣</em>"}</div>
-    <div class="mrow"><button class="ghost" id="tkPlace">${(S.deco || []).includes("aquarium") ? "🏠 방에서 치우기" : "🏠 방에 놓기"}</button></div>`);
+    <div class="mrow"><button class="ghost" id="tkPlace">${(S.deco || []).includes("aquarium") ? "🏠 방에서 치우기" : "🏠 방에 놓기"}</button>${(S.deco || []).includes("aquarium") && !cityOn && !plazaOn ? `<button class="ghost" id="tkMove">🖐 위치 옮기기</button>` : ""}</div>`);
+  if ($("tkMove")) $("tkMove").onclick = () => { closeModal(); setEditing(true); };
   $("mBody").querySelectorAll("[data-in]").forEach(b => b.onclick = () => { const k = b.dataset.in; if ((S.tank || []).length >= cap || !bag[k]) return; bag[k]--; S.tank = [...(S.tank || []), k]; renderDeco(); save(true); openTank(); });
   $("mBody").querySelectorAll("[data-out]").forEach(b => b.onclick = () => { const i = +b.dataset.out, k = S.tank[i]; S.tank = S.tank.filter((_, j) => j !== i); bag[k] = (bag[k] || 0) + 1; renderDeco(); save(true); openTank(); });
   if ($("tkUp")) $("tkUp").onclick = () => { const c = TANK_UP[lv + 1]; if ((S.coins || 0) < c) { toast(`코인이 ${c - (S.coins || 0)}개 모자라!`); return; } addCoins(-c); S.tankLv = lv + 1; addLog(`🔧 어항을 ${tankCap()}마리짜리로 키웠어요 🪙-${c}`); render(); save(true); openTank(); };
@@ -7442,16 +7446,16 @@ function rideBus(k) {
   setTimeout(() => { if ($("mTitle")?.textContent === "🚌 출발!") { addLog(`🚌 ${t.n}로 낚시 여행! 🌻-${BUS_FARE}`); fishAt(["fish", "dex"], `${t.n} 낚시터`, "fish", k); } }, 1600);
 }
 /* v47 🛍 주간 상점: 매주 월요일 바뀜 · 한정 3개(옷 2 + 가구 1) + 이번 주 특가 1개(30% 할인) */
-const WEEK_ACC = { halo: 40, devil: 40, cherry: 30, mustache: 35, eyepatch: 35, bandana: 30, tuxedo: 60, flowerdress: 60 };
-const WEEK_FURN = { lavalamp: 45, gumball: 55, cloudlamp: 50 };
+const WEEK_ACC = { halo: 80, devil: 80, cherry: 60, mustache: 70, eyepatch: 70, bandana: 60, tuxedo: 125, flowerdress: 125 };
+const WEEK_FURN = { lavalamp: 90, gumball: 110, cloudlamp: 100 };
 const WEEK_OFF = .7;
 function wkRand(seed) { let h = 2166136261; for (const ch of seed) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; }; }
 function weekShop(wk = weekKey()) {
   const r = wkRand("wk" + wk), pickN = (arr, n) => { const a = [...arr], o = []; while (o.length < n && a.length) o.push(a.splice(Math.floor(r() * a.length), 1)[0]); return o; };
   const acc = pickN(Object.keys(WEEK_ACC), 2).map(k => ({ kind: "acc", k, cp: WEEK_ACC[k], lim: true }));
   const furn = pickN(Object.keys(WEEK_FURN), 1).map(k => ({ kind: "furn", k, cp: WEEK_FURN[k], lim: true }));
-  const salePool = [...Object.entries(ACCS).filter(([, a]) => !a.ex && !a.ach && a.price > 0).map(([k, a]) => ({ kind: "acc", k, cp: Math.ceil(coinP(a.price) * WEEK_OFF), was: coinP(a.price) })),
-                    ...DECOS.filter(d => !d.ex && !d.sp && d.price > 0).map(d => ({ kind: "furn", k: d.k, cp: Math.ceil(coinP(d.price) * WEEK_OFF), was: coinP(d.price) }))];
+  const salePool = [...Object.entries(ACCS).filter(([, a]) => !a.ex && !a.ach && a.price > 0).map(([k, a]) => ({ kind: "acc", k, cp: nice5(coinP(a.price) * WEEK_OFF), was: coinP(a.price) })),
+                    ...DECOS.filter(d => !d.ex && !d.sp && d.price > 0).map(d => ({ kind: "furn", k: d.k, cp: nice5(coinP(d.price) * WEEK_OFF), was: coinP(d.price) }))];
   return [...acc, ...furn, ...pickN(salePool, 1).map(x => ({ ...x, sale: true }))];
 }
 const wsOwned = it => it.kind === "acc" ? (S.accOwned || []).includes(it.k) : (S.owned || []).includes(it.k);

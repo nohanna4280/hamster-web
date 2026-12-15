@@ -2031,7 +2031,7 @@ body.editing .cage .obj.dragging{cursor:grabbing;outline-style:solid;filter:drop
 .wsItem.sale .wsTag{background:var(--coral)}
 .wsItem.owned{opacity:.7}
 /* v47 🐠 어항 */
-.dk-aquarium,.tkHero{position:relative}
+.tkHero{position:relative}   /* v47-2: .dk-aquarium 은 빼기 (가구는 absolute 여야 제자리 · 끌어서 옮기기 됨) */
 .tkFish{position:absolute;left:6%;right:6%;top:14%;bottom:24%;overflow:hidden;pointer-events:none}
 .tkFish i{position:absolute;left:0;width:22%;animation:tkSwim 8s ease-in-out infinite alternate}
 .tkFish i b{display:block;animation:tkFlip 8s steps(1) infinite alternate;animation-duration:inherit;animation-delay:inherit}
