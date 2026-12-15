@@ -5236,7 +5236,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-21";
+const APP_VERSION = "v56-22";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5295,7 +5295,7 @@ const petEmo = k => ({ frog: "🐸", hedgehog: "🦔", sugar: "🐿️", guinea:
 let devTab = "ops";
 const DEV_OPS = [["dash", "📊", "대시보드 · 백업 복원"], ["gift", "📬", "선물 · 복원 보내기"], ["giftlog", "📜", "보낸 기록"], ["asks", "🙋", "문의 게시판"], ["reports", "🚨", "신고 관리"],
   ["events", "🎉", "이벤트"], ["contest", "🎨", "콘테스트"], ["notice", "📢", "실시간 공지"], ["maint", "🛠", "서버 점검"], ["ghostlog", "👻", "그림자 기록"], ["pubfill", "🌍", "공개 요약 채우기"], ["polls", "🗳", "투표 관리"], ["opcup", "🏆", "대회 열기"]];
-const DEV_PREV = [["coinask", "🪙", "코인 바꾸기 팝업"], ["tutprev", "🐣", "새내기 7일 미션"], ["chlog", "🆕", "업데이트 소식"], ["prologue", "🎬", "프롤로그"], ["update", "🔄", "새 버전 알림"], ["review", "⭐", "리뷰 요청"], ["back", "💝", "복귀 보상"], ["force", "📲", "강제 업데이트"]];
+const DEV_PREV = [["coinask", "🪙", "코인 바꾸기 팝업"], ["tutprev", "🐣", "새내기 7일 미션"], ["chlog", "🆕", "업데이트 소식"], ["prologue", "🎬", "프롤로그"], ["update", "🔄", "새 버전 알림"], ["review", "⭐", "리뷰 요청"], ["back", "💝", "복귀 보상"], ["force", "📲", "강제 업데이트"], ["moved", "🏠", "새 주소 이사 안내"]];
 function openDev() {
   if (!S) { toast("먼저 입양부터 해줘"); return; }
   const tile = ([k, i, n]) => `<button data-t="${k}" class="devTile"><span>${i}</span>${n}</button>`;
@@ -5348,6 +5348,7 @@ function openDev() {
     if (t === "nopet2") delete S.pet2;
     if (t === "chlog") { closeModal(); openChangelog(); return; }
     if (t === "review") { askReview(true); return; }
+    if (t === "moved") { closeModal(); movedHint(true); return; }
     if (t === "force") { closeModal(); paintForceUpd(true); return; }
     if (t === "back") { closeModal(); openModal("💝 보고 싶었어! (미리보기)", `<p class="mnote" style="color:#c0503f">👀 미리보기 · 3일 이상 안 들어온 친구가 오면 이렇게 떠 (3~6일: 🪙30 🌻50 ⚡50 · 7일 이상: 🪙60 🌻100 ⚡100)</p><div class="backBox"><span class="backPet">${sprA(S.breed, false, S.acc)}<i>💗</i></span><p><b>${esc(S.name)}</b>(이)가 <b>5일</b> 동안 기다렸어요!<br>다시 와 주셔서 고마워요 🥹</p><ul class="backRw"><li>🪙 30</li><li>🌻 50</li><li>⚡ 기운 +50</li></ul></div>`); return; }
     if (t === "gift") { openGiftSend(); return; }
@@ -7475,7 +7476,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.21;
+const APP_BUILD = 56.22;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8797,12 +8798,16 @@ function paintAppBtns() {
   }
 }
 /* v56-18 🏠 예전 주소(Vercel) 홈 화면 아이콘으로 들어오면 위·아래에 사파리 막대가 생김 → 새 주소로 아이콘 다시 추가 안내 (한 번만) */
-function movedHint() {
+function movedHint(preview) {
+  if (preview) return movedPop(true);
   let from = false; try { const q = new URLSearchParams(location.search); from = q.get("from") === "old"; if (from) { q.delete("from"); history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); } } catch (e) { }
   if (!from || isStandalone() || IN_APP) return;
   try { if (localStorage.getItem("movedHint")) return; localStorage.setItem("movedHint", "1"); } catch (e) { }
   if (!$("modal").hidden) return;
-  openModal("🏠 햄찌가 새 주소로 이사했어요!", `<p class="mnote">이제 주소가 <b>hamzzi-pet.web.app</b> 이에요. 예전 홈 화면 아이콘으로 들어오면 위아래에 ${isIOS() ? "사파리" : "브라우저"} 막대가 보여요.<br>아이콘을 새로 만들면 다시 앱처럼 깔끔하게 열려요!</p>
+  movedPop();
+}
+function movedPop(preview) {
+  openModal("🏠 햄찌가 새 주소로 이사했어요!", `${preview ? `<p class="mnote" style="color:#c0503f">👀 미리보기 · 예전 주소(Vercel) 아이콘으로 들어온 사람한테 한 번 떠 (지금 기기: ${isIOS() ? "아이폰" : "안드로이드·PC"} 버전)</p>` : ""}<p class="mnote">이제 주소가 <b>hamzzi-pet.web.app</b> 이에요. 예전 홈 화면 아이콘으로 들어오면 위아래에 ${isIOS() ? "사파리" : "브라우저"} 막대가 보여요.<br>아이콘을 새로 만들면 다시 앱처럼 깔끔하게 열려요!</p>
     ${isIOS()
       ? `<ol class="howto"><li>홈 화면의 <b>예전 햄찌 아이콘</b>을 꾹 눌러 <b>앱 제거</b>(삭제)</li><li>지금 이 화면에서 아래쪽 <b>공유 버튼</b> <span class="kbd">⬆️</span> 누르기</li><li><b>홈 화면에 추가</b> → <b>추가</b></li></ol>`
       : `<ol class="howto"><li>홈 화면의 <b>예전 햄찌 아이콘</b>을 꾹 눌러 삭제</li><li>지금 이 화면에서 크롬 오른쪽 위 <b>⋮ 메뉴</b> 누르기</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b></li></ol>`}
