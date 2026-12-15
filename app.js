@@ -4847,10 +4847,14 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v55-3", items: [
+    "🌲 곤충은 숲에 살아요: 🏙 도시 → 🚏 버스 정류장 → 🌲 숲 계곡에서 🎣 낚시 또는 🦋 곤충 채집",
+    "🏠 우리 집 아래 바로가기를 꼭 필요한 것만 남기고 정리 · ☰ 메뉴를 놀기 · 친구 · 기록 묶음으로 정리 (📖 도감은 한곳에)",
+    "🛠 서버 점검 중일 때 로딩 화면에 멈춰 있지 않고 점검 안내가 바로 보여요",
+  ] },
   { v: "v55-2", items: [
-    "🦋 곤충 채집 · 곤충 도감: 잠자리채로 톡! 18종 (낮·밤 · 계절마다 다른 곤충) · 하루 5번 · 처음 잡으면 🪙 보너스 · 도감 6·12·18종 보상",
+    "🦋 곤충 채집 · 곤충 도감: 숲에서 잠자리채로 톡! 18종 (낮·밤 · 계절마다 다른 곤충) · 하루 5번 · 처음 잡으면 🪙 보너스 · 도감 6·12·18종 보상",
     "💰 코인·씨앗 내역: 위쪽 🌻·🪙 칩을 누르면 최근 14일 동안 어디서 벌고 어디에 썼는지 그래프로",
-    "☰ 메뉴에 알바 · 시즌 패스 · 곤충 채집 · 내역 바로가기 추가",
   ] },
   { v: "v55", items: [
     "📱 플레이 스토어 앱 준비: 앱에서는 휴대폰에 있는 구글 계정으로 바로 로그인",
@@ -5106,7 +5110,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v55-2";
+const APP_VERSION = "v55-3";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5125,7 +5129,6 @@ $("albumBtn")?.addEventListener("click", () => openAlbum());
 $("storyBtn")?.addEventListener("click", () => openStories());
 $("jobBtn")?.addEventListener("click", () => openJobs());
 $("spBtn")?.addEventListener("click", () => openSeason());
-$("bugBtn")?.addEventListener("click", () => openBugs());
 $("ldgBtn")?.addEventListener("click", () => openLedger());
 $("evChip")?.addEventListener("click", () => openEvents());
 function maybeShowChangelog() {
@@ -6565,12 +6568,15 @@ function paintTab() {
 }
 function openMenu() {
   if (!S) return;
-  const items = [["🎮", "미니게임", openGames], ["🎨", "꾸미기", openDeco], ["🎀", "옷장", openCloset], ["👫", "친구", openFriends],
-    ["🏆", "랭킹", () => { closeModal(); $("rank")?.scrollIntoView({ behavior: "smooth", block: "start" }); }], ["📬", "선물함", openMailbox],
-    ["📔", "일기장", () => openDiary()], ["📸", "성장 앨범", openAlbum], ["📖", "주민 이야기", openStories], ["🗳", "마을 투표함", openPolls],
-    ["🌻", "텃밭", openGarden], ["💼", "알바", () => openJobs()], ["🎫", "시즌 패스", () => openSeason()], ["🦋", "곤충 채집", () => openBugs()], ["💰", "코인·씨앗 내역", () => openLedger()], ["❓", "도움말", () => openHelp()], ["⚙️", "설정", openSettings]];
-  if (isDev()) items.push(["🛠", "개발자", () => { closeModal(); $("devBtn")?.click(); }]);
-  openModal("☰ 메뉴", `<div class="tbMenu">${items.map(([i, n], j) => `<button data-mn="${j}"><span>${i}</span>${n}</button>`).join("")}</div>`);
+  // v55-3: 묶음별로 정리 (도시 건물에 있는 알바·투표함 등은 도시에서)
+  const groups = [
+    ["🎮 놀기", [["🎮", "미니게임", openGames], ["🎫", "시즌 패스", () => openSeason()], ["📖", "도감", () => openDexPick()]]],
+    ["👫 친구", [["👫", "친구", openFriends], ["🏆", "랭킹", () => { closeModal(); $("rank")?.scrollIntoView({ behavior: "smooth", block: "start" }); }], ["📬", "선물함", openMailbox]]],
+    ["📚 기록", [["📔", "일기장", () => openDiary()], ["📸", "앨범", openAlbum], ["🏘", "이야기", openStories], ["💰", "내역", () => openLedger()]]],
+    ["⚙️ 기타", [["❓", "도움말", () => openHelp()], ["⚙️", "설정", openSettings], ...(isDev() ? [["🛠", "개발자", () => { closeModal(); $("devBtn")?.click(); }]] : [])]],
+  ];
+  const items = groups.flatMap(g => g[1]); let j = 0;
+  openModal("☰ 메뉴", `<div class="tbMenuG">${groups.map(([h, list]) => `<h5>${h}</h5><div class="tbMenu">${list.map(([i, n]) => `<button data-mn="${j++}"><span>${i}</span>${n}</button>`).join("")}</div>`).join("")}</div>`);
   $("mBody").querySelectorAll("[data-mn]").forEach(b => b.onclick = () => items[+b.dataset.mn][2]());
 }
 function initTabBar() {
@@ -6688,18 +6694,29 @@ function bugPick() {
   const pool = Object.entries(BUGS).filter(([, b]) => bugOk(b)); let t = pool.reduce((a, [, b]) => a + BUG_W[b.r], 0) * Math.random();
   for (const [k, b] of pool) { t -= BUG_W[b.r]; if (t <= 0) return k; } return pool[0][0];
 }
+let forestUntil = 0;                                       // v55-3: 🌲 숲 계곡에 버스 타고 온 뒤 30분 동안 채집 가능
+const inForest = () => Date.now() < forestUntil;
 function openBugs() {
   if (!S) return;
+  if (!inForest()) {
+    openModal("🦋 곤충 채집", `<div class="bugIntro"><div class="bugScene">${["cabbage", "lady", "bee"].map((k, i) => `<span style="left:${18 + i * 28}%;animation-delay:${i * .4}s">${bugIco(k)}</span>`).join("")}</div>
+      <p>곤충은 <b>🌲 숲 계곡</b>에 살아요!<br>🏙 도시 → 🚏 버스 정류장 → 🌲 숲 계곡으로 가요 (왕복 🌻${BUS_FARE})</p>
+      <div class="mrow"><button class="ghost" id="bugDex">📖 곤충 도감</button><button class="go big" id="bugBus">🚏 버스 타러 가기</button></div></div>`);
+    $("bugDex").onclick = () => openBugDex(); $("bugBus").onclick = () => openBus();
+    return;
+  }
   const night = bugNight(), now = Object.values(BUGS).filter(b => bugOk(b, night)).length, got = Object.keys(S.bugs || {}).length;
   openModal("🦋 곤충 채집", `<div class="bugIntro"><div class="bugScene ${night ? "night" : ""}">${["cabbage", "lady", "bee"].map((k, i) => `<span style="left:${18 + i * 28}%;animation-delay:${i * .4}s">${night ? bugIco(["moth", "firefly", "rhino"][i]) : bugIco(k)}</span>`).join("")}</div>
     <p>${night ? "🌙 밤이라 밤에만 나오는 곤충이 있어요" : "☀️ 낮이라 나비·벌이 많아요"} · 이번 달 지금 만날 수 있는 곤충 <b>${now}종</b></p>
     <p class="mnote">잠자리채로 톡! 눌러서 잡아요 · 한 번에 곤충 ${BUG_SPAWN}마리 · ⚡ 기운 ${BUG_EN} · 오늘 <b>${bugLeft()}번</b> 남음<br>희귀·전설은 도망갈 수도 있어요 · 처음 잡은 곤충은 🪙 보너스!</p>
-    <div class="mrow"><button class="ghost" id="bugDex">📖 곤충 도감 ${got}/${Object.keys(BUGS).length}</button><button class="go big" id="bugGo" ${bugLeft() && !S.sleeping ? "" : "disabled"}>${S.sleeping ? "💤 자는 중" : bugLeft() ? "🥅 채집하러 가기" : "오늘은 끝!"}</button></div></div>`);
+    <div class="mrow"><button class="ghost" id="bugDex">📖 곤충 도감 ${got}/${Object.keys(BUGS).length}</button><button class="ghost" id="bugFish">🎣 숲 낚시</button><button class="go big" id="bugGo" ${bugLeft() && !S.sleeping ? "" : "disabled"}>${S.sleeping ? "💤 자는 중" : bugLeft() ? "🥅 채집하러 가기" : "오늘은 끝!"}</button></div></div>`);
   $("bugDex").onclick = () => openBugDex();
+  $("bugFish").onclick = () => fishAt(["fish", "dex"], "🌲 숲 계곡 낚시터", "fish", "forest");
   $("bugGo").onclick = bugStart;
 }
 function bugStart() {
   if (!bugLeft() || S.sleeping) return;
+  if (!inForest()) return openBugs();
   if (S.energy < BUG_EN) { toast(`⚡ 기운이 부족해요 (${BUG_EN} 필요)`); return; }
   S.energy = clamp(S.energy - BUG_EN); S.bugD = { d: dayKey(), n: (S.bugD?.d === dayKey() ? S.bugD.n : 0) + 1 }; save();
   const night = bugNight(), caught = [];
@@ -6755,6 +6772,12 @@ function bugStart() {
   };
   setTimeout(spawn, 500); raf = requestAnimationFrame(loop);
 }
+function openDexPick() {                                   // v55-3 📖 도감 모음
+  const fishN = Object.keys(S.fish || {}).length, bugN = Object.keys(S.bugs || {}).length;
+  openModal("📖 도감", `<div class="tbMenu dexPick"><button id="dpFish"><span>🐟</span>물고기 도감<small>${fishN}종</small></button><button id="dpBug"><span>🦋</span>곤충 도감<small>${bugN} / ${Object.keys(BUGS).length}종</small></button><button id="dpAch"><span>🏆</span>업적 도감<small>배지 · 한정템</small></button></div>`);
+  $("dpFish").onclick = () => fishAt(["dex"], "🐟 물고기 도감 (전체)", "dex", "all");
+  $("dpBug").onclick = () => openBugDex(); $("dpAch").onclick = () => openAchBook();
+}
 function openBugDex() {
   if (!S) return;
   const have = S.bugs || {}, all = Object.keys(BUGS), got = all.filter(k => have[k]).length, ms = S.bugMs || [];
@@ -6763,7 +6786,7 @@ function openBugDex() {
     <div class="bugMs">${BUG_MS.map(([n, rw]) => { const ok = got >= n, done = ms.includes(n); return `<button data-bm="${n}" class="${done ? "done" : ok ? "ok" : ""}" ${ok && !done ? "" : "disabled"}>${n}종 · ${rw.coins ? `🪙${rw.coins}` : ""}${rw.badges ? ` 🏅${rw.badges}` : ""}<small>${done ? "받음 ✓" : ok ? "받기!" : "모으는 중"}</small></button>`; }).join("")}</div>
     <div class="bugGrid">${all.map(k => { const b = BUGS[k], h = have[k]; const when = `${b.t === "day" ? "☀️ 낮" : b.t === "night" ? "🌙 밤" : "🕒 언제나"}${b.m ? ` · ${b.m.join("·")}월` : ""}`;
       return `<div class="bugCard${h ? "" : " lock"} r-${({ "흔함": "c", "희귀": "r", "전설": "l" })[b.r]}"><span class="bugArt">${h ? bugIco(k) : bugArt(b.s, b.p, true)}</span><b>${h ? b.n : "???"}</b><small>${b.r} · ${when}</small>${h ? `<em>${b.d} · ${h}마리</em>` : `<em>${bugOk(b) ? "지금 만날 수 있어요!" : b.m && !b.m.includes(mon) ? "제철이 아니에요" : "다른 시간대에 나와요"}</em>`}</div>`; }).join("")}</div>
-    <div class="mrow"><button class="go" id="bugGo2">🥅 채집하러 가기</button></div>`);
+    <div class="mrow"><button class="go" id="bugGo2">${inForest() ? "🥅 채집하러 가기" : "🌲 숲으로 채집하러 가기"}</button></div>`);
   $("mBody").querySelectorAll("[data-bm]").forEach(b => b.onclick = () => { const n = +b.dataset.bm, rw = BUG_MS.find(x => x[0] === n)?.[1]; if (!rw || (S.bugMs || []).includes(n)) return; S.bugMs = [...(S.bugMs || []), n]; applyGift(rw, "bug"); addLog(`📖 곤충 도감 ${n}종 달성 보상!`); save(true); render(); openBugDex(); });
   $("bugGo2").onclick = () => openBugs();
 }
@@ -6998,7 +7021,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 55.2;
+const APP_BUILD = 55.3;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -7833,6 +7856,7 @@ async function lockMaint() {
   showMaintScreen();
 }
 function showMaintScreen() {
+  $("bootLoad")?.remove();                                  // v55-3: 로딩 화면이 점검 안내를 가려서 오류처럼 보이던 것
   let el = $("maintScreen");
   if (!el) { el = document.createElement("div"); el.id = "maintScreen"; document.body.appendChild(el); }
   const m = maintNow || {};
@@ -8574,7 +8598,7 @@ Object.assign(PROPS, {
 const BUS_FARE = 10;
 const BUS_TRIPS = [
   { k: "sea", n: "🌊 바다 마을", d: "전갱이 · 고등어 · 꽃게 · 복어 · 참돔 · 전설의 황금 참치", c: "linear-gradient(#bfe6ff 0 40%,#f4e2b8 40% 52%,#5fb4e8 52%)" },
-  { k: "forest", n: "🌲 숲 계곡", d: "버들치 · 꺽지 · 다슬기 · 열목어 · 어름치 · 전설의 황쏘가리", c: "linear-gradient(#d9f2d0 0 38%,#6fbf6a 38% 50%,#7ec8d9 50%)" }
+  { k: "forest", n: "🌲 숲 계곡", d: "🦋 곤충 채집 · 버들치 · 꺽지 · 다슬기 · 열목어 · 어름치 · 전설의 황쏘가리", c: "linear-gradient(#d9f2d0 0 38%,#6fbf6a 38% 50%,#7ec8d9 50%)" }
 ];
 function openBus() {
   if (!S) return;
@@ -8589,7 +8613,18 @@ function rideBus(k) {
   if (S.seeds < BUS_FARE) { toast(`버스비 🌻${BUS_FARE}가 모자라!`); return; }
   addSeeds(-BUS_FARE, "bus"); save();
   openModal("🚌 출발!", `<div class="busRide" style="background:${t.c}"><i class="busGo">${prop("cityBus")}</i><span class="busMe">${sprA(S.breed, false, S.acc)}</span></div><p class="tMsg">${t.n}(으)로 가는 중… 🎶</p>`);
-  setTimeout(() => { if ($("mTitle")?.textContent === "🚌 출발!") { addLog(`🚌 ${t.n}로 낚시 여행! 🌻-${BUS_FARE}`); fishAt(["fish", "dex"], `${t.n} 낚시터`, "fish", k); } }, 1600);
+  setTimeout(() => {
+    if ($("mTitle")?.textContent !== "🚌 출발!") return;
+    if (k === "forest") {                                  // v55-3 🌲 숲: 낚시 또는 🦋 곤충 채집
+      forestUntil = Date.now() + 30 * 6e4; addLog(`🚌 ${t.n}로 여행! 🌻-${BUS_FARE}`);
+      openModal("🌲 숲 계곡 도착!", `<div class="busRide" style="background:${t.c}"><span class="busMe">${sprA(S.breed, false, S.acc)}</span></div><p class="tMsg">뭐 하고 놀까? (30분 동안 숲에 있어요)</p>
+        <div class="forestPick"><button class="go big" id="fPickFish">🎣 계곡 낚시</button><button class="go big" id="fPickBug">🦋 곤충 채집</button></div>`);
+      $("fPickFish").onclick = () => fishAt(["fish", "dex"], `${t.n} 낚시터`, "fish", k);
+      $("fPickBug").onclick = () => openBugs();
+      return;
+    }
+    addLog(`🚌 ${t.n}로 낚시 여행! 🌻-${BUS_FARE}`); fishAt(["fish", "dex"], `${t.n} 낚시터`, "fish", k);
+  }, 1600);
 }
 /* v47 🛍 주간 상점: 매주 월요일 바뀜 · 한정 3개(옷 2 + 가구 1) + 이번 주 특가 1개(30% 할인) */
 const WEEK_ACC = { halo: 80, devil: 80, cherry: 60, mustache: 70, eyepatch: 70, bandana: 60, tuxedo: 125, flowerdress: 125 };
