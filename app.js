@@ -1987,7 +1987,7 @@ const DECOS = [
   { k: "padcush",     n: "게임패드 쿠션",  st: "gamer",   lv: 2, price: 30, x: 28, y: 85, w: 12, layer: "front" },
   { k: "speaker",     n: "스피커",         st: "gamer",   lv: 3, price: 35, x: 4,  y: 72, w: 6,  layer: "front" },
   // v47 🐠 어항 (낚시 용품점에서 · 잡은 물고기 1~10마리 넣기)
-  { k: "aquarium",    n: "물고기 어항",    lv: 1, price: 0, ex: true, x: 34, y: 50, w: 18, layer: "floor" },
+  { k: "aquarium",    n: "물고기 어항",    lv: 1, price: 0, ex: true, x: 32, y: 47, w: 22, layer: "floor" },
   // v47 🛍 주간 상점 한정 가구
   { k: "lavalamp",    n: "라바 램프",      lv: 1, price: 0, ex: true, wk: true, x: 80, y: 66, w: 6,  layer: "front" },
   { k: "gumball",     n: "뽑기 사탕 기계", lv: 1, price: 0, ex: true, wk: true, x: 60, y: 52, w: 9,  layer: "floor" },
@@ -2659,10 +2659,42 @@ function buy(kind, key) {
   if (kind === "acc") { S.accOwned = [...new Set([...(S.accOwned || []), key])]; S.acc = { ...(S.acc || {}), [item.slot]: key }; }
   if (kind === "up") { S.cage = Number(key); if (S.cage === 4) setTimeout(() => toast("🍼 가족 방 완성! 이제 첫째랑 둘째 사이에 아기가 생길 수도 있어"), 600); }
   addLog(`🛒 ${item.n} 구매! 🪙-${cp}`); mission("shop");
-  toast(kind === "furn" ? `${item.n} 구매! 케이지에 바로 놓았어` : kind === "acc" ? `${item.n} 구매! 바로 입혀줬어` : `${item.n} 완료! 🎉`);
-  render(); save(true); drawRank(); openShop();
+  if (kind !== "furn") toast(kind === "acc" ? `${item.n} 구매! 바로 입혀줬어` : `${item.n} 완료! 🎉`);
+  render(); save(true); drawRank();
+  if (kind === "furn") { const sh = shopOnly, sn = shopName, tb = shopTab; askPlaceNow(key, () => { shopOnly = sh; shopName = sn; openShop(tb); }); } else openShop();
 }
 
+/* v47-4 🪙 → 금색 픽셀 코인: 화면에 들어온 글자 속 🪙 를 그림으로 바꿔 끼우기 (입력칸·선택칸·SVG 안은 그대로) */
+const COIN_CH = "🪙", COIN_SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "OPTION", "SELECT", "TITLE", "text", "tspan"]);
+function coinify(root) {
+  if (!root || (root.nodeType === 1 && COIN_SKIP.has(root.nodeName))) return;
+  if (root.nodeType === 3) { if (root.data.includes(COIN_CH)) swapCoin(root); return; }
+  if (!root.textContent || !root.textContent.includes(COIN_CH)) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.data.includes(COIN_CH) && !COIN_SKIP.has(n.parentNode?.nodeName) && !n.parentNode?.closest?.("svg") ? 1 : 2 });
+  const list = []; while (w.nextNode()) list.push(w.currentNode); list.forEach(swapCoin);
+}
+function swapCoin(t) {
+  const p = t.parentNode; if (!p || COIN_SKIP.has(p.nodeName) || p.closest?.("svg")) return;
+  const f = document.createDocumentFragment();
+  t.data.split(COIN_CH).forEach((part, i) => { if (i) { const c = document.createElement("i"); c.className = "cn"; c.setAttribute("role", "img"); c.setAttribute("aria-label", "코인"); f.appendChild(c); } if (part) f.appendChild(document.createTextNode(part)); });
+  p.replaceChild(f, t);
+}
+try {
+  new MutationObserver(ms => { for (const m of ms) { if (m.type === "characterData") coinify(m.target); else m.addedNodes.forEach(coinify); } })
+    .observe(document.body, { childList: true, subtree: true, characterData: true });
+  coinify(document.body);
+} catch (e) { }
+/* v47-4 🛋 가구 사면 바로 자리 정하기: "지금 놓을래?" → 🖐 위치 옮기기 (도시·광장에 있으면 집으로 돌아가서) · 새 가구 반짝 */
+function askPlaceNow(k, back) {
+  const d = decoOf(k); if (!d) return;
+  openModal("🛋 새 가구가 왔어!", `<div class="pnArt"><div class="tkHero">${decoHTML(k, S)}</div></div><p class="mnote"><b>${d.n}</b>를 방에 놓았어! 지금 원하는 자리로 옮길까?${cityOn || plazaOn ? "<br><small>누르면 집으로 돌아가</small>" : ""}</p>
+    <div class="mrow"><button class="go" id="pnGo">🖐 바로 자리 정하기</button><button class="ghost" id="pnLater">${back ? "계속 쇼핑하기" : "나중에"}</button></div>`);
+  $("pnGo").onclick = () => {
+    closeModal(); if (cityOn) closeCity(); if (plazaOn) closePlaza();
+    setTimeout(() => { setEditing(true); const el = document.querySelector(`.dk[data-k="${k}"]`); if (el) { el.classList.add("newPick"); setTimeout(() => el.classList.remove("newPick"), 4000); } }, 150);
+  };
+  $("pnLater").onclick = () => back ? back() : closeModal();
+}
 /* ===== 🎨 꾸미기 (산 가구 놓기/치우기) ===== */
 function openDeco() {
   const owned = DECOS.filter(d => (S.owned || []).includes(d.k)), on = new Set(S.deco || []);
@@ -6287,7 +6319,7 @@ function openTank() {
     $("tkBuy").onclick = () => {
       if ((S.coins || 0) < TANK_BUY) { toast(`코인이 ${TANK_BUY - (S.coins || 0)}개 모자라! 물고기를 팔아보자`); return; }
       addCoins(-TANK_BUY); S.owned = [...new Set([...(S.owned || []), "aquarium"])]; S.deco = [...new Set([...(S.deco || []), "aquarium"])]; S.tank = S.tank || []; S.tankLv = S.tankLv || 0;
-      addLog(`🐠 물고기 어항을 샀어요 🪙-${TANK_BUY}`); toast("🐠 어항을 방에 놓았어! 물고기를 넣고 🎨 꾸미기 → 🖐 위치 옮기기로 자리도 바꿔봐"); renderDeco(); render(); save(true); openTank();
+      addLog(`🐠 물고기 어항을 샀어요 🪙-${TANK_BUY}`); toast("🐠 어항을 방에 놓았어! 물고기도 넣어줘"); renderDeco(); render(); save(true); askPlaceNow("aquarium", openTank);
     };
     return;
   }
@@ -7478,7 +7510,8 @@ function openWeekShop() {
     if (it.kind === "acc") { S.accOwned = [...new Set([...(S.accOwned || []), it.k])]; S.acc = { ...(S.acc || {}), [ACCS[it.k].slot]: it.k }; }
     else { S.owned = [...new Set([...(S.owned || []), it.k])]; S.deco = [...new Set([...(S.deco || []), it.k])]; renderDeco(); }
     addLog(`🛍 ${wsName(it)} 구매! 🪙-${it.cp}`); toast(`🛍 ${wsName(it)} 샀어!${it.kind === "acc" ? " 바로 입혀줬어" : " 방에 놓아뒀어"}`);
-    render(); save(true); drawRank(); openWeekShop(); paintBell();
+    render(); save(true); drawRank(); paintBell();
+    if (it.kind === "furn") askPlaceNow(it.k, openWeekShop); else openWeekShop();
   });
   paintBell();
 }
