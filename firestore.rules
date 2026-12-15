@@ -29,6 +29,8 @@ service cloud.firestore {
       return request.resource.data.seeds - resource.data.get("seeds", 0) <= 5000
         && request.resource.data.exp - resource.data.get("exp", 0) <= 5000
         && request.resource.data.get("badges", 0) - resource.data.get("badges", 0) <= 10
+        && request.resource.data.get("coins", 0) - resource.data.get("coins", 0) <= 5000   // v45 🪙 코인도 한 번에 +5000까지
+        && request.resource.data.get("coins", 0) >= 0 && request.resource.data.get("coins", 0) <= 9999999
         && request.resource.data.seeds <= 9999999 && request.resource.data.exp <= 99999999;
     }
     // 내 아이: v38부터 전체 데이터는 나랑 운영자만 읽기 (다른 사람은 pub 공개 요약만)
@@ -37,7 +39,8 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.auth.uid == uid
         && validHam()
-        && request.resource.data.seeds <= 100 && request.resource.data.exp <= 50;
+        && request.resource.data.seeds <= 100 && request.resource.data.exp <= 50
+        && request.resource.data.get("coins", 0) <= 0;   // v45: 처음엔 코인 0
       // v25: 저장 번호(rev)가 서버보다 딱 1 클 때만 저장 → 켜둔 예전 화면(다른 기기·탭)이 최신 기록을 덮어쓰지 못함
       allow update: if request.auth != null
         && (request.auth.uid == uid || isDev())          // v25: 운영자는 백업 복원 가능
@@ -283,6 +286,11 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/events/$(eid)).data.end >= request.time.toMillis();
         allow delete: if isDev();
       }
+    }
+
+    // v45-3 📜 선물·복원 보낸 기록: 운영자만
+    match /giftLog/{gid} {
+      allow read, write: if isDev();
     }
 
     // v44 👻 그림자 기록: 누구나 자기 기록만 남기기 · 읽기·지우기는 운영자만

@@ -1886,3 +1886,187 @@ header{margin-bottom:14px}
   .cMe{top:auto;bottom:17px}
   .cFriend{margin-top:-24px}
 }
+
+/* v45 🪙 코인 칩 */
+.chip.coin{border-color:#e8c24a}
+/* v45 🏥 아픈 아이가 있으면 동물병원 강조 */
+.bHospDot{position:absolute;top:-10px;right:-12px;font-style:normal;font-size:14px;line-height:1;animation:hospBob 1s ease-in-out infinite}
+.bHospDot[hidden]{display:none}
+.cCard .bHospDot{position:static;margin-left:3px;display:inline-block}
+.cB.hospSick .cSign{background:#ef6f5c;color:#fff;border-color:#b8402a;animation:hospGlow 1.2s ease-in-out infinite}
+.cB.hospSick svg{filter:drop-shadow(0 0 6px #ff8f7a)}
+.cCard.hospSick{border-color:#ef6f5c!important;box-shadow:0 0 0 3px rgb(239 111 92/.3);animation:hospGlow 1.2s ease-in-out infinite}
+@keyframes hospGlow{50%{box-shadow:0 0 0 5px rgb(239 111 92/.15)}}
+@keyframes hospBob{50%{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.bHospDot,.cB.hospSick .cSign,.cCard.hospSick{animation:none}}
+/* v45 🍳 요리 하루 3번 · 💰 물고기 팔기 */
+.ckLeft{margin:0 0 8px;font-size:14px;background:light-dark(#fff6e0,#33291f);border:2px solid #f3c35a;border-radius:12px;padding:6px 12px}
+.ckLeft.none{border-color:var(--line);color:var(--soft)}
+.sellItem .ckI svg{width:100%;height:auto}
+.sellItem b small{font-family:var(--fB,inherit);color:var(--soft);font-size:12px}
+.sellBtns{flex-direction:row;gap:6px;align-items:center}
+.sellBtns button{min-height:36px;padding:0 10px;font-size:13px;white-space:nowrap}
+@media(max-width:600px){.sellBtns{flex-direction:column;align-items:stretch}.sellBtns button{min-height:32px;font-size:12px}}
+/* v45: 폰 위쪽 칩 줄에 🪙 코인이 들어가서 좁은 폰(430px 이하)에선 📅 n일째 칩은 숨김 */
+@media(max-width:430px){.hud #dayChip{display:none}}
+/* v45-2 🪙 코인 바꾸기 팝업 · 🍳 요리마다 n/3 */
+.coinAsk{display:flex;align-items:center;justify-content:center;gap:14px;background:var(--wall);border:2px solid #e8c24a;border-radius:16px;padding:12px;margin:10px 0}
+.coinAsk div{display:flex;flex-direction:column;align-items:center}.coinAsk small{color:var(--soft);font-size:12px}
+.coinAsk b{font-family:var(--fT);font-weight:400;font-size:20px}.coinAsk span{font-size:22px;color:var(--soft)}
+.ckCnt{font-size:11px;color:#2f8a77;background:light-dark(#eafaf4,#1f3a33);border-radius:8px;padding:1px 6px;margin-left:4px;font-family:inherit;white-space:nowrap}
+.ckCnt.none{color:var(--soft);background:var(--wall)}
+/* v45-3 🍳 요리 n/3 은 강조 없이 작은 회색 글씨로 · 위 안내도 일반 안내처럼 */
+.ckCnt{color:var(--soft);background:none;padding:0;margin-left:6px;font-size:12px;font-weight:400;border-radius:0}
+.ckCnt.none{color:#c0705f;background:none}
+.ckLeft{background:none;border:0;padding:0;color:var(--soft);font-size:13px}
+/* v45-3 🎫 동물 변경권: 같이 못 사는 동물은 흐리게 */
+.tkGrid button{display:flex;flex-direction:column;align-items:center;gap:2px}
+.tkGrid button small{font-size:10.5px;color:var(--soft);font-family:var(--fB,inherit)}
+.tkGrid button.tkNo{opacity:.45;filter:grayscale(.7)}
+.tkGrid button.tkNo:hover{opacity:.75}
+.tkGrid button.on{outline:3px solid var(--coral);outline-offset:-3px}
+.tkNote{background:var(--wall);border-radius:12px;padding:8px 10px}
+/* v45-3 📜 선물 보낸 기록 */
+.glList{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.glItem{background:var(--wall);border:2px solid var(--line);border-radius:14px;padding:8px 12px;display:grid;gap:4px}
+.glItem small{color:var(--soft);font-size:12px}
+.glTo{display:flex;flex-wrap:wrap;gap:4px}.glTo span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:12px}
+.glIt{color:var(--ink)!important}.glMsg{font-style:italic}
+/* v45-4 🍳 "오늘 n/3"을 요리 이름 바로 오른쪽 한 줄에 (기존 .ckItem small 이 블록이라 혼자 다음 줄로 떨어지던 것) */
+.ckItem b .ckCnt{display:inline;margin:0 0 0 6px;font-family:var(--fB,"Gowun Dodum",sans-serif);font-size:12px;vertical-align:1px;white-space:nowrap}
+/* v46 🧶 러그는 맨 아래 바닥 층 (밥그릇·집·쳇바퀴 뒤) */
+#lay-mat{z-index:0}
+.vcage .dlay.dl-mat{z-index:0}
+/* v46 🥁 드러머의 집: 방음 스펀지 벽 · 무대 나무 바닥 */
+.cage.wl-stage,.sw.wl-stage{background:#4a2a3a}
+.cage.wl-stage::before,.sw.wl-stage::before{background:conic-gradient(from 45deg,#5a3446 25%,#3e2232 0 50%,#5a3446 0 75%,#3e2232 0) 0 0/22px 22px;opacity:1}
+.cage.fl-stage .floor,.sw.fl-stage .floor{background:repeating-linear-gradient(90deg,#3a2c26 0 38px,#2a1f1b 38px 40px),#3a2c26;border-top-color:#ffcf5a}
+/* v46 👫 친구 코드 칸 · 신청 버튼 높이 맞추기 (버튼 아래 그림자만큼 칸에도) */
+.frAdd{align-items:stretch}
+.frAdd input{height:44px;box-sizing:border-box;padding:0 12px;border-width:2px;background:var(--card);box-shadow:0 4px 0 var(--line)}
+.frAdd .go{height:44px;min-height:44px;padding:0 18px;font-size:16px;white-space:nowrap;flex:none}
+/* v46 🎀 옷가게 세트 */
+.accSets{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:0 0 12px}
+.accSet{display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 10px;align-items:center;background:var(--wall);border:2px solid var(--line);border-radius:16px;padding:10px 12px}
+.accSet .asArt{grid-row:span 3}.accSet .asArt svg{width:64px;height:auto;display:block}
+.accSet b{font-family:var(--fT);font-weight:400;font-size:16px}.accSet small{color:var(--soft);font-size:12px}
+.accSet .go{grid-column:2;min-height:36px;font-size:14px;padding:0 12px;justify-self:start}
+.accSet .go s{opacity:.7;font-size:11px;margin-left:4px}
+/* v46 🏠 꾸미기: 기본 가구도 끌어서 옮기기 */
+body.editing .cage #house,body.editing .cage #wheel,body.editing .cage #bowl,body.editing .cage #bottle,body.editing .cage #hay,body.editing .cage #tunnel,body.editing .cage #pond{cursor:grab;outline:2px dashed #4fbfa4;outline-offset:2px;border-radius:4px;touch-action:none}
+body.editing .cage .obj.dragging{cursor:grabbing;outline-style:solid;filter:drop-shadow(0 6px 4px rgb(0 0 0/.2))}
+.editBar #editReset{background:transparent;border:1.5px solid #ffe3d3;color:#ffe3d3}
+@media(max-width:420px){.editBar .ebT{display:none}.editBar{padding-left:6px}}
+/* v46-3 ↺ 초기화 메뉴 */
+.ebWrap{position:relative;display:inline-flex}
+.ebMenu{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;background:#3b2a33;border-radius:14px;padding:6px;box-shadow:0 6px 16px rgb(0 0 0/.25);z-index:7}
+.ebMenu[hidden]{display:none}
+.editBar .ebMenu button{background:transparent;color:#ffe3d3;border-radius:10px;min-height:36px;padding:0 12px;font-size:14px;white-space:nowrap;text-align:left;justify-content:flex-start}
+.editBar .ebMenu button:hover{background:rgb(255 255 255/.1)}
+.editBar .ebMenu button[data-rs="all"]{color:#ffb3a6}
+/* v46-4 ↺ 초기화 창 */
+.rsMenu{grid-template-columns:1fr}
+.rsMenu button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:8px 14px;gap:2px}
+.rsMenu button small{font-family:var(--fB,"Gowun Dodum",sans-serif);font-size:12px;color:var(--soft)}
+.rsMenu .rsAll{color:#c0503f}
+/* v46-4 친구 집: 👫 친구 신청 버튼이 그림자(4px) 때문에 신고·차단보다 내려가 보이던 것 */
+.vSafe #vFrBox{display:inline-flex;align-items:center}
+.vSafe #vFrBox .go{box-shadow:0 2px 0 #d95f4c;transform:translateY(-1px);line-height:1.2}
+.vSafe button{line-height:1.2}
+/* v46 🏦 은행 */
+.bkWallet{display:flex;justify-content:space-around;gap:8px;background:var(--wall);border:2px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:10px;font-size:14px}
+.bkWallet b{font-family:var(--fT);font-weight:400;font-size:18px;margin-left:4px}
+.bankBox{background:var(--wall);border:2px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:10px;display:grid;gap:8px}
+.bankBox h4{margin:0;font-family:var(--fT);font-weight:400;font-size:16px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.bankBox h4 small{font-family:var(--fB,"Gowun Dodum",sans-serif);font-size:12px;color:var(--soft)}
+.bankRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bankRow input{width:84px;height:40px;box-sizing:border-box;border:2px solid var(--line);border-radius:12px;padding:0 10px;font:inherit;font-size:16px;background:var(--card);color:var(--ink)}
+.bankQuick{display:flex;gap:4px;margin-left:auto}
+.bankQuick button{min-height:34px;padding:0 10px;font-size:13px}
+.bankPrev{margin:0;font-family:var(--fT);font-size:15px;color:var(--coral);min-height:1.2em}
+.bankBox .go{justify-self:stretch;min-height:42px;font-size:16px}
+@media(max-width:420px){.bankQuick{margin-left:0;width:100%}.bankQuick button{flex:1}}
+.bankQuick button{background:var(--card);border:2px solid var(--line);border-radius:10px;color:var(--ink)}
+.bankQuick button:disabled{opacity:.4}
+/* v47 🧮 씨앗 세기 */
+.ctBox{position:relative;height:220px;background:var(--wall);border:3px solid var(--line);border-radius:18px;overflow:hidden;margin:8px 0;display:grid;place-items:center}
+.ctBox i{position:absolute;width:26px;margin:-13px 0 0 -13px}.ctBox i svg{width:100%;height:auto;display:block}
+.ctQ{font-size:56px}
+.ctPick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;min-height:46px}
+.ctPick button{min-height:46px;font-size:18px}
+.ctPick button.ok{background:#4fbfa4}.ctPick button.no{background:#c9a6a0}
+/* v47 🧩 그림 퍼즐 */
+.pzWrap{display:flex;gap:14px;align-items:flex-start;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.pzBoard{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:min(300px,78vw);aspect-ratio:32/28;background:var(--line);padding:4px;border-radius:14px}
+.pzT{padding:0;border-radius:6px;background:var(--wall);overflow:hidden;min-height:0;border:2px solid transparent;display:block}
+.pzT svg{width:100%;height:100%;display:block}
+.pzT.on{border-color:var(--coral);transform:scale(.94)}
+.pzT.ok{box-shadow:inset 0 0 0 2px rgb(79 191 164/.6)}
+.pzBoard.done .pzT{border-color:transparent;box-shadow:none}
+.pzBoard.done{background:#4fbfa4;gap:0}
+.pzHint{display:flex;flex-direction:column;align-items:center;gap:2px;width:84px}.pzHint small{color:var(--soft);font-size:11px}.pzHint svg{width:84px;height:auto}
+/* v47 🔔 알림 */
+.bellChip{position:relative}
+@media(max-width:430px){.hud .verChip{display:none}}
+.bellList{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px}
+.bellList button{width:100%;display:flex;align-items:center;gap:10px;background:var(--wall);border:2px solid var(--line);border-radius:14px;padding:8px 12px;min-height:46px;color:var(--ink);font-family:var(--fB,"Gowun Dodum",sans-serif);font-size:14px;text-align:left}
+.bellList button.todo{border-color:#ffb4a4;background:light-dark(#fff3ef,#3d2a2a)}
+.bellList .blI{font-size:20px;width:26px;text-align:center}
+.bellList span:nth-child(2){flex:1}
+.bellList .blN{background:var(--coral);color:#fff;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;font-weight:400;font-family:var(--fT);padding:0 6px}
+.bellList i{font-style:normal;color:var(--soft);font-size:18px}
+.bellGb{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.bellGb li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;padding:4px 6px;border-radius:10px}
+.bellGb li:nth-child(odd){background:var(--wall)}
+.bellGb .art svg{width:34px;height:auto;display:block}.bellGb small{color:var(--soft);font-size:11.5px}
+/* v47 🛍 주간 상점 */
+.wsGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.wsItem{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--wall);border:2px solid var(--line);border-radius:16px;padding:22px 8px 10px;text-align:center}
+.wsItem.lim{border-color:#c9a6f0;background:light-dark(#f7f0ff,#352c40)}
+.wsItem.sale{border-color:#ffb4a4}
+.wsItem .dArt{width:84px}.wsItem .dArt svg{width:100%;height:auto;display:block}
+.wsItem b{font-family:var(--fT);font-weight:400;font-size:15px}.wsItem small{color:var(--soft);font-size:12px}
+.wsItem .go{min-height:36px;font-size:14px;padding:0 12px;width:100%}.wsItem .go s{opacity:.7;font-size:11px;margin-left:4px}
+.wsTag{position:absolute;top:-1px;left:50%;transform:translateX(-50%);background:#8a6ad9;color:#fff;font-size:11px;padding:2px 10px;border-radius:0 0 10px 10px;white-space:nowrap}
+.wsItem.sale .wsTag{background:var(--coral)}
+.wsItem.owned{opacity:.7}
+/* v47 🐠 어항 */
+.dk-aquarium,.tkHero{position:relative}
+.tkFish{position:absolute;left:6%;right:6%;top:14%;bottom:24%;overflow:hidden;pointer-events:none}
+.tkFish i{position:absolute;left:0;width:22%;animation:tkSwim 8s ease-in-out infinite alternate}
+.tkFish i b{display:block;animation:tkFlip 8s steps(1) infinite alternate;animation-duration:inherit;animation-delay:inherit}
+.tkFish i svg{width:100%;height:auto;display:block}
+@keyframes tkSwim{0%{left:0}100%{left:78%}}
+@keyframes tkFlip{0%{transform:scaleX(-1)}50%{transform:scaleX(1)}}
+.tkHero{width:min(260px,70vw);margin:0 auto 8px}.tkHero svg{width:100%;height:auto;display:block}
+.tkHero.dk{position:relative;width:min(260px,70vw)}
+.tkChip{display:inline-flex;align-items:center;gap:4px;background:var(--wall);border:2px solid var(--line);border-radius:12px;padding:3px 8px;font-size:13px;color:var(--ink);min-height:34px}
+.tkChip i{width:24px;display:inline-block}.tkChip i svg{width:100%;height:auto;display:block}
+.tkChip small{color:var(--coral);font-size:11px}
+.tkChip:disabled{opacity:.45}
+@media(prefers-reduced-motion:reduce){.tkFish i,.tkFish i b{animation:none}}
+/* v47 🏆 주말 낚시 대회 */
+.fiCup{display:block;width:100%;margin:6px 0;background:light-dark(#fff6dc,#3a3020);border:2px solid #f3c35a;border-radius:12px;padding:8px 12px;color:var(--ink);font-size:14px;text-align:left;min-height:40px}
+.cupMe{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.cupMe div{background:var(--wall);border:2px solid var(--line);border-radius:14px;padding:8px;text-align:center;display:flex;flex-direction:column}
+.cupMe small{color:var(--soft);font-size:12px}.cupMe b{font-family:var(--fT);font-weight:400;font-size:18px}
+.cupTiers{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px;font-size:13px}
+.cupTiers li{background:var(--wall);border-radius:10px;padding:5px 10px;color:var(--soft)}.cupTiers li.ok{color:var(--ink);background:light-dark(#eafaf4,#1f3a33)}
+.cupRank{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.cupRank li{display:grid;grid-template-columns:28px 34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 8px;border-radius:12px;background:var(--wall)}
+.cupRank li.me{outline:2px solid var(--coral)}.cupRank .n{text-align:center;font-family:var(--fT)}
+.cupRank .art svg{width:34px;height:auto;display:block}.cupRank small{display:block;color:var(--soft);font-size:11px}
+/* v47 🎨 가구 색 · 💾 슬롯 */
+.dColBtn{min-height:30px!important;font-size:12px!important;padding:0 8px!important;margin-top:4px}
+.colGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.colItem{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--wall);border:2px solid var(--line);border-radius:14px;padding:8px;color:var(--ink)}
+.colItem.on{border-color:var(--coral);box-shadow:0 0 0 2px rgb(255 127 107/.25)}
+.colItem .dArt{width:76px}.colItem .dArt svg{width:100%;height:auto;display:block}
+.colItem b{font-family:var(--fT);font-weight:400;font-size:14px}.colItem small{color:var(--soft);font-size:11.5px}
+.slotList{display:grid;gap:8px}
+.slotItem{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--wall);border:2px solid var(--line);border-radius:14px;padding:10px 12px}
+.slotItem.empty{border-style:dashed}
+.slotItem b{font-family:var(--fT);font-weight:400;font-size:16px;display:block}.slotItem small{color:var(--soft);font-size:12px}
+.slotBtns{display:flex;gap:4px}.slotBtns button{min-height:34px;padding:0 10px;font-size:13px}
+.dItem .dColBtn{background:var(--card)!important;color:var(--ink)!important;border:2px solid var(--line)!important;box-shadow:none!important}
+.ctBox i{width:38px;margin:-19px 0 0 -19px}
