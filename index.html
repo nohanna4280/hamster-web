@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* v56-17 예전 주소(Vercel 등)로 들어오면 새 주소로 바로 옮기기 — 예전 주소에선 로그인 준비가 안 돼서 로딩에서 멈춰 */
-if(/\.vercel\.app$/.test(location.hostname)) location.replace("https://hamzzi-pet.web.app"+location.pathname+location.search+location.hash);</script>
+if(/\.vercel\.app$/.test(location.hostname)) location.replace("https://hamzzi-pet.web.app"+location.pathname+(location.search?location.search+"&":"?")+"from=old"+location.hash);</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -22,11 +22,11 @@ if(/\.vercel\.app$/.test(location.hostname)) location.replace("https://hamzzi-pe
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet"></noscript>
-<link rel="modulepreload" href="app.min.js?v=56.17">
+<link rel="modulepreload" href="app.min.js?v=56.18">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js" crossorigin>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js" crossorigin>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" crossorigin>
-<link rel="stylesheet" href="style.min.css?v=56.17">
+<link rel="stylesheet" href="style.min.css?v=56.18">
 <script>/* v31 화면 모드: 기본은 밝게 (휴대폰이 다크모드여도) */try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
@@ -246,6 +246,6 @@ if(/\.vercel\.app$/.test(location.hostname)) location.replace("https://hamzzi-pe
   addEventListener("online", function(){ if(document.getElementById("bootOff")) location.reload(); });
 })();
 </script>
-<script type="module" src="app.min.js?v=56.17"></script>
+<script type="module" src="app.min.js?v=56.18"></script>
 </body>
 </html>

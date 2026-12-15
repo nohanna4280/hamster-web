@@ -3793,6 +3793,7 @@ function trimSave() {
 }
 function startGame() {
   if (started) return; started = true;
+  setTimeout(movedHint, 2500);   // v56-18 예전 주소 아이콘으로 들어온 사람: 새 주소로 홈 화면 아이콘 다시 만들기 안내
   try { trimSave(); } catch (e) { console.error(e); }
   { const ps = S.seen || 0, born = acctBorn(S); backGap = ps && Date.now() - born > 3 * 864e5 ? Math.floor((Date.now() - ps) / 864e5) : 0; if (backGap >= 3) setTimeout(backCheck, 2500);
     if (lvl(S.exp).l >= 10 && !S.rvAsk && ((S.rvLater === 1 && S.rvLaterD !== dayKey()) || (S.rvLater == null && S.rvAsk == null && STORE_URL))) setTimeout(() => askReview(), 9000); }   // v51 💝 ⭐
@@ -5234,7 +5235,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-17";
+const APP_VERSION = "v56-18";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7459,7 +7460,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.17;
+const APP_BUILD = 56.18;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8779,6 +8780,19 @@ function paintAppBtns() {
       : on ? `🔔 알림 켜짐 <small>누르면 끄기 · 테스트 알림</small>` : p === "denied" ? `🔕 알림 차단됨 <small>${setHint()} 허용해줘</small>` : `🔔 알림 켜기 <small>배고플 때 · 탐험 끝 · 선물 도착</small>`;
     nb.classList.toggle("on", on);
   }
+}
+/* v56-18 🏠 예전 주소(Vercel) 홈 화면 아이콘으로 들어오면 위·아래에 사파리 막대가 생김 → 새 주소로 아이콘 다시 추가 안내 (한 번만) */
+function movedHint() {
+  let from = false; try { const q = new URLSearchParams(location.search); from = q.get("from") === "old"; if (from) { q.delete("from"); history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); } } catch (e) { }
+  if (!from || isStandalone() || IN_APP) return;
+  try { if (localStorage.getItem("movedHint")) return; localStorage.setItem("movedHint", "1"); } catch (e) { }
+  if (!$("modal").hidden) return;
+  openModal("🏠 햄찌가 새 주소로 이사했어요!", `<p class="mnote">이제 주소가 <b>hamzzi-pet.web.app</b> 이에요. 예전 홈 화면 아이콘으로 들어오면 위아래에 ${isIOS() ? "사파리" : "브라우저"} 막대가 보여요.<br>아이콘을 새로 만들면 다시 앱처럼 깔끔하게 열려요!</p>
+    ${isIOS()
+      ? `<ol class="howto"><li>홈 화면의 <b>예전 햄찌 아이콘</b>을 꾹 눌러 <b>앱 제거</b>(삭제)</li><li>지금 이 화면에서 아래쪽 <b>공유 버튼</b> <span class="kbd">⬆️</span> 누르기</li><li><b>홈 화면에 추가</b> → <b>추가</b></li></ol>`
+      : `<ol class="howto"><li>홈 화면의 <b>예전 햄찌 아이콘</b>을 꾹 눌러 삭제</li><li>지금 이 화면에서 크롬 오른쪽 위 <b>⋮ 메뉴</b> 누르기</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b></li></ol>`}
+    <p class="mnote">기록은 그대로예요 · 새 아이콘으로 처음 들어가면 로그인을 한 번 해 주세요</p><div class="mrow"><button class="go" id="mvOk">알겠어요</button></div>`);
+  $("mvOk").onclick = closeModal;
 }
 $("installBtn")?.addEventListener("click", async () => {
   if (isStandalone()) { toast("이미 앱으로 실행 중이야 📲"); return; }
