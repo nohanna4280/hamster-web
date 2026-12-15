@@ -446,27 +446,33 @@ async function openFriendDiag() {
   $("fdRe").onclick = async () => { S.friends = (S.friends || []).filter(okUid); save(true); subFriends(true); await pollFriends(); openFriendDiag(); };
 }
 /* 🌍 전체 TOP 100 (10분에 한 번만 새로 받기) */
+// v49-2: 전체 TOP 100 도 친구 랭킹처럼 누적 · 주간 · 인기방 · 주간 대어 (탭마다 따로 받아서 10분 보관)
+const topBy = {}, topAtBy = {};
+const TOP_Q = {
+  total: () => query(collection(db, "pub"), orderBy("exp", "desc"), limit(100)),
+  week:  () => query(collection(db, "pub"), orderBy("wk.xp", "desc"), limit(300)),        // 지난주 기록은 아래에서 걸러 (복합 색인 없이)
+  like:  () => query(collection(db, "pub"), orderBy("likes", "desc"), limit(100)),
+  fish:  () => query(collection(db, "pub"), orderBy("bigFish.pt", "desc"), limit(300))
+};
+const TOP_OK = { total: () => true, week: d => d?.wk?.k === weekKey() && (d.wk.xp || 0) > 0, like: d => (d.likes || 0) > 0, fish: d => bigScore(d) > 0 };
 async function loadTop(force) {
-  if (!force && Date.now() - topAt < 10 * 60000 && topRows.length) return;
-  try { const q = await getDocs(query(collection(db, "pub"), orderBy("exp", "desc"), limit(100))); topRows = q.docs.map(d => ({ id: d.id, d: d.data() })); topAt = Date.now(); }
-  catch (e) { console.error(e); }
-  drawRank();
+  const m = TOP_Q[rm] ? rm : "total";
+  if (!force && Date.now() - (topAtBy[m] || 0) < 10 * 60000 && topBy[m]) { topRows = topBy[m]; drawRank(); return; }
+  try { const q = await getDocs(TOP_Q[m]()); topBy[m] = q.docs.map(d => ({ id: d.id, d: d.data() })).filter(r => TOP_OK[m](r.d)).slice(0, 100); topAtBy[m] = Date.now(); topAt = Date.now(); }
+  catch (e) { console.error(e); topBy[m] = topBy[m] || []; }
+  if ((TOP_Q[rm] ? rm : "total") === m) { topRows = topBy[m]; drawRank(); }
 }
 function paintScope() {
   const t = $("rankScope"); if (!t) return;
   t.querySelectorAll("[data-sc]").forEach(b => b.setAttribute("aria-selected", b.dataset.sc === rScope));
   // 전체 TOP 100은 누적만 → 줄은 그대로 두고 나머지 탭만 흐리게 (레이아웃이 안 움직이게)
   const m = $("rankMode"); if (!m) return;
-  m.classList.toggle("worldOnly", rScope === "world");
-  m.querySelectorAll("button").forEach(x => {
-    const w = rScope === "world";
-    x.disabled = w && x.dataset.m !== "total";
-    x.setAttribute("aria-selected", w ? x.dataset.m === "total" : x.dataset.m === rm);
-  });
+  m.classList.remove("worldOnly");                          // v49-2: 전체에서도 탭 전부 사용
+  m.querySelectorAll("button").forEach(x => { x.disabled = false; x.setAttribute("aria-selected", x.dataset.m === rm); });
 }
 $("rankScope")?.addEventListener("click", e => {
   const b = e.target.closest("[data-sc]"); if (!b) return;
-  rScope = b.dataset.sc; if (rScope === "world") loadTop(); drawRank();
+  rScope = b.dataset.sc; if (rScope === "world") { topRows = topBy[rm] || []; loadTop(); } drawRank();
 });
 $("frBtn")?.addEventListener("click", openFriends);
 /* 📍 채널 */
@@ -3525,8 +3531,8 @@ $("rankMode").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   rm = b.dataset.m;
   $("rankMode").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", x === b));
-  drawRank();
-  if (rm === "like" && Date.now() - likeCountT > 60000) refreshLikeCounts();
+  if (rScope === "world") { topRows = topBy[rm] || []; loadTop(); } else drawRank();
+  if (rScope !== "world" && rm === "like" && Date.now() - likeCountT > 60000) refreshLikeCounts();
 });
 $("rankTabs").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
@@ -3546,7 +3552,7 @@ async function refreshLikeCounts(only) {
   }));
   likeCountT = Date.now(); drawRank();
 }
-const rankScore = (d, id) => rScope === "world" ? (d.exp || 0) : rm === "week" ? weekXp(d) : rm === "like" ? likesOf(id, d) : rm === "fish" ? bigScore(d) : (d.exp || 0);
+const rankScore = (d, id) => rm === "week" ? weekXp(d) : rm === "like" ? likesOf(id, d) : rm === "fish" ? bigScore(d) : (d.exp || 0);
 function drawRank() {
   paintScope();
   const src = rScope === "world" ? topRows : rows;
@@ -3554,7 +3560,7 @@ function drawRank() {
     .filter(r => !isBlocked(r.id))
     .filter(r => rf === "all" || sp(r.d.breed).cat === rf)
     .sort((a, b) => rankScore(b.d, b.id) - rankScore(a.d, a.id) || (b.d.exp || 0) - (a.d.exp || 0));
-  $("rankDesc").textContent = rScope === "world" ? "🌍 전체 레벨 순위 TOP 100 · 10분마다 새로고침" : rm === "week" ? `이번 주(월~일)에 모은 경험치 순서 · 초기화까지 ${weekLeft()}` : rm === "like" ? "친구들한테 받은 ❤️ 좋아요 순서. 친구 집에 놀러가서 눌러줘!" : rm === "fish" ? `이번 주에 낚은 가장 귀한 물고기 순서 🎣 · 초기화까지 ${weekLeft()}` : "👫 나랑 친구들 레벨 순위 · 친구는 ➕ 친구 추가 버튼으로";
+  $("rankDesc").textContent = rScope === "world" ? `🌍 전체 TOP 100 · ${rm === "week" ? `이번 주 경험치 · 초기화까지 ${weekLeft()}` : rm === "like" ? "❤️ 좋아요 많은 인기방" : rm === "fish" ? "🎣 이번 주 대어" : "레벨(누적 경험치)"} · 10분마다 새로고침` : rm === "week" ? `이번 주(월~일)에 모은 경험치 순서 · 초기화까지 ${weekLeft()}` : rm === "like" ? "친구들한테 받은 ❤️ 좋아요 순서. 친구 집에 놀러가서 눌러줘!" : rm === "fish" ? `이번 주에 낚은 가장 귀한 물고기 순서 🎣 · 초기화까지 ${weekLeft()}` : "👫 나랑 친구들 레벨 순위 · 친구는 ➕ 친구 추가 버튼으로";
   $("podium").innerHTML = list.length >= 3 ? list.slice(0, 3).map((r, i) =>
     `<div class="pd r${i + 1}"><span class="art">${sprA(r.d.breed, !!r.d.sleeping, r.d.acc)}</span><span class="nm">${esc(r.d.name)}</span><span class="ow">${esc(r.d.owner || "친구")}</span><span class="blk">${i + 1}</span></div>`).join("") : "";
   $("rankList").innerHTML = list.length ? list.map((r, i) => {
