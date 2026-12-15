@@ -2271,16 +2271,19 @@ html.hiCon .mnote,html.hiCon small{color:var(--ink)}
 @keyframes chipBump{50%{transform:scale(1.18)}}
 /* 🚌 도시 버스 */
 .busFx{position:fixed;inset:0;z-index:9000;background:linear-gradient(#bfe6ff 0 62%,#9ed97b 62%);pointer-events:none;animation:fadeIn .2s}
-.busFx.out{opacity:0;transition:opacity .4s}
+.busFx.out{opacity:0;transition:opacity .5s}
+.busRoad{animation:roadRun .6s linear infinite}
+@keyframes roadRun{to{background-position:-60px 20px}}
+.busTxt{animation:fadeIn .4s}
 .busRoad{position:absolute;left:0;right:0;top:66%;height:44px;background:#6d6872;border-top:4px solid #5b5660;background-image:linear-gradient(90deg,#fff3 0 40%,transparent 0);background-size:60px 4px;background-repeat:repeat-x;background-position:0 20px}
-.busCar{position:absolute;top:calc(66% - 78px);left:-200px;width:180px;animation:busGo 1.3s cubic-bezier(.45,.05,.55,1) forwards}
+.busCar{position:absolute;top:calc(66% - 78px);left:0;width:180px;transform:translateX(-200px);will-change:transform;animation:busGo 2.4s cubic-bezier(.4,0,.6,1) .15s forwards}
 .busCar svg{width:100%;display:block}
-.busCar>svg{animation:busBob .18s steps(2) infinite}
+.busCar>svg{animation:busBob .5s ease-in-out infinite}
 .busPet{position:absolute;left:28%;top:4%;width:22%;overflow:hidden;height:34%}
 .busPet svg{width:100%}
 .busTxt{position:absolute;left:0;right:0;top:30%;text-align:center;font-family:var(--fT);font-size:26px;color:#5a4030;text-shadow:0 2px 0 #fff}
-@keyframes busGo{to{left:calc(100% + 20px)}}
-@keyframes busBob{50%{transform:translateY(-2px)}}
+@keyframes busGo{0%{transform:translateX(-200px)}45%,55%{transform:translateX(calc(50vw - 90px))}100%{transform:translateX(calc(100vw + 20px))}}
+@keyframes busBob{50%{transform:translateY(-1.5px)}}
 /* 🎡 로딩 */
 .bootLoad{position:fixed;inset:0;z-index:9800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fff6e6}
 .bootLoad.out{opacity:0;transition:opacity .45s;pointer-events:none}

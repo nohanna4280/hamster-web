@@ -6505,7 +6505,8 @@ function busFx(go) {
   const o = document.createElement("div"); o.className = "busFx";
   o.innerHTML = `<div class="busRoad"></div><div class="busCar">${BUS_SVG()}<span class="busPet">${sprA(S.breed, false, S.acc)}</span></div><b class="busTxt">🏙 도시로 출발!</b>`;
   document.body.appendChild(o);
-  setTimeout(go, 650); setTimeout(() => o.classList.add("out"), 1100); setTimeout(() => o.remove(), 1500);
+  // v50-5: 버스가 다 지나간 뒤(화면 가린 채로) 도시를 그리고, 그다음 천천히 걷기 → 버벅임 없음
+  setTimeout(() => { go(); requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add("out"))); }, 2600); setTimeout(() => o.remove(), 3300);
 }
 // 😢 빈 화면 일러스트
 const emptyArt = (msg, extra = "") => `<div class="emptyArt"><span class="eaPet">${sprA(S?.breed || "golden", true, S?.acc)}<i>💧</i></span><p>${msg}</p>${extra}</div>`;
