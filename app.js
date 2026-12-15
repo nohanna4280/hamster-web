@@ -1047,6 +1047,7 @@ const ACCS = {
   cherry:     { n: "체리 핀",       slot: "hat",  lv: 1, price: 0, ex: true, wk: true, note: "🛍 주간 상점 한정" },
   mustache:   { n: "멋쟁이 콧수염", slot: "face", lv: 1, price: 0, ex: true, wk: true, note: "🛍 주간 상점 한정" },
   eyepatch:   { n: "해적 안대",     slot: "face", lv: 1, price: 0, ex: true, wk: true, note: "🛍 주간 상점 한정" },
+  snowtiara:  { n: "눈꽃 티아라",   slot: "hat",  lv: 1, price: 0, ex: true, note: "🎫 12월 시즌 패스 30단계 보상" },
   bandana:    { n: "빨간 반다나",   slot: "neck", lv: 1, price: 0, ex: true, wk: true, note: "🛍 주간 상점 한정" },
   tuxedo:     { n: "턱시도",        slot: "body", lv: 1, price: 0, ex: true, wk: true, note: "🛍 주간 상점 한정" },
   flowerdress:{ n: "꽃무늬 원피스", slot: "body", lv: 1, price: 0, ex: true, wk: true, note: "🛍 주간 상점 한정" },
@@ -1207,6 +1208,11 @@ function accRects(k, id) {
     if (id === "beanie") {
       E(16, h, 8.5, 4.4, "r", (x, y) => y <= h); R(7, h - 1, 25, h + 1, "R");
       for (let x = 9; x < 24; x += 3) P(x, h - 3, "R"); E(16, h - 5, 1.8, 1.8, "w");
+    }
+    if (id === "snowtiara") {                            // v52 🎫 12월 시즌 패스: 얼음빛 티아라 + 가운데 눈꽃
+      R(10, h - 1, 22, h, "j"); R(10, h, 22, h, "W");
+      for (const [x, t] of [[11, 3], [13, 2], [19, 2], [21, 3]]) R(x, h - 1 - t, x, h - 1, "j");
+      R(15, h - 6, 17, h - 1, "j"); P(16, h - 7, "W"); P(14, h - 4, "W"); P(18, h - 4, "W"); P(16, h - 4, "w"); P(16, h - 2, "W"); P(11, h - 4, "W"); P(21, h - 4, "W");
     }
     if (id === "sprout") { R(8, h, 24, h, "v"); R(15, h - 3, 16, h - 1, "v"); E(13.4, h - 4, 2.4, 1.4, "v"); E(18.6, h - 4.6, 2.4, 1.4, "v"); P(13, h - 4.5, "w"); }
     // v47 🛍 주간 한정
@@ -4757,6 +4763,10 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v52", items: [
+    "💼 알바 체험: 🏙 도시 💼 알바 구인소에서 빵집 · 카페 · 수산시장 · 경찰 · 소방 · 군인 알바 (하루 3번 · 직업 옷 세트를 입으면 +50%)",
+    "🎫 시즌 패스(무료): 놀면서 ⭐ 별을 모으면 30단계 보상 · 12월 30단계는 한정 ❄️ 눈꽃 티아라",
+  ] },
   { v: "v51", items: [
     "🔊 효과음(냠냠 · 코인 띵 · 레벨 업 · 선물 · 낚시 · 버스)과 📳 진동이 생겼어요 — ⚙️ 설정에서 켜고 끄거나 소리 크기 · 진동 세기를 바꿀 수 있어요",
     "💝 3일 넘게 못 오셨다면 '보고 싶었어요!' 복귀 선물을 드려요 · ⭐ Lv.10이 되면 별점을 부탁드려요",
@@ -4997,7 +5007,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v51";
+const APP_VERSION = "v52";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5014,6 +5024,8 @@ $("bellChip")?.addEventListener("click", () => openBell());
 $("diaryBtn")?.addEventListener("click", () => openDiary());
 $("albumBtn")?.addEventListener("click", () => openAlbum());
 $("storyBtn")?.addEventListener("click", () => openStories());
+$("jobBtn")?.addEventListener("click", () => openJobs());
+$("spBtn")?.addEventListener("click", () => openSeason());
 $("evChip")?.addEventListener("click", () => openEvents());
 function maybeShowChangelog() {
   let seen = null; try { seen = localStorage.getItem("seenVersion"); } catch (e) {}
@@ -6461,6 +6473,136 @@ function initTabBar() {
 }
 
 /* =========================================================
+   v52 💼 알바 체험 · 🎫 시즌 패스
+   ========================================================= */
+// 💼 알바: 도시 💼 알바 구인소 · 하루 3번 · 시간이 지나면 코인 (앱을 꺼도 시간은 흘러가요) · 직업 옷 세트 입으면 +50%
+const JOBS = [
+  { k: "bakery", n: "🥐 빵집 보조",   d: "갓 구운 빵을 진열해요",       min: 10, coins: 15, en: 10, lv: 1 },
+  { k: "cafe",   n: "☕ 카페 알바",   d: "손님한테 해바라기 라떼를 날라요", min: 20, coins: 25, en: 15, lv: 3 },
+  { k: "market", n: "🐟 수산시장",   d: "물고기 상자를 정리해요 · 🌻 보너스", min: 30, coins: 35, seeds: 20, en: 20, lv: 4 },
+  { k: "police", n: "👮 경찰 순찰",   d: "마을 골목을 돌며 지켜요",     min: 40, coins: 50, en: 25, lv: 5, set: "police" },
+  { k: "fire",   n: "🚒 소방 훈련",   d: "물 호스로 불 끄는 연습을 해요", min: 40, coins: 50, en: 25, lv: 5, set: "fire" },
+  { k: "army",   n: "🪖 부대 훈련",   d: "씩씩하게 행군해요 · 충성!",    min: 60, coins: 70, en: 30, lv: 6, set: "army" },
+];
+const JOB_DAY = 3;
+const jobLeft = () => { const d = S.jobD?.d === dayKey() ? S.jobD.n : 0; return Math.max(0, JOB_DAY - d); };
+const wearsSet = k => { const it = ACC_SETS[k]?.items || [], on = Object.values(S.acc || {}); return it.length && it.every(x => on.includes(x)); };
+const jobPay = (j, bonus) => ({ coins: Math.round(j.coins * (bonus ? 1.5 : 1)), seeds: j.seeds ? Math.round(j.seeds * (bonus ? 1.5 : 1)) : 0 });
+const jobDone = () => S?.job && Date.now() >= S.job.end;
+const mmss = ms => { const t = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(t / 60); return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}` : `${m}:${String(t % 60).padStart(2, "0")}`; };
+function openJobs() {
+  if (!S) return;
+  const L = lvl(S.exp).l, cur = S.job ? JOBS.find(x => x.k === S.job.k) : null;
+  const curHTML = cur ? `<div class="jobNow${jobDone() ? " done" : ""}"><b>${cur.n}</b> ${jobDone() ? "끝났어요! 🎉" : "일하는 중…"}
+      <div class="jobBar"><i style="width:${Math.min(100, (Date.now() - S.job.start) / (S.job.end - S.job.start) * 100)}%"></i></div>
+      <small>${jobDone() ? `받을 돈: 🪙 ${S.job.pay.coins}${S.job.pay.seeds ? ` · 🌻 ${S.job.pay.seeds}` : ""}${S.job.bonus ? " (옷 보너스 +50%)" : ""}` : `${mmss(S.job.end - Date.now())} 남았어요 · 앱을 꺼도 시간은 흘러가요`}</small>
+      <div class="mrow">${jobDone() ? `<button class="go" id="jobGet">💰 알바비 받기</button>` : `<button class="ghost" id="jobQuit">그만두기</button>`}</div></div>` : "";
+  openModal("💼 알바 구인소", `<p class="mnote">알바를 하면 🪙 코인을 벌어요 · 하루 ${JOB_DAY}번 (오늘 <b>${jobLeft()}번</b> 남음) · 직업 옷 세트를 입고 가면 <b>+50%</b></p>${curHTML}
+    <div class="jobList">${JOBS.map(j => {
+      const lock = L < j.lv, bonus = j.set && wearsSet(j.set), pay = jobPay(j, bonus), busy = !!S.job;
+      return `<div class="jobCard${lock ? " lock" : ""}"><div class="jobTop"><b>${j.n}</b><span>⏱ ${j.min}분</span></div><small>${j.d}</small>
+        <div class="jobPay">🪙 ${pay.coins}${pay.seeds ? ` · 🌻 ${pay.seeds}` : ""} <em>⚡ -${j.en}</em>${j.set ? `<span class="jobSet${bonus ? " on" : ""}">${bonus ? "👔 옷 보너스 적용!" : `${ACC_SETS[j.set].n} 입으면 +50%`}</span>` : ""}</div>
+        <button class="${lock || busy ? "ghost" : "go"}" data-job="${j.k}" ${lock || busy || !jobLeft() ? "disabled" : ""}>${lock ? `🔒 Lv.${j.lv}부터` : busy ? "다른 알바 중" : !jobLeft() ? "오늘은 끝!" : "일하러 가기"}</button></div>`;
+    }).join("")}</div>`);
+  $("mBody").querySelectorAll("[data-job]").forEach(b => b.onclick = () => jobStart(b.dataset.job));
+  if ($("jobGet")) $("jobGet").onclick = jobClaim;
+  if ($("jobQuit")) $("jobQuit").onclick = () => { if (!confirm("알바를 그만둘까요? (알바비는 못 받아요 · 횟수는 돌려드려요)")) return; S.jobD.n = Math.max(0, (S.jobD.n || 1) - 1); S.job = null; save(true); paintJob(); openJobs(); };
+}
+function jobStart(k) {
+  const j = JOBS.find(x => x.k === k); if (!j || S.job || !jobLeft()) return;
+  if (S.energy < j.en) { toast(`⚡ 기운이 부족해요 (${j.en} 필요) · 좀 쉬었다 가요`); return; }
+  if (S.sleeping) { toast("💤 자고 있어서 못 가요"); return; }
+  const bonus = !!(j.set && wearsSet(j.set)), now = Date.now();
+  S.energy = clamp(S.energy - j.en);
+  S.jobD = { d: dayKey(), n: (S.jobD?.d === dayKey() ? S.jobD.n : 0) + 1 };
+  S.job = { k, start: now, end: now + j.min * 6e4, b: S.born, pay: jobPay(j, bonus), bonus, nm: S.name };
+  addLog(`💼 ${S.name}(이)가 ${j.n} 알바를 갔어요`); save(true); closeModal(); paintJob(); feel("tap");
+  toast(`💼 ${j.n} 출발! ${j.min}분 뒤에 돌아와요`);
+}
+function jobClaim() {
+  if (!jobDone()) return;
+  const j = JOBS.find(x => x.k === S.job.k), p = S.job.pay;
+  if (p.coins) addCoins(p.coins); if (p.seeds) addSeeds(p.seeds, "job"); gain(careXp(10));
+  addLog(`💰 ${j?.n || "알바"} 알바비 받음 · 🪙${p.coins}${p.seeds ? ` 🌻${p.seeds}` : ""}`);
+  S.jobs = (S.jobs || 0) + 1; S.job = null; tut("job"); save(true); closeModal(); paintJob();
+  toast(`💰 알바비 🪙 ${p.coins}${p.seeds ? ` · 🌻 ${p.seeds}` : ""} 받았어요!`); try { fx("💦 다녀왔어!"); } catch (e) { }
+}
+// 우리 집: 알바 간 아이는 안 보이고 우리 안에 쪽지
+function paintJob() {
+  const cage = $("cage"); if (!cage || !S) return;
+  const away = S.job && S.job.b === S.born;
+  $("ham")?.classList.toggle("atJob", !!away);
+  let n = $("jobNote");
+  if (!S.job) { n?.remove(); return; }
+  if (!n) { n = document.createElement("button"); n.id = "jobNote"; n.className = "jobNote"; n.onclick = openJobs; cage.appendChild(n); }
+  const j = JOBS.find(x => x.k === S.job.k), done = jobDone();
+  n.classList.toggle("done", done); n.classList.toggle("other", !away);
+  n.innerHTML = done ? `💰 <b>${esc(S.job.nm || "")}</b> 알바 끝! <u>알바비 받기</u>` : `${j?.n.split(" ")[0] || "💼"} <b>${esc(S.job.nm || "")}</b> 알바 중 · ${mmss(S.job.end - Date.now())}`;
+}
+let jobWasDone = false;
+setInterval(() => { if (!S) return; paintJob(); const d = !!jobDone(); if (d && !jobWasDone) { toast("💼 알바가 끝났어요! 우리 집 쪽지를 눌러 알바비를 받아요"); try { paintBell(); } catch (e) { } } jobWasDone = d; }, 1000);
+
+// 🎫 시즌 패스 (무료): 한 달 동안 놀면서 ⭐ 별을 모으면 30단계 보상 · 마지막 칸은 그 달 한정 옷
+const SP_TIER = 10, SP_N = 30, SP_DAYCAP = 25;
+const SP_SRC = [["feed", "🍽 밥 주기", 1, 3], ["pet", "🤲 쓰다듬기", 1, 3], ["clean", "🧹 청소", 2, 4], ["fish", "🎣 낚시", 1, 5], ["cook", "🍳 요리", 2, 4],
+  ["game", "🎮 미니게임", 1, 3], ["job", "💼 알바", 4, 12], ["cal", "📅 출석", 3, 3], ["req", "🏘 주민 의뢰", 2, 4], ["sell", "💰 물고기 팔기", 1, 3], ["plaza", "🏞 광장 가기", 1, 1], ["city", "🏙 도시 가기", 1, 1]];
+const SP_FINAL = { "202612": { n: "❄️ 겨울 시즌", acc: "snowtiara" } };
+const spKey = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}`; };
+const spSeason = () => SP_FINAL[spKey()] || { n: `🎫 ${new Date().getMonth() + 1}월 시즌` };
+function spReward(i) {                                    // i = 1..30
+  if (i === SP_N) { const f = spSeason(); return f.acc ? { acc: [f.acc], coins: 200 } : { coins: 300, badges: 3 }; }
+  if (i === 20) return { coins: 150, energy: true };
+  if (i === 10) return { coins: 100, badges: 1 };
+  if (i % 5 === 0) return { coins: 50 };
+  return i % 2 ? { seeds: 30 + i * 3 } : { coins: 15 + i };
+}
+const spIco = r => r.acc ? "👑" : r.badges ? "🏅" : r.energy ? "⚡" : r.coins >= 50 ? "💰" : r.coins ? "🪙" : "🌻";
+const spLine = r => [r.acc ? `🎀 ${ACCS[r.acc[0]]?.n || "한정 옷"}` : "", r.coins ? `🪙 ${r.coins}` : "", r.seeds ? `🌻 ${r.seeds}` : "", r.badges ? `🏅 ${r.badges}` : "", r.energy ? "⚡ 기운 가득" : ""].filter(Boolean).join(" · ");
+function spGet() {
+  S.sp ??= {}; if (S.sp.s !== spKey()) S.sp = { s: spKey(), st: 0, got: [] };
+  if (S.sp.d !== dayKey()) { S.sp.d = dayKey(); S.sp.dc = {}; S.sp.dt = 0; }
+  return S.sp;
+}
+function spAdd(k, n = 1) {
+  if (!S) return; const src = SP_SRC.find(x => x[0] === k); if (!src) return;
+  const sp = spGet(), used = sp.dc[k] || 0, can = Math.min(src[3] - used, n * src[2], SP_DAYCAP - (sp.dt || 0));
+  if (can <= 0) return;
+  const before = Math.floor(sp.st / SP_TIER);
+  sp.dc[k] = used + can; sp.dt = (sp.dt || 0) + can; sp.st += can;
+  const after = Math.min(SP_N, Math.floor(sp.st / SP_TIER));
+  if (after > before && before < SP_N) { setTimeout(() => toast(`🎫 시즌 패스 ${after}단계 달성! 보상을 받아요`), 600); try { paintBell(); } catch (e) { } }
+}
+const spClaimable = () => { if (!S) return 0; const sp = spGet(), t = Math.min(SP_N, Math.floor(sp.st / SP_TIER)); let c = 0; for (let i = 1; i <= t; i++) if (!sp.got.includes(i)) c++; return c; };
+function spClaim(list) {
+  const sp = spGet(), sum = {};
+  for (const i of list) {
+    if (sp.got.includes(i) || i > Math.floor(sp.st / SP_TIER)) continue;
+    const r = spReward(i); sp.got.push(i);
+    for (const [k, v] of Object.entries(r)) sum[k] = k === "acc" ? [...(sum.acc || []), ...v] : k === "energy" ? true : (sum[k] || 0) + v;
+  }
+  if (!Object.keys(sum).length) return;
+  applyGift(sum, "season"); addLog(`🎫 시즌 패스 보상: ${spLine(sum)}`); save(true); render();
+}
+function openSeason() {
+  if (!S) return;
+  const sp = spGet(), tier = Math.min(SP_N, Math.floor(sp.st / SP_TIER)), f = spSeason();
+  const end = new Date(); end.setMonth(end.getMonth() + 1, 1); end.setHours(0, 0, 0, 0);
+  const left = Math.ceil((end - Date.now()) / 864e5), inT = tier >= SP_N ? SP_TIER : sp.st % SP_TIER, cl = spClaimable();
+  const fin = spReward(SP_N);
+  openModal("🎫 시즌 패스", `<div class="spHead"><div><b>${f.n}</b><small>${left}일 남았어요 · 매달 1일에 새 시즌 (무료)</small></div>
+      <div class="spFin">${fin.acc ? `<span class="spFinArt">${sprA(S.breed, false, { ...S.acc, hat: fin.acc[0] })}</span><small>30단계<br>${ACCS[fin.acc[0]].n}</small>` : `<small>30단계<br>${spLine(fin)}</small>`}</div></div>
+    <div class="spStat"><b>⭐ ${tier >= SP_N ? "완주!" : `${tier}단계`}</b><div class="spBar"><i style="width:${inT / SP_TIER * 100}%"></i></div><small>${tier >= SP_N ? `⭐ ${sp.st}` : `${inT}/${SP_TIER}`}</small></div>
+    ${cl ? `<div class="mrow"><button class="go" id="spAll">🎁 보상 ${cl}개 모두 받기</button></div>` : ""}
+    <div class="spGrid">${Array.from({ length: SP_N }, (_, k) => { const i = k + 1, r = spReward(i), got = sp.got.includes(i), ok = i <= tier;
+      return `<button class="spT${got ? " got" : ok ? " ok" : ""}${i % 10 === 0 ? " big" : ""}" data-sp="${i}" ${ok && !got ? "" : "disabled"} title="${spLine(r)}"><em>${i}</em><span>${got ? "✅" : spIco(r)}</span><small>${r.acc ? "한정 옷" : r.coins ? "🪙" + r.coins : r.seeds ? "🌻" + r.seeds : ""}</small></button>`; }).join("")}</div>
+    <h4 class="setH">⭐ 별 모으는 법 · 오늘 ${sp.dt || 0}/${SP_DAYCAP}</h4>
+    <div class="spSrc">${SP_SRC.map(([k, n, v, cap]) => `<div class="${(sp.dc[k] || 0) >= cap ? "full" : ""}"><span>${n}</span><small>⭐${v} · ${sp.dc[k] || 0}/${cap}</small></div>`).join("")}</div>
+    <p class="mnote">하루에 별은 최대 ${SP_DAYCAP}개까지 · ${SP_TIER}개 모을 때마다 1단계 · 받지 않은 보상은 그달 안에 받아야 해요</p>`);
+  if ($("spAll")) $("spAll").onclick = () => { const sp2 = spGet(), t = Math.min(SP_N, Math.floor(sp2.st / SP_TIER)); spClaim(Array.from({ length: t }, (_, i) => i + 1)); openSeason(); };
+  $("mBody").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { spClaim([+b.dataset.sp]); openSeason(); });
+}
+
+/* =========================================================
    v51 🔊 효과음 · 📳 진동 · 💝 복귀 보상 · ⭐ 리뷰 요청 · 📲 업데이트 강제 안내
    ========================================================= */
 // 🔊 효과음: 파일 없이 WebAudio 로 만든 8비트 소리 (설정에서 켜기/끄기 · 크기)
@@ -6560,7 +6702,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 51.2;
+const APP_BUILD = 52.1;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -6894,6 +7036,7 @@ function tutInit() {
   S.tut = { start: Date.now(), p: {}, got: [], grad: false };
 }
 function tut(k, n = 1) {
+  try { spAdd(k, n); } catch (e) { }                     // v52 🎫 시즌 패스 별
   try { diaryAdd(k, n); } catch (e) { }                  // v49: 일기장 · 주민 이야기 카운트 (새내기 미션이 끝나도 계속)
   if (!tutOn()) return;
   const open = tutDayNow(); let hit = null;
@@ -6942,6 +7085,8 @@ function bellItems() {
   if (freqIn.length) add(freqIn.length, "👫", `받은 친구 신청 ${freqIn.length}개`, openFriends, freqIn.length);
   if (mailQueue.length) add(mailQueue.length, "📬", `선물함에 선물 ${mailQueue.length}개`, openMailbox, mailQueue.length);
   try { const n = evClaimable(); if (n) add(n, "🎉", `받을 이벤트 선물 ${n}개`, () => openEvents(), n); } catch (e) { }
+  try { const sc = spClaimable(); if (sc) add(sc, "🎫", `시즌 패스 보상 ${sc}개를 받을 수 있어요`, openSeason, sc); } catch (e) { }
+  if (jobDone()) add(1, "💼", "알바가 끝났어요! 알바비 받기", openJobs);
   if (cupClaimable()) add(1, "🏆", "주말 낚시 대회 보상을 받을 수 있어!", openFishCup);
   if (S.wsSeen !== weekKey()) add(1, "🛍", "이번 주 한정 상점이 새로 바뀌었어", openWeekShop);
   if (!calDone()) add(1, "📅", "오늘 출석 도장 아직 안 찍었어", () => openCal());
@@ -8095,6 +8240,7 @@ const CITY = [
   { k: "museum", n: "🏛 박물관",     d: "업적 · 물고기 도감",       wall: "#f2eee6", roofc: "#b8a68a", aw: "#d9c9a8", win2: true, top: 9, roof: "tri", menu: [["🏆 업적 도감", () => openAchBook()], ["🐟 물고기 도감 (전체)", () => fishAt(["dex"], "🐟 물고기 도감 (전체)", "dex", "all")]], info: "지금까지 모은 업적 · 한정템 · 물고기 전시" },
   { k: "post",   n: "📮 우체국",     d: "선물함 · 방명록 · 문의",   wall: "#fff0e0", roofc: "#ef6f5c", aw: "#ef4f5a", menu: [["🎉 이벤트", () => openEvents()], ["📬 선물함", () => openMailbox()], ["📒 방명록", () => S && openGuestbook()], ["🙋 문의 게시판", () => openAsk()], ["🐛 버그 제보", () => openBug()], ["📖 도움말", () => openHelp()]], info: "운영자 선물 · 친구 한마디 · 문의 · 설명서" },
   { k: "bus",    n: "🚏 버스 정류장", d: "바다 · 숲 낚시 여행",     stop: true, go: () => openBus(), info: "🚌 버스 타고 🌊 바다 마을 · 🌲 숲 계곡으로! 거기서만 잡히는 물고기가 있어" },
+  { k: "job",    n: "💼 알바 구인소", d: "알바하고 코인 벌기",     wall: "#f0f4ff", roofc: "#6a7fd0", aw: "#8fa2ec", roof: "tri", go: () => openJobs(), info: "🥐 빵집 · ☕ 카페 · 🐟 수산시장 · 👮 경찰 · 🚒 소방 · 🪖 군인 · 하루 3번 · 직업 옷 입으면 +50%" },
   { k: "town",   n: "🏘 주민센터",   d: "의뢰 · 이야기 · 투표",     wall: "#eef8e8", roofc: "#6fae6a", aw: "#9ed38a", roof: "tri", menu: [["🏘 오늘의 주민 의뢰", () => openRequests()], ["📖 주민 이야기", () => openStories()], ["🗳 마을 투표함", () => openPolls()]], info: "주민 의뢰(하루 3개) · 📖 주민 이야기 퀘스트 · 🗳 마을 투표함" },
   { k: "bank",   n: "🏦 은행",       d: "씨앗 ↔ 코인 바꾸기",      wall: "#fff6dc", roofc: "#c9a24a", aw: "#e8c86a", roof: "tri", win2: true, go: () => openBank(), info: "🌻 씨앗을 🪙 코인으로 (하루 한도 있어) · 🪙 코인을 🌻 씨앗으로" },
   { k: "hosp",   n: "🏥 동물병원",   d: "감기 진료 · 비타민",      wall: "#f4fbff", roofc: "#7cc6f0", aw: "#8fd9c9", roof: "tri", go: () => openHospital(), info: "감기 걸린 아이 진료 · 감기 예방 비타민" },
@@ -8262,7 +8408,7 @@ function openHospital() {
 }
 let cityOn = false, citySel = 0, cityWalkT = 0;
 /* v44 시안 B 📱 폰 도시 카드 묶음 (PC는 카드 안 씀) — 목록에 없는 새 건물은 놀거리로 */
-const CITY_GROUPS = [["🛍 가게", ["furn", "cloth", "mart", "snack", "fish"]], ["🏛 마을", ["post", "bank", "town", "hosp", "museum", "photo"]], ["🎡 놀거리", ["arcade", "bus"]]];
+const CITY_GROUPS = [["🛍 가게", ["furn", "cloth", "mart", "snack", "fish"]], ["🏛 마을", ["post", "bank", "town", "job", "hosp", "museum", "photo"]], ["🎡 놀거리", ["arcade", "bus"]]];
 function cityGroups() {
   const used = new Set(CITY_GROUPS.flatMap(g => g[1]));
   return CITY_GROUPS.map(([g, ks], j) => [g, [...ks.map(k => CITY.findIndex(b => b.k === k)).filter(i => i >= 0), ...(j === CITY_GROUPS.length - 1 ? [...CITY.keys()].filter(i => !used.has(CITY[i].k)) : [])]]);
