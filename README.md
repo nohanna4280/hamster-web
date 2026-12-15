@@ -2,6 +2,9 @@
 
 친구들이랑 랭킹으로 겨루는 픽셀 작은 동물 키우기 (HTML/CSS/JS + Firebase, Vercel 배포)
 
+## v54-3
+- vercel.json: 옛 주소(hamster-web-pied.vercel.app) → https://hamzzi-pet.web.app 로 영구 이동 (308)
+
 ## v54-2
 - firebase.json: desktop/ (데스크톱 펫 빌드) · 실행 파일 · 서명키 배포 제외 (Spark 요금제는 실행 파일 업로드 불가)
 - (.gitignore 는 덮어쓰지 않게 zip 에서 뺌 → PowerShell 로 추가)
