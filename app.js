@@ -3092,6 +3092,17 @@ function openGuide() {
 
 /* ===== 모달 ===== */
 let lastFocus = null;
+// v56-7 📱 폰: 내용이 짧은 창(알림 · 확인 · 짧은 안내)은 가운데 작은 팝업 · 긴 창은 전체 화면
+function sizeModal() {
+  const m = $("modal"); if (!m || m.hidden) return;
+  if (innerWidth > 700) { m.classList.remove("mSmall"); return; }
+  m.classList.remove("mSmall");
+  const b = $("mBody"), last = b.lastElementChild;
+  const contentH = last ? last.getBoundingClientRect().bottom - b.getBoundingClientRect().top + b.scrollTop + 24 : 0;
+  const need = (m.querySelector(".mhead")?.offsetHeight || 60) + contentH;
+  m.classList.toggle("mSmall", need < innerHeight * .58 && !$("fiPond") && !$("bugField") && !$("tabsPick"));
+}
+addEventListener("resize", () => sizeModal());
 function openModal(title, html) {
   if (gameCleanup) { gameCleanup(); gameCleanup = null; }
   if ($("modal").hidden) lastFocus = document.activeElement;
@@ -3099,6 +3110,7 @@ function openModal(title, html) {
   $("mTitle").textContent = title; $("mBody").innerHTML = html;
   $("modal").hidden = false; document.body.classList.add("mOpen"); $("mClose").focus({ preventScroll: true });
   if (fresh) $("mBody").scrollTop = 0;                    // 보이게 한 다음에 올려야 먹혀
+  sizeModal(); clearTimeout(sizeModal.t); sizeModal.t = setTimeout(sizeModal, 400);
   navSoon();
 }
 function closeModal() { paid2 = false; shopOnly = fishOnly = null; if (fishLoc !== "pond") { const trip = fishLoc === "sea" || fishLoc === "forest"; fishLoc = "pond"; if (trip && cityOn) setTimeout(() => toast("🚌 도시로 돌아왔어!"), 200); } if (gameCleanup) { gameCleanup(); gameCleanup = null; } $("modal").hidden = true; document.body.classList.remove("mOpen"); lastFocus?.focus?.({ preventScroll: true }); navSoon();   // v46-4: 창 닫을 때 원래 버튼 쪽으로 화면이 튀지 않게
@@ -4238,8 +4250,8 @@ async function checkUpdate() {
     if (sig !== buildSig) {
       updateShown = true;
       if (S) await flush();
-      openModal("🆕 업데이트됐어!", `<p class="mnote">햄찌 키우기가 새 버전으로 바뀌었어. 새로고침하면 새 기능을 쓸 수 있어!</p>
-        <div class="mrow"><button class="go big" id="doReload">🔄 지금 새로고침</button><button class="ghost" id="laterReload">나중에</button></div>`);
+      openModal("🆕 업데이트됐어!", `<div class="updBox"><span class="updPet">${sprA(S?.breed || "golden", false, S?.acc)}</span><p>햄찌 키우기가 <b>새 버전</b>으로 바뀌었어!<br>새로고침하면 새 기능을 쓸 수 있어</p></div>
+        <div class="mrow"><button class="ghost" id="laterReload">나중에</button><button class="go big" id="doReload">🔄 지금 새로고침</button></div>`);
       $("doReload").onclick = () => location.reload();
       $("laterReload").onclick = () => { closeModal(); updateShown = false; buildSig = sig; };
     }
@@ -4925,7 +4937,8 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
-  { v: "v56-6", items: [
+  { v: "v56-7", items: [
+    "📱 짧은 알림 · 확인 창은 화면 가운데 작은 팝업으로 (새 버전 알림도 귀엽게)",
     "📱 휴대폰에서는 창이 화면 전체로 열려요 (앱처럼) · 왼쪽 위 ‹ 로 뒤로 가기 · 메뉴 버튼 줄 맞춤",
     "🎣 낚시터가 입체적으로! 하늘 · 언덕 · 물가 · 수면 · ❄️ 얼음 구멍 새 그림 · 아이들은 물가에 앉아요 · 폰에선 한 화면에 쏙",
   ] },
@@ -5208,7 +5221,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-6";
+const APP_VERSION = "v56-7";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7426,7 +7439,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.6;
+const APP_BUILD = 56.7;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;

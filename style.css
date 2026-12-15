@@ -2576,3 +2576,18 @@ html.lessMotion #modal .mbox{animation:none}
 .fiPond.ice .fiLine{width:calc(45% - 9px);height:calc(36% - 2px)}
 /* 📱 스크롤 막대 숨기기 */
 #modal .mbody{scrollbar-width:none}#modal .mbody::-webkit-scrollbar{display:none}
+/* v56-7 📱 짧은 창은 가운데 팝업 */
+@media(max-width:700px){
+  #modal.mSmall{padding:20px!important;place-items:center;background:rgb(40 20 20/.45)}
+  #modal.mSmall .mbox{width:min(380px,100%)!important;height:auto;max-height:86dvh;border:3px solid var(--line);border-radius:22px;box-shadow:0 10px 0 rgb(0 0 0/.06),0 20px 40px rgb(0 0 0/.2);animation:mPop .24s cubic-bezier(.2,1.4,.4,1)}
+  #modal.mSmall .mhead{position:static;padding:12px 14px;border-bottom:2px dashed var(--line);background:none}
+  #modal.mSmall .mhead::after{display:none}
+  #modal.mSmall .mhead h3{text-align:left;font-size:18px}
+  #modal.mSmall #mBack{display:none}#modal.mSmall #mClose{display:block;background:var(--wall);width:36px;min-height:36px}
+  #modal.mSmall .mbody{flex:none;padding:14px 16px 18px}
+  body.mOpen:has(#modal.mSmall) .tabBar{display:grid}
+}
+@keyframes mPop{from{transform:scale(.88);opacity:0}to{transform:none;opacity:1}}
+.updBox{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.updPet{width:84px;animation:bob 1.4s ease-in-out infinite}.updPet svg{width:100%;display:block}
+.updBox p{margin:0;line-height:1.55}
