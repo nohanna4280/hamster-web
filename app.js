@@ -9,6 +9,16 @@ import { wipeAccount } from "./account.js";
 const firebaseConfig = { ...CFG.firebaseConfig };
 if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) firebaseConfig.authDomain = location.host;
 const DEV_EMAILS = (CFG.devEmails || []).map(e => String(e).toLowerCase());
+// v53 📱 플레이 스토어 앱(TWA)으로 실행 중인지: 앱은 start_url 에 ?app=1 · 처음 열 때 referrer 가 android-app:// · 홈 화면 앱(standalone)
+const IN_APP = (() => {
+  try {
+    if (document.referrer.startsWith("android-app://") || new URLSearchParams(location.search).get("app") === "1") sessionStorage.setItem("inApp", "1");
+    return sessionStorage.getItem("inApp") === "1" || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  } catch (e) { return false; }
+})();
+const IN_TWA = (() => { try { if (document.referrer.startsWith("android-app://")) sessionStorage.setItem("inTwa", "1"); return sessionStorage.getItem("inTwa") === "1"; } catch (e) { return false; } })();
+document.documentElement.classList.toggle("inApp", IN_APP);
+const setHint = () => IN_APP ? "휴대폰 설정 → 애플리케이션 → 햄찌 키우기 → 알림에서" : "브라우저 설정에서";
 
 const fbApp = initializeApp(firebaseConfig);
 // v39 🛡 App Check: firebase-config.js 에 appCheckKey 를 넣으면 켜져 (우리 사이트에서 온 요청만 DB 사용)
@@ -1431,7 +1441,7 @@ function openSettings() {
       <button class="tgl" id="setSfx" aria-pressed="${!!viewPref.sfx}"><i></i></button></div>
     <div class="setRow setVol${viewPref.sfx ? "" : " off"}"><div><b>🎚 소리 크기</b><small id="setVolN">${viewPref.vol}%</small></div>
       <input type="range" id="setVol" min="0" max="100" step="5" value="${viewPref.vol}" ${viewPref.sfx ? "" : "disabled"} aria-label="소리 크기"></div>
-    <div class="setRow"><div><b>📳 진동</b><small>${navigator.vibrate ? "밥 주기 · 레벨 업 · 낚시할 때 드르륵 울려요" : "이 기기(브라우저)는 진동을 지원하지 않아요"}</small></div>
+    <div class="setRow"><div><b>📳 진동</b><small>${navigator.vibrate ? "밥 주기 · 레벨 업 · 낚시할 때 드르륵 울려요" : (IN_APP ? "이 기기는 진동을 지원하지 않아요" : "이 기기(브라우저)는 진동을 지원하지 않아요")}</small></div>
       <button class="tgl" id="setVib" aria-pressed="${!!viewPref.vib}" ${navigator.vibrate ? "" : "disabled"}><i></i></button></div>
     <div class="setRow${viewPref.vib && navigator.vibrate ? "" : " off"}"><div><b>💪 진동 세기</b></div>
       <div class="seg" id="setVibS">${VIB_S.map(([k, n]) => `<button data-v="${k}" aria-pressed="${viewPref.vibS === k}" ${viewPref.vib && navigator.vibrate ? "" : "disabled"}>${n}</button>`).join("")}</div></div>
@@ -3610,7 +3620,8 @@ function startGame() {
     if (lvl(S.exp).l >= 10 && !S.rvAsk && ((S.rvLater === 1 && S.rvLaterD !== dayKey()) || (S.rvLater == null && S.rvAsk == null && STORE_URL))) setTimeout(() => askReview(), 9000); }   // v51 💝 ⭐
   $("adopt").hidden = true; $("game").hidden = false; $("rank").hidden = false; $("askFoot").hidden = false;
   $("seeds").hidden = false; $("dayChip").hidden = false; if ($("coinChip")) $("coinChip").hidden = false;
-  coinMigrate(); tutInit(); try { initTabBar(); } catch (e) { console.error(e); }
+  coinMigrate(); tutInit();
+  try { if (new URLSearchParams(location.search).get("go") === "city") setTimeout(() => { if (!cityOn && $("modal").hidden) openCity(); }, 1800); } catch (e) { }   // v53 앱 아이콘 꾹 → 도시 가기 try { initTabBar(); } catch (e) { console.error(e); }
   setTimeout(() => loadPolls(), 4000); setInterval(() => loadPolls(), 6e5);
   if (!S.agree && pendingAgree) S.agree = pendingAgree;    // v37 약관 동의 기록
   S.friends ??= []; setTimeout(initSocial, 600);           // v38 친구 코드 · 친구 목록 · 채널
@@ -4763,6 +4774,10 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v53", items: [
+    "📱 플레이 스토어 앱 준비: 앱에서 구글 로그인이 더 잘 되게 · 앱 아이콘 꾹 누르면 '도시 가기' 바로가기",
+    "📱 좁은 휴대폰에서 도시 위쪽 버튼이 잘리던 것 고침",
+  ] },
   { v: "v52", items: [
     "💼 알바 체험: 🏙 도시 💼 알바 구인소에서 빵집 · 카페 · 수산시장 · 경찰 · 소방 · 군인 알바 (하루 3번 · 직업 옷 세트를 입으면 +50%)",
     "🎫 시즌 패스(무료): 놀면서 ⭐ 별을 모으면 30단계 보상 · 12월 30단계는 한정 ❄️ 눈꽃 티아라",
@@ -5007,7 +5022,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v52";
+const APP_VERSION = "v53";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5162,6 +5177,8 @@ const AUTH_ERR = {
 };
 $("googleBtn").addEventListener("click", async () => {
   $("googleBtn").disabled = true; $("loginErr").textContent = "";
+  // v53: 앱(TWA)에선 팝업 창이 막히거나 앱으로 못 돌아와서 처음부터 페이지 이동 방식
+  if (IN_APP) { try { await signInWithRedirect(auth, provider); } catch (e) { $("loginErr").textContent = AUTH_ERR[e.code] || "로그인 실패: " + e.code; $("googleBtn").disabled = false; } return; }
   try { await signInWithPopup(auth, provider); }
   catch (e) {
     if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") {
@@ -5935,7 +5952,7 @@ function diagText() {
   const m = $("modal"), where = !m.hidden ? `창: ${$("mTitle").textContent}` : cityOn ? "도시" : plazaOn ? "광장" : "우리 집";
   const ua = navigator.userAgent, dev = /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "안드로이드" : /Windows/.test(ua) ? "윈도우" : /Mac/.test(ua) ? "맥" : "기타";
   const br = /Edg\//.test(ua) ? "Edge" : /SamsungBrowser/.test(ua) ? "삼성 인터넷" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "기타";
-  return [`버전 ${APP_VERSION} · ${dev} · ${br} · ${innerWidth}×${innerHeight} · ${matchMedia("(display-mode: standalone)").matches ? "앱(홈 화면)" : "브라우저"} · 화면모드 ${document.documentElement.dataset.theme}`,
+  return [`버전 ${APP_VERSION} · ${dev} · ${br} · ${innerWidth}×${innerHeight} · ${IN_TWA ? "플레이 스토어 앱" : IN_APP ? "앱(홈 화면)" : "브라우저"} · 화면모드 ${document.documentElement.dataset.theme}`,
     `위치: ${where} · Lv.${lvl(S.exp).l} · 🌻${S.seeds} · ${sp(S.breed).short}${S.pet2 ? " + 둘째 " + sp(S.pet2.breed).short : ""}${S.sick ? " · 🤒감기" : ""}${S.explore ? " · 🎒탐험중" : ""}${S.sleeping ? " · 💤" : ""}`,
     `저장 실패 ${saveFails}번 · 저장번호 ${lastRev} · ${new Date().toLocaleString("ko-KR")}`,
     ERRS.length ? "최근 에러:\n" + ERRS.join("\n") : "최근 에러: 없음"].join("\n").slice(0, 1500);
@@ -6702,7 +6719,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 52.1;
+const APP_BUILD = 53.1;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -6718,7 +6735,7 @@ function forceUpdHTML(preview) {
   return `<div class="fuBox"><span class="fuPet">${sprA(S?.breed || "golden", false, S?.acc)}</span><h2>📲 새 버전이 나왔어요!</h2>
     <p>지금 버전(${APP_VERSION})으로는 더 이상 이용할 수 없어요 🥲<br>아래 버튼을 누르면 최신 버전으로 바뀌어요. 기록은 그대로 남아 있어요!</p>
     <button class="go big" id="fuGo">🔄 최신 버전으로 업데이트</button>${preview ? `<button class="ghost" id="fuX">미리보기 닫기</button>` : ""}
-    <small>계속 이 화면이 보이면 앱(브라우저)을 완전히 껐다가 다시 켜 주세요</small></div>`;
+    <small>계속 이 화면이 보이면 ${IN_APP ? "앱을 완전히 껐다가 다시 켜 주세요 · 플레이 스토어에서 업데이트가 있는지도 확인해 주세요" : "브라우저를 완전히 껐다가 다시 켜 주세요"}</small></div>`;
 }
 function paintForceUpd(preview) {
   let el = $("forceUpd");
@@ -7995,7 +8012,7 @@ let swReg = null, installEvt = null;
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("/sw.js").then(r => swReg = r).catch(e => console.warn("sw", e));
 }
-const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isStandalone = () => IN_APP || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; paintAppBtns(); });
 window.addEventListener("appinstalled", () => { installEvt = null; toast("📲 홈 화면에 햄찌가 생겼어!"); paintAppBtns(); });
@@ -8005,7 +8022,7 @@ function paintAppBtns() {
   if (nb) {
     const p = "Notification" in window ? Notification.permission : "unsupported", on = notifOn();
     nb.innerHTML = p === "unsupported" ? `🔕 알림 안 됨 <small>${isIOS() && !isStandalone() ? "아이폰은 '앱처럼 설치' 후에 켤 수 있어" : "이 브라우저는 알림을 지원 안 해"}</small>`
-      : on ? `🔔 알림 켜짐 <small>누르면 끄기 · 테스트 알림</small>` : p === "denied" ? `🔕 알림 차단됨 <small>브라우저 설정에서 허용해줘</small>` : `🔔 알림 켜기 <small>배고플 때 · 탐험 끝 · 선물 도착</small>`;
+      : on ? `🔔 알림 켜짐 <small>누르면 끄기 · 테스트 알림</small>` : p === "denied" ? `🔕 알림 차단됨 <small>${setHint()} 허용해줘</small>` : `🔔 알림 켜기 <small>배고플 때 · 탐험 끝 · 선물 도착</small>`;
     nb.classList.toggle("on", on);
   }
 }
@@ -8022,14 +8039,14 @@ async function toggleNotif() {                         // v38: ⚙️ 설정 안
   if (!("Notification" in window)) { toast(isIOS() ? "아이폰은 먼저 '앱처럼 설치'를 해줘!" : "이 브라우저는 알림을 지원 안 해 😢"); return; }
   if (notifOn()) { try { localStorage.setItem("notifOn", "0"); } catch (e) { } toast("🔕 알림 껐어"); paintAppBtns(); return; }
   const p = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
-  if (p !== "granted") { toast("알림이 허용되지 않았어. 브라우저 설정에서 허용해줘"); paintAppBtns(); return; }
+  if (p !== "granted") { toast(`알림이 허용되지 않았어. ${setHint()} 허용해줘`); paintAppBtns(); return; }
   try { localStorage.setItem("notifOn", "1"); } catch (e) { }
   paintAppBtns(); notify("🔔 알림 켜짐!", `${S?.name || "햄찌"}가 필요할 때 알려줄게`, "test", true);
 }
 function notifState() {
   const p = "Notification" in window ? Notification.permission : "unsupported";
   return p === "unsupported" ? { ok: false, t: isIOS() && !isStandalone() ? "아이폰은 맨 아래 '📲 앱처럼 설치' 후에 켤 수 있어" : "이 브라우저는 알림을 지원 안 해" }
-    : p === "denied" ? { ok: false, t: "알림이 차단돼 있어 · 브라우저(휴대폰) 설정에서 허용해줘" }
+    : p === "denied" ? { ok: false, t: `알림이 차단돼 있어 · ${setHint()} 허용해줘` }
     : { ok: true, t: "배고플 때 · 탐험 끝 · 기운 다 참 · 선물·공지 도착" };
 }
 async function notify(title, body, tag, force) {

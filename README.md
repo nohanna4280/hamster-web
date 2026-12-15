@@ -2,6 +2,14 @@
 
 친구들이랑 랭킹으로 겨루는 픽셀 작은 동물 키우기 (HTML/CSS/JS + Firebase, Vercel 배포)
 
+## v53-1 📱 플레이 스토어 준비
+- IN_APP/IN_TWA 감지 (?app=1 · android-app:// referrer · standalone) → 앱에선 구글 로그인 redirect 방식
+- 알림 차단 안내 등 '브라우저' 문구 → 앱에선 '휴대폰 설정 → 애플리케이션 → 햄찌 키우기'
+- manifest: id · categories · screenshots(/screenshots) · shortcuts(도시 가기 ?go=city)
+- /.well-known/assetlinks.json (SHA-256 자리 비워둠 → PLAY_STORE.md 3번) · vercel 헤더
+- /twa/twa-manifest.json (패키지 com.nohanna.hamzzi) · PLAY_STORE.md 출시 가이드
+- 360dp 폰 도시 위쪽 줄 잘림 수정
+
 ## v52-1
 - 💼 알바 체험: 도시에 💼 알바 구인소(마을) + 🧰 도구 버튼 · 6가지 알바(빵집 Lv1 10분 🪙15 / 카페 Lv3 20분 🪙25 / 수산시장 Lv4 30분 🪙35+🌻20 / 경찰·소방 Lv5 40분 🪙50 / 군인 Lv6 60분 🪙70) · 기운 소모 · 하루 3번 · 직업 옷 세트 +50% · 알바 간 아이는 집에서 안 보이고 쪽지 표시 · 끝나면 토스트+🔔 · S.job/S.jobD (계정 단위, 한 번에 1개)
 - 🎫 시즌 패스(무료, 매달 리셋 S.sp): 활동(tut 허브)으로 ⭐ 별 · 항목별/하루 최대 25개 · 10개당 1단계 · 30단계 · 10단계 🪙100+🏅 · 20단계 🪙150+⚡ · 30단계 그 달 한정 옷(12월 ❄️ 눈꽃 티아라 snowtiara) + 🪙200 · 🔔 알림 · 모두 받기

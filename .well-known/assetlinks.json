@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.nohanna.hamzzi",
+      "sha256_cert_fingerprints": [
+        "여기에_플레이_콘솔_앱_서명키_SHA256_붙여넣기"
+      ]
+    }
+  }
+]
