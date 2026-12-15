@@ -4,3 +4,8 @@ desktop/node_modules/
 *.keystore
 *.jks
 .firebase/
+
+android-app/node_modules/
+android-app/android/app/build/
+android-app/android/.gradle/
+*.jks

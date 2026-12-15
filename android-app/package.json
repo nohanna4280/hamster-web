@@ -1,0 +1,10 @@
+{
+  "name": "hamzzi-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "햄찌 키우기 플레이 스토어 앱 (Capacitor 껍데기 · 게임 화면은 https://hamzzi-pet.web.app 을 불러옴)",
+  "scripts": {
+    "sync": "cap sync android",
+    "open": "cap open android"
+  }
+}

@@ -2,7 +2,7 @@
 
 - 패키지 이름: **com.nohanna.hamzzi** (한 번 정하면 못 바꿈)
 - 사이트: https://hamzzi-pet.web.app
-- 방식: TWA (웹을 그대로 앱으로 감싸기) · Bubblewrap 으로 AAB 만들기
+- 방식: **Capacitor** 네이티브 껍데기 (B안 · 2026-12-15 결정) · 게임 화면은 사이트를 불러옴 · 네이티브 구글 로그인 · 나중에 AdMob 보상형 광고 + Google Play 결제
 
 ---
 
@@ -10,48 +10,14 @@
 2023년 11월 이후 만든 **개인** 개발자 계정은 비공개 테스트(테스터 12명 이상, 14일 연속)를 해야 프로덕션 출시 신청이 열려요.
 → 앱 만들기(2번) 끝나면 바로 비공개 테스트부터 올리기.
 
-## 1. 준비물 (Windows)
-1. Node.js LTS
-2. Bubblewrap: `npm i -g @bubblewrap/cli`
-3. JDK 17 · Android SDK → `bubblewrap doctor` 실행하면 없을 때 자동으로 받을지 물어봐요 (예)
+## 1~3. 앱 만들기
+→ `android-app/ANDROID.md` 를 순서대로 (Android Studio · Capacitor · Firebase 에 Android 앱 추가 · 서명 키 · AAB)
 
-## 2. 앱(AAB) 만들기
-```
-mkdir C:\hamzzi-twa
-cd C:\hamzzi-twa
-bubblewrap init --manifest https://hamzzi-pet.web.app/manifest.webmanifest
-```
-물어보는 것 (repo 의 `twa/twa-manifest.json` 과 같은 값):
-| 질문 | 답 |
-|---|---|
-| Domain | hamzzi-pet.web.app |
-| URL path | /?app=1 |
-| Application name / Short name | 햄찌 키우기 |
-| Application ID (패키지) | com.nohanna.hamzzi |
-| Display mode | standalone |
-| Orientation | portrait |
-| Status bar color | #FF9F8C |
-| Splash screen color | #FFE9DF |
-| Notifications | Yes |
-| Key store | 새로 만들기 → 파일 `android.keystore`, alias `hamzzi` |
-
-```
-bubblewrap build
-```
-→ `app-release-bundle.aab` (플레이 콘솔에 올릴 파일) · `app-release-signed.apk` (내 폰 테스트용)
-
-⚠️ `android.keystore` 와 비밀번호는 **절대 잃어버리면 안 돼요** (구글 드라이브 등 2곳에 백업). git 에는 올리지 않기.
-
-업데이트할 때: 웹은 `firebase deploy --only hosting` 만 하면 앱에도 바로 반영돼요 (git push 는 기록 보관용). 앱 껍데기(아이콘·이름 등)를 바꿀 때만 `twa-manifest.json` 의 appVersionCode 를 +1 하고 `bubblewrap update` → `bubblewrap build`.
-
-## 3. 주소창 없애기 (assetlinks.json)
-1. 플레이 콘솔에 AAB 올린 뒤 → **설정 → 앱 무결성 → 앱 서명** → "앱 서명 키 인증서"의 **SHA-256** 복사
-2. 내 업로드 키 SHA-256: `bubblewrap fingerprint list` 또는 `keytool -list -v -keystore android.keystore -alias hamzzi`
-3. `.well-known/assetlinks.json` 의 `sha256_cert_fingerprints` 에 **둘 다** 넣고 firebase deploy --only hosting
-4. 확인: https://hamzzi-pet.web.app/.well-known/assetlinks.json 이 열리면 OK
+(예전 TWA/Bubblewrap 방식 파일 `twa/` · `.well-known/assetlinks.json` 은 이제 안 써요. 남아 있어도 문제 없음)
 
 ## 4. 로그인 확인
-- 앱에서는 구글 로그인이 페이지 이동(redirect) 방식으로 동작 (v53)
+- 앱(Capacitor)에서는 휴대폰의 구글 계정 선택 창으로 로그인 (v55) · 플레이에서 받은 앱이 로그인 안 되면 → ANDROID.md 6번 (SHA-1 추가)
+- 웹(브라우저)에서는 예전처럼 팝업/페이지 이동 방식
 - 안 되면: Google Cloud 콘솔 → API 및 서비스 → 사용자 인증 정보 → OAuth 웹 클라이언트 → 승인된 리디렉션 URI 에
   `https://hamzzi-pet.web.app/__/auth/handler` 있는지 확인
 - Firebase 콘솔 → Authentication → 승인된 도메인에 `hamzzi-pet.web.app` 있는지 확인 (추가 사이트는 자동으로 안 들어가요)

@@ -1,0 +1,25 @@
+{
+  "appId": "com.nohanna.hamzzi",
+  "appName": "햄찌 키우기",
+  "webDir": "www",
+  "server": {
+    "url": "https://hamzzi-pet.web.app/?app=1",
+    "androidScheme": "https",
+    "allowNavigation": ["hamzzi-pet.web.app", "hamster-web.firebaseapp.com"]
+  },
+  "android": {
+    "backgroundColor": "#ffe9df",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com"]
+    },
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "backgroundColor": "#ffe9df",
+      "showSpinner": false
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, signInWithCredential } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, documentId, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, onSnapshot, query, where, orderBy, limit, writeBatch, serverTimestamp, getCountFromServer, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 import * as CFG from "./firebase-config.js";
@@ -10,7 +10,11 @@ const firebaseConfig = { ...CFG.firebaseConfig };
 if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) firebaseConfig.authDomain = location.host;
 const DEV_EMAILS = (CFG.devEmails || []).map(e => String(e).toLowerCase());
 // v53 📱 플레이 스토어 앱(TWA)으로 실행 중인지: 앱은 start_url 에 ?app=1 · 처음 열 때 referrer 가 android-app:// · 홈 화면 앱(standalone)
+// v55 📱 플레이 스토어 앱(Capacitor 네이티브 껍데기) 안에서 실행 중인지
+const CAP = window.Capacitor, IS_NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+const capPlugin = n => (IS_NATIVE && CAP.Plugins && CAP.Plugins[n]) || null;
 const IN_APP = (() => {
+  if (IS_NATIVE) return true;
   try {
     if (document.referrer.startsWith("android-app://") || new URLSearchParams(location.search).get("app") === "1") sessionStorage.setItem("inApp", "1");
     return sessionStorage.getItem("inApp") === "1" || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -4775,6 +4779,9 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v55", items: [
+    "📱 플레이 스토어 앱 준비: 앱에서는 휴대폰에 있는 구글 계정으로 바로 로그인",
+  ] },
   { v: "v54", items: [
     "🏠 햄찌 키우기 새 주소: hamzzi-pet.web.app (예전 주소로 들어와도 새 주소로 옮겨져요 · 처음 한 번은 다시 로그인해 주세요)",
   ] },
@@ -5026,7 +5033,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v54";
+const APP_VERSION = "v55";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5181,7 +5188,21 @@ const AUTH_ERR = {
 };
 $("googleBtn").addEventListener("click", async () => {
   $("googleBtn").disabled = true; $("loginErr").textContent = "";
-  // v53: 앱(TWA)에선 팝업 창이 막히거나 앱으로 못 돌아와서 처음부터 페이지 이동 방식
+  // v55: 네이티브 앱(Capacitor) → 휴대폰의 구글 계정 선택 창으로 로그인 → 받은 토큰으로 Firebase 로그인 (웹뷰에선 구글이 웹 로그인을 막음)
+  const FA = capPlugin("FirebaseAuthentication");
+  if (FA) {
+    try {
+      const r = await FA.signInWithGoogle();
+      const idt = r?.credential?.idToken;
+      if (!idt) throw { code: "auth/no-id-token" };
+      await signInWithCredential(auth, GoogleAuthProvider.credential(idt, r.credential.accessToken));
+    } catch (e) {
+      const m = String(e?.message || e?.code || e);
+      if (!/cancel|취소|12501/i.test(m)) $("loginErr").textContent = AUTH_ERR[e?.code] || "로그인 실패: " + m.slice(0, 80);
+    }
+    $("googleBtn").disabled = false; return;
+  }
+  // v53: 앱(TWA·홈 화면 앱)에선 팝업 창이 막히거나 앱으로 못 돌아와서 처음부터 페이지 이동 방식
   if (IN_APP) { try { await signInWithRedirect(auth, provider); } catch (e) { $("loginErr").textContent = AUTH_ERR[e.code] || "로그인 실패: " + e.code; $("googleBtn").disabled = false; } return; }
   try { await signInWithPopup(auth, provider); }
   catch (e) {
@@ -5199,6 +5220,7 @@ getRedirectResult(auth).catch(e => { $("loginErr").textContent = AUTH_ERR[e.code
 
 $("logoutBtn").addEventListener("click", async () => {
   if (S) await flush();
+  try { await capPlugin("FirebaseAuthentication")?.signOut(); } catch (e) { }   // v55 네이티브 구글 계정 선택도 초기화 (다음에 다른 계정 고를 수 있게)
   await signOut(auth);
   location.reload();
 });
@@ -5956,7 +5978,7 @@ function diagText() {
   const m = $("modal"), where = !m.hidden ? `창: ${$("mTitle").textContent}` : cityOn ? "도시" : plazaOn ? "광장" : "우리 집";
   const ua = navigator.userAgent, dev = /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "안드로이드" : /Windows/.test(ua) ? "윈도우" : /Mac/.test(ua) ? "맥" : "기타";
   const br = /Edg\//.test(ua) ? "Edge" : /SamsungBrowser/.test(ua) ? "삼성 인터넷" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "기타";
-  return [`버전 ${APP_VERSION} · ${dev} · ${br} · ${innerWidth}×${innerHeight} · ${IN_TWA ? "플레이 스토어 앱" : IN_APP ? "앱(홈 화면)" : "브라우저"} · 화면모드 ${document.documentElement.dataset.theme}`,
+  return [`버전 ${APP_VERSION} · ${dev} · ${br} · ${innerWidth}×${innerHeight} · ${IS_NATIVE ? "플레이 스토어 앱" : IN_TWA ? "TWA 앱" : IN_APP ? "앱(홈 화면)" : "브라우저"} · 화면모드 ${document.documentElement.dataset.theme}`,
     `위치: ${where} · Lv.${lvl(S.exp).l} · 🌻${S.seeds} · ${sp(S.breed).short}${S.pet2 ? " + 둘째 " + sp(S.pet2.breed).short : ""}${S.sick ? " · 🤒감기" : ""}${S.explore ? " · 🎒탐험중" : ""}${S.sleeping ? " · 💤" : ""}`,
     `저장 실패 ${saveFails}번 · 저장번호 ${lastRev} · ${new Date().toLocaleString("ko-KR")}`,
     ERRS.length ? "최근 에러:\n" + ERRS.join("\n") : "최근 에러: 없음"].join("\n").slice(0, 1500);
@@ -6723,7 +6745,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 54.1;
+const APP_BUILD = 55.1;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8048,6 +8070,7 @@ async function toggleNotif() {                         // v38: ⚙️ 설정 안
   paintAppBtns(); notify("🔔 알림 켜짐!", `${S?.name || "햄찌"}가 필요할 때 알려줄게`, "test", true);
 }
 function notifState() {
+  if (IS_NATIVE && !("Notification" in window)) return { ok: false, t: "앱 알림은 다음 업데이트에서 켤 수 있어요 🔔" };   // v55: 앱 웹뷰엔 웹 알림이 없어 (네이티브 알림은 나중에)
   const p = "Notification" in window ? Notification.permission : "unsupported";
   return p === "unsupported" ? { ok: false, t: isIOS() && !isStandalone() ? "아이폰은 맨 아래 '📲 앱처럼 설치' 후에 켤 수 있어" : "이 브라우저는 알림을 지원 안 해" }
     : p === "denied" ? { ok: false, t: `알림이 차단돼 있어 · ${setHint()} 허용해줘` }

@@ -2,6 +2,11 @@
 
 친구들이랑 랭킹으로 겨루는 픽셀 작은 동물 키우기 (HTML/CSS/JS + Firebase, Vercel 배포)
 
+## v55-1 📱 Capacitor 앱 껍데기 (B안)
+- android-app/ : capacitor.config.json (com.nohanna.hamzzi · server.url hamzzi-pet.web.app) · www/ 오프라인 안내 · ANDROID.md 빌드 가이드
+- app.js: IS_NATIVE · capPlugin() · 네이티브 구글 로그인(@capacitor-firebase/authentication → signInWithCredential) · 로그아웃 시 네이티브도 signOut · 앱에선 웹 알림 대신 "다음 업데이트" 안내
+- firebase.json: android-app/ 배포 제외 · PLAY_STORE.md 를 Capacitor 기준으로
+
 ## v54-3
 - vercel.json: 옛 주소(hamster-web-pied.vercel.app) → https://hamzzi-pet.web.app 로 영구 이동 (308)
 
