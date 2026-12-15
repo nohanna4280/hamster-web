@@ -2795,9 +2795,9 @@ function openShop(tab) {
   if (shopTab === "theme") {
     const ow = new Set(S.themes || []);
     const tcard = (kind, k, t) => { const has = k === "basic" || ow.has(kind + ":" + k), cur = (kind === "wall" ? S.wall : S.floor) === k || (k === "basic" && !(kind === "wall" ? S.wall : S.floor)), locked = L < t.lv;
-      return `<div class="dItem${locked ? " locked" : ""}${cur ? " owned" : ""}"><span class="dArt">${swatch(kind, k)}</span><b>${t.n}</b>
+      return `<div class="dItem${locked ? " locked" : ""}${cur ? " owned" : ""}"><span class="dArt thArt">${swatch(kind, k)}<button class="pvTag" data-pv="${kind}:${k}" title="우리 방에 미리 대보기">👀 미리보기</button></span><b>${t.n}</b>
         <small>${cur ? "사용 중" : locked ? `🔒 Lv.${t.lv}부터` : has ? "보유 중" : `🪙 ${coinP(t.price)}`}</small>
-        <div class="thBtns"><button class="ghost pvBtn" data-pv="${kind}:${k}" title="우리 방에 미리 대보기">👀</button><button data-th="${kind}:${k}" ${locked || cur ? "disabled" : ""}>${cur ? "사용 중" : has ? "바꾸기" : locked ? "잠김" : "구매"}</button></div></div>`; };
+        <div class="thBtns"><button data-th="${kind}:${k}" ${locked || cur ? "disabled" : ""}>${cur ? "사용 중" : has ? "바꾸기" : locked ? "잠김" : "구매"}</button></div></div>`; };
     body = `</div><h4 class="shopSub">🧱 벽지</h4><div class="decoGrid">${Object.entries(WALLS).map(([k, t]) => tcard("wall", k, t)).join("")}</div>
       <h4 class="shopSub">🟫 바닥</h4><div class="decoGrid">${Object.entries(FLOORS).map(([k, t]) => tcard("floor", k, t)).join("")}`;
   }
@@ -3102,7 +3102,7 @@ function sizeModal() {
   const contentH = last ? last.getBoundingClientRect().bottom - b.getBoundingClientRect().top + b.scrollTop + 24 : 0;
   const need = (m.querySelector(".mhead")?.offsetHeight || 60) + contentH;
   // v56-11: 건물 안 고르기 메뉴(주민센터·우체국·낚시 용품점…)·☰ 메뉴는 버튼 수와 상관없이 항상 작은 팝업 → 고른 다음 화면이 전체 화면
-  const isMenu = !!b.querySelector(":scope > .cMenu, :scope > .tbMenuG, :scope > .clSec") && !b.querySelector(".fiPond, #bugField, .gdGrid");
+  const isMenu = !!b.querySelector(":scope > .cMenu, :scope > .tbMenuG, :scope > .clSec, :scope > .slotList") && !b.querySelector(".fiPond, #bugField, .gdGrid");
   const bigPage = !!b.querySelector(".hospList");
   // v56-14: 불러오는 중(빈 상자·"불러오는 중…")이면 처음부터 전체 화면 → 다 불러온 뒤 작은 창→큰 창으로 두 번 뜨지 않게
   const txt = b.textContent.trim(), loading = !isMenu && (!txt || /^불러오는 중/.test(txt) || /^[^\n]{0,40}불러오는 중…?$/.test(txt));      // v56-11: 동물병원처럼 꼭 전체 화면이어야 하는 곳
@@ -3127,8 +3127,8 @@ function openModal(title, html) {
   sizeModal(); clearTimeout(sizeModal.t); sizeModal.t = setTimeout(sizeModal, 400);
   navSoon();
 }
-let fullLock = false;   // v56-11: 고르기 메뉴에서 고른 다음 화면은 전체 화면
-function closeModal() { fullLock = false; paid2 = false; shopOnly = fishOnly = null; if (fishLoc !== "pond") { const trip = fishLoc === "sea" || fishLoc === "forest"; fishLoc = "pond"; if (trip && cityOn) setTimeout(() => toast("🚌 도시로 돌아왔어!"), 200); } if (gameCleanup) { gameCleanup(); gameCleanup = null; } $("modal").hidden = true; document.body.classList.remove("mOpen"); lastFocus?.focus?.({ preventScroll: true }); navSoon();   // v46-4: 창 닫을 때 원래 버튼 쪽으로 화면이 튀지 않게
+let fullLock = false, menuBack = null;   // v56-15 menuBack: 고르기 메뉴에서 연 화면 → ‹·✕ 누르면 그 메뉴로 돌아가기   // v56-11: 고르기 메뉴에서 고른 다음 화면은 전체 화면
+function closeModal() { fullLock = false; menuBack = null; paid2 = false; shopOnly = fishOnly = null; if (fishLoc !== "pond") { const trip = fishLoc === "sea" || fishLoc === "forest"; fishLoc = "pond"; if (trip && cityOn) setTimeout(() => toast("🚌 도시로 돌아왔어!"), 200); } if (gameCleanup) { gameCleanup(); gameCleanup = null; } $("modal").hidden = true; document.body.classList.remove("mOpen"); lastFocus?.focus?.({ preventScroll: true }); navSoon();   // v46-4: 창 닫을 때 원래 버튼 쪽으로 화면이 튀지 않게
   if (typeof pendingCL !== "undefined" && pendingCL) { pendingCL = false; setTimeout(openChangelog, 300); } }
 /* v36: 낚시터에서 나갈 땐 한 번 물어보기 */
 function userClose() {
@@ -3148,6 +3148,7 @@ function userClose() {
     $("fiLeave").onclick = () => { forestUntil = 0; closeModal(); if (cityOn) setTimeout(() => toast("🚌 도시로 돌아왔어!"), 200); };
     return;
   }
+  if (menuBack && !$("mBody").querySelector(".cMenu, .tbMenuG")) { const go = menuBack; menuBack = null; fullLock = false; go(); return; }   // v56-15 고른 화면 → 메뉴로
   closeModal();
 }
 $("mClose").addEventListener("click", userClose);
@@ -4442,7 +4443,7 @@ function swapPets(silent) {
   $("ham").style.transitionDuration = $("ham2").style.transitionDuration = "0s";
   $("ham").style.left = b || "60%"; $("ham2").style.left = a || "30%";
   lastX = parseFloat(b) || 60;
-  if (!silent) toast(`🐾 이제 ${S.name}를 돌볼게!${isSecond() ? " (둘째는 미니게임·낚시 보상 50%)" : ""}`);
+  if (!silent) toast(`🐾 이제 ${S.name}를 돌볼게!${isSecond() ? "\n둘째는 미니게임 · 낚시 보상 50%" : ""}`);
   render(); save(); drawRank();
 }
 
@@ -4961,6 +4962,7 @@ const CHANGELOGS = [
     "🏆 깜짝 대회! 운영자가 여는 낚시 · 곤충 대회가 생겼어요 · 우승하면 📬 선물함으로 보상",
     "📱 휴대폰에서는 창이 화면 전체로 열려요 (앱처럼) · 왼쪽 위 ‹ 로 뒤로 가기 · 짧은 알림은 가운데 작은 팝업으로",
     "🎣 낚시터가 입체적으로! 하늘 · 언덕 · 물가 · ❄️ 얼음 구멍 새 그림 · 🚏 낚시 여행 카드에 물고기가 퐁퐁",
+    "💰 물고기 10마리씩 팔기 · 🏙 건물 안 화면에서 뒤로 가면 건물 메뉴로 돌아가요 · 🖼 벽지 · 바닥 👀 미리보기 버튼 새 모양",
     "🛠 작은 오류 수정",
   ] },
   { v: "v55-6", items: [
@@ -5232,7 +5234,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-14";
+const APP_VERSION = "v56-15";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -6685,7 +6687,7 @@ function paintTab() {
 }
 function openMenu() {
   if (!S) return;
-  fullLock = false;
+  fullLock = false; menuBack = null; menuBack0 = () => openMenu();
   // v55-3: 묶음별로 정리 (도시 건물에 있는 알바·투표함 등은 도시에서)
   const groups = [
     ["🎮 놀기", [["🎮", "미니게임", openGames], ["🎫", "시즌 패스", () => openSeason()], ["📖", "도감", () => openDexPick()]]],
@@ -7451,7 +7453,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.14;
+const APP_BUILD = 56.15;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -7941,7 +7943,7 @@ const cookLeft = k => COOK_MAX - (S.cookDay?.d === today() ? (S.cookDay.m?.[k] |
 const fishCoin = f => f.r === "꽝" ? 1 : f.r === "흔함" ? (f.s >= 4 ? 2 : 1) : f.r === "희귀" ? Math.max(3, Math.round(f.s / 3)) : 15;
 function sellFish(k, all) {
   const f = fishOf(k), bag = fishBag(), have = bag[k] || 0; if (!f || !have) return;
-  const n = all ? have : 1, c = fishCoin(f) * n;
+  const n = all === true ? have : Math.min(have, +all || 1), c = fishCoin(f) * n;   // v56-15: 숫자면 그만큼 (10마리)
   bag[k] = have - n; addCoins(c, "sell"); tut("sell");
   addLog(`💰 ${f.n} ${n}마리 팔았어요 🪙+${c}`); toast(`💰 ${f.n} ${n}마리 → 🪙+${c}`);
   render(); save(true);
@@ -7986,7 +7988,7 @@ function openFishing(tab = "fish") {
       <div class="fiSeeds"><span>🪙 내 코인 <b>${S.coins || 0}</b></span><span>🎒 다 팔면 🪙 ${total}</span></div>
       ${junk.length ? `<div class="mrow" style="margin:6px 0 10px"><button class="ghost" id="sellJunk">🗑 고물만 한 번에 팔기 (🪙 ${junk.reduce((a, f) => a + fishCoin(f) * bag[f.k], 0)})</button></div>` : ""}
       ${have.length ? `<div class="ckList">${have.map(f => `<div class="ckItem sellItem r-${({ "흔함": "c", "꽝": "j", "희귀": "r", "전설": "l" })[f.r]}"><span class="ckI">${fishArt(f)}</span><div><b>${f.n} <small>×${bag[f.k]}</small></b><small>${f.r} · 한 마리 🪙 ${fishCoin(f)}</small>${f.r === "전설" ? `<em>🌟 전설 물고기! 요리·의뢰에 쓸 거면 남겨둬</em>` : ""}</div>
-        <div class="rodBuy sellBtns"><button class="go" data-sell="${f.k}">1마리</button>${bag[f.k] > 1 ? `<button class="ghost" data-sellall="${f.k}">다 팔기 🪙${fishCoin(f) * bag[f.k]}</button>` : ""}</div></div>`).join("")}</div>`
+        <div class="sellBtns2"><button class="go" data-sell="${f.k}">1마리<small>🪙${fishCoin(f)}</small></button>${bag[f.k] > 10 ? `<button class="go" data-sell10="${f.k}">10마리<small>🪙${fishCoin(f) * 10}</small></button>` : ""}${bag[f.k] > 1 ? `<button class="ghost" data-sellall="${f.k}">전부 ${bag[f.k]}마리<small>🪙${fishCoin(f) * bag[f.k]}</small></button>` : ""}</div></div>`).join("")}</div>`
         : emptyArt("팔 물고기가 없어. 낚시하러 가자 🎣")}`;
     }
     if (t === "rod") {
@@ -8046,6 +8048,7 @@ function openFishing(tab = "fish") {
     });
     if (t === "sell") {
       x.querySelectorAll("[data-sell]").forEach(b => b.onclick = () => { sellFish(b.dataset.sell, false); showTab("sell"); });
+      x.querySelectorAll("[data-sell10]").forEach(b => b.onclick = () => { const f = fishOf(b.dataset.sell10); if (f.r !== "흔함" && f.r !== "꽝" && !confirm(`${f.n} 10마리를 팔까?`)) return; sellFish(b.dataset.sell10, 10); showTab("sell"); });
       x.querySelectorAll("[data-sellall]").forEach(b => b.onclick = () => { const f = fishOf(b.dataset.sellall); if (f.r !== "흔함" && f.r !== "꽝" && !confirm(`${f.n} ${fishBag()[f.k]}마리를 다 팔까?`)) return; sellFish(b.dataset.sellall, true); showTab("sell"); });
       if ($("sellJunk")) $("sellJunk").onclick = () => { sellJunk(); showTab("sell"); };
     }
@@ -9251,13 +9254,15 @@ function paintCityPanel() {
   $("cEnter").onclick = () => enterCity(citySel);
 }
 function menuGo(fn) {   // v56-11: 작은 고르기 팝업 → 고른 화면은 전체 화면으로
-  fullLock = true;
+  fullLock = true; const back = menuBack0;
   const r = fn();
+  if (!$("modal").hidden && back) menuBack = back;
   if (!$("modal").hidden) { if (fullLock) sizeModal(); }
   return r;
 }
+let menuBack0 = null;
 function enterCity(i) {
-  fullLock = false;
+  fullLock = false; menuBack = null; menuBack0 = () => enterCity(i);
   const b = CITY[i]; citySel = i;
   if (b.go) return b.go();
   openModal(b.n, `<p class="mnote">${b.info}</p><div class="cMenu">${b.menu.map((m, j) => `<button data-cm="${j}">${m[0]}${b.k === "post" && j === 0 && mailQueue.length ? ` <span class="mailNew">새 선물 ${mailQueue.length}</span>` : ""}</button>`).join("")}</div>`);
