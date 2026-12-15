@@ -2116,3 +2116,17 @@ body.editing .hint{visibility:hidden}
 .tutDays button.lock{opacity:.5}
 .tutT{margin:0 0 4px;font-size:14px}.tutT b{font-family:var(--fT);font-weight:400}
 .tutHint{margin:6px 0 0;font-size:12.5px;color:var(--soft)}
+/* v48-2 🛠 개발자 메뉴 정리 */
+.devTabs{margin-bottom:10px}
+.devTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.devTile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:80px;background:var(--wall);border:2px solid var(--line);border-radius:16px;padding:10px 6px;color:var(--ink);font-family:var(--fT);font-size:14px;text-align:center;line-height:1.25}
+.devTile span{font-size:24px;line-height:1}
+.devTile:hover{border-color:var(--coral)}
+.devGroup{margin:0 0 10px}
+.devGroup h5{margin:0 0 6px;font-family:var(--fT);font-weight:400;font-size:14px;color:var(--soft);display:inline}
+.devGroup summary{cursor:pointer;margin-bottom:6px;list-style:none}.devGroup summary::-webkit-details-marker{display:none}
+.devGroup summary::after{content:" ▾";color:var(--soft);font-size:12px}
+.devGroup .devTools{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.devGroup .devTools button{min-height:34px;padding:0 10px;font-size:13px}
+.tutGrad{display:flex;align-items:center;gap:12px;background:var(--wall);border:2px solid var(--line);border-radius:16px;padding:10px 14px}
+.tutGrad span{width:80px}.tutGrad svg{width:100%;height:auto;display:block}.tutGrad p{margin:0}.tutGrad small{color:var(--soft)}

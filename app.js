@@ -4928,25 +4928,34 @@ const petEmo = k => ({ frog: "🐸", hedgehog: "🦔", sugar: "🐿️", guinea:
 /* =========================================================
    개발자 도구 (firebase-config.js 의 devEmails 에 있는 계정만 보임)
    ========================================================= */
+// v48-2: 개발자 메뉴 정리 → 📊 운영 / 👀 미리보기(데이터 안 바뀜) / 🧪 테스트(내 데이터 바뀜) 탭
+let devTab = "ops";
+const DEV_OPS = [["dash", "📊", "대시보드 · 백업 복원"], ["gift", "📬", "선물 · 복원 보내기"], ["giftlog", "📜", "보낸 기록"], ["asks", "🙋", "문의 게시판"], ["reports", "🚨", "신고 관리"],
+  ["events", "🎉", "이벤트"], ["contest", "🎨", "콘테스트"], ["notice", "📢", "실시간 공지"], ["maint", "🛠", "서버 점검"], ["ghostlog", "👻", "그림자 기록"], ["pubfill", "🌍", "공개 요약 채우기"]];
+const DEV_PREV = [["coinask", "🪙", "코인 바꾸기 팝업"], ["tutprev", "🐣", "새내기 7일 미션"], ["chlog", "🆕", "업데이트 소식"], ["prologue", "🎬", "프롤로그"], ["update", "🔄", "새 버전 알림"]];
 function openDev() {
   if (!S) { toast("먼저 입양부터 해줘"); return; }
-  openModal("🛠 개발자 테스트", `<p class="mnote">devEmails 계정에서만 보이는 메뉴야. 바꾼 내용은 실제로 저장돼 (랭킹에도 반영).</p>
-    <section><h4>동물 바꾸기</h4><div class="devGrid">${Object.entries(SPECIES).map(([k, v]) =>
-      `<button data-sp="${k}" class="${S.breed === k ? "on" : ""}"><span>${spr(k)}</span>${v.short}</button>`).join("")}</div></section>
-    <section><h4>빠른 테스트</h4><div class="devTools">
-      <button data-t="xp">경험치 +100</button><button data-t="seed">씨앗 +50</button>
-      <button data-t="full">상태 전부 100</button><button data-t="low">상태 전부 15</button>
-      <button data-t="sleep">${S.sleeping ? "깨우기" : "재우기"}</button><button data-t="wheel">쳇바퀴 타기</button>
-      <button data-t="prologue">프롤로그 보기</button><button data-t="trait">성격 바꾸기</button>
-      <button data-t="explore">탐험 즉시 완료</button><button data-t="cage">케이지 단계 바꾸기 (${S.cage || 1})</button>
-      <button data-t="wx">날씨 바꾸기 (${WX})</button><button data-t="all">상점 전부 보유</button><button data-t="badge">뱃지 +5</button><button data-t="garden">🌻 텃밭 다 자라게</button><button data-t="adopt2">둘째 입양권 받기</button><button data-t="nopet2">둘째 지우기</button><button data-t="chlog">업데이트 소식 보기</button><button data-t="baby">아기 바로 태어나게</button><button data-t="grow">아기 하루 자라기</button><button data-t="nobaby">아기 없애기</button><button data-t="sick">감기 걸리기</button><button data-t="calreset">달력 오늘 초기화</button><button data-t="fight">싸움 보기</button><button data-t="chestreset">상자·룰렛 초기화</button><button data-t="mission">미션 새로 뽑기</button><button data-t="update">업데이트 알림 보기</button></div></section>
-    <section><h4>운영</h4><div class="devTools">
-      <button data-t="gift" class="devHot">📬 친구에게 선물·복원 아이템 보내기</button><button data-t="giftlog" class="devHot">📜 선물·복원 보낸 기록</button><button data-t="coinask" class="devHot">🪙 코인 팝업 미리보기</button><button data-t="tut" class="devHot">🐣 새내기 미션 켜기/끄기 (테스트)</button><button data-t="asks" class="devHot">🙋 문의 게시판 관리</button><button data-t="reports" class="devHot">🚨 신고 관리</button><button data-t="events" class="devHot">🎉 이벤트 관리</button><button data-t="contest" class="devHot">🎨 콘테스트 관리</button><button data-t="ghostlog" class="devHot">👻 그림자 기록</button><button data-t="pubfill" class="devHot">🌍 공개 요약 채우기 (TOP 100·친구)</button><button data-t="maint" class="devHot">🛠 서버 점검 켜기/끄기</button><button data-t="notice" class="devHot">📢 실시간 공지 올리기</button><button data-t="dash" class="devHot">📊 운영자 대시보드 · 백업 복원</button></div></section>`);
+  const tile = ([k, i, n]) => `<button data-t="${k}" class="devTile"><span>${i}</span>${n}</button>`;
+  const chip = (k, n) => `<button data-t="${k}">${n}</button>`;
+  const body = devTab === "ops" ? `<div class="devTiles">${DEV_OPS.map(tile).join("")}</div>`
+    : devTab === "prev" ? `<p class="mnote">👀 눌러봐도 내 데이터는 안 바뀌어</p><div class="devTiles">${DEV_PREV.map(tile).join("")}</div>`
+    : `<p class="mnote" style="color:#c0503f">⚠️ 여기 버튼은 내 데이터가 실제로 바뀌어 (랭킹에도 반영)</p>
+      <div class="devGroup"><h5>💰 재화</h5><div class="devTools">${chip("xp", "경험치 +100")}${chip("seed", "씨앗 +50")}${chip("coin", "코인 +50")}${chip("badge", "뱃지 +5")}${chip("all", "상점 전부 보유")}</div></div>
+      <div class="devGroup"><h5>🐹 상태</h5><div class="devTools">${chip("full", "전부 100")}${chip("low", "전부 15")}${chip("sleep", S.sleeping ? "깨우기" : "재우기")}${chip("sick", "감기 걸리기")}${chip("explore", "탐험 즉시 완료")}${chip("trait", "성격 바꾸기")}${chip("wheel", "쳇바퀴 타기")}</div></div>
+      <div class="devGroup"><h5>🏠 방 · 날씨</h5><div class="devTools">${chip("cage", `케이지 단계 (${S.cage || 1})`)}${chip("garden", "텃밭 다 자라게")}${chip("wx", `날씨 (${WX})`)}</div></div>
+      <div class="devGroup"><h5>👨‍👩‍👧 둘째 · 가족</h5><div class="devTools">${chip("adopt2", "둘째 입양권")}${chip("nopet2", "둘째 지우기")}${chip("baby", "아기 태어나게")}${chip("grow", "아기 하루 자라기")}${chip("nobaby", "아기 없애기")}${chip("fight", "싸움 보기")}</div></div>
+      <div class="devGroup"><h5>↺ 초기화</h5><div class="devTools">${chip("mission", "오늘 미션 다시 뽑기")}${chip("calreset", "달력 오늘")}${chip("chestreset", "상자 · 룰렛")}${chip("tut", S.tut && !S.tut.grad ? "🐣 새내기 미션 끄기" : "🐣 새내기 미션 켜기")}</div></div>
+      <details class="devGroup"><summary><h5>🐾 동물 바꾸기</h5></summary><div class="devGrid">${Object.entries(SPECIES).map(([k, v]) =>
+        `<button data-sp="${k}" class="${S.breed === k ? "on" : ""}"><span>${spr(k)}</span>${v.short}</button>`).join("")}</div></details>`;
+  openModal("🛠 개발자", `<div class="tabs devTabs">${[["ops", "📊 운영"], ["prev", "👀 미리보기"], ["test", "🧪 테스트"]].map(([k, n]) => `<button data-dt="${k}" aria-selected="${devTab === k}">${n}</button>`).join("")}</div>${body}`);
+  $("mBody").querySelectorAll("[data-dt]").forEach(b => b.onclick = () => { devTab = b.dataset.dt; openDev(); });
   $("mBody").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { S.breed = b.dataset.sp; render(); save(); openDev(); });
   $("mBody").querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
     const t = b.dataset.t;
     if (t === "xp") gain(100);
     if (t === "seed") S.seeds += 50;
+    if (t === "coin") addCoins(50);
+    if (t === "tutprev") { openTutPreview(); return; }
     if (t === "full" || t === "low") BARS.forEach(([k]) => S[k] = t === "full" ? 100 : 15);
     if (t === "sleep") { S.sleeping = !S.sleeping; S.last = Date.now(); }
     if (t === "trait") { const ks = Object.keys(TRAITS); S.trait = ks[(ks.indexOf(S.trait) + 1) % ks.length]; }
@@ -6319,6 +6328,19 @@ function initTabBar() {
   paintTab(); setInterval(paintTab, 1500);
 }
 
+/* v48-2 👀 운영자: 새내기 7일 미션 미리보기 (내 데이터 안 바뀜) */
+function openTutPreview(day = 0) {
+  const d = TUT_DAYS[day];
+  openModal("🐣 새내기 7일 미션 (미리보기)", `<p class="mnote">👀 미리보기야 · 새로 입양한 친구는 입양한 날부터 하루에 1일차씩 열려 (12/15 이후 입양한 계정만)</p>
+    <div class="missions tutBox"><h3>🐣 새내기 7일 미션 <small>${day}/7 · ${day + 1}일차</small></h3>
+      <div class="tutDays">${TUT_DAYS.map((_, j) => `<button data-pv="${j}" class="${j === day ? "on " : ""}${j < day ? "got" : ""}">${j < day ? "✅" : j + 1}</button>`).join("")}</div>
+      <p class="tutT"><b>${day + 1}일차 · ${d.t}</b></p>
+      <ul>${d.m.map(([, n, g], i) => { const v = i === 0 ? g : 0, ok = v >= g; return `<li class="${ok ? "ok" : ""}"><span>${ok ? "✅" : "⬜"} ${n}</span><span class="mp"><i style="width:${v / g * 100}%"></i></span><b>${v}/${g}</b></li>`; }).join("")}</ul>
+      <p class="tutHint">하루 다 하면 🌻 +${TUT_RW.s} · 🪙 +${TUT_RW.c} · ⭐ +${TUT_RW.x}</p></div>
+    <h4 class="fiH">🎓 7일 다 하면 졸업 선물</h4>
+    <div class="tutGrad"><span>${sprA(S.breed, false, { ...(S.acc || {}), hat: "sprout" })}</span><p><b>🌱 새싹 머리띠</b> + 🪙 ${TUT_GRAD.c}<br><small>졸업하면 바로 씌워줘</small></p></div>`);
+  $("mBody").querySelectorAll("[data-pv]").forEach(b => b.onclick = () => openTutPreview(+b.dataset.pv));
+}
 /* v48 🐣 새내기 7일 미션: 처음 7일 동안 하루에 하나씩 열리는 미션 3개 · 다 하면 졸업 선물 (새싹 머리띠)
    S.tut = { start: 시작 시각, p: { 미션키: 횟수 }, got: [받은 날 번호], grad: 졸업 여부 } */
 const TUT_DAYS = [
