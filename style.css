@@ -2082,3 +2082,6 @@ i.cn{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.16em;backg
 .pnArt .tkHero svg{max-height:120px;width:auto;max-width:150px;margin:0 auto}
 .pnArt .tkHero{width:120px;max-width:none;max-height:none}
 .pnArt .tkHero svg{width:100%;height:auto;max-height:none;max-width:none}
+/* v47-5 🖐 위치 옮기기 띠: 방 안(위쪽)에 있어서 천장 가구를 가리던 것 → 방 바로 아래로 · 스크롤해도 화면 아래에 붙어 있게 */
+.editBar{position:sticky;left:auto;top:auto;bottom:12px;transform:none;margin:10px auto 0;width:fit-content;max-width:100%;box-shadow:0 6px 16px rgb(0 0 0/.2)}
+body.editing .hint{visibility:hidden}
