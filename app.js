@@ -4847,8 +4847,11 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v55-4", items: [
+    "🚏 버스 정류장을 🎣 낚시 여행 · 🦋 곤충 채집 여행으로 나눴어요 · 곤충은 새 여행지 🦋 꽃나비 숲에서!",
+  ] },
   { v: "v55-3", items: [
-    "🌲 곤충은 숲에 살아요: 🏙 도시 → 🚏 버스 정류장 → 🌲 숲 계곡에서 🎣 낚시 또는 🦋 곤충 채집",
+    "🦋 곤충 채집은 새 여행지 꽃나비 숲에서: 🏙 도시 → 🚏 버스 정류장 → 🦋 꽃나비 숲 (버스 정류장에 🎣 낚시 여행 / 🦋 곤충 채집 여행이 따로 있어요)",
     "🏠 우리 집 아래 바로가기를 꼭 필요한 것만 남기고 정리 · ☰ 메뉴를 놀기 · 친구 · 기록 묶음으로 정리 (📖 도감은 한곳에)",
     "🛠 서버 점검 중일 때 로딩 화면에 멈춰 있지 않고 점검 안내가 바로 보여요",
   ] },
@@ -5110,7 +5113,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v55-3";
+const APP_VERSION = "v55-4";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -6694,24 +6697,23 @@ function bugPick() {
   const pool = Object.entries(BUGS).filter(([, b]) => bugOk(b)); let t = pool.reduce((a, [, b]) => a + BUG_W[b.r], 0) * Math.random();
   for (const [k, b] of pool) { t -= BUG_W[b.r]; if (t <= 0) return k; } return pool[0][0];
 }
-let forestUntil = 0;                                       // v55-3: 🌲 숲 계곡에 버스 타고 온 뒤 30분 동안 채집 가능
+let forestUntil = 0;                                       // v55-4: 🦋 꽃나비 숲에 버스 타고 온 뒤 30분 동안 채집 가능
 const inForest = () => Date.now() < forestUntil;
 function openBugs() {
   if (!S) return;
   if (!inForest()) {
     openModal("🦋 곤충 채집", `<div class="bugIntro"><div class="bugScene">${["cabbage", "lady", "bee"].map((k, i) => `<span style="left:${18 + i * 28}%;animation-delay:${i * .4}s">${bugIco(k)}</span>`).join("")}</div>
-      <p>곤충은 <b>🌲 숲 계곡</b>에 살아요!<br>🏙 도시 → 🚏 버스 정류장 → 🌲 숲 계곡으로 가요 (왕복 🌻${BUS_FARE})</p>
+      <p>곤충은 <b>🦋 꽃나비 숲</b>에 살아요!<br>🏙 도시 → 🚏 버스 정류장 → 🦋 꽃나비 숲으로 가요 (왕복 🌻${BUS_FARE})</p>
       <div class="mrow"><button class="ghost" id="bugDex">📖 곤충 도감</button><button class="go big" id="bugBus">🚏 버스 타러 가기</button></div></div>`);
     $("bugDex").onclick = () => openBugDex(); $("bugBus").onclick = () => openBus();
     return;
   }
   const night = bugNight(), now = Object.values(BUGS).filter(b => bugOk(b, night)).length, got = Object.keys(S.bugs || {}).length;
   openModal("🦋 곤충 채집", `<div class="bugIntro"><div class="bugScene ${night ? "night" : ""}">${["cabbage", "lady", "bee"].map((k, i) => `<span style="left:${18 + i * 28}%;animation-delay:${i * .4}s">${night ? bugIco(["moth", "firefly", "rhino"][i]) : bugIco(k)}</span>`).join("")}</div>
-    <p>${night ? "🌙 밤이라 밤에만 나오는 곤충이 있어요" : "☀️ 낮이라 나비·벌이 많아요"} · 이번 달 지금 만날 수 있는 곤충 <b>${now}종</b></p>
+    <p class="bugWhere">🦋 꽃나비 숲 · ${mmss(forestUntil - Date.now())} 더 있을 수 있어요</p><p>${night ? "🌙 밤이라 밤에만 나오는 곤충이 있어요" : "☀️ 낮이라 나비·벌이 많아요"} · 이번 달 지금 만날 수 있는 곤충 <b>${now}종</b></p>
     <p class="mnote">잠자리채로 톡! 눌러서 잡아요 · 한 번에 곤충 ${BUG_SPAWN}마리 · ⚡ 기운 ${BUG_EN} · 오늘 <b>${bugLeft()}번</b> 남음<br>희귀·전설은 도망갈 수도 있어요 · 처음 잡은 곤충은 🪙 보너스!</p>
-    <div class="mrow"><button class="ghost" id="bugDex">📖 곤충 도감 ${got}/${Object.keys(BUGS).length}</button><button class="ghost" id="bugFish">🎣 숲 낚시</button><button class="go big" id="bugGo" ${bugLeft() && !S.sleeping ? "" : "disabled"}>${S.sleeping ? "💤 자는 중" : bugLeft() ? "🥅 채집하러 가기" : "오늘은 끝!"}</button></div></div>`);
+    <div class="mrow"><button class="ghost" id="bugDex">📖 곤충 도감 ${got}/${Object.keys(BUGS).length}</button><button class="go big" id="bugGo" ${bugLeft() && !S.sleeping ? "" : "disabled"}>${S.sleeping ? "💤 자는 중" : bugLeft() ? "🥅 채집하러 가기" : "오늘은 끝!"}</button></div></div>`);
   $("bugDex").onclick = () => openBugDex();
-  $("bugFish").onclick = () => fishAt(["fish", "dex"], "🌲 숲 계곡 낚시터", "fish", "forest");
   $("bugGo").onclick = bugStart;
 }
 function bugStart() {
@@ -6786,7 +6788,7 @@ function openBugDex() {
     <div class="bugMs">${BUG_MS.map(([n, rw]) => { const ok = got >= n, done = ms.includes(n); return `<button data-bm="${n}" class="${done ? "done" : ok ? "ok" : ""}" ${ok && !done ? "" : "disabled"}>${n}종 · ${rw.coins ? `🪙${rw.coins}` : ""}${rw.badges ? ` 🏅${rw.badges}` : ""}<small>${done ? "받음 ✓" : ok ? "받기!" : "모으는 중"}</small></button>`; }).join("")}</div>
     <div class="bugGrid">${all.map(k => { const b = BUGS[k], h = have[k]; const when = `${b.t === "day" ? "☀️ 낮" : b.t === "night" ? "🌙 밤" : "🕒 언제나"}${b.m ? ` · ${b.m.join("·")}월` : ""}`;
       return `<div class="bugCard${h ? "" : " lock"} r-${({ "흔함": "c", "희귀": "r", "전설": "l" })[b.r]}"><span class="bugArt">${h ? bugIco(k) : bugArt(b.s, b.p, true)}</span><b>${h ? b.n : "???"}</b><small>${b.r} · ${when}</small>${h ? `<em>${b.d} · ${h}마리</em>` : `<em>${bugOk(b) ? "지금 만날 수 있어요!" : b.m && !b.m.includes(mon) ? "제철이 아니에요" : "다른 시간대에 나와요"}</em>`}</div>`; }).join("")}</div>
-    <div class="mrow"><button class="go" id="bugGo2">${inForest() ? "🥅 채집하러 가기" : "🌲 숲으로 채집하러 가기"}</button></div>`);
+    <div class="mrow"><button class="go" id="bugGo2">${inForest() ? "🥅 채집하러 가기" : "🦋 꽃나비 숲으로 가기"}</button></div>`);
   $("mBody").querySelectorAll("[data-bm]").forEach(b => b.onclick = () => { const n = +b.dataset.bm, rw = BUG_MS.find(x => x[0] === n)?.[1]; if (!rw || (S.bugMs || []).includes(n)) return; S.bugMs = [...(S.bugMs || []), n]; applyGift(rw, "bug"); addLog(`📖 곤충 도감 ${n}종 달성 보상!`); save(true); render(); openBugDex(); });
   $("bugGo2").onclick = () => openBugs();
 }
@@ -7021,7 +7023,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 55.3;
+const APP_BUILD = 55.4;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8598,30 +8600,33 @@ Object.assign(PROPS, {
 const BUS_FARE = 10;
 const BUS_TRIPS = [
   { k: "sea", n: "🌊 바다 마을", d: "전갱이 · 고등어 · 꽃게 · 복어 · 참돔 · 전설의 황금 참치", c: "linear-gradient(#bfe6ff 0 40%,#f4e2b8 40% 52%,#5fb4e8 52%)" },
-  { k: "forest", n: "🌲 숲 계곡", d: "🦋 곤충 채집 · 버들치 · 꺽지 · 다슬기 · 열목어 · 어름치 · 전설의 황쏘가리", c: "linear-gradient(#d9f2d0 0 38%,#6fbf6a 38% 50%,#7ec8d9 50%)" }
+  { k: "forest", n: "🌲 숲 계곡", d: "버들치 · 꺽지 · 다슬기 · 열목어 · 어름치 · 전설의 황쏘가리", c: "linear-gradient(#d9f2d0 0 38%,#6fbf6a 38% 50%,#7ec8d9 50%)" }
+,
+  { k: "bugwood", n: "🦋 꽃나비 숲", bug: true, d: "곤충 채집", c: "linear-gradient(#d9f2ff 0 34%,#7cc65a 34% 44%,#a8dc86 44%)" }
 ];
 function openBus() {
   if (!S) return;
   const got = k => FISH.filter(f => f.loc === k && S.fish?.[f.k]).length;
-  openModal("🚏 버스 정류장", `<p class="mnote">버스 타고 놀러 가서 <b>거기서만 잡히는 물고기</b>를 낚아봐! 왕복 요금 <b>🌻${BUS_FARE}</b> · 낚시 기운은 똑같이 ${FISH_COST}씩</p>
-    <div class="busList">${BUS_TRIPS.map(t => `<button class="busCard" data-bus="${t.k}"><span class="busPic" style="background:${t.c}"><i>${prop("cityBus")}</i></span><b>${t.n}</b><small>${FISH.filter(f => f.loc === t.k).map(f => f.r === "전설" ? (S.fish?.[f.k] ? `⭐ ${f.n}` : "⭐ ???") : f.n).join(" · ")}</small><em>📖 ${got(t.k)} / 6 · 🌻${BUS_FARE}</em></button>`).join("")}</div>`);
+  const bugN = Object.keys(S.bugs || {}).length, bugAll = Object.keys(BUGS).length;
+  const card = t => t.bug
+    ? `<button class="busCard bugTrip" data-bus="${t.k}"><span class="busKind bug">🦋 곤충 채집</span><span class="busPic" style="background:${t.c}"><i>${prop("cityBus")}</i><span class="busBugs">${["cabbage", "swallow", "lady"].map(k => `<em>${bugIco(k)}</em>`).join("")}</span></span><b>${t.n}</b><small>나비 · 풍뎅이 · 잠자리 · 반딧불이… 낮과 밤, 계절마다 다른 곤충 ${bugAll}종</small><em>📖 ${bugN} / ${bugAll} · 🌻${BUS_FARE}</em></button>`
+    : `<button class="busCard" data-bus="${t.k}"><span class="busKind">🎣 낚시</span><span class="busPic" style="background:${t.c}"><i>${prop("cityBus")}</i></span><b>${t.n}</b><small>${FISH.filter(f => f.loc === t.k).map(f => f.r === "전설" ? (S.fish?.[f.k] ? `⭐ ${f.n}` : "⭐ ???") : f.n).join(" · ")}</small><em>📖 ${got(t.k)} / 6 · 🌻${BUS_FARE}</em></button>`;
+  openModal("🚏 버스 정류장", `<p class="mnote">버스 타고 놀러 가자! 왕복 요금 <b>🌻${BUS_FARE}</b><br>🎣 <b>낚시</b>: 거기서만 잡히는 물고기 (기운 ${FISH_COST}씩) · 🦋 <b>곤충 채집</b>: 잠자리채로 톡! (기운 ${BUG_EN}씩)</p>
+    <h5 class="busH">🎣 낚시 여행</h5><div class="busList">${BUS_TRIPS.filter(t => !t.bug).map(card).join("")}</div>
+    <h5 class="busH">🦋 곤충 채집 여행</h5><div class="busList one">${BUS_TRIPS.filter(t => t.bug).map(card).join("")}</div>`);
   $("mBody").querySelectorAll("[data-bus]").forEach(b => b.onclick = () => rideBus(b.dataset.bus));
 }
 function rideBus(k) {
   const t = BUS_TRIPS.find(x => x.k === k); if (!t) return;
   if (S.sick) { toast("🤒 감기 걸려서 여행은 못 가… 병원 먼저 가자"); return; }
+  if (t.bug && inForest()) { openBugs(); return; }        // v55-4: 이미 꽃나비 숲에 있으면 버스비 없이 바로
   if (S.seeds < BUS_FARE) { toast(`버스비 🌻${BUS_FARE}가 모자라!`); return; }
   addSeeds(-BUS_FARE, "bus"); save();
   openModal("🚌 출발!", `<div class="busRide" style="background:${t.c}"><i class="busGo">${prop("cityBus")}</i><span class="busMe">${sprA(S.breed, false, S.acc)}</span></div><p class="tMsg">${t.n}(으)로 가는 중… 🎶</p>`);
   setTimeout(() => {
     if ($("mTitle")?.textContent !== "🚌 출발!") return;
-    if (k === "forest") {                                  // v55-3 🌲 숲: 낚시 또는 🦋 곤충 채집
-      forestUntil = Date.now() + 30 * 6e4; addLog(`🚌 ${t.n}로 여행! 🌻-${BUS_FARE}`);
-      openModal("🌲 숲 계곡 도착!", `<div class="busRide" style="background:${t.c}"><span class="busMe">${sprA(S.breed, false, S.acc)}</span></div><p class="tMsg">뭐 하고 놀까? (30분 동안 숲에 있어요)</p>
-        <div class="forestPick"><button class="go big" id="fPickFish">🎣 계곡 낚시</button><button class="go big" id="fPickBug">🦋 곤충 채집</button></div>`);
-      $("fPickFish").onclick = () => fishAt(["fish", "dex"], `${t.n} 낚시터`, "fish", k);
-      $("fPickBug").onclick = () => openBugs();
-      return;
+    if (t.bug) {                                           // v55-4 🦋 꽃나비 숲: 곤충 채집 전용 (도착 후 30분)
+      forestUntil = Date.now() + 30 * 6e4; addLog(`🚌 ${t.n}로 곤충 채집 여행! 🌻-${BUS_FARE}`); openBugs(); return;
     }
     addLog(`🚌 ${t.n}로 낚시 여행! 🌻-${BUS_FARE}`); fishAt(["fish", "dex"], `${t.n} 낚시터`, "fish", k);
   }, 1600);
