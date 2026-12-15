@@ -3112,6 +3112,15 @@ function userClose() {
     $("fiLeave").onclick = () => closeModal();
     return;
   }
+  // v56-2 🦋 꽃나비 숲 안(채집 · 가방 · 도감 · 대회)에서 X → 나갈지 물어보기
+  const FOREST_T = ["🦋 곤충 채집", "🫙 곤충 가방", "📖 곤충 도감", "🏆 곤충 채집 대회", "🦋 채집 끝!"];
+  if (typeof inForest === "function" && inForest() && FOREST_T.includes($("mTitle")?.textContent) && !$("fiExit")) {
+    $("mBody").insertAdjacentHTML("beforeend", `<div class="fiExit" id="fiExit"><div><b>🦋 꽃나비 숲에서 나갈까?</b><small>나가면 버스 타고 도시로 돌아가요 · 다시 오려면 버스비 🌻${BUS_FARE}</small>
+      <div class="mrow"><button class="ghost" id="fiStay">숲에 더 있기</button><button class="go" id="fiLeave">나가기</button></div></div></div>`);
+    $("fiStay").onclick = () => { const t = $("mTitle")?.textContent; $("fiExit")?.remove(); if (t !== "🦋 곤충 채집" || !$("bugField")) openBugs(); };
+    $("fiLeave").onclick = () => { forestUntil = 0; closeModal(); if (cityOn) setTimeout(() => toast("🚌 도시로 돌아왔어!"), 200); };
+    return;
+  }
   closeModal();
 }
 $("mClose").addEventListener("click", userClose);
@@ -7246,7 +7255,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.1;
+const APP_BUILD = 56.2;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
