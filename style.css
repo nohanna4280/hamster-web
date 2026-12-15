@@ -2284,14 +2284,21 @@ html.hiCon .mnote,html.hiCon small{color:var(--ink)}
 /* 🎡 로딩 */
 .bootLoad{position:fixed;inset:0;z-index:9800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fff6e6}
 .bootLoad.out{opacity:0;transition:opacity .45s;pointer-events:none}
-.blWheel{position:relative;width:120px;height:120px;border-radius:50%;border:8px solid #c9a27a;box-shadow:inset 0 0 0 4px #f0d9bb;background:#fff1dc}
-.blSpokes{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(#e6cdae 0 4deg,transparent 4deg 30deg);animation:blSpin 1s linear infinite}
-.blHam{position:absolute;left:50%;bottom:4px;width:62px;margin-left:-31px;animation:blRun .22s steps(2) infinite}
-.blHam .ft.a{animation:footA .22s steps(1) infinite}.blHam .ft.b{animation:footB .22s steps(1) infinite}
-.blTxt{font-family:var(--fT,inherit);color:#8a6a50;font-size:16px}
+.blRig{position:relative;width:150px;height:168px}
+.blRig::before,.blRig::after{content:"";position:absolute;bottom:6px;width:10px;height:60px;background:#b98c62;border-radius:5px;z-index:0}
+.blRig::before{left:44px;transform:rotate(18deg)}.blRig::after{right:44px;transform:rotate(-18deg)}
+.blWheel{position:absolute;left:5px;top:0;width:140px;height:140px;box-sizing:border-box;border-radius:50%;border:9px solid #c9a27a;box-shadow:inset 0 0 0 4px #e6cdae,0 4px 0 #b98c62;background:#fff8ec;z-index:1;overflow:hidden}
+.blSpokes{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(#ecd8bd 0 2.5deg,transparent 2.5deg 45deg);animation:blSpin 1.6s linear infinite}
+.blWheel::after{content:"";position:absolute;inset:6px;border-radius:50%;border:3px dashed #e6cdae;animation:blSpin 1.6s linear infinite}
+.blHub{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:#c9a27a;box-shadow:inset 0 0 0 4px #b98c62;z-index:1}
+.blShadow{position:absolute;left:50%;top:123px;width:64px;height:6px;margin-left:-32px;border-radius:50%;background:rgb(120 80 40/.18);z-index:2;animation:blShad .26s ease-in-out infinite}
+.blHam{position:absolute;left:50%;top:76px;width:82px;margin-left:-41px;z-index:3;animation:blRun .26s ease-in-out infinite}
+.blHam .ft.a{animation:footA .26s steps(1) infinite}.blHam .ft.b{animation:footB .26s steps(1) infinite}
+.blTxt{font-family:var(--fT,inherit);color:#8a6a50;font-size:16px;margin-top:4px}
 .blTxt i{font-style:normal;animation:blDot 1.2s infinite}.blTxt i:nth-child(2){animation-delay:.2s}.blTxt i:nth-child(3){animation-delay:.4s}
 @keyframes blSpin{to{transform:rotate(-360deg)}}
-@keyframes blRun{50%{transform:translateY(-3px)}}
+@keyframes blRun{0%,100%{transform:none}50%{transform:translateY(-4px) rotate(-3deg)}}
+@keyframes blShad{50%{transform:scaleX(.82);opacity:.7}}
 @keyframes blDot{0%,60%,100%{opacity:.2}30%{opacity:1}}
 /* 😢 빈 화면 */
 .emptyArt{display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 8px;color:#7a6a60;gap:6px;list-style:none}
