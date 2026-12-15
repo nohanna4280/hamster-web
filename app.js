@@ -5236,7 +5236,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-19";
+const APP_VERSION = "v56-20";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -6906,14 +6906,14 @@ const inForest = () => Date.now() < forestUntil;
 function openBugs() {
   if (!S) return;
   if (!inForest()) {
-    openModal("🦋 곤충 채집", `<div class="bugIntro"><div class="bugScene">${["cabbage", "lady", "bee"].map((k, i) => `<span style="left:${18 + i * 28}%;animation-delay:${i * .4}s">${bugIco(k)}</span>`).join("")}</div>
+    openModal("🦋 곤충 채집", `<div class="bugIntro mFullPage"><div class="fillMe bugScene">${["cabbage", "lady", "bee"].map((k, i) => `<span style="left:${18 + i * 28}%;top:${[30, 44, 26][i]}%;animation-delay:${i * .4}s">${bugIco(k)}</span>`).join("")}<div class="bugGrass"></div></div>
       <p>곤충은 <b>🦋 꽃나비 숲</b>에 살아요!<br>🏙 도시 → 🚏 버스 정류장 → 🦋 꽃나비 숲으로 가요 (왕복 🌻${BUS_FARE})</p>
       <div class="mrow"><button class="ghost" id="bugDex">📖 곤충 도감</button><button class="go big" id="bugBus">🚏 버스 타러 가기</button></div></div>`);
     $("bugDex").onclick = () => openBugDex(); $("bugBus").onclick = () => openBus();
     return;
   }
   const night = bugNight(), now = Object.values(BUGS).filter(b => bugOk(b, night)).length, got = Object.keys(S.bugs || {}).length;
-  openModal("🦋 곤충 채집", `<div class="bugIntro"><div class="bugScene ${night ? "night" : ""}">${["cabbage", "lady", "bee"].map((k, i) => `<span style="left:${18 + i * 28}%;animation-delay:${i * .4}s">${night ? bugIco(["moth", "firefly", "rhino"][i]) : bugIco(k)}</span>`).join("")}</div>
+  openModal("🦋 곤충 채집", `<div class="bugIntro mFullPage"><div class="fillMe bugScene ${night ? "night" : ""}">${["cabbage", "lady", "bee"].map((k, i) => `<span style="left:${18 + i * 28}%;top:${[30, 44, 26][i]}%;animation-delay:${i * .4}s">${night ? bugIco(["moth", "firefly", "rhino"][i]) : bugIco(k)}</span>`).join("")}<div class="bugGrass"></div></div>
     <p class="bugWhere">🦋 꽃나비 숲 · ${mmss(forestUntil - Date.now())} 더 있을 수 있어요</p><p>${night ? "🌙 밤이라 밤에만 나오는 곤충이 있어요" : "☀️ 낮이라 나비·벌이 많아요"} · 이번 달 지금 만날 수 있는 곤충 <b>${now}종</b></p>
     <p class="mnote">잠자리채로 톡! 눌러서 잡아요 · 한 번에 곤충 ${BUG_SPAWN}마리 · ⚡ 기운 ${BUG_EN} · 오늘 <b>${bugLeft()}번</b> 남음<br>희귀·전설은 도망갈 수도 있어요 · 처음 잡은 곤충은 🪙 보너스!</p>
     <div class="bugCupLine">${bugCupKey() ? `🏆 곤충 채집 대회 중 · 내 점수 <b>${bugCupPt(bugCupKey())}점</b>` : "🏆 곤충 채집 대회는 평일(월~금)에 열려요"} <button class="ghost mini" id="bugCupBtn">대회 보기</button></div>
@@ -6930,6 +6930,9 @@ function bugStart() {
   const night = bugNight(), caught = [];
   openModal("🦋 곤충 채집", `<div class="bugTop"><span id="bugCnt">🦋 0 / ${BUG_SPAWN}</span><span id="bugMsg">곤충이 나타나면 톡!</span></div><div class="bugField ${night ? "night" : ""}" id="bugField"><div class="bugGrass"></div></div>`);
   const field = $("bugField"); let n = 0, alive = null, raf = 0, done = false;
+  const fitField = () => { const f = $("bugField"), b = $("mBody"); if (!f || !b || innerWidth > 700) return;   // v56-20 폰: 숲이 남은 화면을 꽉 채우게
+    f.style.height = ""; const cs = getComputedStyle(b), used = b.lastElementChild.getBoundingClientRect().bottom - b.getBoundingClientRect().top + parseFloat(cs.paddingBottom), room = b.clientHeight - (used - f.offsetHeight) - 4; f.style.height = Math.max(260, Math.min(820, room)) + "px"; };
+  fitField(); setTimeout(fitField, 60);
   const W = () => field.clientWidth, H = () => field.clientHeight;
   const spawn = () => {
     if (done) return; if (n >= BUG_SPAWN) return finish();
@@ -7461,7 +7464,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.19;
+const APP_BUILD = 56.20;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;

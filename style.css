@@ -2642,3 +2642,24 @@ html.lessMotion .busFish em i{animation:none;opacity:1;transform:translateY(-6px
 .pvTag:active{transform:translateX(-50%) scale(.95)}
 .sellBtns2 button.ghost{border:2px solid var(--line)!important;background:var(--bg)!important}
 .sellBtns2 button.go small{opacity:1;color:#fff}
+/* v56-20 🦋 꽃나비 숲: 폰에서 아래 빈칸 없이 */
+.bugScene .bugGrass{height:30%}
+.bugScene span{top:22px}
+@media(max-width:700px){
+  #modal .bugIntro{display:flex;flex-direction:column}
+  #modal .bugScene.fillMe{min-height:130px;background:linear-gradient(#cfeefc,#e6f8d9 68%,#a8dc86 68%)}
+  #modal .bugScene.fillMe.night{background:linear-gradient(#2d2a52,#45407a 68%,#3d6b4a 68%)}
+  #modal .bugScene.fillMe span{width:52px}
+}
+/* v56-20 숲 꾸밈: 구름 · 먼 나무 · 꽃 */
+.bugField::before{content:"";position:absolute;inset:0 0 40% 0;pointer-events:none;background:
+  radial-gradient(ellipse 34px 12px at 18% 16%,rgb(255 255 255/.95) 98%,transparent),radial-gradient(ellipse 22px 10px at 26% 13%,rgb(255 255 255/.95) 98%,transparent),
+  radial-gradient(ellipse 40px 13px at 72% 26%,rgb(255 255 255/.9) 98%,transparent),radial-gradient(ellipse 24px 10px at 80% 22%,rgb(255 255 255/.9) 98%,transparent),
+  radial-gradient(ellipse 60px 46px at 8% 100%,#8fd06f 98%,transparent),radial-gradient(ellipse 80px 56px at 30% 104%,#7cc65a 98%,transparent),radial-gradient(ellipse 70px 50px at 62% 102%,#8fd06f 98%,transparent),radial-gradient(ellipse 90px 60px at 94% 106%,#7cc65a 98%,transparent)}
+.bugField.night::before{background:
+  radial-gradient(circle at 15% 14%,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle at 42% 8%,#fff 0 1px,transparent 2px),radial-gradient(circle at 68% 18%,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle at 88% 10%,#fff 0 1px,transparent 2px),
+  radial-gradient(circle 16px at 82% 20%,#fff6c8 98%,transparent),
+  radial-gradient(ellipse 60px 46px at 8% 100%,#2f5a3c 98%,transparent),radial-gradient(ellipse 80px 56px at 30% 104%,#2a5236 98%,transparent),radial-gradient(ellipse 70px 50px at 62% 102%,#2f5a3c 98%,transparent),radial-gradient(ellipse 90px 60px at 94% 106%,#2a5236 98%,transparent)}
+.bugField .bugGrass{background-size:auto;background-image:
+  radial-gradient(circle at 10% 30%,#ff9fb2 0 4px,transparent 5px),radial-gradient(circle at 40% 60%,#ffe27a 0 4px,transparent 5px),radial-gradient(circle at 75% 35%,#fff 0 4px,transparent 5px),radial-gradient(circle at 90% 75%,#c9a8ff 0 4px,transparent 5px),
+  radial-gradient(circle at 22% 80%,#ffe27a 0 4px,transparent 5px),radial-gradient(circle at 58% 22%,#ff9fb2 0 3px,transparent 4px),radial-gradient(circle at 66% 85%,#fff 0 3px,transparent 4px),radial-gradient(circle at 33% 45%,#c9a8ff 0 3px,transparent 4px),radial-gradient(circle at 84% 50%,#ffb27a 0 3px,transparent 4px)}
