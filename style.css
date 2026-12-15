@@ -2085,3 +2085,34 @@ i.cn{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.16em;backg
 /* v47-5 🖐 위치 옮기기 띠: 방 안(위쪽)에 있어서 천장 가구를 가리던 것 → 방 바로 아래로 · 스크롤해도 화면 아래에 붙어 있게 */
 .editBar{position:sticky;left:auto;top:auto;bottom:12px;transform:none;margin:10px auto 0;width:fit-content;max-width:100%;box-shadow:0 6px 16px rgb(0 0 0/.2)}
 body.editing .hint{visibility:hidden}
+/* v48 📱 하단 탭바 (폰만) */
+.tabBar{display:none}
+@media(max-width:700px){
+  .tabBar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:35;background:var(--card);border-top:2px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgb(0 0 0/.08)}
+  .tabBar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:none;border:0;border-radius:12px;min-height:52px;padding:2px 0;color:var(--soft);font-family:var(--fT);font-size:12px}
+  .tabBar .tbI{position:relative;font-size:21px;line-height:1.15}
+  .tabBar button.on{color:var(--coral);background:light-dark(#fff1ea,#43303a)}
+  .tabBar .tbDot{position:absolute;top:-4px;right:-12px;background:var(--coral);color:#fff;font:400 10px/16px var(--fT);min-width:16px;height:16px;border-radius:99px;padding:0 4px;text-align:center}
+  .tabBar .tbDot[hidden]{display:none}
+  body.hasTab{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+  body.hasTab #city,body.hasTab #plaza{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+  body.hasTab #toast{bottom:calc(78px + env(safe-area-inset-bottom))}
+  body.hasTab #devBtn{bottom:calc(74px + env(safe-area-inset-bottom))}
+  body.hasTab .mailChip{bottom:calc(78px + env(safe-area-inset-bottom))}
+  body.hasTab #netBar{bottom:calc(74px + env(safe-area-inset-bottom))}
+  body.hasTab .editBar{bottom:calc(76px + env(safe-area-inset-bottom))}
+  body.hasTab .askFoot{margin-bottom:8px}
+}
+.tbMenu{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tbMenu button{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--wall);border:2px solid var(--line);border-radius:16px;padding:12px 4px;min-height:78px;color:var(--ink);font-family:var(--fT);font-size:14px}
+.tbMenu button span{font-size:26px;line-height:1}
+/* v48 🐣 새내기 7일 미션 */
+.tutBox{border-color:#9fdcc7!important;background:light-dark(#f2fbf7,#23352f)!important;margin-bottom:12px}
+.tutDays{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:4px 0 8px}
+.tutDays button{min-height:34px;padding:0;border-radius:10px;background:var(--card);border:2px solid var(--line);color:var(--ink);font-family:var(--fT);font-size:14px}
+.tutDays button.on{border-color:#4fbfa4;box-shadow:0 0 0 2px rgb(79 191 164/.25)}
+.tutDays button.ready{background:#fff1c9;border-color:#f3c35a}
+.tutDays button.got{background:light-dark(#e3f6ee,#24443a)}
+.tutDays button.lock{opacity:.5}
+.tutT{margin:0 0 4px;font-size:14px}.tutT b{font-family:var(--fT);font-weight:400}
+.tutHint{margin:6px 0 0;font-size:12.5px;color:var(--soft)}
