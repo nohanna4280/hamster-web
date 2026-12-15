@@ -4925,8 +4925,8 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
-  { v: "v56-4", items: [
-    "📱 휴대폰에서는 창이 화면 전체로 열려요 (앱처럼) · 왼쪽 위 ‹ 로 뒤로 가기",
+  { v: "v56-5", items: [
+    "📱 휴대폰에서는 창이 화면 전체로 열려요 (앱처럼) · 왼쪽 위 ‹ 로 뒤로 가기 · 낚시터 연못이 더 크게 · 메뉴 버튼 줄 맞춤",
   ] },
   { v: "v56-3", items: [
     "🏆 깜짝 대회! 운영자가 여는 낚시 · 곤충 대회가 생겼어요 (예: 광장 연못에서 전설 물고기를 제일 먼저 잡기) · 우승하면 📬 선물함으로 보상 · 🔔 알림에서 확인",
@@ -5207,7 +5207,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-4";
+const APP_VERSION = "v56-5";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7425,7 +7425,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.4;
+const APP_BUILD = 56.5;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;

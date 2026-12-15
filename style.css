@@ -2537,3 +2537,15 @@ html.lessMotion .gdBox,html.lessMotion .gdArt *{animation:none!important}
 @keyframes mSlide{from{transform:translateX(28px);opacity:.4}to{transform:none;opacity:1}}
 html.lessMotion #modal .mbox{animation:none}
 #mClose:focus:not(:focus-visible),#mBack:focus:not(:focus-visible){outline:none;box-shadow:none}
+/* v56-5 📱 전체 화면 창 다듬기 */
+@media(max-width:700px){
+  #mClose{display:none}
+  #modal .mhead::after{content:"";width:40px;flex:none}
+  #modal .mbody{padding-left:max(14px,calc((100vw - 600px)/2));padding-right:max(14px,calc((100vw - 600px)/2));padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  body.hasMtDev #modal{padding-top:var(--mtH,0px)!important}
+  body.hasMtDev #modal .mbox{height:calc(100dvh - var(--mtH,0px))}
+  body.hasMtDev #modal .mhead{padding-top:8px}
+  #modal .fiPond{height:clamp(190px,40vh,380px)}
+  .tbMenuG .tbMenu{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
+  #modal .mbody .mrow{justify-content:center}
+}
