@@ -1,7 +1,7 @@
 # 📱 햄찌 키우기 — 플레이 스토어 출시 가이드
 
 - 패키지 이름: **com.nohanna.hamzzi** (한 번 정하면 못 바꿈)
-- 사이트: https://hamster-web-pied.vercel.app
+- 사이트: https://hamzzi-pet.web.app
 - 방식: TWA (웹을 그대로 앱으로 감싸기) · Bubblewrap 으로 AAB 만들기
 
 ---
@@ -19,12 +19,12 @@
 ```
 mkdir C:\hamzzi-twa
 cd C:\hamzzi-twa
-bubblewrap init --manifest https://hamster-web-pied.vercel.app/manifest.webmanifest
+bubblewrap init --manifest https://hamzzi-pet.web.app/manifest.webmanifest
 ```
 물어보는 것 (repo 의 `twa/twa-manifest.json` 과 같은 값):
 | 질문 | 답 |
 |---|---|
-| Domain | hamster-web-pied.vercel.app |
+| Domain | hamzzi-pet.web.app |
 | URL path | /?app=1 |
 | Application name / Short name | 햄찌 키우기 |
 | Application ID (패키지) | com.nohanna.hamzzi |
@@ -42,19 +42,19 @@ bubblewrap build
 
 ⚠️ `android.keystore` 와 비밀번호는 **절대 잃어버리면 안 돼요** (구글 드라이브 등 2곳에 백업). git 에는 올리지 않기.
 
-업데이트할 때: 웹은 git push 만 하면 앱에도 바로 반영돼요. 앱 껍데기(아이콘·이름 등)를 바꿀 때만 `twa-manifest.json` 의 appVersionCode 를 +1 하고 `bubblewrap update` → `bubblewrap build`.
+업데이트할 때: 웹은 `firebase deploy --only hosting` 만 하면 앱에도 바로 반영돼요 (git push 는 기록 보관용). 앱 껍데기(아이콘·이름 등)를 바꿀 때만 `twa-manifest.json` 의 appVersionCode 를 +1 하고 `bubblewrap update` → `bubblewrap build`.
 
 ## 3. 주소창 없애기 (assetlinks.json)
 1. 플레이 콘솔에 AAB 올린 뒤 → **설정 → 앱 무결성 → 앱 서명** → "앱 서명 키 인증서"의 **SHA-256** 복사
 2. 내 업로드 키 SHA-256: `bubblewrap fingerprint list` 또는 `keytool -list -v -keystore android.keystore -alias hamzzi`
-3. `.well-known/assetlinks.json` 의 `sha256_cert_fingerprints` 에 **둘 다** 넣고 git push
-4. 확인: https://hamster-web-pied.vercel.app/.well-known/assetlinks.json 이 열리면 OK
+3. `.well-known/assetlinks.json` 의 `sha256_cert_fingerprints` 에 **둘 다** 넣고 firebase deploy --only hosting
+4. 확인: https://hamzzi-pet.web.app/.well-known/assetlinks.json 이 열리면 OK
 
 ## 4. 로그인 확인
 - 앱에서는 구글 로그인이 페이지 이동(redirect) 방식으로 동작 (v53)
 - 안 되면: Google Cloud 콘솔 → API 및 서비스 → 사용자 인증 정보 → OAuth 웹 클라이언트 → 승인된 리디렉션 URI 에
-  `https://hamster-web-pied.vercel.app/__/auth/handler` 있는지 확인
-- Firebase 콘솔 → Authentication → 승인된 도메인에 `hamster-web-pied.vercel.app` 있는지 확인
+  `https://hamzzi-pet.web.app/__/auth/handler` 있는지 확인
+- Firebase 콘솔 → Authentication → 승인된 도메인에 `hamzzi-pet.web.app` 있는지 확인 (추가 사이트는 자동으로 안 들어가요)
 
 ---
 
@@ -102,7 +102,7 @@ bubblewrap build
 
 ## 6. 앱 콘텐츠 (정책) 답변 메모
 
-**개인정보처리방침**: https://hamster-web-pied.vercel.app/privacy.html
+**개인정보처리방침**: https://hamzzi-pet.web.app/privacy.html
 
 **앱 액세스 권한**: 구글 로그인 필요 → "모든 기능 사용에 로그인 필요" + 심사용 안내 (구글 계정으로 누구나 가입 가능하다고 적기)
 
@@ -127,10 +127,10 @@ bubblewrap build
 | 앱 활동 (게임 기록) | 예 | 아니요 | 앱 기능 |
 | 위치 · 연락처 · 사진 · 결제 | 아니요 | | |
 - 전송 중 암호화: 예 (HTTPS · Firebase)
-- 데이터 삭제 요청: 예 → https://hamster-web-pied.vercel.app/delete.html (앱 안: 설정 → 계정·데이터 삭제)
+- 데이터 삭제 요청: 예 → https://hamzzi-pet.web.app/delete.html (앱 안: 설정 → 계정·데이터 삭제)
 - 날씨는 서울 고정 좌표로 Open-Meteo 에서 받아서 사용자 위치를 쓰지 않음
 
-**계정 삭제 URL**: https://hamster-web-pied.vercel.app/delete.html
+**계정 삭제 URL**: https://hamzzi-pet.web.app/delete.html
 
 **정부 앱 / 금융 / 건강**: 해당 없음
 

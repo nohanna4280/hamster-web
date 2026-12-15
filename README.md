@@ -2,6 +2,12 @@
 
 친구들이랑 랭킹으로 겨루는 픽셀 작은 동물 키우기 (HTML/CSS/JS + Firebase, Vercel 배포)
 
+## v54-1 🏠 Firebase Hosting 이사 (새 주소 hamzzi-pet.web.app)
+- firebase.json (site: hamzzi-pet · .well-known 포함 · sw/manifest/assetlinks 헤더) · .firebaserc (project hamster-web)
+- 배포: `firebase deploy --only hosting` (규칙은 `--only firestore:rules`, 콘솔에서 고칠 거면 안 써도 됨)
+- twa-manifest · PLAY_STORE.md 주소 → hamzzi-pet.web.app
+- vercel.json 은 아직 그대로 (새 주소 확인 후 v54-2 에서 옛 주소 → 새 주소로 넘기기)
+
 ## v53-2
 - 🐛 v53-1 에서 하단 탭바가 안 나오던 것 수정 (initTabBar 가 주석 줄에 붙어 실행 안 됨)
 

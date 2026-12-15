@@ -5,7 +5,7 @@ import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider } 
 import * as CFG from "./firebase-config.js";
 import { wipeAccount } from "./account.js";
 // 모바일 로그인 오류(missing initial state) 해결:
-// 배포 사이트에서는 authDomain 을 내 사이트 주소로 → vercel.json 이 /__/auth/ 요청을 firebaseapp.com 으로 넘겨줌
+// 배포 사이트에서는 authDomain 을 내 사이트 주소로 → v54: Firebase Hosting(hamzzi-pet.web.app)이 /__/auth/ 를 기본으로 처리 (예전 Vercel 은 vercel.json 이 넘겨줌)
 const firebaseConfig = { ...CFG.firebaseConfig };
 if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) firebaseConfig.authDomain = location.host;
 const DEV_EMAILS = (CFG.devEmails || []).map(e => String(e).toLowerCase());
@@ -4775,6 +4775,9 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v54", items: [
+    "🏠 햄찌 키우기 새 주소: hamzzi-pet.web.app (예전 주소로 들어와도 새 주소로 옮겨져요 · 처음 한 번은 다시 로그인해 주세요)",
+  ] },
   { v: "v53", items: [
     "📱 플레이 스토어 앱 준비: 앱에서 구글 로그인이 더 잘 되게 · 앱 아이콘 꾹 누르면 '도시 가기' 바로가기",
     "📱 좁은 휴대폰에서 도시 위쪽 버튼이 잘리던 것 고침",
@@ -5023,7 +5026,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v53";
+const APP_VERSION = "v54";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -6720,7 +6723,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 53.2;
+const APP_BUILD = 54.1;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;

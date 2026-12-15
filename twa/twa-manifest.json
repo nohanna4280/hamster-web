@@ -1,6 +1,6 @@
 {
   "packageId": "com.nohanna.hamzzi",
-  "host": "hamster-web-pied.vercel.app",
+  "host": "hamzzi-pet.web.app",
   "name": "햄찌 키우기",
   "launcherName": "햄찌 키우기",
   "display": "standalone",
@@ -14,8 +14,8 @@
   "backgroundColor": "#FFE9DF",
   "enableNotifications": true,
   "startUrl": "/?app=1",
-  "iconUrl": "https://hamster-web-pied.vercel.app/icon-512.png",
-  "maskableIconUrl": "https://hamster-web-pied.vercel.app/icon-maskable.png",
+  "iconUrl": "https://hamzzi-pet.web.app/icon-512.png",
+  "maskableIconUrl": "https://hamzzi-pet.web.app/icon-maskable.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./android.keystore",
@@ -25,7 +25,7 @@
   "appVersionCode": 1,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://hamster-web-pied.vercel.app/manifest.webmanifest",
+  "webManifestUrl": "https://hamzzi-pet.web.app/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -34,7 +34,7 @@
   "enableSiteSettingsShortcut": false,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://hamster-web-pied.vercel.app/",
+  "fullScopeUrl": "https://hamzzi-pet.web.app/",
   "minSdkVersion": 21,
   "fingerprints": [],
   "additionalTrustedOrigins": [],
