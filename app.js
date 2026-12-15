@@ -5236,7 +5236,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-20";
+const APP_VERSION = "v56-21";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -6892,6 +6892,7 @@ const BUGS = {
 };
 const BUG_W = { "흔함": 70, "희귀": 25, "전설": 5 }, BUG_CATCH = { "흔함": 1, "희귀": .8, "전설": .5 }, BUG_SEED = { "흔함": 5, "희귀": 15, "전설": 40 }, BUG_NEW = { "흔함": 5, "희귀": 15, "전설": 40 };
 const BUG_DAY = 5, BUG_EN = 10, BUG_SPAWN = 5;
+const BUG_GROUND = new Set(["ant", "pill", "snail", "lady", "hopper", "rhino", "stag", "mantis", "gold"]);   // v56-21 풀밭에서만 다니는 곤충 (그림 모양 s 기준)
 const BUG_MS = [[6, { coins: 30 }], [12, { coins: 60, badges: 1 }], [18, { coins: 150, badges: 3 }]];
 const bugNight = () => { const h = new Date().getHours(); return h >= 19 || h < 6; };
 const bugOk = (b, night = bugNight(), mon = new Date().getMonth() + 1) => (b.t === "any" || (b.t === "night") === night) && (!b.m || b.m.includes(mon));
@@ -6934,12 +6935,15 @@ function bugStart() {
     f.style.height = ""; const cs = getComputedStyle(b), used = b.lastElementChild.getBoundingClientRect().bottom - b.getBoundingClientRect().top + parseFloat(cs.paddingBottom), room = b.clientHeight - (used - f.offsetHeight) - 4; f.style.height = Math.max(260, Math.min(820, room)) + "px"; };
   fitField(); setTimeout(fitField, 60);
   const W = () => field.clientWidth, H = () => field.clientHeight;
+  const bugZone = gr => gr ? [H() * .6 - 6, H() - 56] : [8, H() * .66 - 40];   // 풀밭은 60%부터 (숲 그림과 맞춤)
   const spawn = () => {
     if (done) return; if (n >= BUG_SPAWN) return finish();
     n++; const k = bugPick(), b = BUGS[k], el = document.createElement("button");
     el.className = "bugMob r-" + ({ "흔함": "c", "희귀": "r", "전설": "l" })[b.r]; el.innerHTML = bugIco(k); field.appendChild(el);
     const sp = b.r === "전설" ? 2.6 : b.r === "희귀" ? 1.9 : 1.3;
-    const m = { k, el, x: Math.random() * (W() - 50), y: Math.random() * (H() - 90), vx: (Math.random() - .5) * sp * 2, vy: (Math.random() - .5) * sp * 2, t0: Date.now(), life: b.r === "전설" ? 4200 : 5600 };
+    // v56-21: 기어 다니는 곤충(달팽이·개미·풍뎅이…)은 풀밭에서만, 날아다니는 곤충만 하늘로
+    const gr = BUG_GROUND.has(b.s), slow = b.s === "snail" ? .35 : b.s === "pill" ? .6 : 1, [y0, y1] = bugZone(gr);
+    const m = { k, el, gr, slow, x: Math.random() * (W() - 50), y: y0 + Math.random() * Math.max(1, y1 - y0), vx: (Math.random() < .5 ? -1 : 1) * (gr ? .5 + Math.random() * .6 : .4 + Math.random()) * sp * slow, vy: gr ? 0 : (Math.random() - .5) * sp * 2, jy: 0, jv: 0, t0: Date.now(), life: b.r === "전설" ? 4200 : 5600 };
     alive = m; $("bugCnt").textContent = `🦋 ${caught.length} / ${BUG_SPAWN}`;
     el.onclick = ev => { ev.stopPropagation(); tryCatch(m); };
   };
@@ -6959,12 +6963,19 @@ function bugStart() {
     if (done || !$("bugField")) { done = true; return; }
     const m = alive;
     if (m) {
-      if (Math.random() < .03) { m.vx += (Math.random() - .5) * 1.6; m.vy += (Math.random() - .5) * 1.6; }
-      const lim = BUGS[m.k].r === "전설" ? 3.2 : 2.4; m.vx = Math.max(-lim, Math.min(lim, m.vx)); m.vy = Math.max(-lim, Math.min(lim, m.vy));
+      const lim = (BUGS[m.k].r === "전설" ? 3.2 : 2.4) * m.slow, [y0, y1] = bugZone(m.gr);
+      if (m.gr) {                                       // 풀밭: 옆으로 기어가다 가끔 방향만 조금씩 (위아래는 살짝)
+        if (Math.random() < .02) m.vx = (m.vx < 0 ? -1 : 1) * Math.max(.3 * m.slow, Math.min(lim, Math.abs(m.vx) + (Math.random() - .5) * .8));
+        if (Math.random() < .006) m.vx *= -1;
+        m.vy += (Math.random() - .5) * .08; m.vy = Math.max(-.35, Math.min(.35, m.vy)) * m.slow;
+        if (BUGS[m.k].s === "hopper" && !m.jv && !m.jy && Math.random() < .018) { m.jv = -5.5; m.vx = (m.vx < 0 ? -1 : 1) * 2.6; }   // 메뚜기는 폴짝!
+        if (m.jv || m.jy) { m.jy += m.jv; m.jv += .38; if (m.jy >= 0) { m.jy = 0; m.jv = 0; m.vx *= .45; } }
+      } else if (Math.random() < .03) { m.vx += (Math.random() - .5) * 1.6; m.vy += (Math.random() - .5) * 1.6; }
+      m.vx = Math.max(-lim * (m.jv ? 1.4 : 1), Math.min(lim * (m.jv ? 1.4 : 1), m.vx)); m.vy = Math.max(-lim, Math.min(lim, m.vy));
       m.x += m.vx; m.y += m.vy;
       if (m.x < 0 || m.x > W() - 48) { m.vx *= -1; m.x = Math.max(0, Math.min(W() - 48, m.x)); }
-      if (m.y < 0 || m.y > H() - 70) { m.vy *= -1; m.y = Math.max(0, Math.min(H() - 70, m.y)); }
-      m.el.style.transform = `translate(${m.x}px,${m.y}px) scaleX(${m.vx < 0 ? -1 : 1})`;
+      if (m.y < y0 || m.y > y1) { m.vy *= -1; m.y = Math.max(y0, Math.min(y1, m.y)); }
+      m.el.style.transform = `translate(${m.x}px,${m.y + m.jy}px) scaleX(${m.vx < 0 ? -1 : 1})`;
       if (Date.now() - m.t0 > m.life) leave(m, `${BUGS[m.k].n}(이)가 날아갔어요 🍃`);
     }
     raf = requestAnimationFrame(loop);
@@ -7464,7 +7475,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.20;
+const APP_BUILD = 56.21;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
