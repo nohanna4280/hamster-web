@@ -3099,11 +3099,12 @@ function sizeModal() {
   // v56-8: 클래스를 뗐다 붙이면 등장 애니메이션이 두 번 돌아서 → 떼지 않고 내용 높이만 재서 정하기
   const b = $("mBody"), last = b.lastElementChild, fill0 = b.querySelector(".gdGrid, .fillMe");
   if (fill0) fill0.style.height = "";                        // 늘려둔 칸은 먼저 원래대로 해놓고 재기
-  const contentH = last ? last.getBoundingClientRect().bottom - b.getBoundingClientRect().top + b.scrollTop + 24 : 0;
+  const bR = b.getBoundingClientRect(), sc = b.offsetHeight ? bR.height / b.offsetHeight || 1 : 1;   // v56-19: 열리는 애니메이션(크기 줄였다 키우기) 중에 재면 작게 재져서 작은 창→큰 창으로 두 번 바뀌던 것
+  const contentH = last ? (last.getBoundingClientRect().bottom - bR.top) / sc + b.scrollTop + 24 : 0;
   const need = (m.querySelector(".mhead")?.offsetHeight || 60) + contentH;
   // v56-11: 건물 안 고르기 메뉴(주민센터·우체국·낚시 용품점…)·☰ 메뉴는 버튼 수와 상관없이 항상 작은 팝업 → 고른 다음 화면이 전체 화면
   const isMenu = !!b.querySelector(":scope > .cMenu, :scope > .tbMenuG, :scope > .clSec, :scope > .slotList") && !b.querySelector(".fiPond, #bugField, .gdGrid");
-  const bigPage = !!b.querySelector(".hospList");
+  const bigPage = !!b.querySelector(".hospList, .mFullPage");
   // v56-14: 불러오는 중(빈 상자·"불러오는 중…")이면 처음부터 전체 화면 → 다 불러온 뒤 작은 창→큰 창으로 두 번 뜨지 않게
   const txt = b.textContent.trim(), loading = !isMenu && (!txt || /^불러오는 중/.test(txt) || /^[^\n]{0,40}불러오는 중…?$/.test(txt));      // v56-11: 동물병원처럼 꼭 전체 화면이어야 하는 곳
   let small = bigPage || loading ? false : isMenu ? !fullLock && need < innerHeight * .9 : !fullLock && need < innerHeight * (m.classList.contains("mSmall") ? .75 : .58) && !$("fiPond") && !$("bugField");   // 이미 작은 창이면 글꼴·그림이 늦게 떠서 조금 커져도 그대로 (작은 창→전체 화면 두 번 뜨는 것 막기)
@@ -3148,7 +3149,7 @@ function userClose() {
     $("fiLeave").onclick = () => { forestUntil = 0; closeModal(); if (cityOn) setTimeout(() => toast("🚌 도시로 돌아왔어!"), 200); };
     return;
   }
-  if (menuBack && !$("mBody").querySelector(".cMenu, .tbMenuG")) { const go = menuBack; menuBack = null; fullLock = false; go(); return; }   // v56-15 고른 화면 → 메뉴로
+  if (menuBack && !$("mBody").querySelector(".cMenu, .tbMenuG")) { const go = menuBack; menuBack = null; fullLock = false; $("mTitle").textContent = ""; go(); return; }   // 제목을 비워서 새 창처럼 (같은 제목이어도 작은 팝업으로 다시 재기)   // v56-15 고른 화면 → 메뉴로
   closeModal();
 }
 $("mClose").addEventListener("click", userClose);
@@ -5235,7 +5236,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-18";
+const APP_VERSION = "v56-19";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -6083,7 +6084,7 @@ function paintMailBtn() {
 const mailDate = t => new Date(t).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 async function openMailbox() {
   if (!uid || !S) { toast("로그인하면 볼 수 있어"); return; }
-  openModal(mailQueue.length ? `📬 내 선물함 · 새 선물 ${mailQueue.length}개` : "📬 내 선물함", `<p class="mnote">운영자가 보낸 선물·복원 아이템이 여기 모여. 안 받은 선물은 여기서도 받을 수 있어.</p><div class="mailList" id="mailList"><p class="mnote">불러오는 중…</p></div>`);
+  openModal(mailQueue.length ? `📬 내 선물함 · 새 선물 ${mailQueue.length}개` : "📬 내 선물함", `<p class="mnote">운영자가 보낸 선물·복원 아이템이 여기 모여. 안 받은 선물은 여기서도 받을 수 있어.</p><div class="mailList mFullPage" id="mailList"><p class="mnote">불러오는 중…</p></div>`);
   try {
     const q = await getDocs(collection(db, "hamsters", uid, "mail"));
     const list = q.docs.map(d => ({ ref: d.ref, id: d.id, v: d.data() })).filter(m => !acctBorn(S) || (m.v.t || 0) >= acctBorn(S)).sort((a, b) => (a.v.claimed - b.v.claimed) || b.v.t - a.v.t);
@@ -7460,7 +7461,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.18;
+const APP_BUILD = 56.19;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
