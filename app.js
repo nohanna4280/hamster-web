@@ -3102,9 +3102,13 @@ function sizeModal() {
   const contentH = last ? last.getBoundingClientRect().bottom - b.getBoundingClientRect().top + b.scrollTop + 24 : 0;
   const need = (m.querySelector(".mhead")?.offsetHeight || 60) + contentH;
   // v56-11: 건물 안 고르기 메뉴(주민센터·우체국·낚시 용품점…)·☰ 메뉴는 버튼 수와 상관없이 항상 작은 팝업 → 고른 다음 화면이 전체 화면
-  const isMenu = !!b.querySelector(":scope > .cMenu, :scope > .tbMenuG") && !b.querySelector(".fiPond, #bugField, .gdGrid");
-  const bigPage = !!b.querySelector(".hospList");      // v56-11: 동물병원처럼 꼭 전체 화면이어야 하는 곳
-  const small = bigPage ? false : isMenu ? !fullLock && need < innerHeight * .9 : !fullLock && need < innerHeight * (m.classList.contains("mSmall") ? .75 : .58) && !$("fiPond") && !$("bugField");   // 이미 작은 창이면 글꼴·그림이 늦게 떠서 조금 커져도 그대로 (작은 창→전체 화면 두 번 뜨는 것 막기)
+  const isMenu = !!b.querySelector(":scope > .cMenu, :scope > .tbMenuG, :scope > .clSec") && !b.querySelector(".fiPond, #bugField, .gdGrid");
+  const bigPage = !!b.querySelector(".hospList");
+  // v56-14: 불러오는 중(빈 상자·"불러오는 중…")이면 처음부터 전체 화면 → 다 불러온 뒤 작은 창→큰 창으로 두 번 뜨지 않게
+  const txt = b.textContent.trim(), loading = !isMenu && (!txt || /^불러오는 중/.test(txt) || /^[^\n]{0,40}불러오는 중…?$/.test(txt));      // v56-11: 동물병원처럼 꼭 전체 화면이어야 하는 곳
+  let small = bigPage || loading ? false : isMenu ? !fullLock && need < innerHeight * .9 : !fullLock && need < innerHeight * (m.classList.contains("mSmall") ? .75 : .58) && !$("fiPond") && !$("bugField");   // 이미 작은 창이면 글꼴·그림이 늦게 떠서 조금 커져도 그대로 (작은 창→전체 화면 두 번 뜨는 것 막기)
+  if (small && !sizeModal.first && !m.classList.contains("mSmall")) small = false;   // 이미 크게 연 창은 내용이 줄어도 그대로 (창이 두 번 바뀌어 보이지 않게)
+  sizeModal.first = false;
   if (small !== m.classList.contains("mSmall")) m.classList.toggle("mSmall", small);
   // v56-10: 전체 화면인데 내용이 짧으면 큰 그림 칸(텃밭 등)을 늘려서 아래 빈칸 없이
   const fill = !small && b.querySelector(".gdGrid, .fillMe");
@@ -3119,6 +3123,7 @@ function openModal(title, html) {
   $("modal").classList.toggle("mStay", !$("modal").hidden && !fresh);       // v56-8 이미 열린 창 안에서 바뀔 땐 다시 튀어나오지 않게
   $("modal").hidden = false; document.body.classList.add("mOpen"); $("mClose").focus({ preventScroll: true });
   if (fresh) $("mBody").scrollTop = 0;                    // 보이게 한 다음에 올려야 먹혀
+  if (fresh) sizeModal.first = true;
   sizeModal(); clearTimeout(sizeModal.t); sizeModal.t = setTimeout(sizeModal, 400);
   navSoon();
 }
@@ -4947,30 +4952,16 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
-  { v: "v56-12", items: [
-    "🚏 버스 정류장 낚시 여행 카드에도 물고기들이 물 위로 퐁퐁 뛰어올라요",
-  ] },
-  { v: "v56-11", items: [
-    "🏙 건물에 들어가면 작은 고르기 창이 먼저 → 고르면 전체 화면으로 (낚시 용품점 · 우체국 · 박물관 · ☰ 메뉴도)",
-    "🏛 박물관 창이 두 번 뜨던 것 고침 · 🏥 동물병원은 전체 화면으로 꽉 차게 · 🚏 버스 정류장 안내 줄바꿈",
-  ] },
-  { v: "v56-10", items: [
-    "🛒 특별 상점 · 🌻 텃밭 화면이 깨져 보이던 것 고침 · 텃밭은 폰 화면에 꽉 차게",
-  ] },
-  { v: "v56-7", items: [
-    "📱 짧은 알림 · 확인 창은 화면 가운데 작은 팝업으로 (새 버전 알림도 귀엽게)",
-    "📱 휴대폰에서는 창이 화면 전체로 열려요 (앱처럼) · 왼쪽 위 ‹ 로 뒤로 가기 · 메뉴 버튼 줄 맞춤",
-    "🎣 낚시터가 입체적으로! 하늘 · 언덕 · 물가 · 수면 · ❄️ 얼음 구멍 새 그림 · 아이들은 물가에 앉아요 · 폰에선 한 화면에 쏙",
-  ] },
-  { v: "v56-3", items: [
-    "🏆 깜짝 대회! 운영자가 여는 낚시 · 곤충 대회가 생겼어요 (예: 광장 연못에서 전설 물고기를 제일 먼저 잡기) · 우승하면 📬 선물함으로 보상 · 🔔 알림에서 확인",
-  ] },
   { v: "v56", items: [
     "🦋 곤충 업데이트! 🏙 도시 → 🚏 버스 정류장 → 🦋 꽃나비 숲에서 잠자리채로 톡! 곤충 18종 (낮 · 밤 · 계절마다 달라요) · 처음 잡으면 🪙 보너스",
     "📖 곤충 도감 (☰ 메뉴 → 📖 도감 · 🏛 박물관) · 6 · 12 · 18종 모으면 보상",
     "🫙 곤충 가방: 잡은 곤충을 🪙 코인으로 팔기 · 🖼 표본 액자(나비 · 풍뎅이 · 전설) 만들어서 방 벽에 걸기",
     "🏆 평일(월~금) 곤충 채집 대회 · 주말엔 낚시 대회 · 친구 순위와 보상",
     "🚏 버스 정류장이 🎣 낚시 여행 · 🦋 곤충 채집 여행으로 나뉘었어요",
+    "🏆 깜짝 대회! 운영자가 여는 낚시 · 곤충 대회가 생겼어요 · 우승하면 📬 선물함으로 보상",
+    "📱 휴대폰에서는 창이 화면 전체로 열려요 (앱처럼) · 왼쪽 위 ‹ 로 뒤로 가기 · 짧은 알림은 가운데 작은 팝업으로",
+    "🎣 낚시터가 입체적으로! 하늘 · 언덕 · 물가 · ❄️ 얼음 구멍 새 그림 · 🚏 낚시 여행 카드에 물고기가 퐁퐁",
+    "🛠 작은 오류 수정",
   ] },
   { v: "v55-6", items: [
     "😊 햄찌 표정이 생겼어요! 배고프면 시무룩 · 졸리면 꾸벅 · 쓰다듬으면 하트 눈 · 아프면 빙글빙글 · 더러우면 찡그림 (모든 동물)",
@@ -5241,7 +5232,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-12";
+const APP_VERSION = "v56-14";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7460,7 +7451,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.12;
+const APP_BUILD = 56.14;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -7935,7 +7926,7 @@ function openFishCup() {
     <ul class="cupTiers">${CUP_TIERS.map(t => `<li class="${my >= t[0] ? "ok" : ""}">${t[3]} <b>${t[0]}점</b> → 🪙${t[1]}${t[2] ? ` · 🏅${t[2]}` : ""}</li>`).join("")}</ul>
     ${canGet ? `<div class="mrow"><button class="go" id="cupGet">🎁 ${tier[3]} 보상 받기 (🪙${tier[1]}${tier[2] ? ` · 🏅${tier[2]}` : ""})</button></div>` : !live && S.cupGot === k && tier ? `<p class="mnote">✅ 지난 대회 보상은 받았어!</p>` : ""}
     <h4 class="fiH">👫 친구 · 채널 순위</h4>
-    <ol class="cupRank">${board.length ? board.slice(0, 20).map((r, i) => `<li class="${r.id === uid ? "me" : ""}"><span class="n">${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span><span class="art">${spr(r.d.breed)}</span><span><b>${esc(r.d.name)}</b><small>${esc(r.d.owner || "")}네</small></span><b>${r.pt}점</b></li>`).join("") : `<li class="mnote">아직 아무도 없어 · 첫 기록을 남겨봐!</li>`}</ol>
+    <ol class="cupRank">${board.length ? board.slice(0, 20).map((r, i) => `<li class="${r.id === uid ? "me" : ""}"><span class="n">${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span><span class="art">${spr(r.d.breed)}</span><span><b>${esc(r.d.name)}</b><small>${esc(r.d.owner || "")}네</small></span><b>${r.pt}점</b></li>`).join("") : `<li class="empty">아직 아무도 없어 · 첫 기록을 남겨봐!</li>`}</ol>
     <div class="mrow">${live ? `<button class="go" id="cupGo">🎣 낚시하러 가기</button>` : ""}</div>`);
   if ($("cupGet")) $("cupGet").onclick = () => {
     if (S.cupGot === k) return; S.cupGot = k; addCoins(tier[1], "cup"); if (tier[2]) S.badges = (S.badges || 0) + tier[2];
@@ -9005,7 +8996,7 @@ const CITY = [
   { k: "cloth",  n: "🎀 옷가게",     d: "액세서리",                wall: "#fff0f6", roofc: "#c97ab8", aw: "#e8a0d9", roof: "tri", go: () => shopAt(["acc"], "🎀 옷가게"), info: "모자 · 안경 · 리본 · 한정 액세서리" },
   { k: "mart",   n: "🛒 씨앗 마트",  d: "주간 한정 · 특별 아이템",             wall: "#fff8d6", roofc: "#ef9f5c", aw: "#ff9f7a", menu: [["🛍 이번 주 한정 상점", () => openWeekShop()], ["✨ 특별 아이템", () => shopAt(["special"], "🛒 씨앗 마트")]], info: "🛍 매주 바뀌는 한정 상점 · 에너지 드링크 · 둘째 입양권 · 특별 아이템" },
   { k: "snack",  n: "🍪 간식 가게",  d: "최애 간식 사기",          wall: "#ffe9f0", roofc: "#e88aa8", aw: "#ff8fb0", go: () => shopAt(["snack"], "🍪 간식 가게"), info: "8가지 간식 · ⭐ 최애 간식은 행복 보너스" },
-  { k: "fish",   n: "🎣 낚시 용품점", d: "대회 · 어항 · 팔기",          wall: "#e8f4ff", roofc: "#5f8fb8", aw: "#6fb8e6", roof: "tri", menu: [["🏆 주말 낚시 대회", () => openFishCup()], ["🐠 물고기 어항", () => openTank()], ["💰 물고기 팔기", () => fishAt(["sell", "cook", "rod"], "🎣 낚시 용품점", "sell")], ["🍳 물고기 요리", () => fishAt(["sell", "cook", "rod"], "🎣 낚시 용품점", "cook")], ["🛠 낚싯대 업그레이드", () => fishAt(["sell", "cook", "rod"], "🎣 낚시 용품점", "rod")]], info: "🏆 주말 낚시 대회 · 🐠 어항 · 🪙 물고기 팔기 · 요리 · 낚싯대 (낚시는 광장 연못 · 🚌 버스 낚시터에서!)" },
+  { k: "fish",   n: "🎣 낚시 용품점", d: "대회 · 어항 · 팔기",          wall: "#e8f4ff", roofc: "#5f8fb8", aw: "#6fb8e6", roof: "tri", menu: [["🏆 주말 낚시 대회", () => openFishCup()], ["🐠 물고기 어항", () => openTank()], ["💰 물고기 팔기", () => fishAt(["sell"], "💰 물고기 팔기", "sell")], ["🍳 물고기 요리", () => fishAt(["cook"], "🍳 물고기 요리", "cook")], ["🛠 낚싯대 업그레이드", () => fishAt(["rod"], "🛠 낚싯대 업그레이드", "rod")]], info: "🏆 주말 낚시 대회 · 🐠 어항 · 🪙 물고기 팔기 · 요리 · 낚싯대 (낚시는 광장 연못 · 🚌 버스 낚시터에서!)" },
   { k: "museum", n: "🏛 박물관",     d: "업적 · 물고기 · 곤충 도감",       wall: "#f2eee6", roofc: "#b8a68a", aw: "#d9c9a8", win2: true, top: 9, roof: "tri", menu: [["🏆 업적 도감", () => openAchBook()], ["🐟 물고기 도감 (전체)", () => fishAt(["dex"], "🐟 물고기 도감 (전체)", "dex", "all")], ["🦋 곤충 도감", () => openBugDex()], ["🫙 곤충 가방 · 표본 액자", () => openBugBag()], ["🏆 곤충 채집 대회", () => openBugCup()]], info: "지금까지 모은 업적 · 한정템 · 물고기 · 곤충 전시" },
   { k: "post",   n: "📮 우체국",     d: "선물함 · 방명록 · 문의",   wall: "#fff0e0", roofc: "#ef6f5c", aw: "#ef4f5a", menu: [["🎉 이벤트", () => openEvents()], ["📬 선물함", () => openMailbox()], ["📒 방명록", () => S && openGuestbook()], ["🙋 문의 게시판", () => openAsk()], ["🐛 버그 제보", () => openBug()], ["📖 도움말", () => openHelp()]], info: "운영자 선물 · 친구 한마디 · 문의 · 설명서" },
   { k: "bus",    n: "🚏 버스 정류장", d: "바다 · 숲 낚시 여행",     stop: true, go: () => openBus(), info: "🚌 버스 타고 🌊 바다 마을 · 🌲 숲 계곡으로! 거기서만 잡히는 물고기가 있어" },
