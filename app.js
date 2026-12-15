@@ -4965,6 +4965,7 @@ const CHANGELOGS = [
     "📱 휴대폰에서는 창이 화면 전체로 열려요 (앱처럼) · 왼쪽 위 ‹ 로 뒤로 가기 · 짧은 알림은 가운데 작은 팝업으로",
     "🎣 낚시터가 입체적으로! 하늘 · 언덕 · 물가 · ❄️ 얼음 구멍 새 그림 · 🚏 낚시 여행 카드에 물고기가 퐁퐁",
     "💰 물고기 10마리씩 팔기 · 🏙 건물 안 화면에서 뒤로 가면 건물 메뉴로 돌아가요 · 🖼 벽지 · 바닥 👀 미리보기 버튼 새 모양",
+    "🌳 꽃나비 숲 새 단장! 나무 · 꽃밭 · 구름 (밤엔 별 · 반딧불) · 달팽이 · 개미는 풀밭에서 엉금엉금 · 지금 만날 수 있는 곤충 한눈에",
     "🛠 작은 오류 수정",
   ] },
   { v: "v55-6", items: [
@@ -5236,7 +5237,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-22";
+const APP_VERSION = "v56-24";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -6893,6 +6894,8 @@ const BUGS = {
 };
 const BUG_W = { "흔함": 70, "희귀": 25, "전설": 5 }, BUG_CATCH = { "흔함": 1, "희귀": .8, "전설": .5 }, BUG_SEED = { "흔함": 5, "희귀": 15, "전설": 40 }, BUG_NEW = { "흔함": 5, "희귀": 15, "전설": 40 };
 const BUG_DAY = 5, BUG_EN = 10, BUG_SPAWN = 5;
+/* v56-23 🌳 꽃나비 숲 그림 (픽셀 나무 줄 · 꽃밭 · 풀 · 구름 / 밤엔 별 · 달 · 반딧불) — 채집 화면과 첫 화면이 같이 씀 */
+const bfLayers = night => `<i class="bfSun"></i>${night ? `<i class="bfStars"></i>` : `<i class="bfCloud c1"></i><i class="bfCloud c2"></i><i class="bfCloud c3"></i>`}<i class="bfTrees back"></i><i class="bfTrees"></i><i class="bfGround"></i><i class="bfTufts"></i>${night ? [12, 30, 52, 70, 86].map((x, i) => `<i class="bfFire" style="left:${x}%;top:${46 + (i % 3) * 14}%;animation-delay:${i * .5}s"></i>`).join("") : ""}`;
 const BUG_GROUND = new Set(["ant", "pill", "snail", "lady", "hopper", "rhino", "stag", "mantis", "gold"]);   // v56-21 풀밭에서만 다니는 곤충 (그림 모양 s 기준)
 const BUG_MS = [[6, { coins: 30 }], [12, { coins: 60, badges: 1 }], [18, { coins: 150, badges: 3 }]];
 const bugNight = () => { const h = new Date().getHours(); return h >= 19 || h < 6; };
@@ -6908,18 +6911,27 @@ const inForest = () => Date.now() < forestUntil;
 function openBugs() {
   if (!S) return;
   if (!inForest()) {
-    openModal("🦋 곤충 채집", `<div class="bugIntro mFullPage"><div class="fillMe bugScene">${["cabbage", "lady", "bee"].map((k, i) => `<span style="left:${18 + i * 28}%;top:${[30, 44, 26][i]}%;animation-delay:${i * .4}s">${bugIco(k)}</span>`).join("")}<div class="bugGrass"></div></div>
+    openModal("🦋 곤충 채집", `<div class="bugIntro"><div class="bugScene bugField bsSmall">${bfLayers(false)}${["cabbage", "bee", "lady"].map((k, i) => `<span class="bsBug${BUG_GROUND.has(BUGS[k].s) ? " gr" : ""}" style="left:${[16, 44, 70][i]}%;${BUG_GROUND.has(BUGS[k].s) ? "bottom:10%" : `top:${[16, 26, 12][i]}%`};animation-delay:${i * .45}s">${bugIco(k)}</span>`).join("")}</div>
       <p>곤충은 <b>🦋 꽃나비 숲</b>에 살아요!<br>🏙 도시 → 🚏 버스 정류장 → 🦋 꽃나비 숲으로 가요 (왕복 🌻${BUS_FARE})</p>
       <div class="mrow"><button class="ghost" id="bugDex">📖 곤충 도감</button><button class="go big" id="bugBus">🚏 버스 타러 가기</button></div></div>`);
     $("bugDex").onclick = () => openBugDex(); $("bugBus").onclick = () => openBus();
     return;
   }
-  const night = bugNight(), now = Object.values(BUGS).filter(b => bugOk(b, night)).length, got = Object.keys(S.bugs || {}).length;
-  openModal("🦋 곤충 채집", `<div class="bugIntro mFullPage"><div class="fillMe bugScene ${night ? "night" : ""}">${["cabbage", "lady", "bee"].map((k, i) => `<span style="left:${18 + i * 28}%;top:${[30, 44, 26][i]}%;animation-delay:${i * .4}s">${night ? bugIco(["moth", "firefly", "rhino"][i]) : bugIco(k)}</span>`).join("")}<div class="bugGrass"></div></div>
-    <p class="bugWhere">🦋 꽃나비 숲 · ${mmss(forestUntil - Date.now())} 더 있을 수 있어요</p><p>${night ? "🌙 밤이라 밤에만 나오는 곤충이 있어요" : "☀️ 낮이라 나비·벌이 많아요"} · 이번 달 지금 만날 수 있는 곤충 <b>${now}종</b></p>
-    <p class="mnote">잠자리채로 톡! 눌러서 잡아요 · 한 번에 곤충 ${BUG_SPAWN}마리 · ⚡ 기운 ${BUG_EN} · 오늘 <b>${bugLeft()}번</b> 남음<br>희귀·전설은 도망갈 수도 있어요 · 처음 잡은 곤충은 🪙 보너스!</p>
+  const night = bugNight(), got = Object.keys(S.bugs || {}).length;
+  const can = Object.keys(BUGS).filter(k => bugOk(BUGS[k], night)), have = S.bugs || {}, left = bugLeft();
+  const pick = (night ? ["moth", "firefly", "rhino"] : ["cabbage", "bee", "lady"]);
+  openModal("🦋 곤충 채집", `<div class="bugIntro mFullPage">
+    <div class="fillMe bugScene bugField ${night ? "night" : ""}">${bfLayers(night)}
+      ${pick.map((k, i) => `<span class="bsBug${BUG_GROUND.has(BUGS[k].s) ? " gr" : ""}" style="left:${[16, 44, 70][i]}%;${BUG_GROUND.has(BUGS[k].s) ? "bottom:12%" : `top:${[18, 30, 14][i]}%`};animation-delay:${i * .45}s">${bugIco(k)}</span>`).join("")}
+      <span class="bsTag">🦋 꽃나비 숲 <b>${mmss(forestUntil - Date.now())}</b> 남음</span><span class="bsTag r">${night ? "🌙 밤" : "☀️ 낮"}</span>
+    </div>
+    <div class="bsStats"><span><small>오늘 채집</small><b>${left}번</b></span><span><small>한 번에</small><b>${BUG_SPAWN}마리</b></span><span><small>기운</small><b>⚡ ${BUG_EN}</b></span></div>
+    <div class="bsNow"><p>지금 만날 수 있는 곤충 <b>${can.length}종</b> <small>${night ? "밤에만 나오는 친구도 있어요" : "나비 · 벌이 많은 시간"}</small></p>
+      <div class="bsNowList">${can.map(k => `<span class="${have[k] ? "" : "no"} r-${({ "흔함": "c", "희귀": "r", "전설": "l" })[BUGS[k].r]}" title="${have[k] ? BUGS[k].n : "???"}">${bugIco(k)}</span>`).join("")}</div></div>
     <div class="bugCupLine">${bugCupKey() ? `🏆 곤충 채집 대회 중 · 내 점수 <b>${bugCupPt(bugCupKey())}점</b>` : "🏆 곤충 채집 대회는 평일(월~금)에 열려요"} <button class="ghost mini" id="bugCupBtn">대회 보기</button></div>
-    <div class="mrow"><button class="ghost" id="bugDex">📖 곤충 도감 ${got}/${Object.keys(BUGS).length}</button><button class="ghost" id="bugBagBtn">🫙 가방 ${Object.values(S.bugBag || {}).reduce((a, b) => a + b, 0)}</button>${gdBtn("bug")}<button class="go big" id="bugGo" ${bugLeft() && !S.sleeping ? "" : "disabled"}>${S.sleeping ? "💤 자는 중" : bugLeft() ? "🥅 채집하러 가기" : "오늘은 끝!"}</button></div></div>`);
+    <button class="go big bsGo" id="bugGo" ${left && !S.sleeping ? "" : "disabled"}>${S.sleeping ? "💤 자는 중" : left ? "🥅 채집하러 가기" : "오늘은 끝! 내일 또 와요"}</button>
+    <div class="bsSub"><button class="ghost" id="bugDex">📖 도감 ${got}/${Object.keys(BUGS).length}</button><button class="ghost" id="bugBagBtn">🫙 가방 ${Object.values(S.bugBag || {}).reduce((a, b) => a + b, 0)}</button>${gdBtn("bug")}</div>
+    <p class="mnote bsTip">톡! 눌러서 잡아요 · 희귀·전설은 도망갈 수도 있어요 · 처음 잡은 곤충은 🪙 보너스</p></div>`);
   $("bugDex").onclick = () => openBugDex(); $("bugBagBtn").onclick = () => openBugBag(); $("bugCupBtn").onclick = () => openBugCup();
   $("bugGo").onclick = bugStart;
   guideOnce("bug");
@@ -6930,13 +6942,16 @@ function bugStart() {
   if (S.energy < BUG_EN) { toast(`⚡ 기운이 부족해요 (${BUG_EN} 필요)`); return; }
   S.energy = clamp(S.energy - BUG_EN); S.bugD = { d: dayKey(), n: (S.bugD?.d === dayKey() ? S.bugD.n : 0) + 1 }; save();
   const night = bugNight(), caught = [];
-  openModal("🦋 곤충 채집", `<div class="bugTop"><span id="bugCnt">🦋 0 / ${BUG_SPAWN}</span><span id="bugMsg">곤충이 나타나면 톡!</span></div><div class="bugField ${night ? "night" : ""}" id="bugField"><div class="bugGrass"></div></div>`);
+  openModal("🦋 곤충 채집", `<div class="bugTop"><span id="bugCnt">🦋 0 / ${BUG_SPAWN}</span><span id="bugMsg">곤충이 나타나면 톡!</span></div><div class="bugField ${night ? "night" : ""}" id="bugField">${bfLayers(night)}<i class="bugLife"><b id="bugLifeB"></b></i></div>
+    <div class="bugTray" id="bugTray">${[...Array(BUG_SPAWN)].map((_, i) => `<span class="bt" data-bt="${i}"><em>${i + 1}</em></span>`).join("")}</div>
+    <p class="bugHint">${night ? "🌙 밤엔 반딧불이 · 나방 · 장수풍뎅이가 나와요" : "🌼 하늘엔 나비 · 벌 · 잠자리, 풀밭엔 달팽이 · 개미 · 무당벌레"}</p>`);
+  const slot = (i, cls, html) => { const e = document.querySelector(`#bugTray [data-bt="${i}"]`); if (e) { e.className = "bt " + cls; e.innerHTML = html; } };   // v56-24 잡은 곤충 칸
   const field = $("bugField"); let n = 0, alive = null, raf = 0, done = false;
   const fitField = () => { const f = $("bugField"), b = $("mBody"); if (!f || !b || innerWidth > 700) return;   // v56-20 폰: 숲이 남은 화면을 꽉 채우게
     f.style.height = ""; const cs = getComputedStyle(b), used = b.lastElementChild.getBoundingClientRect().bottom - b.getBoundingClientRect().top + parseFloat(cs.paddingBottom), room = b.clientHeight - (used - f.offsetHeight) - 4; f.style.height = Math.max(260, Math.min(820, room)) + "px"; };
   fitField(); setTimeout(fitField, 60);
   const W = () => field.clientWidth, H = () => field.clientHeight;
-  const bugZone = gr => gr ? [H() * .6 - 6, H() - 56] : [8, H() * .66 - 40];   // 풀밭은 60%부터 (숲 그림과 맞춤)
+  const bugZone = gr => gr ? [H() * .5 - 4, H() - 54] : [10, H() * .52 - 40];   // v56-24 풀밭은 50%부터 (숲 그림과 맞춤)
   const spawn = () => {
     if (done) return; if (n >= BUG_SPAWN) return finish();
     n++; const k = bugPick(), b = BUGS[k], el = document.createElement("button");
@@ -6945,16 +6960,16 @@ function bugStart() {
     // v56-21: 기어 다니는 곤충(달팽이·개미·풍뎅이…)은 풀밭에서만, 날아다니는 곤충만 하늘로
     const gr = BUG_GROUND.has(b.s), slow = b.s === "snail" ? .35 : b.s === "pill" ? .6 : 1, [y0, y1] = bugZone(gr);
     const m = { k, el, gr, slow, x: Math.random() * (W() - 50), y: y0 + Math.random() * Math.max(1, y1 - y0), vx: (Math.random() < .5 ? -1 : 1) * (gr ? .5 + Math.random() * .6 : .4 + Math.random()) * sp * slow, vy: gr ? 0 : (Math.random() - .5) * sp * 2, jy: 0, jv: 0, t0: Date.now(), life: b.r === "전설" ? 4200 : 5600 };
-    alive = m; $("bugCnt").textContent = `🦋 ${caught.length} / ${BUG_SPAWN}`;
+    alive = m; $("bugCnt").textContent = `🦋 ${caught.length} / ${BUG_SPAWN}`; slot(n - 1, "now", "<em>?</em>");
     el.onclick = ev => { ev.stopPropagation(); tryCatch(m); };
   };
-  const leave = (m, msg) => { m.el.classList.add("flee"); setTimeout(() => m.el.remove(), 500); alive = null; $("bugMsg").textContent = msg; setTimeout(spawn, 700); };
+  const leave = (m, msg) => { slot(n - 1, "miss", "<em>💨</em>"); m.el.classList.add("flee"); setTimeout(() => m.el.remove(), 500); alive = null; $("bugMsg").textContent = msg; setTimeout(spawn, 700); };
   const tryCatch = m => {
     if (alive !== m) return;
     const b = BUGS[m.k], net = document.createElement("i"); net.className = "bugNet"; net.style.left = m.x + "px"; net.style.top = m.y + "px"; field.appendChild(net); setTimeout(() => net.remove(), 600);
     feel("tap");
     if (Math.random() <= BUG_CATCH[b.r]) {
-      caught.push(m.k); m.el.classList.add("got"); alive = null; setTimeout(() => m.el.remove(), 600);
+      caught.push(m.k); slot(n - 1, "got r-" + ({ "흔함": "c", "희귀": "r", "전설": "l" })[b.r], bugIco(m.k)); m.el.classList.add("got"); alive = null; setTimeout(() => m.el.remove(), 600);
       $("bugMsg").textContent = `${b.r === "흔함" ? "잡았다!" : b.r === "희귀" ? "✨ 희귀한" : "🌈 전설의"} ${b.n}!`; feel(b.r === "흔함" ? "pop" : "fish");
       $("bugCnt").textContent = `🦋 ${caught.length} / ${BUG_SPAWN}`; setTimeout(spawn, 800);
     } else leave(m, `앗! ${b.n}(이)가 도망갔어요 💨`);
@@ -6977,6 +6992,7 @@ function bugStart() {
       if (m.x < 0 || m.x > W() - 48) { m.vx *= -1; m.x = Math.max(0, Math.min(W() - 48, m.x)); }
       if (m.y < y0 || m.y > y1) { m.vy *= -1; m.y = Math.max(y0, Math.min(y1, m.y)); }
       m.el.style.transform = `translate(${m.x}px,${m.y + m.jy}px) scaleX(${m.vx < 0 ? -1 : 1})`;
+      const lb = $("bugLifeB"); if (lb) lb.style.width = Math.max(0, 100 - (Date.now() - m.t0) / m.life * 100) + "%";
       if (Date.now() - m.t0 > m.life) leave(m, `${BUGS[m.k].n}(이)가 날아갔어요 🍃`);
     }
     raf = requestAnimationFrame(loop);
@@ -7476,7 +7492,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.22;
+const APP_BUILD = 56.24;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
