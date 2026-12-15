@@ -1420,6 +1420,16 @@ function openSettings() {
       <button class="tgl" id="setMotion" aria-pressed="${!!viewPref.motion}"><i></i></button></div>
     <div class="setRow"><div><b>🔍 진한 글씨 · 테두리</b><small>흐린 글씨를 진하게, 테두리를 또렷하게</small></div>
       <button class="tgl" id="setHc" aria-pressed="${!!viewPref.hc}"><i></i></button></div>
+    <h4 class="setH">🔊 소리 · 진동</h4>
+    <div class="setRow"><div><b>🔊 효과음</b><small>냠냠 · 코인 띵 · 레벨 업 빠밤 · 버스 빵빵 소리가 나요</small></div>
+      <button class="tgl" id="setSfx" aria-pressed="${!!viewPref.sfx}"><i></i></button></div>
+    <div class="setRow setVol${viewPref.sfx ? "" : " off"}"><div><b>🎚 소리 크기</b><small id="setVolN">${viewPref.vol}%</small></div>
+      <input type="range" id="setVol" min="0" max="100" step="5" value="${viewPref.vol}" ${viewPref.sfx ? "" : "disabled"} aria-label="소리 크기"></div>
+    <div class="setRow"><div><b>📳 진동</b><small>${navigator.vibrate ? "밥 주기 · 레벨 업 · 낚시할 때 드르륵 울려요" : "이 기기(브라우저)는 진동을 지원하지 않아요"}</small></div>
+      <button class="tgl" id="setVib" aria-pressed="${!!viewPref.vib}" ${navigator.vibrate ? "" : "disabled"}><i></i></button></div>
+    <div class="setRow${viewPref.vib && navigator.vibrate ? "" : " off"}"><div><b>💪 진동 세기</b></div>
+      <div class="seg" id="setVibS">${VIB_S.map(([k, n]) => `<button data-v="${k}" aria-pressed="${viewPref.vibS === k}" ${viewPref.vib && navigator.vibrate ? "" : "disabled"}>${n}</button>`).join("")}</div></div>
+    <h4 class="setH">⚙️ 기타</h4>
     <div class="setRow"><div><b>📶 저데이터 모드</b><small>랭킹은 5분마다 새로고침 · 광장·도시·낚시터는 들어가 있는 동안만 실시간</small></div>
       <button class="tgl" id="setLow" aria-pressed="${lowData}"><i></i></button></div>
     <div class="setRow"><div><b>📅 출석 달력 자동으로 열기</b><small>날짜가 바뀌고 처음 들어오면 달력이 떠</small></div>
@@ -1442,6 +1452,12 @@ function openSettings() {
   $("setFs").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; viewPref.fs = b.dataset.v; applyView(); openSettings(); };
   $("setMotion").onclick = () => { viewPref.motion = !viewPref.motion; applyView(); openSettings(); };
   $("setHc").onclick = () => { viewPref.hc = !viewPref.hc; applyView(); openSettings(); };
+  const keepScroll = fn => () => { const b = $("mBody"), y = b?.scrollTop || 0; fn(); requestAnimationFrame(() => { if ($("mBody")) $("mBody").scrollTop = y; }); };
+  $("setSfx").onclick = keepScroll(() => { viewPref.sfx = !viewPref.sfx; applyView(); openSettings(); if (viewPref.sfx) { actxGet(); sfx("coin"); } });
+  $("setVol").oninput = e => { viewPref.vol = +e.target.value; $("setVolN").textContent = viewPref.vol + "%"; };
+  $("setVol").onchange = () => { applyView(); sfx("coin"); };
+  $("setVib").onclick = keepScroll(() => { viewPref.vib = !viewPref.vib; applyView(); openSettings(); haptic("pop"); });
+    $("setVibS").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const y = $("mBody").scrollTop; viewPref.vibS = b.dataset.v; applyView(); openSettings(); $("mBody").scrollTop = y; haptic("lvup"); });
   if ($("setHelp")) $("setHelp").onclick = () => openHelp();
   if ($("setRoom")) $("setRoom").onclick = e => { const b = e.target.closest("[data-v]"); if (!b || !S) return; S.roomOpen = b.dataset.v; save(true); toast(S.roomOpen === "friends" ? "🔒 이제 친구만 놀러 올 수 있어요" : "🏠 누구나 놀러 올 수 있어요"); openSettings(); };
   $("setNotif").onclick = async () => { await toggleNotif(); if (!$("modal").hidden && $("setNotif")) openSettings(); };
@@ -1711,6 +1727,7 @@ function gain(x) {
   const before = lvl(S.exp).l; S.exp += x; const after = lvl(S.exp).l;
   if (after > before) grantLvRewards();
   if (after > before) setTimeout(() => lvUpFx(after), 300);       // v50
+  if (before < 10 && after >= 10) setTimeout(() => askReview(), 4500);   // v51 ⭐
   if (after > before) {
     addSeeds(after * 5, "lvup"); addLog(`레벨 업! Lv.${after} 🎉`);
     const nd = DECOS.find(d => d.lv === after);
@@ -3583,6 +3600,8 @@ function drawRank() {
    ========================================================= */
 function startGame() {
   if (started) return; started = true;
+  { const ps = S.seen || 0, born = acctBorn(S); backGap = ps && Date.now() - born > 3 * 864e5 ? Math.floor((Date.now() - ps) / 864e5) : 0; if (backGap >= 3) setTimeout(backCheck, 2500);
+    if (lvl(S.exp).l >= 10 && !S.rvAsk && ((S.rvLater === 1 && S.rvLaterD !== dayKey()) || (S.rvLater == null && S.rvAsk == null && STORE_URL))) setTimeout(() => askReview(), 9000); }   // v51 💝 ⭐
   $("adopt").hidden = true; $("game").hidden = false; $("rank").hidden = false; $("askFoot").hidden = false;
   $("seeds").hidden = false; $("dayChip").hidden = false; if ($("coinChip")) $("coinChip").hidden = false;
   coinMigrate(); tutInit(); try { initTabBar(); } catch (e) { console.error(e); }
@@ -4738,6 +4757,11 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v51", items: [
+    "🔊 효과음(냠냠 · 코인 띵 · 레벨 업 · 선물 · 낚시 · 버스)과 📳 진동이 생겼어요 — ⚙️ 설정에서 켜고 끄거나 소리 크기 · 진동 세기를 바꿀 수 있어요",
+    "💝 3일 넘게 못 오셨다면 '보고 싶었어요!' 복귀 선물을 드려요 · ⭐ Lv.10이 되면 별점을 부탁드려요",
+    "📱 노치 · 펀치홀 화면에서도 위쪽이 가려지지 않아요",
+  ] },
   { v: "v50", items: [
     "🍽 밥 먹을 때 볼 빵빵 오물오물 · 🐾 걸을 때 콩콩 발걸음 · 💤 심심하면 하품/기지개/세수/빙글/점프 혼잣놀이",
     "🎉 레벨 업 축하 화면 · 🎁 선물 상자 열기 · 🛋 가구 놓으면 뿅! · 🐟 물고기 낚으면 펄쩍",
@@ -4973,7 +4997,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v50";
+const APP_VERSION = "v51";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5034,7 +5058,7 @@ const petEmo = k => ({ frog: "🐸", hedgehog: "🦔", sugar: "🐿️", guinea:
 let devTab = "ops";
 const DEV_OPS = [["dash", "📊", "대시보드 · 백업 복원"], ["gift", "📬", "선물 · 복원 보내기"], ["giftlog", "📜", "보낸 기록"], ["asks", "🙋", "문의 게시판"], ["reports", "🚨", "신고 관리"],
   ["events", "🎉", "이벤트"], ["contest", "🎨", "콘테스트"], ["notice", "📢", "실시간 공지"], ["maint", "🛠", "서버 점검"], ["ghostlog", "👻", "그림자 기록"], ["pubfill", "🌍", "공개 요약 채우기"], ["polls", "🗳", "투표 관리"]];
-const DEV_PREV = [["coinask", "🪙", "코인 바꾸기 팝업"], ["tutprev", "🐣", "새내기 7일 미션"], ["chlog", "🆕", "업데이트 소식"], ["prologue", "🎬", "프롤로그"], ["update", "🔄", "새 버전 알림"]];
+const DEV_PREV = [["coinask", "🪙", "코인 바꾸기 팝업"], ["tutprev", "🐣", "새내기 7일 미션"], ["chlog", "🆕", "업데이트 소식"], ["prologue", "🎬", "프롤로그"], ["update", "🔄", "새 버전 알림"], ["review", "⭐", "리뷰 요청"], ["back", "💝", "복귀 보상"], ["force", "📲", "강제 업데이트"]];
 function openDev() {
   if (!S) { toast("먼저 입양부터 해줘"); return; }
   const tile = ([k, i, n]) => `<button data-t="${k}" class="devTile"><span>${i}</span>${n}</button>`;
@@ -5085,6 +5109,9 @@ function openDev() {
     if (t === "adopt2") S.adopt2Ticket = true;
     if (t === "nopet2") delete S.pet2;
     if (t === "chlog") { closeModal(); openChangelog(); return; }
+    if (t === "review") { askReview(true); return; }
+    if (t === "force") { closeModal(); paintForceUpd(true); return; }
+    if (t === "back") { closeModal(); openModal("💝 보고 싶었어! (미리보기)", `<p class="mnote" style="color:#c0503f">👀 미리보기 · 3일 이상 안 들어온 친구가 오면 이렇게 떠 (3~6일: 🪙30 🌻50 ⚡50 · 7일 이상: 🪙60 🌻100 ⚡100)</p><div class="backBox"><span class="backPet">${sprA(S.breed, false, S.acc)}<i>💗</i></span><p><b>${esc(S.name)}</b>(이)가 <b>5일</b> 동안 기다렸어요!<br>다시 와 주셔서 고마워요 🥹</p><ul class="backRw"><li>🪙 30</li><li>🌻 50</li><li>⚡ 기운 +50</li></ul></div>`); return; }
     if (t === "gift") { openGiftSend(); return; }
     if (t === "giftlog") { openGiftLog(); return; }
     if (t === "coinask") { coinAskModal(true); return; }
@@ -6434,6 +6461,139 @@ function initTabBar() {
 }
 
 /* =========================================================
+   v51 🔊 효과음 · 📳 진동 · 💝 복귀 보상 · ⭐ 리뷰 요청 · 📲 업데이트 강제 안내
+   ========================================================= */
+// 🔊 효과음: 파일 없이 WebAudio 로 만든 8비트 소리 (설정에서 켜기/끄기 · 크기)
+let actx = null;
+const audioOK = () => viewPref.sfx && viewPref.vol > 0;
+function actxGet() {
+  if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { actx = new C(); } catch (e) { return null; } }
+  if (actx.state === "suspended") actx.resume().catch(() => { });
+  return actx;
+}
+document.addEventListener("pointerdown", () => { if (audioOK()) actxGet(); }, { once: true, capture: true });
+function tone(c, t0, f, d, type = "square", v = .5, f2) {
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + d);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + .01); g.gain.exponentialRampToValueAtTime(.001, t0 + d);
+  o.connect(g); g.connect(sfxOut(c)); o.start(t0); o.stop(t0 + d + .02);
+}
+function noise(c, t0, d, v = .3, hp = 800) {
+  const b = c.createBuffer(1, Math.ceil(c.sampleRate * d), c.sampleRate), a = b.getChannelData(0);
+  for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / a.length);
+  const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  n.buffer = b; f.type = "highpass"; f.frequency.value = hp; g.gain.value = v;
+  n.connect(f); f.connect(g); g.connect(sfxOut(c)); n.start(t0);
+}
+let sfxMaster = null;
+function sfxOut(c) { if (!sfxMaster) { sfxMaster = c.createGain(); sfxMaster.connect(c.destination); } sfxMaster.gain.value = (viewPref.vol / 100) ** 1.6 * .35; return sfxMaster; }
+const SFX = {
+  eat: (c, t) => { tone(c, t, 520, .07, "square", .35); tone(c, t + .12, 600, .07, "square", .35); tone(c, t + .24, 540, .08, "square", .3); },
+  coin: (c, t) => { tone(c, t, 988, .08, "square", .3); tone(c, t + .07, 1319, .22, "square", .3); },
+  seed: (c, t) => { tone(c, t, 660, .06, "triangle", .45, 880); },
+  lvup: (c, t) => { [523, 659, 784, 1047].forEach((f, i) => tone(c, t + i * .09, f, .14, "square", .3)); tone(c, t + .38, 1047, .35, "triangle", .4); },
+  gift: (c, t) => { noise(c, t, .12, .15, 2000); [784, 988, 1175, 1568].forEach((f, i) => tone(c, t + .5 + i * .06, f, .16, "triangle", .35)); },
+  pop: (c, t) => { tone(c, t, 300, .12, "sine", .6, 900); },
+  fish: (c, t) => { noise(c, t, .25, .25, 600); tone(c, t + .05, 400, .25, "triangle", .35, 1200); },
+  bus: (c, t) => { tone(c, t, 392, .14, "square", .25); tone(c, t, 494, .14, "square", .2); tone(c, t + .2, 392, .22, "square", .25); tone(c, t + .2, 494, .22, "square", .2); },
+  back: (c, t) => { [659, 784, 1047, 1319].forEach((f, i) => tone(c, t + i * .11, f, .18, "triangle", .4)); },
+  tap: (c, t) => { tone(c, t, 880, .04, "square", .2); },
+};
+let sfxLast = {};
+function sfx(k) {
+  if (!audioOK() || !SFX[k] || document.visibilityState !== "visible") return;
+  if (sfxLast[k] && Date.now() - sfxLast[k] < 120) return; sfxLast[k] = Date.now();
+  const c = actxGet(); if (!c) return;
+  try { SFX[k](c, c.currentTime + .01); } catch (e) { }
+}
+// 📳 진동 (안드로이드 · 아이폰 사파리는 지원 안 해서 조용히 넘어가)
+const VIB_S = [["s", "약하게"], ["m", "보통"], ["l", "세게"]];
+const VIB = { tap: [10], eat: [12, 40, 12], coin: [15], lvup: [30, 50, 30, 50, 60], gift: [20, 60, 40], pop: [18], fish: [40, 30, 20] };
+function haptic(k) {
+  if (!viewPref.vib || !navigator.vibrate || !VIB[k]) return;
+  const m = { s: .5, m: 1, l: 1.8 }[viewPref.vibS] || 1;
+  try { navigator.vibrate(VIB[k].map((x, i) => i % 2 ? x : Math.round(x * m))); } catch (e) { }
+}
+const feel = k => { sfx(k); haptic(k); };
+
+// 💝 복귀 보상: 3일 이상 안 들어왔다가 오면 "보고 싶었어!" (같은 날 한 번)
+let backGap = 0;
+function backCheck() {
+  if (!S || backGap < 3 || S.backD === dayKey() || maintLock) return;
+  if (!$("modal").hidden || plazaOn || cityOn || editing) { setTimeout(backCheck, 4000); return; }
+  const big = backGap >= 7, rw = big ? { coins: 60, seeds: 100, energy: 100 } : { coins: 30, seeds: 50, energy: 50 };
+  S.backD = dayKey();
+  openModal("💝 보고 싶었어요!", `<div class="backBox"><span class="backPet">${sprA(S.breed, false, S.acc)}<i>💗</i></span>
+    <p><b>${esc(S.name)}</b>(이)가 <b>${backGap}일</b> 동안 기다렸어요!<br>다시 와 주셔서 고마워요 🥹</p>
+    <ul class="backRw"><li>🪙 ${rw.coins}</li><li>🌻 ${rw.seeds}</li><li>⚡ 기운 +${rw.energy}</li></ul></div>
+    <div class="mrow"><button class="go big" id="backGo">🎁 선물 받기</button></div>`);
+  $("backGo").onclick = () => { closeModal(); applyGift(rw, "back"); addLog(`💝 ${backGap}일 만에 돌아왔어요! 복귀 선물을 받았어요`); backGap = 0; render(); save(true); };
+}
+// ⭐ 리뷰 요청: Lv.10 이 되면 딱 한 번 (스토어 주소는 출시 후 STORE_URL 에 넣기)
+const STORE_URL = "";   // 예) "https://play.google.com/store/apps/details?id=..."
+function askReview(preview) {
+  if (!preview && (!S || S.rvAsk)) return;
+  if (!preview && (!$("modal").hidden || plazaOn || cityOn || editing)) { setTimeout(() => askReview(), 5000); return; }
+  if (!preview) { S.rvAsk = Date.now(); save(); }
+  openModal("⭐ 햄찌 키우기 재밌나요?", `${preview ? `<p class="mnote" style="color:#c0503f">👀 운영자 미리보기 · 눌러도 아무것도 안 바뀌어</p>` : ""}
+    <div class="rvBox"><span class="rvPet">${sprA(S.breed, false, S.acc)}</span><p>Lv.10 달성을 축하해요! 🎉<br>햄찌 키우기가 마음에 드셨다면 별점을 남겨 주시겠어요?</p>
+    <div class="rvStars">${[1, 2, 3, 4, 5].map(n => `<button data-rv="${n}" aria-label="${n}점">★</button>`).join("")}</div></div>
+    <div class="mrow"><button class="ghost" id="rvLater">나중에</button></div>`);
+  const stars = [...$("mBody").querySelectorAll("[data-rv]")];
+  stars.forEach(b => {
+    b.onmouseenter = () => stars.forEach(x => x.classList.toggle("on", +x.dataset.rv <= +b.dataset.rv));
+    b.onclick = () => {
+      const n = +b.dataset.rv; stars.forEach(x => x.classList.toggle("on", +x.dataset.rv <= n)); feel("tap");
+      if (!preview && S) { S.rvStar = n; save(); }
+      setTimeout(() => {
+        if (n >= 4) {
+          if (STORE_URL && !preview) { window.open(STORE_URL, "_blank", "noopener"); closeModal(); toast("💗 고마워요! 스토어에 한 줄 남겨 주시면 큰 힘이 돼요"); }
+          else { closeModal(); toast("💗 고마워요! 앱이 스토어에 나오면 거기서도 부탁드려요"); }
+        } else {
+          openModal("🙏 아쉬운 점을 알려 주시겠어요?", `<p class="mnote">어떤 점이 불편하셨는지 알려 주시면 꼭 고쳐 볼게요!</p>
+            <div class="mrow"><button class="ghost" id="rvNo">괜찮아요</button><button class="go" id="rvAsk">🙋 의견 보내기</button></div>`);
+          $("rvNo").onclick = closeModal; $("rvAsk").onclick = () => { closeModal(); if (!preview) openAsk(); };
+        }
+      }, 350);
+    };
+  });
+  $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
+}
+// 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
+const APP_BUILD = 51.2;
+let minVer = 0, verUnsub = null;
+function listenVer() {
+  if (verUnsub) return;
+  verUnsub = onSnapshot(doc(db, "notice", "ver"), snap => { const d = snap.exists?.() ? snap.data() : null; minVer = d?.on ? +d.minV || 0 : 0; paintForceUpd(); }, () => { });
+}
+async function hardReload() {
+  try { if (S) await flush(); } catch (e) { }
+  try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { }
+  try { const rs = await navigator.serviceWorker?.getRegistrations(); await Promise.all((rs || []).map(r => r.update().catch(() => { }))); } catch (e) { }
+  location.replace(location.pathname + "?r=" + Date.now());
+}
+function forceUpdHTML(preview) {
+  return `<div class="fuBox"><span class="fuPet">${sprA(S?.breed || "golden", false, S?.acc)}</span><h2>📲 새 버전이 나왔어요!</h2>
+    <p>지금 버전(${APP_VERSION})으로는 더 이상 이용할 수 없어요 🥲<br>아래 버튼을 누르면 최신 버전으로 바뀌어요. 기록은 그대로 남아 있어요!</p>
+    <button class="go big" id="fuGo">🔄 최신 버전으로 업데이트</button>${preview ? `<button class="ghost" id="fuX">미리보기 닫기</button>` : ""}
+    <small>계속 이 화면이 보이면 앱(브라우저)을 완전히 껐다가 다시 켜 주세요</small></div>`;
+}
+function paintForceUpd(preview) {
+  let el = $("forceUpd");
+  const need = preview || (minVer > APP_BUILD && !isDev());
+  if (!need) { el?.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.id = "forceUpd"; document.body.appendChild(el); }
+  el.innerHTML = forceUpdHTML(preview);
+  $("fuGo").onclick = () => preview ? toast("👀 미리보기라 새로고침 안 해") : hardReload();
+  if ($("fuX")) $("fuX").onclick = () => el.remove();
+}
+setTimeout(listenVer, 0);
+async function setMinVer(v) {
+  try { await setDoc(doc(db, "notice", "ver"), { text: "minVer", kind: "update", on: v > 0, minV: v, t: Date.now() }); toast(v > 0 ? `📲 v${v} 미만은 업데이트하라고 막을게` : "📲 강제 업데이트 껐어"); }
+  catch (e) { console.error(e); toast("실패… Firestore 규칙을 확인해줘"); }
+}
+
+/* =========================================================
    v50 ✨ 애니메이션 모음: 밥 먹기 · 걷기 2프레임(발) · 혼잣놀이 · 레벨 업 · 선물 상자 · 가구 뿅 · 물고기 점프 ·
    코인/씨앗 날아가기 · 도시 버스 · 로딩 · 빈 화면 일러스트  (설정 🐢 움직임 줄이기면 대부분 건너뜀)
    ========================================================= */
@@ -6443,7 +6603,7 @@ function eatFx() {
   const h = $("ham"); if (!h || S?.sleeping) return;
   if (!h.querySelector(".cheeks")) h.insertAdjacentHTML("beforeend", `<span class="cheeks"><i></i><i></i></span>`);
   h.classList.remove("eating"); void h.offsetWidth; h.classList.add("eating");
-  clearTimeout(eatFx.t); eatFx.t = setTimeout(() => h.classList.remove("eating"), 1900);
+  clearTimeout(eatFx.t); eatFx.t = setTimeout(() => h.classList.remove("eating"), 1900); feel("eat");
 }
 // 🐾 걷기 발 (2프레임)
 function ensureFeet() { const h = $("ham"); if (h && !h.querySelector(".feet")) h.insertAdjacentHTML("beforeend", `<span class="feet"><i></i><i></i></span>`); }
@@ -6461,7 +6621,7 @@ function lvUpFx(L) {
   const o = document.createElement("div"); o.className = "lvFx";
   const conf = calm() ? "" : Array.from({ length: 28 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${["#ff7f6b", "#ffd04a", "#4fbfa4", "#7cc6f0", "#c9a6f0", "#ff9fb2"][i % 6]};animation-delay:${Math.random() * .4}s;animation-duration:${1.4 + Math.random()}s;transform:rotate(${Math.random() * 360}deg)"></i>`).join("");
   o.innerHTML = `<div class="lvConf">${conf}</div><div class="lvBox"><span class="lvPet">${sprA(S.breed, false, S.acc)}</span><b>LEVEL UP!</b><em>Lv.${L}</em></div>`;
-  o.onclick = () => o.remove(); document.body.appendChild(o);
+  o.onclick = () => o.remove(); document.body.appendChild(o); feel("lvup");
   setTimeout(() => o.classList.add("out"), 2300); setTimeout(() => o.remove(), 2800);
 }
 // 🎁 선물 상자 열기 (한꺼번에 여러 개 받으면 하나로 합침)
@@ -6473,7 +6633,7 @@ function giftFx(lines) {
     const ls = [...new Set(giftQ)].slice(0, 6); giftQ = [];
     const o = document.createElement("div"); o.className = "gfFx" + (calm() ? " calm" : "");
     o.innerHTML = `<div class="gfBox"><span class="gfLid"></span><span class="gfBody"></span><span class="gfRib"></span></div><div class="gfOut">${ls.map((l, i) => `<p style="animation-delay:${.9 + i * .12}s">${esc(l)}</p>`).join("")}</div><small>눌러서 닫기</small>`;
-    o.onclick = () => o.remove(); document.body.appendChild(o);
+    o.onclick = () => o.remove(); document.body.appendChild(o); feel("gift");
     setTimeout(() => o.classList.add("out"), 3400); setTimeout(() => o.remove(), 3900);
   }, 250);
 }
@@ -6489,18 +6649,19 @@ function flyFx(kind, n) {
   el.className = "gainPop " + kind; el.innerHTML = `<span>+${n.toLocaleString()} </span>${kind === "coin" ? "🪙" : "🌻"}`;
   el.style.left = (r.left + r.width / 2) + "px"; el.style.top = (r.bottom + 4) + "px";
   document.body.appendChild(el); gainPop[kind] = { el, n, t: Date.now() };
-  tgt.classList.remove("bump"); void tgt.offsetWidth; tgt.classList.add("bump");
+  tgt.classList.remove("bump"); void tgt.offsetWidth; tgt.classList.add("bump"); feel(kind === "coin" ? "coin" : "seed");
   setTimeout(() => el.remove(), calm() ? 1200 : 2000);
 }
 // 🛋 가구 뿅
 let decoReady = false;
-function decoPop(el) { if (!decoReady || calm()) return; el.classList.add("decoPop"); el.insertAdjacentHTML("beforeend", `<span class="dust"><i></i><i></i><i></i><i></i></span>`); setTimeout(() => { el.classList.remove("decoPop"); el.querySelector(".dust")?.remove(); }, 900); }
+function decoPop(el) { if (!decoReady) return; feel("pop"); if (calm()) return; el.classList.add("decoPop"); el.insertAdjacentHTML("beforeend", `<span class="dust"><i></i><i></i><i></i><i></i></span>`); setTimeout(() => { el.classList.remove("decoPop"); el.querySelector(".dust")?.remove(); }, 900); }
 // 🚌 도시 갈 때 버스
 const BUS_SVG = () => art(40, 22, ({ R, E }) => {
   R(1, 3, 38, 16, "y"); R(1, 3, 38, 5, "Y"); for (const x of [5, 13, 21, 29]) R(x, 7, x + 5, 11, "w"); R(34, 7, 37, 14, "w");
   R(1, 13, 38, 14, "o"); E(9, 18, 3.4, 3.4, "k"); E(31, 18, 3.4, 3.4, "k"); E(9, 18, 1.4, 1.4, "s"); E(31, 18, 1.4, 1.4, "s"); R(38, 12, 39, 13, "h");
 }, { y: "#ffcf3f", Y: "#ffe27a", w: "#bfe8ff", o: "#ef9f5c", k: "#3a2a30", s: "#c9ccd4", h: "#fff2a8" });
 function busFx(go) {
+  sfx("bus");
   if (calm()) return go();
   const o = document.createElement("div"); o.className = "busFx";
   o.innerHTML = `<div class="busRoad"></div><div class="busCar">${BUS_SVG()}<span class="busPet">${sprA(S.breed, false, S.acc)}</span></div><b class="busTxt">🏙 도시로 출발!</b>`;
@@ -6689,7 +6850,7 @@ async function openPollAdmin() {
 
 // 👓 보기 설정 (이 기기에만): 글자 크기 · 움직임 줄이기 · 진한 글씨·테두리
 const VIEW_FS = [["s", "작게"], ["m", "보통"], ["l", "크게"], ["xl", "아주 크게"]];
-let viewPref = { fs: "m", motion: false, hc: false };
+let viewPref = { fs: "m", motion: false, hc: false, sfx: true, vol: 60, vib: true, vibS: "m" };   // v51 소리·진동
 try { viewPref = { ...viewPref, ...JSON.parse(localStorage.getItem("viewPref") || "{}") }; } catch (e) { }
 function applyView() {
   const h = document.documentElement;
@@ -7040,7 +7201,7 @@ function openFishing(tab = "fish") {
     addLog(`🎣 ${f.n}${f.r === "꽝" ? "…를 건졌다" : "를 낚았다!"} 🌻+${fs}`);
     render(); save(true); drawRank();
     $("fiBob").hidden = true; $("fiLine").hidden = true; $("fiBob").classList.remove("bite");
-    const g = $("fiGot"); g.hidden = false; g.className = "fiGot r-" + ({ "흔함": "c", "꽝": "j", "희귀": "r", "전설": "l" })[f.r] + (calm() ? "" : " leap");
+    const g = $("fiGot"); g.hidden = false; g.className = "fiGot r-" + ({ "흔함": "c", "꽝": "j", "희귀": "r", "전설": "l" })[f.r] + (calm() ? "" : " leap"); feel("fish");
     g.innerHTML = `<span>${fishArt(f)}</span><b>${f.n}</b><small>${f.r} · 팔면 🪙${fishCoin(f)}</small>`;
     msg(`${f.r === "꽝" ? `🗑 꽝… ${f.n}` : f.r === "전설" ? `🌟 전설의 ${f.n}!!!` : f.r === "희귀" ? `✨ ${f.n}! 대박` : `🐟 ${f.n} 낚았다!`} 🌻+${fs}${extra}`);
     btn.textContent = "🎣 다시 던지기";
@@ -7259,7 +7420,13 @@ function openMaintAdmin() {
     <p class="mnote">지금: <b>${maintNow ? `🛠 점검 중 · ${mtSince(maintNow.t)}` : "✅ 정상"}</b></p>
     <textarea id="mtText" maxlength="120" rows="2" class="ntText" placeholder="예) v31 업데이트 중! 5분이면 끝나요 🙏">${esc(maintNow?.text || "")}</textarea>
     <div class="mrow"><button class="go" id="mtOn">🛠 점검 시작</button><button class="ghost" id="mtOff" ${maintNow ? "" : "disabled"}>✅ 점검 끝내기</button></div>
-    <p class="mnote">💡 순서: 점검 시작 → git push → Vercel 배포 끝나면 → 점검 끝내기</p>`);
+    <p class="mnote">💡 순서: 점검 시작 → git push → Vercel 배포 끝나면 → 점검 끝내기</p>
+    <h4 class="setH">📲 강제 업데이트</h4>
+    <p class="mnote">이 버전보다 옛날 버전을 쓰는 친구는 화면이 막히고 "업데이트" 버튼만 보여 (운영자는 안 막힘). 지금 내 버전: <b>${APP_BUILD}</b> · 설정된 최소: <b>${minVer || "없음"}</b></p>
+    <div class="mrow"><input id="mvIn" type="number" step="0.1" min="0" value="${minVer || APP_BUILD}" style="width:100px"><button class="go" id="mvSet">설정</button><button class="ghost" id="mvOff" ${minVer ? "" : "disabled"}>끄기</button></div>
+    <p class="mnote">💡 꼭 새 버전을 <b>배포한 다음</b>에 설정해 줘 (안 그러면 다들 업데이트할 게 없는데 막혀)</p>`);
+  $("mvSet").onclick = () => { const v = +$("mvIn").value; if (!(v > 0)) return toast("숫자를 넣어줘 (예: 51.1)"); if (v > APP_BUILD && !confirm(`지금 내 버전(${APP_BUILD})보다 높아! 정말 ${v} 로 설정할까?`)) return; setMinVer(v).then(() => openMaintAdmin()); };
+  $("mvOff").onclick = () => setMinVer(0).then(() => openMaintAdmin());
   $("mtOn").onclick = () => setMaint(true, $("mtText").value.trim());
   $("mtOff").onclick = () => setMaint(false);
 }

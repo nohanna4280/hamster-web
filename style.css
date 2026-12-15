@@ -2317,3 +2317,32 @@ html.lessMotion .bootLoad *{animation:none!important}
 .gainPop.seed{color:#5f8a2e;background:#f3ffe6;border-color:#bfe39a}
 .gainPop .cn{width:14px;height:14px;vertical-align:-2px}
 @keyframes gainUp{0%{opacity:0;transform:translate(-50%,8px) scale(.85)}15%{opacity:1;transform:translate(-50%,0) scale(1)}70%{opacity:1;transform:translate(-50%,-4px)}100%{opacity:0;transform:translate(-50%,-14px)}}
+
+/* ===== v51 ===== */
+/* 📱 노치·펀치홀 여백 (viewport-fit=cover) */
+body{padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+#plaza,#city,#prologue,#maintScreen,#forceUpd{padding-top:env(safe-area-inset-top)}
+#modal{padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+#noticeBar{padding-top:calc(7px + env(safe-area-inset-top))}
+#maintBar{top:calc(var(--ntH,0px) + 8px + env(safe-area-inset-top))}
+.bootLoad,.busFx,.lvFx,.gfFx{padding-top:env(safe-area-inset-top)}
+/* 🔊 설정: 소리 크기 슬라이더 */
+.setRow input[type=range]{width:min(150px,38vw);accent-color:#ff7f6b}
+.setRow.off{opacity:.5}
+/* 💝 복귀 */
+.backBox,.rvBox{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.backPet{position:relative;width:96px;animation:hopA .5s .3s 2}.backPet svg,.rvPet svg,.fuPet svg{width:100%;display:block}
+.backPet i{position:absolute;right:-10px;top:-4px;font-style:normal;font-size:22px;animation:eaDrop 1.6s ease-in infinite reverse}
+.backBox p,.rvBox p{margin:0;line-height:1.5}
+.backRw{display:flex;gap:6px;list-style:none;padding:0;margin:4px 0 0;flex-wrap:wrap;justify-content:center}
+.backRw li{background:#fff4d6;border:2px solid #ffd76a;border-radius:999px;padding:3px 12px;font-weight:800;color:#8a5a10}
+/* ⭐ 리뷰 */
+.rvPet{width:80px}
+.rvStars{display:flex;gap:4px}
+.rvStars button{font-size:34px;line-height:1;background:none;border:0;padding:2px;min-height:0;color:#e3d6cc;cursor:pointer;transition:transform .15s,color .15s}
+.rvStars button.on{color:#ffc93a;transform:scale(1.12)}
+/* 📲 강제 업데이트 */
+#forceUpd{position:fixed;inset:0;z-index:99990;background:rgb(42 29 36/.94);display:grid;place-items:center;padding:20px}
+.fuBox{background:var(--bg,#fff6ec);border-radius:22px;padding:22px 20px;max-width:340px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.fuBox h2{margin:0;font-family:var(--fT)}.fuBox p{margin:0;font-size:14px;line-height:1.55}.fuBox small{color:#8a7a70;font-size:11.5px}
+.fuPet{width:84px;animation:bob 1.2s ease-in-out infinite}
