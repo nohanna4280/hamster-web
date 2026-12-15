@@ -2,6 +2,12 @@
 
 친구들이랑 랭킹으로 겨루는 픽셀 작은 동물 키우기 (HTML/CSS/JS + Firebase, Vercel 배포)
 
+## v55-2
+- 🦋 곤충 채집 · 곤충 도감 (BUGS 18종 · 낮/밤 · 계절 · 흔함/희귀/전설 · 하루 5번 · 기운 10 · 새 곤충 🪙 보너스 · 6/12/18종 보상 · 박물관/메뉴/도구 버튼 · 시즌패스 별 bug)
+- 💰 코인·씨앗 내역 (S.cst 코인 기록 추가 · addCoins(n, src) 출처 태그 · 🌻/🪙 칩 누르면 열림 · 오늘/7일/14일 그래프)
+- 😊 표정 시스템 시안: MOODS · faceRects(k, mood) · sprM(k, mood, acc) (아직 화면에 연결 안 함)
+- 업데이트 소식에는 운영자/개발자 전용 변경은 적지 않기 (사용자에게 보이는 것만) · APP_VERSION "v55-2"
+
 ## v55-1 📱 Capacitor 앱 껍데기 (B안)
 - android-app/ : capacitor.config.json (com.nohanna.hamzzi · server.url hamzzi-pet.web.app) · www/ 오프라인 안내 · ANDROID.md 빌드 가이드
 - app.js: IS_NATIVE · capPlugin() · 네이티브 구글 로그인(@capacitor-firebase/authentication → signInWithCredential) · 로그아웃 시 네이티브도 signOut · 앱에선 웹 알림 대신 "다음 업데이트" 안내
