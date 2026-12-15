@@ -2591,3 +2591,7 @@ html.lessMotion #modal .mbox{animation:none}
 .updBox{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
 .updPet{width:84px;animation:bob 1.4s ease-in-out infinite}.updPet svg{width:100%;display:block}
 .updBox p{margin:0;line-height:1.55}
+/* v56-8: 같은 창을 다시 그릴 때는 등장 애니메이션 없이 */
+#modal.mStay .mbox{animation:none!important}
+/* v56-9: 작은 팝업은 내용 높이만큼 (점검 띠가 켜져 있을 때 전체 높이로 늘어나던 것) */
+@media(max-width:700px){#modal.mSmall .mbox{height:auto!important}body.hasMtDev #modal.mSmall{padding-top:calc(var(--mtH,0px) + 16px)!important}}

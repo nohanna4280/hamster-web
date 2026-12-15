@@ -3096,11 +3096,12 @@ let lastFocus = null;
 function sizeModal() {
   const m = $("modal"); if (!m || m.hidden) return;
   if (innerWidth > 700) { m.classList.remove("mSmall"); return; }
-  m.classList.remove("mSmall");
+  // v56-8: 클래스를 뗐다 붙이면 등장 애니메이션이 두 번 돌아서 → 떼지 않고 내용 높이만 재서 정하기
   const b = $("mBody"), last = b.lastElementChild;
   const contentH = last ? last.getBoundingClientRect().bottom - b.getBoundingClientRect().top + b.scrollTop + 24 : 0;
   const need = (m.querySelector(".mhead")?.offsetHeight || 60) + contentH;
-  m.classList.toggle("mSmall", need < innerHeight * .58 && !$("fiPond") && !$("bugField") && !$("tabsPick"));
+  const small = need < innerHeight * .58 && !$("fiPond") && !$("bugField");
+  if (small !== m.classList.contains("mSmall")) m.classList.toggle("mSmall", small);
 }
 addEventListener("resize", () => sizeModal());
 function openModal(title, html) {
@@ -3108,6 +3109,7 @@ function openModal(title, html) {
   if ($("modal").hidden) lastFocus = document.activeElement;
   const fresh = $("modal").hidden || $("mTitle").textContent !== title;   // v43: 새로 연 창은 맨 위부터 (같은 창 다시 그릴 땐 그대로)
   $("mTitle").textContent = title; $("mBody").innerHTML = html;
+  $("modal").classList.toggle("mStay", !$("modal").hidden);       // v56-8 이미 열린 창 안에서 바뀔 땐 다시 튀어나오지 않게
   $("modal").hidden = false; document.body.classList.add("mOpen"); $("mClose").focus({ preventScroll: true });
   if (fresh) $("mBody").scrollTop = 0;                    // 보이게 한 다음에 올려야 먹혀
   sizeModal(); clearTimeout(sizeModal.t); sizeModal.t = setTimeout(sizeModal, 400);
@@ -7439,7 +7441,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.7;
+const APP_BUILD = 56.9;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
