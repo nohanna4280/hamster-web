@@ -4741,7 +4741,7 @@ const CHANGELOGS = [
   { v: "v50", items: [
     "🍽 밥 먹을 때 볼 빵빵 오물오물 · 🐾 걸을 때 콩콩 발걸음 · 💤 심심하면 하품/기지개/세수/빙글/점프 혼잣놀이",
     "🎉 레벨 업 축하 화면 · 🎁 선물 상자 열기 · 🛋 가구 놓으면 뿅! · 🐟 물고기 낚으면 펄쩍",
-    "🪙🌻 코인·씨앗이 위쪽으로 날아가요 · 🚌 도시 갈 땐 버스 타고 출발 · 🎡 쳇바퀴 로딩 화면 · 빈 화면 햄찌 그림",
+    "🪙🌻 코인·씨앗 받으면 위쪽에 +N 이 둥실 · 🚌 도시 갈 땐 버스 타고 출발 · 🎡 쳇바퀴 로딩 화면 · 빈 화면 햄찌 그림",
     "🐢 설정에서 '움직임 줄이기'를 켜면 대부분 연출을 건너뛰어요",
   ] },
   { v: "v49", items: [
@@ -6477,24 +6477,20 @@ function giftFx(lines) {
     setTimeout(() => o.classList.add("out"), 3400); setTimeout(() => o.remove(), 3900);
   }, 250);
 }
-// 🪙🌻 날아가기: 누른 자리 → 위쪽 칩
-let lastPt = null;
-document.addEventListener("pointerdown", e => { lastPt = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
-let flyBusy = {};
+// 🪙🌻 v50-4: 날아가기 대신 — 위쪽 칩 옆에 "+N" 이 천천히 떠올랐다 사라짐 (짧은 시간 안에 여러 번 받으면 합쳐서)
+const gainPop = {};
 function flyFx(kind, n) {
-  if (!S || n <= 0 || calm() || flyBusy[kind] > Date.now()) return;
+  if (!S || n <= 0) return;
   const tgt = cityOn ? $("cSeeds") : kind === "coin" ? $("coinChip") : $("seeds");
   if (!tgt || tgt.hidden || !tgt.offsetParent) return;
-  flyBusy[kind] = Date.now() + 350;
-  const r = tgt.getBoundingClientRect(), from = lastPt && Date.now() - lastPt.t < 4000 ? lastPt : { x: innerWidth / 2, y: innerHeight * .55 };
-  const cnt = Math.min(6, Math.max(2, Math.ceil(Math.log2(n + 1))));
-  for (let i = 0; i < cnt; i++) {
-    const el = document.createElement("i"); el.className = "flyI " + kind; el.textContent = kind === "coin" ? "🪙" : "🌻";
-    el.style.left = from.x + "px"; el.style.top = from.y + "px"; document.body.appendChild(el);
-    const dx = r.left + r.width * .3 - from.x, dy = r.top + r.height / 2 - from.y, sx = (Math.random() - .5) * 80, sy = -40 - Math.random() * 50;
-    el.animate([{ transform: "translate(-50%,-50%) scale(.6)", opacity: 0 }, { transform: `translate(calc(-50% + ${sx}px), calc(-50% + ${sy}px)) scale(1.15)`, opacity: 1, offset: .3 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.7)`, opacity: .9 }],
-      { duration: 750 + i * 70, delay: i * 60, easing: "cubic-bezier(.5,0,.6,1)", fill: "forwards" }).onfinish = () => { el.remove(); tgt.classList.remove("bump"); void tgt.offsetWidth; tgt.classList.add("bump"); };
-  }
+  const g = gainPop[kind];
+  if (g && g.el.isConnected && Date.now() - g.t < 700) { g.n += n; g.t = Date.now(); g.el.firstChild.textContent = "+" + g.n.toLocaleString() + " "; return; }
+  const r = tgt.getBoundingClientRect(), el = document.createElement("div");
+  el.className = "gainPop " + kind; el.innerHTML = `<span>+${n.toLocaleString()} </span>${kind === "coin" ? "🪙" : "🌻"}`;
+  el.style.left = (r.left + r.width / 2) + "px"; el.style.top = (r.bottom + 4) + "px";
+  document.body.appendChild(el); gainPop[kind] = { el, n, t: Date.now() };
+  tgt.classList.remove("bump"); void tgt.offsetWidth; tgt.classList.add("bump");
+  setTimeout(() => el.remove(), calm() ? 1200 : 2000);
 }
 // 🛋 가구 뿅
 let decoReady = false;

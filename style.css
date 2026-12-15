@@ -2308,3 +2308,9 @@ html.hiCon .mnote,html.hiCon small{color:var(--ink)}
 .eaPet i{position:absolute;right:-6px;top:8px;font-style:normal;font-size:16px;animation:eaDrop 2s ease-in infinite}
 @keyframes eaDrop{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(14px);opacity:0}}
 html.lessMotion .bootLoad *{animation:none!important}
+
+/* v50-4 🪙 +N 떠오르기 (천천히) */
+.gainPop{position:fixed;z-index:9500;transform:translateX(-50%);pointer-events:none;white-space:nowrap;font-weight:800;font-size:13px;color:#b07a10;background:#fff8e1;border:2px solid #ffd76a;border-radius:999px;padding:2px 9px;box-shadow:0 2px 0 rgb(0 0 0/.08);animation:gainUp 2s ease-out forwards}
+.gainPop.seed{color:#5f8a2e;background:#f3ffe6;border-color:#bfe39a}
+.gainPop .cn{width:14px;height:14px;vertical-align:-2px}
+@keyframes gainUp{0%{opacity:0;transform:translate(-50%,8px) scale(.85)}15%{opacity:1;transform:translate(-50%,0) scale(1)}70%{opacity:1;transform:translate(-50%,-4px)}100%{opacity:0;transform:translate(-50%,-14px)}}
