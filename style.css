@@ -2198,16 +2198,17 @@ html.hiCon .mnote,html.hiCon small{color:var(--ink)}
 @keyframes chew{0%{transform:scale(1.06,.93)}100%{transform:scale(.97,1.04)}}
 @keyframes chkIn{0%,100%{opacity:0;transform:scale(.4)}15%,85%{opacity:1;transform:scale(1)}50%{transform:scale(1.15)}}
 /* 🐾 걷기 2프레임 */
-#ham .feet{position:absolute;left:28%;right:28%;bottom:-2px;height:6px;display:none;z-index:0}
+#ham .feet{position:absolute;left:30%;right:30%;bottom:-1px;height:5px;display:none;z-index:0;opacity:.85}
 #ham .feet i{position:absolute;bottom:0;width:28%;height:5px;border-radius:3px;background:#f2a9a0}
 #ham .feet i:first-child{left:4%}#ham .feet i:last-child{right:4%}
 #ham.walk .feet{display:block}
-#ham.walk .feet i:first-child{animation:footA .35s steps(1) infinite}
-#ham.walk .feet i:last-child{animation:footB .35s steps(1) infinite}
-#ham.walk .lv2{animation:step2 .35s steps(1) infinite!important}
-@keyframes footA{0%{transform:translateY(-3px)}50%{transform:none}}
-@keyframes footB{0%{transform:none}50%{transform:translateY(-3px)}}
-@keyframes step2{0%{transform:translateY(-2px) rotate(-2deg)}50%{transform:translateY(0) rotate(2deg)}}
+/* v50-2: 둘째처럼 부드럽게 — 뒤뚱(.7s)에 맞춰 한 걸음마다 살짝 통, 발은 번갈아 부드럽게 */
+#ham.walk .feet i:first-child{animation:footA .7s ease-in-out infinite}
+#ham.walk .feet i:last-child{animation:footB .7s ease-in-out infinite}
+#ham.walk .lv2{animation:step2 .35s ease-in-out infinite!important}
+@keyframes footA{0%,100%{transform:translateY(-2px)}50%{transform:none}}
+@keyframes footB{0%,100%{transform:none}50%{transform:translateY(-2px)}}
+@keyframes step2{0%,100%{transform:none}50%{transform:translateY(-2px)}}
 /* 💤 혼잣놀이 */
 #ham[class*="idle-"] .lv2{transform-origin:50% 100%}
 #ham.idle-yawn .lv2{animation:yawn 1.8s ease-in-out!important}
