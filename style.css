@@ -2549,3 +2549,30 @@ html.lessMotion #modal .mbox{animation:none}
   .tbMenuG .tbMenu{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
   #modal .mbody .mrow{justify-content:center}
 }
+/* v56-6 🎣 낚시터를 입체감 있게: 하늘 → 먼 언덕 → 물가(눈 둑) → 가까울수록 진한 수면 · 앉는 자리는 물가 위에 */
+.fiPond{background:
+  radial-gradient(120% 30% at 20% 30%,#c9e8b8 0 40%,transparent 41%),
+  radial-gradient(90% 26% at 85% 30%,#b5dca2 0 40%,transparent 41%),
+  linear-gradient(#cfeaff 0%,#e9f6ff 24%,#a8d98f 24%,#8fcc78 33%,#6a9e5a 34%,#5fb4e6 35%,#4c9fd6 60%,#3a86c0 100%)}
+.fiPond::after{content:"";position:absolute;left:0;right:0;top:34%;height:8%;background:linear-gradient(rgb(0 0 0/.12),transparent);pointer-events:none}
+.fiAnglers{top:auto;bottom:calc(100% - 37%);left:3%}
+.fiA{width:clamp(56px,16%,84px)}.fiA span{width:100%}
+.fiA small{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:1px}
+.fiLine{left:14%;top:30%;width:43%;height:36%}
+.fiBob{left:57%;top:63%}
+/* ❄️ 얼음 낚시 */
+.fiPond.ice{background:
+  radial-gradient(110% 30% at 18% 28%,#ffffff 0 40%,transparent 41%),
+  radial-gradient(90% 24% at 86% 28%,#f2f8fd 0 40%,transparent 41%),
+  linear-gradient(#cfe6fb 0%,#e8f3fc 22%,#ffffff 23%,#f3f8fc 33%,#dbe8f2 35%,#d6ebf7 36%,#c5e2f2 60%,#a9d2ea 100%)}
+.fiPond.ice::before{inset:36% 0 0 0;background:
+  linear-gradient(170deg,transparent 0 30%,rgb(255 255 255/.55) 30.4%,transparent 31%),
+  linear-gradient(15deg,transparent 0 62%,rgb(255 255 255/.45) 62.3%,transparent 62.8%),
+  linear-gradient(100deg,transparent 0 78%,rgb(255 255 255/.4) 78.3%,transparent 78.8%),
+  radial-gradient(60% 40% at 30% 70%,rgb(255 255 255/.35),transparent 70%)}
+.fiPond.ice::after{top:35%;height:6%;background:linear-gradient(rgb(120 150 180/.22),transparent)}
+.iceHole{left:47%;top:60%;width:24%;height:12%;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#1f5a8c 0 45%,#2f74aa 58%,#7fb6dc 70%,#eef6fc 76%);box-shadow:0 3px 0 4px #ffffff,0 6px 10px 6px rgb(120 160 190/.35)}
+.fiPond.ice .fiBob{left:calc(59% - 9px);top:calc(66% - 14px)}
+.fiPond.ice .fiLine{width:calc(45% - 9px);height:calc(36% - 2px)}
+/* 📱 스크롤 막대 숨기기 */
+#modal .mbody{scrollbar-width:none}#modal .mbody::-webkit-scrollbar{display:none}

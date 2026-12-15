@@ -4925,8 +4925,9 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
-  { v: "v56-5", items: [
-    "📱 휴대폰에서는 창이 화면 전체로 열려요 (앱처럼) · 왼쪽 위 ‹ 로 뒤로 가기 · 낚시터 연못이 더 크게 · 메뉴 버튼 줄 맞춤",
+  { v: "v56-6", items: [
+    "📱 휴대폰에서는 창이 화면 전체로 열려요 (앱처럼) · 왼쪽 위 ‹ 로 뒤로 가기 · 메뉴 버튼 줄 맞춤",
+    "🎣 낚시터가 입체적으로! 하늘 · 언덕 · 물가 · 수면 · ❄️ 얼음 구멍 새 그림 · 아이들은 물가에 앉아요 · 폰에선 한 화면에 쏙",
   ] },
   { v: "v56-3", items: [
     "🏆 깜짝 대회! 운영자가 여는 낚시 · 곤충 대회가 생겼어요 (예: 광장 연못에서 전설 물고기를 제일 먼저 잡기) · 우승하면 📬 선물함으로 보상 · 🔔 알림에서 확인",
@@ -5207,7 +5208,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-5";
+const APP_VERSION = "v56-6";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7425,7 +7426,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.5;
+const APP_BUILD = 56.6;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -7989,8 +7990,13 @@ function openFishing(tab = "fish") {
   }
   openModal(fishOnly ? fishName : "🎣 낚시터", tabs + (hasFish ? `<div id="fiPaneFish"${tab === "fish" ? "" : " hidden"}>${fishBody}</div>` : "") + `<div id="fiPaneX"${tab === "fish" && hasFish ? " hidden" : ""}></div>`);
   fishingPresence(true); paintAnglers();
+  // v56-6 📱 폰: 연못 높이를 남는 화면에 딱 맞게 (스크롤 없이 한 화면에)
+  const fitPond = () => { const p = $("fiPond"), b = $("mBody"); if (!p || !b || innerWidth > 700 || $("fiPaneFish")?.hidden) return;
+    p.style.height = ""; const rest = b.scrollHeight - p.offsetHeight, room = b.clientHeight - rest; p.style.height = Math.max(170, Math.min(440, room)) + "px"; };
+  setTimeout(fitPond, 30); addEventListener("resize", fitPond);
+  $("fiTabs")?.addEventListener("click", () => setTimeout(fitPond, 30));
   const angT = setInterval(() => { if (!fishingOpen) return clearInterval(angT); paintAnglers(); }, 5000);
-  gameCleanup = () => { clearInterval(angT); fishingPresence(false); };
+  gameCleanup = () => { clearInterval(angT); fishingPresence(false); removeEventListener("resize", fitPond); };
   const fishVisible = () => !!$("fiPaneFish") && !$("fiPaneFish").hidden;
   // v45: 탭을 바꿔도 낚시터(던진 찌·잡은 물고기·메시지)는 그대로 유지
   const showTab = t => {
