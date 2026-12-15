@@ -2187,3 +2187,116 @@ html.hiCon{--soft:light-dark(#5a3e36,#eadbd3);--line:light-dark(#d89a80,#8a6a72)
 html.hiCon body{font-weight:500}
 html.hiCon .mnote,html.hiCon small{color:var(--ink)}
 @media(max-width:520px){.albGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.albCard{padding:5px 5px 7px}.albCard b{font-size:12px}.albCard small{font-size:10px}}
+
+/* ===== v50 ✨ 애니메이션 ===== */
+/* 🍽 밥 먹기 */
+#ham .cheeks{position:absolute;left:0;right:0;top:48%;height:0;z-index:2;pointer-events:none;opacity:0}
+#ham .cheeks i{position:absolute;width:20%;aspect-ratio:1;border-radius:50%;background:#ffb3a7;opacity:.85}
+#ham .cheeks i:first-child{left:16%}#ham .cheeks i:last-child{right:16%}
+#ham.eating .cheeks{animation:chkIn 1.9s ease both}
+#ham.eating .lv2{animation:chew .24s steps(2) 7!important;transform-origin:50% 100%}
+@keyframes chew{0%{transform:scale(1.06,.93)}100%{transform:scale(.97,1.04)}}
+@keyframes chkIn{0%,100%{opacity:0;transform:scale(.4)}15%,85%{opacity:1;transform:scale(1)}50%{transform:scale(1.15)}}
+/* 🐾 걷기 2프레임 */
+#ham .feet{position:absolute;left:28%;right:28%;bottom:-2px;height:6px;display:none;z-index:0}
+#ham .feet i{position:absolute;bottom:0;width:28%;height:5px;border-radius:3px;background:#f2a9a0}
+#ham .feet i:first-child{left:4%}#ham .feet i:last-child{right:4%}
+#ham.walk .feet{display:block}
+#ham.walk .feet i:first-child{animation:footA .35s steps(1) infinite}
+#ham.walk .feet i:last-child{animation:footB .35s steps(1) infinite}
+#ham.walk .lv2{animation:step2 .35s steps(1) infinite!important}
+@keyframes footA{0%{transform:translateY(-3px)}50%{transform:none}}
+@keyframes footB{0%{transform:none}50%{transform:translateY(-3px)}}
+@keyframes step2{0%{transform:translateY(-2px) rotate(-2deg)}50%{transform:translateY(0) rotate(2deg)}}
+/* 💤 혼잣놀이 */
+#ham[class*="idle-"] .lv2{transform-origin:50% 100%}
+#ham.idle-yawn .lv2{animation:yawn 1.8s ease-in-out!important}
+#ham.idle-stretch .lv2{animation:stretchA 1.6s ease-in-out!important}
+#ham.idle-groom .lv2{animation:groom .3s ease-in-out 6!important}
+#ham.idle-spin .flip{animation:spinA 1.2s ease-in-out!important}
+#ham.idle-hop .lv2{animation:hopA .43s cubic-bezier(.3,0,.5,1) 3!important}
+#ham.idle-look .flip{animation:lookA 2s steps(1)!important}
+@keyframes yawn{0%,100%{transform:none}35%,65%{transform:scale(1.05,.9) translateY(2px)}50%{transform:scale(.95,1.08)}}
+@keyframes stretchA{0%,100%{transform:none}40%,60%{transform:scale(.9,1.16)}75%{transform:scale(1.06,.94)}}
+@keyframes groom{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg) scale(1.02,.98)}}
+@keyframes spinA{0%{transform:scaleX(1)}25%{transform:scaleX(-1)}50%{transform:scaleX(1)}75%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+@keyframes hopA{0%,100%{transform:none}10%{transform:scale(1.1,.88)}50%{transform:translateY(-22%) scale(.95,1.06)}90%{transform:scale(1.08,.92)}}
+@keyframes lookA{0%,50%{transform:scaleX(1)}25%,75%{transform:scaleX(-1)}}
+/* 🎉 레벨 업 */
+.lvFx{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:rgb(40 25 20/.35);animation:fadeIn .25s;cursor:pointer;overflow:hidden}
+.lvFx.out{opacity:0;transition:opacity .45s}
+.lvConf{position:absolute;inset:0;pointer-events:none}
+.lvConf i{position:absolute;top:-12px;width:9px;height:13px;border-radius:2px;animation:confFall 1.8s ease-in forwards}
+@keyframes confFall{to{top:108%;transform:rotate(720deg) translateX(30px)}}
+.lvBox{position:relative;background:#fffaf0;border:4px solid #ffcf3f;border-radius:24px;padding:18px 30px 14px;text-align:center;box-shadow:0 10px 0 #e9a93a,0 20px 40px rgb(0 0 0/.25);animation:lvPop .6s cubic-bezier(.2,1.6,.4,1)}
+.lvPet{display:block;width:90px;margin:0 auto 4px;animation:hopA .5s .5s 2}
+.lvPet svg{width:100%;display:block}
+.lvBox b{display:block;font-family:var(--fT);font-size:28px;color:#ff7f6b;letter-spacing:1px;text-shadow:0 2px 0 #ffe0a6}
+.lvBox em{font-style:normal;font-family:var(--fT);font-size:20px;color:#5a4030}
+@keyframes lvPop{0%{transform:scale(.2) rotate(-12deg)}100%{transform:none}}
+@keyframes fadeIn{from{opacity:0}}
+/* 🎁 선물 상자 */
+.gfFx{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgb(40 25 20/.4);animation:fadeIn .25s;cursor:pointer}
+.gfFx.out{opacity:0;transition:opacity .45s}
+.gfFx small{color:#fff;opacity:.8;font-size:12px}
+.gfBox{position:relative;width:96px;height:90px;animation:gfShake .5s .1s 1}
+.gfBody{position:absolute;left:8px;right:8px;bottom:0;height:58px;background:#ff8f8f;border:3px solid #d65f6a;border-radius:6px}
+.gfLid{position:absolute;left:0;right:0;top:12px;height:22px;background:#ffa7a7;border:3px solid #d65f6a;border-radius:6px;z-index:2;transform-origin:10% 100%;animation:gfLid .5s .65s forwards cubic-bezier(.3,1.5,.5,1)}
+.gfRib{position:absolute;left:50%;top:12px;bottom:0;width:14px;margin-left:-7px;background:#ffe27a;z-index:3;animation:gfRib .3s .6s forwards}
+.gfOut{display:flex;flex-direction:column;gap:5px;align-items:center;min-height:30px}
+.gfOut p{margin:0;background:#fffaf0;border-radius:999px;padding:5px 14px;font-weight:700;color:#5a4030;box-shadow:0 3px 0 rgb(0 0 0/.15);opacity:0;animation:gfItem .45s forwards cubic-bezier(.2,1.5,.4,1)}
+.gfFx.calm .gfLid,.gfFx.calm .gfRib{animation:none;opacity:0}.gfFx.calm .gfOut p{opacity:1;animation:none}
+@keyframes gfShake{0%,100%{transform:none}20%{transform:rotate(-8deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(4deg)}}
+@keyframes gfLid{to{transform:translate(-14px,-34px) rotate(-35deg)}}
+@keyframes gfRib{to{opacity:0}}
+@keyframes gfItem{from{opacity:0;transform:translateY(24px) scale(.6)}to{opacity:1;transform:none}}
+/* 🛋 가구 뿅 */
+.dk.decoPop{animation:decoPop .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes decoPop{0%{transform:scale(.3)}60%{transform:scale(1.12,.92)}100%{transform:none}}
+.dk .dust{position:absolute;left:50%;bottom:0;pointer-events:none}
+.dk .dust i{position:absolute;width:12px;height:12px;border-radius:50%;background:rgb(255 255 255/.9);box-shadow:0 0 0 2px rgb(220 200 180/.5);animation:dust .7s ease-out forwards}
+.dk .dust i:nth-child(1){--dx:-34px}.dk .dust i:nth-child(2){--dx:34px}.dk .dust i:nth-child(3){--dx:-18px;animation-delay:.05s}.dk .dust i:nth-child(4){--dx:18px;animation-delay:.05s}
+@keyframes dust{0%{transform:translate(-50%,0) scale(.4);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),-14px) scale(1.2);opacity:0}}
+/* 🐟 물고기 점프 */
+.fiGot.leap span{animation:fishLeap .9s cubic-bezier(.3,0,.4,1)}
+.fiGot.leap.r-l span{animation:fishLeap .9s cubic-bezier(.3,0,.4,1),rainbow 1.2s .9s linear infinite}
+.fiGot.leap{animation:gfItem .4s cubic-bezier(.2,1.5,.4,1)}
+@keyframes fishLeap{0%{transform:translateY(60px) rotate(40deg) scale(.6);opacity:0}45%{transform:translateY(-36px) rotate(-20deg) scale(1.1);opacity:1}75%{transform:translateY(4px) rotate(8deg)}100%{transform:none}}
+@keyframes rainbow{to{filter:hue-rotate(360deg)}}
+/* 🪙🌻 날아가기 */
+.flyI{position:fixed;z-index:9500;font-size:20px;font-style:normal;pointer-events:none;line-height:1}
+.flyI .cn{width:20px;height:20px}
+.chip.bump,#seeds.bump,#cSeeds.bump{animation:chipBump .3s}
+@keyframes chipBump{50%{transform:scale(1.18)}}
+/* 🚌 도시 버스 */
+.busFx{position:fixed;inset:0;z-index:9000;background:linear-gradient(#bfe6ff 0 62%,#9ed97b 62%);pointer-events:none;animation:fadeIn .2s}
+.busFx.out{opacity:0;transition:opacity .4s}
+.busRoad{position:absolute;left:0;right:0;top:66%;height:44px;background:#6d6872;border-top:4px solid #5b5660;background-image:linear-gradient(90deg,#fff3 0 40%,transparent 0);background-size:60px 4px;background-repeat:repeat-x;background-position:0 20px}
+.busCar{position:absolute;top:calc(66% - 78px);left:-200px;width:180px;animation:busGo 1.3s cubic-bezier(.45,.05,.55,1) forwards}
+.busCar svg{width:100%;display:block}
+.busCar>svg{animation:busBob .18s steps(2) infinite}
+.busPet{position:absolute;left:28%;top:4%;width:22%;overflow:hidden;height:34%}
+.busPet svg{width:100%}
+.busTxt{position:absolute;left:0;right:0;top:30%;text-align:center;font-family:var(--fT);font-size:26px;color:#5a4030;text-shadow:0 2px 0 #fff}
+@keyframes busGo{to{left:calc(100% + 20px)}}
+@keyframes busBob{50%{transform:translateY(-2px)}}
+/* 🎡 로딩 */
+.bootLoad{position:fixed;inset:0;z-index:9800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fff6e6}
+.bootLoad.out{opacity:0;transition:opacity .45s;pointer-events:none}
+.blWheel{position:relative;width:120px;height:120px;border-radius:50%;border:8px solid #c9a27a;box-shadow:inset 0 0 0 4px #f0d9bb;background:#fff1dc}
+.blSpokes{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(#e6cdae 0 4deg,transparent 4deg 30deg);animation:blSpin 1s linear infinite}
+.blHam{position:absolute;left:50%;bottom:4px;width:62px;margin-left:-31px;animation:blRun .22s steps(2) infinite}
+.blHam .ft.a{animation:footA .22s steps(1) infinite}.blHam .ft.b{animation:footB .22s steps(1) infinite}
+.blTxt{font-family:var(--fT,inherit);color:#8a6a50;font-size:16px}
+.blTxt i{font-style:normal;animation:blDot 1.2s infinite}.blTxt i:nth-child(2){animation-delay:.2s}.blTxt i:nth-child(3){animation-delay:.4s}
+@keyframes blSpin{to{transform:rotate(-360deg)}}
+@keyframes blRun{50%{transform:translateY(-3px)}}
+@keyframes blDot{0%,60%,100%{opacity:.2}30%{opacity:1}}
+/* 😢 빈 화면 */
+.emptyArt{display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 8px;color:#7a6a60;gap:6px;list-style:none}
+.emptyArt p{margin:0;font-size:13px;line-height:1.45;max-width:260px}
+.eaPet{position:relative;width:74px;opacity:.9;animation:breathe 3.2s ease-in-out infinite;transform-origin:50% 100%}
+.eaPet svg{width:100%;display:block}
+.eaPet i{position:absolute;right:-6px;top:8px;font-style:normal;font-size:16px;animation:eaDrop 2s ease-in infinite}
+@keyframes eaDrop{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(14px);opacity:0}}
+html.lessMotion .bootLoad *{animation:none!important}

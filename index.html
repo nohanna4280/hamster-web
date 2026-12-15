@@ -15,7 +15,7 @@
 <meta name="description" content="친구들이랑 랭킹으로 겨루는 픽셀 햄스터 · 작은 동물 키우기">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.min.css?v=49.2">
+<link rel="stylesheet" href="style.min.css?v=50.1">
 <script>/* v31 화면 모드: 기본은 밝게 (휴대폰이 다크모드여도) */try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
@@ -51,7 +51,13 @@
       <span class="chip user" id="userChip" hidden><span id="userName"></span><button id="logoutBtn" class="mini">로그아웃</button></span>
     </div>
   </header>
-  <p id="status" class="status">불러오는 중…</p>
+  <p id="status" class="status" hidden>불러오는 중…</p>
+  <div id="bootLoad" class="bootLoad" aria-label="불러오는 중">
+    <div class="blWheel"><span class="blSpokes"></span>
+      <svg class="blHam" viewBox="0 0 16 12" shape-rendering="crispEdges"><rect x="3" y="3" width="10" height="7" fill="#e8a25c"/><rect x="2" y="4" width="12" height="5" fill="#e8a25c"/><rect x="5" y="6" width="6" height="4" fill="#fff1dc"/><rect x="3" y="2" width="2" height="2" fill="#f6b8a8"/><rect x="11" y="2" width="2" height="2" fill="#f6b8a8"/><rect x="10" y="5" width="1" height="1" fill="#3a2a30"/><rect x="13" y="6" width="1" height="1" fill="#ff8f8f"/><rect x="4" y="10" width="2" height="1" fill="#f6b8a8" class="ft a"/><rect x="10" y="10" width="2" height="1" fill="#f6b8a8" class="ft b"/></svg>
+    </div>
+    <b class="blTxt">햄찌 깨우는 중<i>.</i><i>.</i><i>.</i></b>
+  </div>
 
   <!-- ===== 로그인 ===== -->
   <section id="login" hidden>
@@ -217,6 +223,6 @@
   addEventListener("online", function(){ if(document.getElementById("bootOff")) location.reload(); });
 })();
 </script>
-<script type="module" src="app.min.js?v=49.2"></script>
+<script type="module" src="app.min.js?v=50.1"></script>
 </body>
 </html>
