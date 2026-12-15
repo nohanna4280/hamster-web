@@ -3121,7 +3121,7 @@ function openModal(title, html) {
   if ($("modal").hidden) lastFocus = document.activeElement;
   const fresh = $("modal").hidden || $("mTitle").textContent !== title;   // v43: 새로 연 창은 맨 위부터 (같은 창 다시 그릴 땐 그대로)
   $("mTitle").textContent = title; $("mBody").innerHTML = html;
-  $("modal").classList.toggle("mStay", !$("modal").hidden && !fresh);       // v56-8 이미 열린 창 안에서 바뀔 땐 다시 튀어나오지 않게
+  $("modal").classList.toggle("mStay", !$("modal").hidden);   // v56-26: 이미 열린 창에서 다른 화면으로 갈 때도 다시 튀어나오지 않게 (목록 ↔ 게임이 왔다갔다 보이던 것)       // v56-8 이미 열린 창 안에서 바뀔 땐 다시 튀어나오지 않게
   $("modal").hidden = false; document.body.classList.add("mOpen"); $("mClose").focus({ preventScroll: true });
   if (fresh) $("mBody").scrollTop = 0;                    // 보이게 한 다음에 올려야 먹혀
   if (fresh) sizeModal.first = true;
@@ -3133,6 +3133,7 @@ function closeModal() { fullLock = false; menuBack = null; paid2 = false; shopOn
   if (typeof pendingCL !== "undefined" && pendingCL) { pendingCL = false; setTimeout(openChangelog, 300); } }
 /* v36: 낚시터에서 나갈 땐 한 번 물어보기 */
 function userClose() {
+  if ($("gsOv")) { $("gsOv").remove(); return; }   // v56-26 미니게임 시작 카드만 닫기
   if (fishingOpen && $("fiPond") && !$("fiExit")) {
     $("mBody").insertAdjacentHTML("beforeend", `<div class="fiExit" id="fiExit"><div><b>🎣 낚시터에서 나갈까?</b><small>${fishLoc === "sea" || fishLoc === "forest" ? "나가면 버스 타고 도시로 돌아가 (다시 오려면 버스비 🌻" + BUS_FARE + ")" : "던져둔 찌는 회수돼"}</small>
       <div class="mrow"><button class="ghost" id="fiStay">계속 하기</button><button class="go" id="fiLeave">나가기</button></div></div></div>`);
@@ -3458,15 +3459,18 @@ let gamesParent = null;
 const backToGames = () => { openGames(); menuBack = gamesParent; };
 let gameOk = null;   // v36: 실수로 눌러도 바로 시작 안 하게 (시작 확인)
 function startGameK(k) {
-  const g = GAMES.find(x => x.k === k); paid2 = false;
+  const g = GAMES.find(x => x.k === k), onList = !!$("mBody").querySelector(".gList") && !$("modal").hidden; paid2 = false;
   if (g && g.cost > 0 && k !== "fish" && gameOk !== k) {
     const can = !S.sleeping && !S.sick && S.energy >= g.cost;
-    openModal(`${g.i} ${g.n}`, `<div class="gStart"><div class="gsIco">${g.i}</div><p>${esc(g.d)}</p>
+    const inner = `<div class="gStart"><div class="gsIco">${g.i}</div>${onList ? `<h4 class="gsTitle">${g.n}</h4>` : ""}<p>${esc(g.d)}</p>
       <p class="gsCost">⚡ 기운 <b>-${g.cost}</b> · 지금 기운 <b class="${can ? "" : "lo"}">${Math.floor(S.energy)}</b>${isSecond() ? " · 🐹 둘째라 보상 50%" : ""}</p>
-      <div class="mrow"><button class="ghost" id="gsBack">← 다른 게임</button>${GAME_HOW[k] ? gdBtn("g_" + k) : ""}<button class="go big" id="gsGo" ${can ? "" : "disabled"}>▶ 시작하기</button></div></div>`);
+      <div class="mrow"><button class="ghost" id="gsBack">${onList ? "닫기" : "← 다른 게임"}</button>${GAME_HOW[k] ? gdBtn("g_" + k) : ""}<button class="go big" id="gsGo" ${can ? "" : "disabled"}>▶ 시작하기</button></div></div>`;
+    // v56-26: 미니게임 목록 위에 작은 카드로 (목록은 그대로 뒤에 고정 → 창이 왔다갔다 안 보이게)
+    if (onList) { $("gsOv")?.remove(); $("mBody").insertAdjacentHTML("beforeend", `<div class="gsOv" id="gsOv"><div class="gsCard">${inner}</div></div>`); $("gsOv").onclick = e => { if (e.target.id === "gsOv") $("gsOv").remove(); }; }
+    else openModal(`${g.i} ${g.n}`, inner);
     if (GAME_HOW[k]) guideOnce("g_" + k);
-    $("gsBack").onclick = () => backToGames();
-    $("gsGo").onclick = () => { gameOk = k; startGameK(k); gameOk = null; };
+    $("gsBack").onclick = () => onList ? $("gsOv")?.remove() : backToGames();
+    $("gsGo").onclick = () => { gameOk = k; startGameK(k); gameOk = null; if (onList && !$("modal").hidden && !$("mBody").querySelector(".gList")) menuBack = backToGames; };
     setTimeout(() => $("gsGo")?.focus({ preventScroll: true }), 50);
     return;
   }
@@ -5241,7 +5245,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-25";
+const APP_VERSION = "v56-26";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7496,7 +7500,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.25;
+const APP_BUILD = 56.26;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;

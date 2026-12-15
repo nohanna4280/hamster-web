@@ -2736,3 +2736,9 @@ html.lessMotion .busFish em i{animation:none;opacity:1;transform:translateY(-6px
 .bugTray .bt.miss{opacity:.55}
 @keyframes btPulse{50%{transform:scale(1.06)}}@keyframes btPop{0%{transform:scale(.6)}70%{transform:scale(1.12)}}
 .bugHint{text-align:center;font-size:12.5px;color:var(--soft);margin:0}
+/* v56-26 미니게임 시작 카드: 목록 위에 띄우기 */
+.gsOv{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;background:rgb(40 20 20/.38);animation:gsFade .18s ease-out}
+.gsCard{width:min(360px,100%);background:var(--bg);border:3px solid var(--line);border-radius:22px;padding:18px 16px 16px;box-shadow:0 10px 0 rgb(0 0 0/.06),0 20px 40px rgb(0 0 0/.2);animation:mPop .24s cubic-bezier(.2,1.4,.4,1)}
+.gsCard .gsTitle{margin:2px 0 4px;font-family:var(--fT);font-weight:400;font-size:19px;text-align:center}
+.gsCard .mrow{flex-wrap:wrap}
+@keyframes gsFade{from{opacity:0}}
