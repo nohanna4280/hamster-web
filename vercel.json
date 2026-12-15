@@ -1,9 +1,6 @@
 {
   "redirects": [
-    {
-      "source": "/:path*",
-      "destination": "https://hamzzi-pet.web.app/:path*",
-      "permanent": true
-    }
+    { "source": "/", "destination": "https://hamzzi-pet.web.app/", "permanent": false },
+    { "source": "/(.*)", "destination": "https://hamzzi-pet.web.app/$1", "permanent": false }
   ]
 }

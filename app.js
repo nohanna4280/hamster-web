@@ -30,7 +30,7 @@ if (CFG.appCheckKey) {
   try { initializeAppCheck(fbApp, { provider: CFG.appCheckType === "enterprise" ? new ReCaptchaEnterpriseProvider(CFG.appCheckKey) : new ReCaptchaV3Provider(CFG.appCheckKey), isTokenAutoRefreshEnabled: true }); }
   catch (e) { console.error("App Check", e); }
 }
-window.__hzStarted = true;                                // v39: 오프라인 첫 화면 판단용
+window.__hzStarted = true; window.__bootStep = "module";                                // v39: 오프라인 첫 화면 판단용
 const auth = getAuth(fbApp);
 const db = getFirestore(fbApp);
 
@@ -5234,7 +5234,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-16";
+const APP_VERSION = "v56-17";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5423,7 +5423,8 @@ $("logoutBtn").addEventListener("click", async () => {
   location.reload();
 });
 
-const bootTimer = setTimeout(() => { $("bootLoad")?.remove(); $("status").hidden = false; $("status").textContent = "연결이 느려… 새로고침해줘"; }, 10000);
+window.__bootStep = "auth";
+const bootTimer = setTimeout(() => { if (window.__bootStuck) return window.__bootStuck(window.__bootErrs?.length ? "시작 오류" : "로그인 확인이 늦어요 (auth)"); $("bootLoad")?.remove(); $("status").hidden = false; $("status").textContent = "연결이 느려… 새로고침해줘"; }, 10000);
 /* v35: 친구 목록(랭킹) 받기 — 평소엔 실시간, 저데이터 모드면 5분마다 한 번 (광장·도시·낚시터 안에선 실시간) */
 let rowsReady = false, rowsUnsub = null, rowsPollT = 0, rowsAt = 0;
 function wantLive() { return !lowData || plazaOn || cityOn || fishingOpen; }
@@ -5445,7 +5446,8 @@ setInterval(paintRankAge, 60000);
 $("rankRefresh")?.addEventListener("click", async () => { const b = $("rankRefresh"); b.disabled = true; await pollRows(); b.disabled = false; toast("🔄 랭킹 새로고침!"); });
 onAuthStateChanged(auth, async user => {
   clearTimeout(bootTimer);
-  authKnown = true; paintMaint();
+  authKnown = true; window.__bootStep = "login";
+  try { paintMaint(); } catch (e) { console.error(e); }   // v56-16: 점검 표시 오류가 로딩 화면을 멈추지 않게
   if (!user) {
     $("status").textContent = "로그인하면 친구들과 랭킹으로 겨룰 수 있어"; $("bootLoad")?.remove();
     $("login").hidden = false;
@@ -5460,6 +5462,8 @@ onAuthStateChanged(auth, async user => {
   if (user.email && DEV_EMAILS.includes(user.email.toLowerCase())) $("devBtn").hidden = false;
   // v37: 구글 이름(실명)을 닉네임 기본값으로 넣지 않음 (다른 사람한테 보이니까)
   $("status").textContent = ""; $("status").hidden = true; $("bootLoad")?.classList.add("out"); setTimeout(() => $("bootLoad")?.remove(), 500);   // v42: 잘 연결되면 안내 문구 숨김 (문제 있을 때만 보여)
+  window.__bootStep = "load";
+  setTimeout(() => { if (!started && !maintLock && $("login").hidden && $("adopt").hidden && !$("agreeGate") && !$("prologue")?.offsetParent) window.__bootStuck?.("서버에서 햄찌를 못 불러왔어요 (load)", true); }, 15000);   // v56-17
   rowsReady = true;   // v38: 친구 목록은 내 아이를 불러온 뒤에 (startGame → initSocial)
   try {
     const snap = await getDoc(ref);
@@ -7455,7 +7459,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.16;
+const APP_BUILD = 56.17;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;

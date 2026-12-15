@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>/* v56-17 예전 주소(Vercel 등)로 들어오면 새 주소로 바로 옮기기 — 예전 주소에선 로그인 준비가 안 돼서 로딩에서 멈춰 */
+if(/\.vercel\.app$/.test(location.hostname)) location.replace("https://hamzzi-pet.web.app"+location.pathname+location.search+location.hash);</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -20,11 +22,11 @@
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet"></noscript>
-<link rel="modulepreload" href="app.min.js?v=56.16">
+<link rel="modulepreload" href="app.min.js?v=56.17">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js" crossorigin>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js" crossorigin>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" crossorigin>
-<link rel="stylesheet" href="style.min.css?v=56.16">
+<link rel="stylesheet" href="style.min.css?v=56.17">
 <script>/* v31 화면 모드: 기본은 밝게 (휴대폰이 다크모드여도) */try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
@@ -229,9 +231,21 @@
     d.innerHTML='<div class="boBox"><div class="boIco">📶</div><h2>인터넷 연결을 확인해 주세요</h2><p>햄찌를 불러오려면 인터넷이 필요해요.<br>와이파이나 모바일 데이터를 켠 뒤 다시 시도해 주세요.</p><button onclick="location.reload()">🔄 다시 시도</button></div>';
     document.body.appendChild(d); }
   setTimeout(function(){ if(!window.__hzStarted) show(); }, navigator.onLine ? 12000 : 1500);
+  /* v56-16 🛟 시작이 멈추면(오류·옛 캐시) 오류 내용 + 캐시 비우고 다시 불러오기 */
+  window.__bootErrs=[];
+  addEventListener("error",function(e){ __bootErrs.push((e.message||"오류")+(e.filename?" @"+e.filename.split("/").pop()+":"+e.lineno:"")); });
+  addEventListener("unhandledrejection",function(e){ __bootErrs.push("약속 오류: "+(e.reason&&(e.reason.code||e.reason.message)||e.reason)); });
+  window.__bootStuck=function(why,force){ if((!force&&!document.getElementById("bootLoad"))||document.getElementById("bootOff")) return;
+    var d=document.createElement("div"); d.id="bootOff"; var er=(window.__bootErrs||[]).slice(0,2).join(" / "); var bl=document.getElementById("bootLoad"); if(bl) bl.remove();
+    d.innerHTML='<div class="boBox"><div class="boIco">🐹</div><h2>햄찌가 잘 안 깨어나요</h2><p>아래 버튼을 누르면 저장된 옛 파일을 지우고 다시 불러와요.<br>기록은 서버에 그대로 있어요!</p>'+(er||why?'<p style="font-size:11px;opacity:.7;word-break:break-all">'+(why||"")+' '+er.replace(/</g,"&lt;")+'</p>':'')+'<button id="bootFix">🔄 다시 불러오기</button></div>';
+    document.body.appendChild(d);
+    document.getElementById("bootFix").onclick=function(){ var go=function(){ location.replace(location.pathname+"?r="+Date.now()+(location.search.indexOf("app=1")>=0?"&app=1":"")); };
+      Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}):0, window.caches?caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}):0]).then(go,go); };
+  };
+  setTimeout(function(){ if(window.__hzStarted) window.__bootStuck("멈춘 곳: "+(window.__bootStep||"?")); }, 15000);
   addEventListener("online", function(){ if(document.getElementById("bootOff")) location.reload(); });
 })();
 </script>
-<script type="module" src="app.min.js?v=56.16"></script>
+<script type="module" src="app.min.js?v=56.17"></script>
 </body>
 </html>
