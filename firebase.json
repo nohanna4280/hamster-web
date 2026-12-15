@@ -18,7 +18,15 @@
       "app.js",
       "style.css",
       "vercel.json",
-      "**/*.zip"
+      "**/*.zip",
+      "desktop/**",
+      "**/*.exe",
+      "**/*.dll",
+      "**/*.sh",
+      "**/*.bat",
+      "**/*.apk",
+      "**/*.aab",
+      "**/*.keystore"
     ],
     "headers": [
       {

@@ -2,6 +2,10 @@
 
 친구들이랑 랭킹으로 겨루는 픽셀 작은 동물 키우기 (HTML/CSS/JS + Firebase, Vercel 배포)
 
+## v54-2
+- firebase.json: desktop/ (데스크톱 펫 빌드) · 실행 파일 · 서명키 배포 제외 (Spark 요금제는 실행 파일 업로드 불가)
+- (.gitignore 는 덮어쓰지 않게 zip 에서 뺌 → PowerShell 로 추가)
+
 ## v54-1 🏠 Firebase Hosting 이사 (새 주소 hamzzi-pet.web.app)
 - firebase.json (site: hamzzi-pet · .well-known 포함 · sw/manifest/assetlinks 헤더) · .firebaserc (project hamster-web)
 - 배포: `firebase deploy --only hosting` (규칙은 `--only firestore:rules`, 콘솔에서 고칠 거면 안 써도 됨)
