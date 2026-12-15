@@ -1026,6 +1026,13 @@ const ACCS = {
   rainhat:    { n: "우비 모자",     slot: "hat",  lv: 3, price: 30 },
   sweater:    { n: "빨간 니트",     slot: "body", lv: 4, price: 50 },
   beanie:     { n: "니트 비니",     slot: "hat",  lv: 4, price: 30 },
+  // v48-3 👮 직업 옷
+  armyuni:    { n: "군복",          slot: "body", lv: 5, price: 70 },
+  armycap:    { n: "군인 헬멧",     slot: "hat",  lv: 5, price: 40 },
+  policeuni:  { n: "경찰복",        slot: "body", lv: 5, price: 70 },
+  policecap:  { n: "경찰 모자",     slot: "hat",  lv: 5, price: 40 },
+  fireuni:    { n: "소방관 옷",     slot: "body", lv: 5, price: 70 },
+  firehelm:   { n: "소방관 헬멧",   slot: "hat",  lv: 5, price: 40 },
   // v48 🐣 새내기 7일 미션 졸업 보상
   sprout:     { n: "새싹 머리띠",   slot: "hat",  lv: 1, price: 0, ex: true, note: "🐣 새내기 7일 미션 졸업 보상" },
   // v47 🛍 주간 상점 한정 (그 주에만 살 수 있어 · 산 건 계속 내 거)
@@ -1045,7 +1052,10 @@ const ACC_SETS = {                                       // v46 🎀 옷가게 �
   astro: { n: "🚀 우주비행사 세트", d: "우주 헬멧 + 우주복 · 별까지 날아가자!", items: ["spacehelm", "spacesuit"] },
   rain:  { n: "🌧 비 오는 날 세트",  d: "노란 우비 + 우비 모자 · 첨벙첨벙 산책",   items: ["raincoat", "rainhat"] },
   knit:  { n: "🧶 겨울 니트 세트",   d: "빨간 니트 + 니트 비니 + 줄무늬 목도리",   items: ["sweater", "beanie", "scarf"] },
-  farm:  { n: "🌾 시골 농부 세트",   d: "멜빵바지 + 밀짚모자 · 텃밭 갈 준비 끝",   items: ["overalls", "straw"] }
+  farm:  { n: "🌾 시골 농부 세트",   d: "멜빵바지 + 밀짚모자 · 텃밭 갈 준비 끝",   items: ["overalls", "straw"] },
+  army:  { n: "🪖 군인 세트",       d: "군복 + 군인 헬멧 · 충성!",               items: ["armyuni", "armycap"] },
+  police:{ n: "👮 경찰 세트",       d: "경찰복 + 경찰 모자 · 햄찌 마을 지킴이",   items: ["policeuni", "policecap"] },
+  fire:  { n: "🚒 소방관 세트",     d: "소방관 옷 + 소방관 헬멧 · 출동!",         items: ["fireuni", "firehelm"] }
 };
 const HEAD = { ham: 7, guinea: 7, frog: 9, hedge: 6, sugar: 7, rabbit: 8, chip: 7 };
 const EYES = k => SHAPE[k] === "frog" ? { y: 7.5, l: 9.5, r: 22.5 } : { y: 13.5, l: 9, r: 23 };
@@ -1151,6 +1161,37 @@ function accRects(k, id) {
       R(0, by, 31, 27, "Y", inBody); R(15, by, 16, 27, "y", inBody);                   // 노란 우비 + 지퍼
       for (const yy of [by + 2, by + 4]) { P(14, yy, "k"); P(17, yy, "k"); }
     }
+    // v48-3 👮 직업 옷
+    if (id === "armyuni") {
+      R(0, by, 31, 27, "G", inBody);
+      for (const [x, y, rx, ry, c] of [[5, by + 2, 2.6, 1.4, "A"], [12, by + 4, 2.2, 1.2, "T"], [20, by + 2, 2.8, 1.3, "A"], [26, by + 4.5, 2.2, 1.2, "T"], [9, by + 6, 2.4, 1.2, "A"], [17, by + 6.5, 2.6, 1.2, "A"], [24, by + 7, 2, 1, "T"], [3, by + 5, 1.6, 1, "T"]]) E(x, y, rx, ry, c, inBody);
+      R(13, by, 18, by, "A", inBody); R(9, by + 2, 11, by + 4, "A", inBody); R(20, by + 2, 22, by + 4, "A", inBody);
+    }
+    if (id === "armycap") {
+      E(16, h, 9, 4.8, "G", (x, y) => y <= h); R(7, h, 25, h + 1, "A");
+      for (const [x, y, c] of [[12, h - 2, "A"], [18, h - 3, "T"], [21, h - 1, "A"], [14, h - 4, "T"], [10, h - 1, "T"]]) { P(x, y, c); P(x + 1, y, c); }
+    }
+    if (id === "policeuni") {
+      R(0, by, 31, 27, "P", inBody);
+      for (let y = by; y <= by + 3; y++) R(16 - (by + 3 - y), y, 15 + (by + 3 - y), y, "U", inBody);   // 셔츠 V넥
+      R(15, by + 1, 16, by + 5, "N", inBody);                                                         // 넥타이
+      E(10.5, by + 3, 1.5, 1.7, "c", inBody); P(10, by + 2.6, "w");                                   // 배지
+      for (const y of [by + 6, by + 8]) P(15.5, y, "c");
+      R(21, by + 3, 23, by + 4, "U", inBody);                                                         // 이름표
+    }
+    if (id === "policecap") {
+      E(16, h - 2.2, 9.5, 3.2, "P", (x, y) => y <= h - 1); R(7, h - 1, 25, h, "k"); R(9, h + 1, 23, h + 1, "k");
+      E(16, h - 2.4, 1.6, 1.6, "c"); P(16, h - 3, "w");
+    }
+    if (id === "fireuni") {
+      R(0, by, 31, 27, "F", inBody);
+      R(0, by + 3, 31, by + 3, "E", inBody); R(0, by + 4, 31, by + 4, "C", inBody); R(0, by + 7, 31, by + 7, "E", inBody);   // 반사띠
+      R(15, by, 16, 27, "a", inBody); R(0, by, 31, by, "O", inBody);
+    }
+    if (id === "firehelm") {
+      E(16, h, 9, 5, "r", (x, y) => y <= h); E(16, h + .7, 12.5, 1.6, "R"); R(16, h - 5, 16, h - 1, "R");
+      E(16, h - 2, 2.2, 2.6, "c"); P(16, h - 2.5, "O");
+    }
     if (id === "rainhat") { E(16, h - .5, 7, 3.2, "Y", (x, y) => y <= h); E(16, h + .6, 12, 1.6, "Y"); R(9, h, 23, h, "y"); }
     if (id === "sweater") {
       R(0, by, 31, 27, "r", inBody); R(0, by, 31, by, "R", inBody);
@@ -1190,9 +1231,12 @@ function accRects(k, id) {
         R(19, n + 2, 21, n + 6, "r"); R(19, n + 4, 21, n + 4, "w");
       }
     }
-  }, { r: "#ef4f5a", R: "#b8323d", p: "#ff6fa8", c: "#ffd93f", w: "#ffffff", s: "#f2d27a", b: "#ef6f5c", y: "#ffcf3f", g: "#ff6b8a", j: "#6fd8ff", f: "#5a3a2c", k: "#26202a", L: "#ffffff", n: "#3f4d8c", N: "#2c3666", h: "#ff5c8a", v: "#6fbf6a", a: "#9a6a42", W: "#f4f6fa", S: "#b9c2cf", B: "#5f8fd6", Q: "#9fd8ff", D: "#5a7fc0", d: "#4a6aa8", Y: "#ffd23f", K: "#4a4552", z: "#ff6b6b" },
+  }, { r: "#ef4f5a", R: "#b8323d", p: "#ff6fa8", c: "#ffd93f", w: "#ffffff", s: "#f2d27a", b: "#ef6f5c", y: "#ffcf3f", g: "#ff6b8a", j: "#6fd8ff", f: "#5a3a2c", k: "#26202a", L: "#ffffff", n: "#3f4d8c", N: "#2c3666", h: "#ff5c8a", v: "#6fbf6a", a: "#9a6a42", W: "#f4f6fa", S: "#b9c2cf", B: "#5f8fd6", Q: "#9fd8ff", D: "#5a7fc0", d: "#4a6aa8", Y: "#ffd23f", K: "#4a4552", G: "#7c8b4c", A: "#55633a", T: "#b3a26e", P: "#2f3e6e", U: "#a9cbec", F: "#c9a35a", E: "#e8f04a", C: "#d6dae1", O: "#e2552f", z: "#ff6b6b" },
   { flat: "fkLpcwyRNz", outline: !["glasses", "sunglasses", "heartglass", "spacehelm"].includes(id), noOut: "" });
-  return svg.replace(/^<svg[^>]*>|<\/svg>$/g, "");
+  const inner = svg.replace(/^<svg[^>]*>|<\/svg>$/g, "");
+  // v48-4 🐸 개구리는 눈이 머리 위로 튀어나와서 모자가 눈을 가림 → 모자만 반 크기로 줄여서 두 눈 사이에 앉히기 (우주 헬멧은 그대로)
+  if (SHAPE[k] === "frog" && ACCS[id].slot === "hat" && id !== "spacehelm") return `<g transform="translate(16 ${h - .2}) scale(.58) translate(-16 ${-h})">${inner}</g>`;
+  return inner;
 }
 function sprA(k, sleep, acc) {
   const base = spr(k, sleep);
@@ -4656,6 +4700,7 @@ const CHANGELOGS = [
   { v: "v48", items: [
     "📱 폰 아래에 탭바가 생겼어! 🏠 집 · 🏙 도시 · 🌳 광장 · 🔔 알림 · ☰ 메뉴로 한 번에 이동",
     "🐣 새로 온 친구를 위한 새내기 7일 미션 · 하루 3개씩 · 7일 다 하면 🌱 새싹 머리띠",
+    "👮 새 옷! 🪖 군복 · 👮 경찰복 · 🚒 소방관 옷 + 모자 · 옷가게 세트로 사면 10% 할인",
   ] },
   { v: "v47", items: [
     "🔔 알림 모아보기! 친구 신청 · 선물함 · 이벤트 · 출석 · 의뢰 · 텃밭을 한 곳에서",
