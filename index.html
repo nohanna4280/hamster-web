@@ -13,9 +13,18 @@
 <meta name="apple-mobile-web-app-title" content="햄찌 키우기">
 <title>햄찌 키우기</title>
 <meta name="description" content="친구들이랑 랭킹으로 겨루는 픽셀 햄스터 · 작은 동물 키우기">
+<!-- v56 ⚡ 첫 로딩 빠르게: 폰트는 화면을 막지 않고 나중에 · 파이어베이스 코드는 미리 받기 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.min.css?v=55.5">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet"></noscript>
+<link rel="modulepreload" href="app.min.js?v=56.1">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" crossorigin>
+<link rel="stylesheet" href="style.min.css?v=56.1">
 <script>/* v31 화면 모드: 기본은 밝게 (휴대폰이 다크모드여도) */try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
@@ -165,18 +174,6 @@
         <button id="closetBtn">🎀 옷장</button>
         <button id="gardenBtn" class="gardenBtn">🌻 텃밭</button>
         <button id="spBtn">🎫 시즌 패스</button>
-        <!-- v55-3: 아래는 ☰ 메뉴 · 도시로 이사 (기능 연결용으로 숨겨둠) -->
-        <button id="diaryBtn" hidden>📔 일기장</button>
-        <button id="albumBtn" hidden>📸 앨범</button>
-        <button id="storyBtn" hidden>📖 이야기</button>
-        <button id="jobBtn" hidden>💼 알바</button>
-        <button id="ldgBtn" hidden>💰 내역</button>
-        <!-- v28: 아래 버튼들은 🏙 도시 건물로 이사 (기능 연결용으로 숨겨둠) -->
-        <button id="gbBtn" hidden>📮 방명록</button>
-        <button id="mailBtn" class="mailBtn" hidden>📬 선물함</button>
-        <button id="guideBtn" hidden>📖 설명서</button>
-        <button id="photoBtn" hidden>📸 사진관</button>
-        <button id="achBtn" hidden>🏆 업적 도감</button>
       </div>
       <div class="diary">
         <h3>📒 오늘의 기록</h3>
@@ -235,6 +232,6 @@
   addEventListener("online", function(){ if(document.getElementById("bootOff")) location.reload(); });
 })();
 </script>
-<script type="module" src="app.min.js?v=55.5"></script>
+<script type="module" src="app.min.js?v=56.1"></script>
 </body>
 </html>

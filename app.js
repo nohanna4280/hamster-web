@@ -214,7 +214,7 @@ function openDeleteAccount() {
 const FRIEND_MAX = 100, CH_MAX = 30;
 const OG_CUT = new Date("2026-12-11T00:00:00+09:00").getTime();   // v40: v38 배포일(12/11) 전에 입양한 원래 친구들만 서로 자동 친구 (새로 가입한 사람은 X)
 const OG_END = new Date("2027-01-31T00:00:00+09:00").getTime();   // 자동 친구 맺기는 이때까지만 (늦게 업데이트한 친구도 잡히게)
-const PUB_DROP = ["cst", "bugD", "bugMs", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
+const PUB_DROP = ["cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
 let lastPubJ = "", devRows = [], topRows = [], topAt = 0, rScope = "friend";
 let friendRows = new Map(), chRows = new Map(), friendUnsubs = [], friendKey = "", chUnsub = null, chCur = 0, chBusy = false, chScan = null;
 let freqIn = [], freqOut = [], freqUnsubs = [], mineUnsub = null, socialOn = false, freqInit = false;
@@ -646,7 +646,9 @@ const HELP = [
     <li>날아다니는 곤충을 <b>톡 눌러서</b> 잡아요. 한 번에 ${BUG_SPAWN}마리 · 기운 ${BUG_EN} · 하루 ${BUG_DAY}번. 조금 지나면 날아가 버려요.</li>
     <li>✨ 희귀 · 🌈 전설 곤충은 도망갈 수도 있어요. 잡으면 🌻 씨앗, 처음 잡은 곤충은 🪙 코인 보너스!</li>
     <li>☀️ 낮(나비 · 벌) · 🌙 밤(장수풍뎅이 · 반딧불이) · 계절(매미 여름, 고추잠자리 가을, 눈꽃 벌레 겨울)마다 나오는 곤충이 달라요.</li>
-    <li>📖 <b>곤충 도감</b>(☰ 메뉴 → 📖 도감 · 🏛 박물관)에서 모은 곤충을 보고, 6 · 12 · 18종을 모으면 보상을 받아요.</li></ul>`],
+    <li>📖 <b>곤충 도감</b>(☰ 메뉴 → 📖 도감 · 🏛 박물관)에서 모은 곤충을 보고, 6 · 12 · 18종을 모으면 보상을 받아요.</li>
+    <li>🫙 <b>곤충 가방</b>: 잡은 곤충은 가방에 들어가요. 🪙 코인으로 팔거나(흔함 ${BUG_COIN["흔함"]} · 희귀 ${BUG_COIN["희귀"]} · 전설 ${BUG_COIN["전설"]}), 도감을 채우면 🖼 <b>표본 액자</b>를 만들어 방 벽에 걸 수 있어요. 팔아도 도감은 그대로예요.</li>
+    <li>🏆 <b>곤충 채집 대회</b>: 평일(월~금)에 열려요. 흔함 ${BUG_PT["흔함"]}점 · 희귀 ${BUG_PT["희귀"]}점 · 전설 ${BUG_PT["전설"]}점 · 새 곤충 +${BUG_NEW_PT}점. 토요일부터 보상을 받아요 (주말엔 🎣 낚시 대회).</li></ul>`],
   ["bus", "🚏 버스 여행", () => `<ul>
     <li>🏙 도시 <b>🚏 버스 정류장</b>에서 여행을 떠나요. 왕복 🌻${BUS_FARE}.</li>
     <li>🎣 <b>낚시 여행</b>: 🌊 바다 마을 · 🌲 숲 계곡 — 거기서만 잡히는 물고기 6종씩 (전설 물고기도!)</li>
@@ -1344,7 +1346,7 @@ function faceRects(k, mood) {
   const hasM = mx1 >= 0, mc = Math.round((mx0 + mx1) / 2), belly = hasM ? (at(mx0 - 1, my0) || at(mc, my1 + 1) || "#fde8cb") : null;
   const mouthClear = () => { if (!hasM) return; for (let y = my0; y <= my1 + 1; y++) for (let x = mx0 - 1; x <= mx1 + 1; x++) if (at(x, y) === MOUTH) put(x, y, belly); };
   const mouth = (pts, c = MOUTH) => { if (!hasM) return; mouthClear(); pts.forEach(([dx, dy]) => put(mc + dx, my0 + dy, c)); };
-  const brow = (pts, c = "#7a4a32") => both((b, side) => draw(b, side, pts.map(([dx, dy]) => [dx, dy - 2]), c));
+  const brow = (pts, c = "#3f2418") => both((b, side) => draw(b, side, pts.map(([dx, dy]) => [dx, dy - 2]), c));
   const cheeks = c => { for (const kk in px) { const [x, y] = kk.split(",").map(Number); const v = px[kk]; if (y < L.y1 || y > L.y1 + 4) continue; const r = parseInt(v.slice(1, 3), 16), g = parseInt(v.slice(3, 5), 16), bl = parseInt(v.slice(5, 7), 16); if (r > 220 && g < 175 && bl < 175 && r - g > 70) put(x, y, c); } };
   if (mood === "happy") { both((b, s) => { clear(b, s); draw(b, s, [[0, 3], [1, 2], [2, 2], [3, 3]]); }); mouth([[-2, 0], [-1, 1], [0, 1], [1, 1], [2, 0], [-1, 2], [0, 2]], MOUTH); if (hasM) { put(mc - 1, my0 + 2, "#e5707a"); put(mc, my0 + 2, "#e5707a"); } cheeks("#ff8a9a"); }
   if (mood === "love") { both((b, s) => { clear(b, s); draw(b, s, [[0, 1], [2, 1], [-1, 2], [0, 2], [1, 2], [2, 2], [3, 2], [0, 3], [1, 3], [2, 3], [1, 4]], "#ff4f7b"); draw(b, s, [[0, 2]], "#ffc2d2"); }); cheeks("#ff7f9a"); }
@@ -1357,6 +1359,28 @@ function faceRects(k, mood) {
   if (mood === "sick") { both((b, s) => { clear(b, s); draw(b, s, [[1, 0], [2, 0], [0, 1], [3, 1], [0, 2], [2, 2], [3, 3], [0, 3], [1, 4], [2, 4]]); }); mouth([[-2, 0], [-1, 1], [0, 0], [1, 1], [2, 0]]); cheeks("#bfe3a8"); put(R.x1 + 2, R.y0 - 3, "#8fd0ff"); put(R.x1 + 2, R.y0 - 2, "#8fd0ff"); put(R.x1 + 1, R.y0 - 2, "#8fd0ff"); put(R.x1 + 3, R.y0 - 2, "#8fd0ff"); put(R.x1 + 2, R.y0 - 1, "#8fd0ff"); }
   return (faceCache[key] = Object.entries(out).map(([kk, c]) => { const [x, y] = kk.split(","); return `<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`; }).join(""));
 }
+// v56 표정 연결: 상태 → 표정 (잠깐 표정은 setMood 로 몇 초)
+let moodT = null;
+function curMood() {
+  if (!S || S.sleeping) return "normal";
+  if (moodT && Date.now() < moodT.until) return moodT.m;
+  if (S.sick) return "sick";
+  if (S.energy < 25) return "sleepy";
+  if (S.hunger < 30) return "hungry";
+  if (S.clean < 25) return "grumpy";
+  if (S.happy < 30) return "sad";
+  if (S.happy >= 80 && S.hunger >= 50 && S.clean >= 50 && S.energy >= 50) return "happy";
+  return "normal";
+}
+const liveM = (k, m, acc) => `<span class="lv2">${sprM(k, m, acc)}${["happy", "sleepy", "grumpy", "love", "sick"].includes(m) ? "" : `<span class="blinkL">${sprA(k, true, acc)}</span>`}</span>`;
+let faceNow = "";
+function paintFace(force) {
+  if (!S || S.sleeping || !$("hamFlip")) return;
+  const m = curMood(), key = S.breed + m + JSON.stringify(S.acc || {});
+  if (!force && key === faceNow) return; faceNow = key;
+  $("hamFlip").innerHTML = liveM(S.breed, m, S.acc || {});
+}
+function setMood(m, ms = 2000) { moodT = { m, until: Date.now() + ms }; paintFace(); clearTimeout(setMood.t); setMood.t = setTimeout(() => paintFace(), ms + 60); }
 const sprM = (k, mood, acc) => { const b = spr(k, false), f = faceRects(k, mood); const s = f ? b.replace("</svg>", f + "</svg>") : b; return acc && (acc.hat || acc.face || acc.neck || acc.body) ? s.replace("</svg>", accRects(k, acc.body) + accRects(k, acc.neck) + accRects(k, acc.face) + accRects(k, acc.hat) + "</svg>") : s; };
 const liveA = (k, acc) => `<span class="lv2">${sprA(k, false, acc)}<span class="blinkL">${sprA(k, true, acc)}</span></span>`;
 
@@ -1746,7 +1770,7 @@ function render() {
   $("portrait").innerHTML = sprA(S.breed, S.sleeping, A);
   $("photo").innerHTML = sprA(S.breed, false, A);
   $("logoSpr").innerHTML = sprA(S.breed, false, A);
-  $("hamFlip").innerHTML = S.sleeping ? sprA(S.breed, true, A) : liveA(S.breed, A);
+  if (S.sleeping) { $("hamFlip").innerHTML = sprA(S.breed, true, A); faceNow = ""; } else paintFace();   // v56 😊 표정
   $("ham").classList.toggle("sleep", S.sleeping);
   $("ham").classList.toggle("sick", !!S.sick);
   if (!$("lightsDim")) $("cage").insertAdjacentHTML("beforeend", `<div id="lightsDim" class="lightsDim"><i class="nightGlow"></i></div>`);
@@ -2184,6 +2208,9 @@ const DECOS = [
   { k: "padcush",     n: "게임패드 쿠션",  st: "gamer",   lv: 2, price: 30, x: 28, y: 85, w: 12, layer: "front" },
   { k: "speaker",     n: "스피커",         st: "gamer",   lv: 3, price: 35, x: 4,  y: 72, w: 6,  layer: "front" },
   // v49 📖 주민 이야기 보상
+  { k: "bugframe1",   n: "나비 표본 액자",   lv: 1, price: 0, ex: true, x: 20, y: 14, w: 13, layer: "wall" },   // v56 🖼 곤충 가방에서 만들기
+  { k: "bugframe2",   n: "풍뎅이 표본 액자", lv: 1, price: 0, ex: true, x: 36, y: 14, w: 13, layer: "wall" },
+  { k: "bugframe3",   n: "전설 곤충 액자",   lv: 1, price: 0, ex: true, x: 52, y: 14, w: 13, layer: "wall" },
   { k: "postbox",     n: "빨간 우체통",    lv: 1, price: 0, ex: true, x: 4,  y: 54, w: 8,  layer: "floor" },
   { k: "lighthouse",  n: "등대 램프",      lv: 1, price: 0, ex: true, x: 84, y: 40, w: 8,  layer: "floor" },
   { k: "bdaycake",    n: "생일 케이크",    lv: 1, price: 0, ex: true, x: 46, y: 64, w: 10, layer: "front" },
@@ -2657,7 +2684,7 @@ function yFromDrag(el, d, topPct) {                 // 끌어서 놓은 위치 �
 /* ===== 배치 모드: 가구를 끌어서 옮기기 ===== */
 let editing = false;
 function setEditing(on) {
-  editing = on;
+  editing = on; if (on) guideOnce("deco", true);
   document.body.classList.toggle("editing", on);
   navSoon();
   $("editBar").hidden = !on;
@@ -3009,7 +3036,6 @@ function openGuestbook() {
 }
 $("shopBtn").addEventListener("click", () => S && shopAt(null));
 $("closetBtn").addEventListener("click", () => S && openCloset());
-$("gbBtn").addEventListener("click", () => S && openGuestbook());
 
 /* ===== 게임 설명서 ===== */
 function openGuide() {
@@ -3100,7 +3126,6 @@ for (const ev of ["keydown", "keyup"]) document.addEventListener(ev, e => {
   if (t.id === "mClose" || (gameCleanup && t.tagName === "BUTTON")) e.preventDefault();
 }, true);
 $("guideBook").addEventListener("click", () => openHelp());   // v42: 설명서 → 새 도움말
-$("guideBtn").addEventListener("click", () => openHelp());
 $("decoBtn").addEventListener("click", () => S && openDeco());
 
 /* ===== 돌아다니기 · 쳇바퀴 타기 · 집에 들어가서 자기 ===== */
@@ -3212,7 +3237,7 @@ function playToy(k, el) {
       fx(t.e);
       const end = () => {
         ham.classList.remove("toy-" + t.act); el.classList.remove("toyOn", "toyOn-" + t.act); ham.style.opacity = "";
-        if (t.act === "nap") $("hamFlip").innerHTML = liveA(S.breed, S.acc || {});
+        if (t.act === "nap") { faceNow = ""; paintFace(); }
         // 보상 (하루 5번까지)
         const left = toyLeft(k);
         if (left > 0) {
@@ -3281,7 +3306,7 @@ function pet() {
   if (Date.now() < petCd) return;
   petCd = Date.now() + 600;
   if (S.happy < 70) gain(careXp(2));             // v22: 70 미만일 때만 경험치 · v34 육아 중 +20%
-  S.happy = clamp(S.happy + 8 * (tr().pet || 1)); fx("💗"); mission("pet");
+  S.happy = clamp(S.happy + 8 * (tr().pet || 1)); fx("💗"); mission("pet"); setMood("love", 2200);
   if (++petCount % 5 === 0) addLog("쓰다듬어 줬더니 기분이 좋아졌어요");
   render(); save();
 }
@@ -3716,8 +3741,21 @@ function drawRank() {
 /* =========================================================
    시작
    ========================================================= */
+// v56 💾 저장 데이터 다이어트: 지난 하루치 기록 · 0마리 가방 칸 같은 안 쓰는 값 지우기 (접속할 때 한 번)
+function trimSave() {
+  if (!S) return; const td = today(), dk = dayKey();
+  for (const k of ["fishBag", "bugBag"]) if (S[k]) for (const [f, n] of Object.entries(S[k])) if (!n) delete S[k][f];
+  if (S.cookDay && S.cookDay.d !== td) delete S.cookDay;
+  for (const k of ["jobD", "bugD"]) if (S[k] && S[k].d !== dk) delete S[k];
+  if (S.bankDay && S.bankDay.d !== td) delete S.bankDay;
+  if (S.sp && S.sp.s !== spKey()) S.sp = { s: spKey(), st: 0, got: [] };
+  if (S.fishCup && S.fishCup.k !== cupKey() && S.fishCup.k !== lastCupKey()) delete S.fishCup;
+  if (S.bugCup && S.bugCup.k !== bugCupKey() && S.bugCup.k !== lastBugCupKey()) delete S.bugCup;
+  try { const kb = JSON.stringify(S).length / 1024; if (kb > 300) console.warn("💾 저장 데이터가 커요", Math.round(kb) + "KB"); } catch (e) { }
+}
 function startGame() {
   if (started) return; started = true;
+  try { trimSave(); } catch (e) { console.error(e); }
   { const ps = S.seen || 0, born = acctBorn(S); backGap = ps && Date.now() - born > 3 * 864e5 ? Math.floor((Date.now() - ps) / 864e5) : 0; if (backGap >= 3) setTimeout(backCheck, 2500);
     if (lvl(S.exp).l >= 10 && !S.rvAsk && ((S.rvLater === 1 && S.rvLaterD !== dayKey()) || (S.rvLater == null && S.rvAsk == null && STORE_URL))) setTimeout(() => askReview(), 9000); }   // v51 💝 ⭐
   $("adopt").hidden = true; $("game").hidden = false; $("rank").hidden = false; $("askFoot").hidden = false;
@@ -4877,20 +4915,26 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
-  { v: "v55-5", items: [
-    "📘 처음 하는 놀이는 그림 가이드가 한 번 떠요 (🎣 낚시 · 🦋 곤충 채집 · 🎮 미니게임 14가지) · ❓ 버튼으로 언제든 다시 보기",
-    "📖 도움말에 새 장: 🦋 곤충 채집 · 🚏 버스 여행 · 🎫 시즌 패스 · 알바 · 💰 코인 · 씨앗 (도시 · 낚시 · 미니게임 장도 최신으로)",
+  { v: "v56", items: [
+    "🦋 곤충 업데이트! 🏙 도시 → 🚏 버스 정류장 → 🦋 꽃나비 숲에서 잠자리채로 톡! 곤충 18종 (낮 · 밤 · 계절마다 달라요) · 처음 잡으면 🪙 보너스",
+    "📖 곤충 도감 (☰ 메뉴 → 📖 도감 · 🏛 박물관) · 6 · 12 · 18종 모으면 보상",
+    "🫙 곤충 가방: 잡은 곤충을 🪙 코인으로 팔기 · 🖼 표본 액자(나비 · 풍뎅이 · 전설) 만들어서 방 벽에 걸기",
+    "🏆 평일(월~금) 곤충 채집 대회 · 주말엔 낚시 대회 · 친구 순위와 보상",
+    "🚏 버스 정류장이 🎣 낚시 여행 · 🦋 곤충 채집 여행으로 나뉘었어요",
   ] },
-  { v: "v55-4", items: [
-    "🚏 버스 정류장을 🎣 낚시 여행 · 🦋 곤충 채집 여행으로 나눴어요 · 곤충은 새 여행지 🦋 꽃나비 숲에서!",
+  { v: "v55-6", items: [
+    "😊 햄찌 표정이 생겼어요! 배고프면 시무룩 · 졸리면 꾸벅 · 쓰다듬으면 하트 눈 · 아프면 빙글빙글 · 더러우면 찡그림 (모든 동물)",
+    "📘 처음 가는 곳은 그림 안내가 한 번 떠요: 🏞 광장 · 🏙 도시 · 🎨 꾸미기 · 🌻 텃밭",
+  ] },
+  { v: "v55-5", items: [
+    "📘 처음 하는 놀이는 그림 가이드가 한 번 떠요 (🎣 낚시 · 🎮 미니게임 14가지) · ❓ 버튼으로 언제든 다시 보기",
+    "📖 도움말에 새 장: 🚏 버스 여행 · 🎫 시즌 패스 · 알바 · 💰 코인 · 씨앗 (도시 · 낚시 · 미니게임 장도 최신으로)",
   ] },
   { v: "v55-3", items: [
-    "🦋 곤충 채집은 새 여행지 꽃나비 숲에서: 🏙 도시 → 🚏 버스 정류장 → 🦋 꽃나비 숲 (버스 정류장에 🎣 낚시 여행 / 🦋 곤충 채집 여행이 따로 있어요)",
     "🏠 우리 집 아래 바로가기를 꼭 필요한 것만 남기고 정리 · ☰ 메뉴를 놀기 · 친구 · 기록 묶음으로 정리 (📖 도감은 한곳에)",
     "🛠 서버 점검 중일 때 로딩 화면에 멈춰 있지 않고 점검 안내가 바로 보여요",
   ] },
   { v: "v55-2", items: [
-    "🦋 곤충 채집 · 곤충 도감: 숲에서 잠자리채로 톡! 18종 (낮·밤 · 계절마다 다른 곤충) · 하루 5번 · 처음 잡으면 🪙 보너스 · 도감 6·12·18종 보상",
     "💰 코인·씨앗 내역: 위쪽 🌻·🪙 칩을 누르면 최근 14일 동안 어디서 벌고 어디에 썼는지 그래프로",
   ] },
   { v: "v55", items: [
@@ -5147,7 +5191,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v55-5";
+const APP_VERSION = "v56";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5161,12 +5205,7 @@ function openChangelog() {
 $("verChip").innerHTML = `<i class="ci">🆕</i>${APP_VERSION}`;
 $("verChip").addEventListener("click", openChangelog);
 $("bellChip")?.addEventListener("click", () => openBell());
-$("diaryBtn")?.addEventListener("click", () => openDiary());
-$("albumBtn")?.addEventListener("click", () => openAlbum());
-$("storyBtn")?.addEventListener("click", () => openStories());
-$("jobBtn")?.addEventListener("click", () => openJobs());
 $("spBtn")?.addEventListener("click", () => openSeason());
-$("ldgBtn")?.addEventListener("click", () => openLedger());
 $("evChip")?.addEventListener("click", () => openEvents());
 function maybeShowChangelog() {
   let seen = null; try { seen = localStorage.getItem("seenVersion"); } catch (e) {}
@@ -5480,6 +5519,7 @@ function paintPlazaMis() {
 
 function openPlaza() {
   setTimeout(syncRowsMode, 0); try { tut("plaza"); } catch (e) { }
+  if (S && uid) guideOnce("plaza", true);   // v56 처음 한 번
   if (!S || !uid) { toast("로그인하면 광장에 갈 수 있어!"); return; }
   if (plazaOn) return;
   if (typeof cityOn !== "undefined" && cityOn) closeCity();
@@ -5976,8 +6016,7 @@ async function claimMail(ref, v) {
 let mailSeenN = 0;
 function paintMailBtn() {
   try { paintBell(); } catch (e) { }
-  const n = mailQueue.length, b = $("mailBtn");
-  if (b) { b.innerHTML = `📬 선물함${n ? `<span class="mailDot">${n}</span>` : ""}`; b.classList.toggle("hasNew", n > 0); }
+  const n = mailQueue.length;
   if ($("cityDot")) { $("cityDot").hidden = !n; $("cityDot").textContent = n; }          // v28 도시 버튼에도 표시
   document.querySelectorAll(".bPostDot").forEach(e => { e.hidden = !n; e.textContent = n; });
   // 화면 위쪽 알림 칩
@@ -6014,7 +6053,6 @@ async function openMailbox() {
     });
   } catch (e) { console.error(e); if ($("mailList")) $("mailList").innerHTML = `<p class="mnote">못 불러왔어… 잠시 후 다시 해줘</p>`; }
 }
-$("mailBtn")?.addEventListener("click", openMailbox);
 
 /* ---- 보내는 쪽 (개발자) ---- */
 function alertGift(over) {
@@ -6659,6 +6697,24 @@ const GUIDES = () => ({                                     // 함수로: 아래
     { a: () => gdPond(true), h: "② 쏙! 들어가면 당겨요", p: "찌가 <b>쏙 들어가는 순간 한 번만</b> 눌러요 (클릭 · 스페이스)<br>너무 빨리 누르거나 늦으면 놓쳐요" },
     { a: () => `<div class="gdRow"><span>🐟</span><span>📖</span><span>💰</span><span>🍳</span></div>`, h: "③ 도감 · 팔기 · 요리", p: "잡은 물고기는 📖 도감에 기록돼요 · 💰 팔면 코인 · 🍳 요리도 할 수 있어요<br>🌊 바다 · 🌲 숲 계곡엔 거기서만 잡히는 물고기가 있어요" },
   ] },
+  plaza: { t: "🏞 광장 둘러보기", cards: [
+    { a: () => `<div class="gdField gdGreen"><span class="gdPet" style="left:14%">${sprA(S.breed, false, S.acc)}</span><span class="gdPet" style="left:58%">${sprA("rabbit", false, {})}</span><b class="gdChat" style="left:52%">안녕! 👋</b></div>`, h: "① 친구들이 모이는 곳", p: "같은 <b>채널</b>에 있는 친구들이 보여요 · 바닥을 누르면 그쪽으로 걸어가요" },
+    { a: () => `<div class="gdRow"><span>💬</span><span>👫</span><span>🏠</span><span>🚨</span></div>`, h: "② 수다 · 친구 · 놀러가기", p: "💬 수다로 이야기해요 · 다른 아이를 누르면 👫 친구 신청 · 🏠 놀러가기 · 🚨 신고/차단" },
+    { a: () => `<div class="gdRow"><span>☕</span><span>🎠</span><span>⛄</span><span>📋</span></div>`, h: "③ 광장에서 놀기", p: "☕ 카페에 앉으면 기운이 천천히 차요 · 🎠 그네 · ⛄ 겨울 눈사람 · 📋 광장 미션" },
+  ] },
+  city: { t: "🏙 도시 둘러보기", cards: [
+    { a: () => `<div class="gdRow"><span>🛋</span><span>🎀</span><span>🏦</span><span>🏥</span><span>🚏</span></div>`, h: "① 건물마다 할 일이 달라요", p: "옆으로 밀어서 거리를 구경하고 · <b>건물을 누르면</b> 들어가요" },
+    { a: () => `<div class="gdRow"><span>💼</span><span>🏘</span><span>🏛</span><span>📮</span></div>`, h: "② 꼭 가볼 곳", p: "💼 알바 구인소(코인 벌기) · 🏘 주민센터(의뢰 · 투표) · 🏛 박물관(도감) · 📮 우체국(선물함 · 문의)" },
+    { a: () => `<div class="gdRow"><span>🚌</span><span>🌊</span><span>🌲</span><span>🦋</span></div>`, h: "③ 버스 타고 여행", p: "🚏 버스 정류장에서 🎣 낚시 여행(바다 · 숲 계곡)이나 🦋 곤충 채집 여행(꽃나비 숲)을 떠나요" },
+  ] },
+  deco: { t: "🎨 방 꾸미는 법", cards: [
+    { a: () => `<div class="gdField gdRoom"><span class="still gdMove" style="left:30%;top:26%;width:86px">${prop("sofa")}</span><span class="gdTap" style="left:52%;top:50%">👆</span></div>`, h: "① 끌어서 옮겨요", p: "가구를 <b>꾹 누른 채로 끌면</b> 원하는 자리에 놓을 수 있어요" },
+    { a: () => `<div class="gdRow"><span>🛋</span><span>🎨</span><span>↺</span><span>✅</span></div>`, h: "② 놓기 · 색 · 초기화", p: "🎨 꾸미기 목록에서 가구를 <b>놓기 · 치우기</b>, 일부 가구는 🎨 색도 바꿀 수 있어요 · ↺ 초기화는 처음 자리로 · 다 하면 <b>완료</b>" },
+  ] },
+  garden: { t: "🌻 텃밭 가꾸는 법", cards: [
+    { a: () => `<div class="gdRow"><span>🌱</span><span>💧</span><span>🌿</span><span>🌻</span></div>`, h: "① 심고 · 물 주고 · 수확", p: `씨앗 ${GD_PLANT}개로 심고 <b>서로 다른 날 ${GD_DAYS}번</b> 물을 주면 활짝 펴요` },
+    { a: () => `<div class="gdRow"><span>🌼</span><span>✨</span><span>👫</span></div>`, h: "② 꽃 · 황금 해바라기 · 친구", p: "수확하면 🌻 씨앗과 🌼 꽃 · 가끔 ✨ 황금 해바라기! · 친구 집 텃밭에 물을 주면 🌻+3" },
+  ] },
   bug: { t: "🦋 곤충 채집 하는 법", cards: [
     { a: () => `<div class="gdField">${["cabbage", "lady", "bee"].map((k, i) => `<span style="left:${12 + i * 30}%;animation-delay:${i * .3}s">${bugIco(k)}</span>`).join("")}</div>`, h: "① 곤충이 날아다녀요", p: `한 번에 곤충 ${BUG_SPAWN}마리가 하나씩 나타나요 · 기운 ${BUG_EN} · 하루 ${BUG_DAY}번` },
     { a: () => `<div class="gdField"><span class="still" style="left:40%">${bugIco("swallow")}</span><i class="gdNetDemo"></i><span class="gdTap" style="left:56%;top:58%">👆</span></div>`, h: "② 톡! 눌러서 잡아요", p: "곤충을 바로 눌러요 · 조금 지나면 날아가 버려요<br>✨ 희귀 · 🌈 전설은 <b>도망갈 수도</b> 있어요" },
@@ -6690,7 +6746,7 @@ function showGuide(k, force) {
   };
   document.body.appendChild(el); paint();
 }
-const guideOnce = k => setTimeout(() => { if (!$("modal").hidden) showGuide(k); }, 260);
+const guideOnce = (k, any) => setTimeout(() => { if (any || !$("modal").hidden) showGuide(k); }, 260);
 document.addEventListener("click", e => { const b = e.target.closest("[data-gd]"); if (b) { e.preventDefault(); showGuide(b.dataset.gd, true); } });
 const gdBtn = k => `<button class="ghost gdQ" data-gd="${k}" title="하는 법" aria-label="하는 법 보기">❓</button>`;
 
@@ -6699,7 +6755,7 @@ const gdBtn = k => `<button class="ghost gdQ" data-gd="${k}" title="하는 법" 
    ========================================================= */
 const LEDGER_SRC = { ...SEED_SRC, job: "💼 알바", tut: "🐣 새내기 미션", bank: "🏦 은행", coin: "🔄 코인으로 바꾸기", exchange: "🔄 씨앗 → 코인", story: "📖 주민 이야기",
   tank: "🐠 수족관", cup: "🏆 낚시 대회", sell: "💰 물고기·고물 팔기", weekshop: "🛍 주간 한정 상점", color: "🎨 가구 색", season: "🎫 시즌 패스", back: "💝 복귀 선물",
-  bug: "🦋 곤충 채집", dev: "🛠 운영자", etc: "기타" };
+  bug: "🦋 곤충 채집", bugsell: "🦋 곤충 팔기", dev: "🛠 운영자", etc: "기타" };
 let ldgTab = "seed", ldgDays = 7;
 function ledgerHTML() {
   const src = ldgTab === "coin" ? S.cst : S.sst, keys = [];
@@ -6807,8 +6863,9 @@ function openBugs() {
   openModal("🦋 곤충 채집", `<div class="bugIntro"><div class="bugScene ${night ? "night" : ""}">${["cabbage", "lady", "bee"].map((k, i) => `<span style="left:${18 + i * 28}%;animation-delay:${i * .4}s">${night ? bugIco(["moth", "firefly", "rhino"][i]) : bugIco(k)}</span>`).join("")}</div>
     <p class="bugWhere">🦋 꽃나비 숲 · ${mmss(forestUntil - Date.now())} 더 있을 수 있어요</p><p>${night ? "🌙 밤이라 밤에만 나오는 곤충이 있어요" : "☀️ 낮이라 나비·벌이 많아요"} · 이번 달 지금 만날 수 있는 곤충 <b>${now}종</b></p>
     <p class="mnote">잠자리채로 톡! 눌러서 잡아요 · 한 번에 곤충 ${BUG_SPAWN}마리 · ⚡ 기운 ${BUG_EN} · 오늘 <b>${bugLeft()}번</b> 남음<br>희귀·전설은 도망갈 수도 있어요 · 처음 잡은 곤충은 🪙 보너스!</p>
-    <div class="mrow"><button class="ghost" id="bugDex">📖 곤충 도감 ${got}/${Object.keys(BUGS).length}</button>${gdBtn("bug")}<button class="go big" id="bugGo" ${bugLeft() && !S.sleeping ? "" : "disabled"}>${S.sleeping ? "💤 자는 중" : bugLeft() ? "🥅 채집하러 가기" : "오늘은 끝!"}</button></div></div>`);
-  $("bugDex").onclick = () => openBugDex();
+    <div class="bugCupLine">${bugCupKey() ? `🏆 곤충 채집 대회 중 · 내 점수 <b>${bugCupPt(bugCupKey())}점</b>` : "🏆 곤충 채집 대회는 평일(월~금)에 열려요"} <button class="ghost mini" id="bugCupBtn">대회 보기</button></div>
+    <div class="mrow"><button class="ghost" id="bugDex">📖 곤충 도감 ${got}/${Object.keys(BUGS).length}</button><button class="ghost" id="bugBagBtn">🫙 가방 ${Object.values(S.bugBag || {}).reduce((a, b) => a + b, 0)}</button>${gdBtn("bug")}<button class="go big" id="bugGo" ${bugLeft() && !S.sleeping ? "" : "disabled"}>${S.sleeping ? "💤 자는 중" : bugLeft() ? "🥅 채집하러 가기" : "오늘은 끝!"}</button></div></div>`);
+  $("bugDex").onclick = () => openBugDex(); $("bugBagBtn").onclick = () => openBugBag(); $("bugCupBtn").onclick = () => openBugCup();
   $("bugGo").onclick = bugStart;
   guideOnce("bug");
 }
@@ -6859,14 +6916,15 @@ function bugStart() {
   const finish = () => {
     done = true; cancelAnimationFrame(raf);
     S.bugs = S.bugs || {}; let seeds = 0, coins = 0; const fresh = [];
-    for (const k of caught) { const b = BUGS[k]; if (!S.bugs[k]) { fresh.push(k); coins += BUG_NEW[b.r]; } S.bugs[k] = (S.bugs[k] || 0) + 1; seeds += BUG_SEED[b.r]; }
+    let cupPt = 0; const bag = bugBag();
+    for (const k of caught) { const b = BUGS[k], nw = !S.bugs[k]; if (nw) { fresh.push(k); coins += BUG_NEW[b.r]; } S.bugs[k] = (S.bugs[k] || 0) + 1; bag[k] = (bag[k] || 0) + 1; seeds += BUG_SEED[b.r]; cupPt += bugCupAdd(k, nw); }
     if (seeds) addSeeds(seeds, "bug"); if (coins) addCoins(coins, "bug");
     if (caught.length) { tut("bug", caught.length); gain(careXp(4 + caught.length)); addLog(`🦋 곤충 채집: ${caught.map(k => BUGS[k].n).join(", ")}${fresh.length ? ` · 새 곤충 ${fresh.length}종!` : ""}`); }
     save(true); render();
     openModal("🦋 채집 끝!", `${caught.length ? `<div class="bugRes">${caught.map(k => `<div class="${fresh.includes(k) ? "new" : ""}"><span>${bugIco(k)}</span><b>${BUGS[k].n}</b><small>${BUGS[k].r}${fresh.includes(k) ? " · NEW!" : ""}</small></div>`).join("")}</div>
-      <p class="bugGain">🌻 +${seeds}${coins ? ` · 🪙 +${coins} (새 곤충 보너스)` : ""}</p>` : emptyArt("이번엔 한 마리도 못 잡았어요… 다음엔 꼭!")}
-      <div class="mrow"><button class="ghost" id="bugDex2">📖 곤충 도감</button><button class="go" id="bugAgain" ${bugLeft() ? "" : "disabled"}>🥅 한 번 더 (${bugLeft()}번 남음)</button></div>`);
-    $("bugDex2").onclick = () => openBugDex(); $("bugAgain").onclick = () => openBugs();
+      <p class="bugGain">🌻 +${seeds}${coins ? ` · 🪙 +${coins} (새 곤충 보너스)` : ""}${cupPt ? ` · 🏆 대회 +${cupPt}점` : ""}</p><p class="mnote" style="text-align:center">잡은 곤충은 🫙 곤충 가방에 들어가요 (팔기 · 표본 액자)</p>` : emptyArt("이번엔 한 마리도 못 잡았어요… 다음엔 꼭!")}
+      <div class="mrow"><button class="ghost" id="bugDex2">📖 곤충 도감</button><button class="ghost" id="bugBag2">🫙 가방</button><button class="go" id="bugAgain" ${bugLeft() ? "" : "disabled"}>🥅 한 번 더 (${bugLeft()}번 남음)</button></div>`);
+    $("bugDex2").onclick = () => openBugDex(); $("bugBag2").onclick = () => openBugBag(); $("bugAgain").onclick = () => openBugs();
   };
   setTimeout(spawn, 500); raf = requestAnimationFrame(loop);
 }
@@ -6884,9 +6942,77 @@ function openBugDex() {
     <div class="bugMs">${BUG_MS.map(([n, rw]) => { const ok = got >= n, done = ms.includes(n); return `<button data-bm="${n}" class="${done ? "done" : ok ? "ok" : ""}" ${ok && !done ? "" : "disabled"}>${n}종 · ${rw.coins ? `🪙${rw.coins}` : ""}${rw.badges ? ` 🏅${rw.badges}` : ""}<small>${done ? "받음 ✓" : ok ? "받기!" : "모으는 중"}</small></button>`; }).join("")}</div>
     <div class="bugGrid">${all.map(k => { const b = BUGS[k], h = have[k]; const when = `${b.t === "day" ? "☀️ 낮" : b.t === "night" ? "🌙 밤" : "🕒 언제나"}${b.m ? ` · ${b.m.join("·")}월` : ""}`;
       return `<div class="bugCard${h ? "" : " lock"} r-${({ "흔함": "c", "희귀": "r", "전설": "l" })[b.r]}"><span class="bugArt">${h ? bugIco(k) : bugArt(b.s, b.p, true)}</span><b>${h ? b.n : "???"}</b><small>${b.r} · ${when}</small>${h ? `<em>${b.d} · ${h}마리</em>` : `<em>${bugOk(b) ? "지금 만날 수 있어요!" : b.m && !b.m.includes(mon) ? "제철이 아니에요" : "다른 시간대에 나와요"}</em>`}</div>`; }).join("")}</div>
-    <div class="mrow"><button class="go" id="bugGo2">${inForest() ? "🥅 채집하러 가기" : "🦋 꽃나비 숲으로 가기"}</button></div>`);
+    <div class="mrow"><button class="ghost" id="bugBag3">🫙 곤충 가방 · 표본 액자</button><button class="go" id="bugGo2">${inForest() ? "🥅 채집하러 가기" : "🦋 꽃나비 숲으로 가기"}</button></div>`);
   $("mBody").querySelectorAll("[data-bm]").forEach(b => b.onclick = () => { const n = +b.dataset.bm, rw = BUG_MS.find(x => x[0] === n)?.[1]; if (!rw || (S.bugMs || []).includes(n)) return; S.bugMs = [...(S.bugMs || []), n]; applyGift(rw, "bug"); addLog(`📖 곤충 도감 ${n}종 달성 보상!`); save(true); render(); openBugDex(); });
-  $("bugGo2").onclick = () => openBugs();
+  $("bugGo2").onclick = () => openBugs(); $("bugBag3").onclick = () => openBugBag();
+}
+
+/* =========================================================
+   v56 🦋 곤충 업데이트 2: 🫙 곤충 가방 · 💰 팔기 · 🖼 표본 액자 · 🏆 평일 곤충 채집 대회
+   ========================================================= */
+const BUG_COIN = { "흔함": 2, "희귀": 6, "전설": 20 }, BUG_PT = { "흔함": 1, "희귀": 4, "전설": 12 }, BUG_NEW_PT = 2;
+const BUG_FRAMES = [
+  { k: "bugframe1", n: "나비 표본 액자",   need: ["cabbage", "swallow", "moth"],   cp: 60,  bg: "#fff8e8" },
+  { k: "bugframe2", n: "풍뎅이 표본 액자", need: ["lady", "rhino", "stag"],        cp: 60,  bg: "#f2f8ec" },
+  { k: "bugframe3", n: "전설 곤충 액자",   need: ["rainbow", "golden", "snowbug"], cp: 150, bg: "#f6f0ff" },
+];
+function bugFrameArt(f, dex) {                              // dex 를 주면 아직 못 잡은 곤충은 실루엣
+  const fr = art(26, 16, ({ R }) => { R(0, 0, 25, 15, "f"); R(1, 1, 24, 14, "F"); R(2, 2, 23, 13, "b"); }, { f: "#8a5a3a", F: "#b07a4a", b: f.bg }, { outline: false });
+  const inner = f.need.map((k, i) => (dex && !dex[k] ? bugArt(BUGS[k].s, BUGS[k].p, true) : bugIco(k)).replace("<svg ", `<svg x="${2.6 + i * 7}" y="3" width="6.6" height="6.6" `)).join("");
+  return fr.replace("</svg>", inner + `<rect x="5" y="11.2" width="16" height="1" fill="#d9c3a8"/></svg>`);
+}
+BUG_FRAMES.forEach(f => { PROPS[f.k] = () => bugFrameArt(f); });
+const bugBag = () => (S.bugBag ??= {});
+function openBugBag() {
+  if (!S) return;
+  const bag = bugBag(), keys = Object.keys(BUGS).filter(k => bag[k] > 0), dex = S.bugs || {};
+  const total = keys.reduce((a, k) => a + bag[k] * BUG_COIN[BUGS[k].r], 0);
+  openModal("🫙 곤충 가방", `<p class="mnote">잡은 곤충을 🪙 코인으로 팔거나 · 🖼 표본 액자로 만들어 방에 걸 수 있어요 (도감 기록은 그대로!)</p>
+    ${keys.length ? `<div class="bugBagList">${keys.map(k => { const b = BUGS[k]; return `<div class="bugBagIt r-${({ "흔함": "c", "희귀": "r", "전설": "l" })[b.r]}"><span>${bugIco(k)}</span><b>${b.n}</b><small>${b.r} · ${bag[k]}마리</small><div><button class="ghost" data-bs1="${k}">🪙${BUG_COIN[b.r]}</button>${bag[k] > 1 ? `<button class="ghost" data-bsa="${k}">모두 🪙${BUG_COIN[b.r] * bag[k]}</button>` : ""}</div></div>`; }).join("")}</div>
+      <div class="mrow"><button class="go" id="bugSellAll">💰 전부 팔기 (🪙${total})</button></div>` : emptyArt("가방이 비었어요 · 🦋 꽃나비 숲에서 곤충을 잡아 와요")}
+    <h4 class="setH">🖼 표본 액자 만들기</h4>
+    <div class="bugFrames">${BUG_FRAMES.map(f => { const own = (S.owned || []).includes(f.k), has = f.need.every(k => dex[k]), miss = f.need.filter(k => !dex[k]).map(k => dex[k] ? "" : "???");
+      return `<div class="bugFrame${own ? " owned" : ""}"><span class="dArt">${bugFrameArt(f, dex)}</span><b>${f.n}</b><small>${f.need.map(k => dex[k] ? BUGS[k].n : "???").join(" · ")}</small><button class="${own || !has ? "ghost" : "go"}" data-bf="${f.k}" ${own || !has ? "disabled" : ""}>${own ? "✅ 가지고 있어요" : has ? `🪙 ${f.cp} 만들기` : `🔒 ${miss.length}종 더 잡아요`}</button></div>`; }).join("")}</div>`);
+  const sell = (k, n) => { const b = BUGS[k], have = bag[k] || 0; n = Math.min(n, have); if (!n) return 0; bag[k] = have - n; if (!bag[k]) delete bag[k]; const c = BUG_COIN[b.r] * n; addCoins(c, "bugsell"); return c; };
+  $("mBody").querySelectorAll("[data-bs1]").forEach(b => b.onclick = () => { const c = sell(b.dataset.bs1, 1); toast(`💰 ${BUGS[b.dataset.bs1].n} → 🪙+${c}`); render(); save(true); openBugBag(); });
+  $("mBody").querySelectorAll("[data-bsa]").forEach(b => b.onclick = () => { const k = b.dataset.bsa, c = sell(k, bag[k]); toast(`💰 ${BUGS[k].n} 모두 → 🪙+${c}`); render(); save(true); openBugBag(); });
+  if ($("bugSellAll")) $("bugSellAll").onclick = () => { if (!confirm(`가방 속 곤충을 모두 팔까요? (🪙${total})`)) return; let c = 0; for (const k of Object.keys(bag)) c += sell(k, bag[k]); addLog(`💰 곤충 ${keys.length}종 팔았어요 🪙+${c}`); toast(`💰 곤충 모두 → 🪙+${c}`); render(); save(true); openBugBag(); };
+  $("mBody").querySelectorAll("[data-bf]").forEach(b => b.onclick = () => {
+    const f = BUG_FRAMES.find(x => x.k === b.dataset.bf); if (!f || (S.owned || []).includes(f.k)) return;
+    if ((S.coins || 0) < f.cp) { toast(`코인이 ${f.cp - (S.coins || 0)}개 모자라요`); return; }
+    addCoins(-f.cp, "shop"); S.owned = [...new Set([...(S.owned || []), f.k])]; S.deco = [...new Set([...(S.deco || []), f.k])];
+    addLog(`🖼 ${f.n}을 만들었어요! 🪙-${f.cp}`); renderDeco(); render(); save(true); toast(`🖼 ${f.n} 완성! 방 벽에 걸어뒀어요`);
+    askPlaceNow(f.k, openBugBag);
+  });
+}
+// 🏆 평일(월~금) 곤충 채집 대회 · 주말엔 낚시 대회 · 토요일부터 보상 받기
+const BUGCUP_TIERS = [[8, 10, 0, "🥉 참가상"], [25, 25, 1, "🥈 우수상"], [50, 50, 2, "🥇 곤충 박사상"]];
+function bugCupKey() { const d = new Date(), g = d.getDay(); if (g === 0 || g === 6) return null; d.setDate(d.getDate() - (g - 1)); return satKey(d); }
+function lastBugCupKey() { const d = new Date(), g = d.getDay(); d.setDate(d.getDate() - ((g + 6) % 7)); if (g >= 1 && g <= 5) d.setDate(d.getDate() - 7); return satKey(d); }
+const bugCupPt = k => S?.bugCup?.k === k ? (S.bugCup.pt || 0) : 0;
+const bugCupTier = pt => BUGCUP_TIERS.filter(t => pt >= t[0]).pop() || null;
+const bugCupClaimable = () => { if (!S) return false; const k = lastBugCupKey(); return !bugCupKey() && bugCupTier(bugCupPt(k)) && S.bugCupGot !== k; };
+function bugCupAdd(k, fresh) {
+  const ck = bugCupKey(); if (!ck) return 0;
+  const pt = BUG_PT[BUGS[k].r] + (fresh ? BUG_NEW_PT : 0), c = S.bugCup?.k === ck ? S.bugCup : { k: ck, pt: 0, n: 0 };
+  S.bugCup = { k: ck, pt: c.pt + pt, n: c.n + 1 }; return pt;
+}
+function openBugCup() {
+  if (!S) return;
+  const live = bugCupKey(), k = live || lastBugCupKey(), my = bugCupPt(k);
+  const board = rows.filter(r => r.d?.bugCup?.k === k && r.d.bugCup.pt > 0).map(r => ({ id: r.id, d: r.d, pt: r.d.bugCup.pt }));
+  if (my && !board.some(r => r.id === uid)) board.push({ id: uid, d: S, pt: my });
+  board.sort((a, b) => b.pt - a.pt);
+  const tier = bugCupTier(my), canGet = !live && tier && S.bugCupGot !== k;
+  openModal("🏆 곤충 채집 대회", `<p class="mnote">${live ? `<b>지금 대회 중!</b> 월~금 동안 잡은 곤충 점수를 모아요 · 흔함 ${BUG_PT["흔함"]}점 · 희귀 ${BUG_PT["희귀"]}점 · 전설 ${BUG_PT["전설"]}점 · 새 곤충 +${BUG_NEW_PT}` : `주말엔 🎣 낚시 대회! 곤충 대회는 <b>월요일</b>에 다시 열려요 · 지난 대회 보상을 받아요`}</p>
+    <div class="cupMe"><div><small>${live ? "내 점수" : "지난 대회 내 점수"}</small><b>${my}점</b></div><div><small>잡은 곤충</small><b>${S.bugCup?.k === k ? S.bugCup.n : 0}마리</b></div><div><small>받을 상</small><b>${tier ? tier[3] : "-"}</b></div></div>
+    <ul class="cupTiers">${BUGCUP_TIERS.map(t => `<li class="${my >= t[0] ? "ok" : ""}">${t[3]} <b>${t[0]}점</b> → 🪙${t[1]}${t[2] ? ` · 🏅${t[2]}` : ""}</li>`).join("")}</ul>
+    ${canGet ? `<div class="mrow"><button class="go" id="bcGet">🎁 ${tier[3]} 보상 받기</button></div>` : !live && S.bugCupGot === k && tier ? `<p class="mnote">✅ 지난 대회 보상은 받았어요!</p>` : ""}
+    <h4 class="fiH">👫 친구 · 채널 순위</h4>
+    <ol class="cupRank">${board.length ? board.slice(0, 20).map((r, i) => `<li class="${r.id === uid ? "me" : ""}"><span class="n">${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span><span class="art">${spr(r.d.breed)}</span><span><b>${esc(r.d.name)}</b><small>${esc(r.d.owner || "")}네</small></span><b class="pt">${r.pt}점</b></li>`).join("") : `<li class="empty">아직 참가한 친구가 없어요</li>`}</ol>
+    <div class="mrow">${live ? `<button class="go" id="bcGo">🦋 채집하러 가기</button>` : ""}</div>`);
+  if ($("bcGet")) $("bcGet").onclick = () => { if (S.bugCupGot === k) return; S.bugCupGot = k; addCoins(tier[1], "cup"); if (tier[2]) S.badges = (S.badges || 0) + tier[2]; addLog(`🏆 곤충 채집 대회 ${tier[3]}! 🪙+${tier[1]}`); toast(`🏆 ${tier[3]}! 🪙+${tier[1]}${tier[2] ? ` · 🏅+${tier[2]}` : ""}`); render(); save(true); openBugCup(); paintBell(); };
+  if ($("bcGo")) $("bcGo").onclick = () => openBugs();
 }
 
 /* =========================================================
@@ -7080,6 +7206,7 @@ let backGap = 0;
 function backCheck() {
   if (!S || backGap < 3 || S.backD === dayKey() || maintLock) return;
   if (!$("modal").hidden || plazaOn || cityOn || editing) { setTimeout(backCheck, 4000); return; }
+  setMood("sulky", 12000);                                   // v56 오래 못 와서 삐짐 (잠깐)
   const big = backGap >= 7, rw = big ? { coins: 60, seeds: 100, energy: 100 } : { coins: 30, seeds: 50, energy: 50 };
   S.backD = dayKey();
   openModal("💝 보고 싶었어요!", `<div class="backBox"><span class="backPet">${sprA(S.breed, false, S.acc)}<i>💗</i></span>
@@ -7119,7 +7246,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 55.5;
+const APP_BUILD = 56.1;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -7162,7 +7289,7 @@ function eatFx() {
   const h = $("ham"); if (!h || S?.sleeping) return;
   if (!h.querySelector(".cheeks")) h.insertAdjacentHTML("beforeend", `<span class="cheeks"><i></i><i></i></span>`);
   h.classList.remove("eating"); void h.offsetWidth; h.classList.add("eating");
-  clearTimeout(eatFx.t); eatFx.t = setTimeout(() => h.classList.remove("eating"), 1900); feel("eat");
+  clearTimeout(eatFx.t); eatFx.t = setTimeout(() => h.classList.remove("eating"), 1900); feel("eat"); setMood("happy", 2000);
 }
 // 🐾 걷기 발 (2프레임)
 function ensureFeet() { const h = $("ham"); if (h && !h.querySelector(".feet")) h.insertAdjacentHTML("beforeend", `<span class="feet"><i></i><i></i></span>`); }
@@ -7180,7 +7307,7 @@ function lvUpFx(L) {
   const o = document.createElement("div"); o.className = "lvFx";
   const conf = calm() ? "" : Array.from({ length: 28 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${["#ff7f6b", "#ffd04a", "#4fbfa4", "#7cc6f0", "#c9a6f0", "#ff9fb2"][i % 6]};animation-delay:${Math.random() * .4}s;animation-duration:${1.4 + Math.random()}s;transform:rotate(${Math.random() * 360}deg)"></i>`).join("");
   o.innerHTML = `<div class="lvConf">${conf}</div><div class="lvBox"><span class="lvPet">${sprA(S.breed, false, S.acc)}</span><b>LEVEL UP!</b><em>Lv.${L}</em></div>`;
-  o.onclick = () => o.remove(); document.body.appendChild(o); feel("lvup");
+  o.onclick = () => o.remove(); document.body.appendChild(o); feel("lvup"); setMood("shock", 1500); setTimeout(() => setMood("happy", 2500), 1500);
   setTimeout(() => o.classList.add("out"), 2300); setTimeout(() => o.remove(), 2800);
 }
 // 🎁 선물 상자 열기 (한꺼번에 여러 개 받으면 하나로 합침)
@@ -7192,7 +7319,7 @@ function giftFx(lines) {
     const ls = [...new Set(giftQ)].slice(0, 6); giftQ = [];
     const o = document.createElement("div"); o.className = "gfFx" + (calm() ? " calm" : "");
     o.innerHTML = `<div class="gfBox"><span class="gfLid"></span><span class="gfBody"></span><span class="gfRib"></span></div><div class="gfOut">${ls.map((l, i) => `<p style="animation-delay:${.9 + i * .12}s">${esc(l)}</p>`).join("")}</div><small>눌러서 닫기</small>`;
-    o.onclick = () => o.remove(); document.body.appendChild(o); feel("gift");
+    o.onclick = () => o.remove(); document.body.appendChild(o); feel("gift"); setMood("shock", 1800);
     setTimeout(() => o.classList.add("out"), 3400); setTimeout(() => o.remove(), 3900);
   }, 250);
 }
@@ -7504,6 +7631,7 @@ function bellItems() {
   try { const n = evClaimable(); if (n) add(n, "🎉", `받을 이벤트 선물 ${n}개`, () => openEvents(), n); } catch (e) { }
   try { const sc = spClaimable(); if (sc) add(sc, "🎫", `시즌 패스 보상 ${sc}개를 받을 수 있어요`, openSeason, sc); } catch (e) { }
   if (jobDone()) add(1, "💼", "알바가 끝났어요! 알바비 받기", openJobs);
+  try { if (bugCupClaimable()) add(1, "🏆", "곤충 채집 대회 보상을 받을 수 있어요!", openBugCup); } catch (e) { }
   if (cupClaimable()) add(1, "🏆", "주말 낚시 대회 보상을 받을 수 있어!", openFishCup);
   if (S.wsSeen !== weekKey()) add(1, "🛍", "이번 주 한정 상점이 새로 바뀌었어", openWeekShop);
   if (!calDone()) add(1, "📅", "오늘 출석 도장 아직 안 찍었어", () => openCal());
@@ -8240,22 +8368,23 @@ async function autoBackup() {
    ========================================================= */
 const agoTxt = t => { if (!t) return "-"; const m = (Date.now() - t) / 60000; return m < 3 ? "🟢 접속 중" : m < 60 ? `${Math.floor(m)}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
 /* v30 🌻 씨앗 통계 (운영자 대시보드) */
-let sstDays = 7;
+let sstDays = 7, sstKind = "seed";                         // v56: 🪙 코인 통계도
 function seedStatsHTML(days) {
+  const F = sstKind === "coin" ? "cst" : "sst", U = sstKind === "coin" ? "코인" : "씨앗";
   const keys = []; for (let i = 0; i < days; i++) { const d = new Date(Date.now() - i * 864e5); keys.push(`${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`); }
   const E = {}, P = {}, who = [];
   for (const r of devRows) {
     const d = r.id === uid ? S : r.d; let e = 0, sp = 0;
-    for (const k of keys) { const x = d?.sst?.[k]; if (!x) continue;
+    for (const k of keys) { const x = d?.[F]?.[k]; if (!x) continue;
       for (const [s, n] of Object.entries(x.e || {})) { E[s] = (E[s] || 0) + n; e += n; }
       for (const [s, n] of Object.entries(x.s || {})) { P[s] = (P[s] || 0) + n; sp += n; } }
     if (e || sp) who.push({ d, e, sp });
   }
   const tE = Object.values(E).reduce((a, b) => a + b, 0), tP = Object.values(P).reduce((a, b) => a + b, 0);
-  if (!tE && !tP) return `<p class="mnote">아직 기록이 없어 · 친구들이 v30으로 접속해서 씨앗을 벌거나 쓰면 쌓여</p>`;
-  const bars = (o, tot, cls) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<li><span>${SEED_SRC[k] || k}</span><i class="${cls}" style="width:${Math.max(3, n / tot * 100)}%"></i><b>${n}</b><small>${Math.round(n / tot * 100)}%</small></li>`).join("");
+  if (!tE && !tP) return `<p class="mnote">아직 기록이 없어 · ${sstKind === "coin" ? "코인 기록은 v55-2부터 쌓여" : "친구들이 v30으로 접속해서 씨앗을 벌거나 쓰면 쌓여"}</p>`;
+  const bars = (o, tot, cls) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<li><span>${LEDGER_SRC[k] || k}</span><i class="${cls}" style="width:${Math.max(3, n / tot * 100)}%"></i><b>${n}</b><small>${Math.round(n / tot * 100)}%</small></li>`).join("");
   const top = who.sort((a, b) => b.e - a.e).slice(0, 5);
-  return `<div class="sstSum"><span>💰 번 씨앗 <b>${tE}</b></span><span>🛍 쓴 씨앗 <b>${tP}</b></span><span class="${tE - tP > 0 ? "up" : "dn"}">${tE - tP >= 0 ? "📈 남은" : "📉 모자란"} <b>${Math.abs(tE - tP)}</b></span><span>🙋 활동 <b>${who.length}</b>명 · 1명당 하루 <b>${Math.round(tE / Math.max(1, who.length) / days)}</b>개 벌어</span></div>
+  return `<div class="sstSum"><span>💰 번 ${U} <b>${tE}</b></span><span>🛍 쓴 ${U} <b>${tP}</b></span><span class="${tE - tP > 0 ? "up" : "dn"}">${tE - tP >= 0 ? "📈 남은" : "📉 모자란"} <b>${Math.abs(tE - tP)}</b></span><span>🙋 활동 <b>${who.length}</b>명 · 1명당 하루 <b>${Math.round(tE / Math.max(1, who.length) / days)}</b>개 벌어</span></div>
     <div class="sstCols"><div><h4>💰 어디서 벌었나</h4><ul class="sstBars">${bars(E, tE || 1, "e")}</ul></div><div><h4>🛍 어디에 썼나</h4><ul class="sstBars">${bars(P, tP || 1, "s")}</ul></div></div>
     <h4 class="sstH">🏆 많이 번 친구</h4><ol class="sstTop">${top.map(x => `<li><b>${esc(x.d.owner || "")}네 ${esc(x.d.name)}</b><span>+${x.e} / -${x.sp}</span></li>`).join("")}</ol>
     <p class="mnote">💡 한 곳에서만 너무 많이 벌리면 그 보상을 줄이고, 아무도 안 쓰는 곳은 가격을 내려봐</p>`;
@@ -8267,16 +8396,18 @@ async function openDashboard() {
   const now = Date.now(), dk = today();
   const on = list.filter(r => now - (r.d.seen || 0) < PLAZA_ON_MS).length, todayN = list.filter(r => r.d.lastDaily === dk).length, oldV = list.filter(r => r.d.ver && r.d.ver !== APP_VERSION).length;
   openModal("📊 운영자 대시보드", `<div class="dbSum"><span>👥 전체 <b>${list.length}</b>명</span><span>📅 오늘 접속 <b>${todayN}</b></span><span>🟢 접속 중 <b>${on}</b></span><span class="${oldV ? "warn" : ""}">⚠️ 구버전 <b>${oldV}</b></span><span>🪙 코인 합계 <b>${list.reduce((a, r) => a + (r.d.coins || 0), 0)}</b></span><span>🌻 씨앗 합계 <b>${list.reduce((a, r) => a + (r.d.seeds || 0), 0)}</b></span></div>
-    <div class="dbWrap"><table class="dbT"><thead><tr><th>아이</th><th>Lv · XP</th><th>🌻</th><th>🪙</th><th>🏅</th><th>버전</th><th>마지막 접속</th><th></th></tr></thead><tbody>
+    <div class="dbWrap"><table class="dbT"><thead><tr><th>아이</th><th>Lv · XP</th><th>🌻</th><th>🪙</th><th>🏅</th><th>버전</th><th title="저장 데이터 크기">💾</th><th>마지막 접속</th><th></th></tr></thead><tbody>
     ${list.map(r => { const d = r.d, L = lvl(d.exp || 0).l, warnSeed = (d.seeds || 0) < 5, warnVer = d.ver && d.ver !== APP_VERSION;
       return `<tr><td><span class="dbAv">${spr(d.breed)}</span><b>${esc(d.name)}</b><small>${esc(d.owner || "")}네${d.pet2 ? ` · 둘째 ${esc(d.pet2.name)}` : ""}</small></td>
         <td>Lv.${L}<small>${Math.floor(d.exp || 0)}</small></td><td class="${warnSeed ? "warn" : ""}">${d.seeds ?? "-"}</td><td>${d.coins ?? "-"}${d.coinMig ? "" : "<small>미전환</small>"}</td><td>${d.badges || 0}</td>
-        <td class="${warnVer ? "warn" : ""}">${d.ver || "?"}</td><td>${agoTxt(d.seen)}</td>
+        <td class="${warnVer ? "warn" : ""}">${d.ver || "?"}</td><td class="${JSON.stringify(d).length > 200 * 1024 ? "warn" : ""}">${Math.round(JSON.stringify(d).length / 1024)}KB</td><td>${agoTxt(d.seen)}</td>
         <td class="dbAct"><button data-dbg="${r.id}" title="선물 보내기">📬</button><button data-dbr="${r.id}" title="백업에서 복원">🔄</button></td></tr>`; }).join("")}
     </tbody></table></div>
     <p class="mnote" style="margin-top:8px">🔴 빨간색 = 씨앗 5개 미만 / 구버전(새로고침 안 함) · 🪙 "미전환" = 코인 바꾸기 창에서 아직 안 고른 사람 · 🔄 = 날짜별 자동 백업에서 원클릭 복원</p>
+    <div class="dbTabs tabs" id="sstKind"><button data-sk="seed" aria-selected="${sstKind === "seed"}">🌻 씨앗 통계</button><button data-sk="coin" aria-selected="${sstKind === "coin"}">🪙 코인 통계</button></div>
     <div class="dbTabs tabs" id="sstTabs">${[1, 7, 14].map(n => `<button data-sd="${n}" aria-selected="${n === sstDays}">${n === 1 ? "오늘" : `최근 ${n}일`}</button>`).join("")}</div>
     <div id="sstBox">${seedStatsHTML(sstDays)}</div>`);
+  $("sstKind").onclick = e => { const b = e.target.closest("[data-sk]"); if (!b) return; sstKind = b.dataset.sk; $("sstKind").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", x === b)); $("sstBox").innerHTML = seedStatsHTML(sstDays); };
   $("sstTabs").onclick = e => { const b = e.target.closest("[data-sd]"); if (!b) return; sstDays = +b.dataset.sd; $("sstTabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", x === b)); $("sstBox").innerHTML = seedStatsHTML(sstDays); };
   $("mBody").querySelectorAll("[data-dbg]").forEach(b => b.onclick = () => openGiftSend({ to: b.dataset.dbg }));
   $("mBody").querySelectorAll("[data-dbr]").forEach(b => b.onclick = () => openRestore(b.dataset.dbr));
@@ -8574,7 +8705,6 @@ function openAchBook(tab = "badge") {
   $("abTabs").onclick = e => { const b = e.target.closest("button"); if (b) openAchBook(b.dataset.ab); };
   if ($("abGoFish")) $("abGoFish").onclick = () => fishAt(["dex"], "🐟 물고기 도감 (전체)", "dex", "all");
 }
-$("achBtn")?.addEventListener("click", () => openAchBook());
 
 /* =========================================================
    v27 📸 아이 사진관 (배경·포즈·스티커 → PNG 저장/공유)
@@ -8644,7 +8774,6 @@ async function openPhoto() {
     else toast("이 기기에선 공유가 안 돼서, 저장해서 보내줘!");
   };
 }
-$("photoBtn")?.addEventListener("click", openPhoto);
 
 
 /* =========================================================
@@ -8657,7 +8786,7 @@ const CITY = [
   { k: "mart",   n: "🛒 씨앗 마트",  d: "주간 한정 · 특별 아이템",             wall: "#fff8d6", roofc: "#ef9f5c", aw: "#ff9f7a", menu: [["🛍 이번 주 한정 상점", () => openWeekShop()], ["✨ 특별 아이템", () => shopAt(["special"], "🛒 씨앗 마트")]], info: "🛍 매주 바뀌는 한정 상점 · 에너지 드링크 · 둘째 입양권 · 특별 아이템" },
   { k: "snack",  n: "🍪 간식 가게",  d: "최애 간식 사기",          wall: "#ffe9f0", roofc: "#e88aa8", aw: "#ff8fb0", go: () => shopAt(["snack"], "🍪 간식 가게"), info: "8가지 간식 · ⭐ 최애 간식은 행복 보너스" },
   { k: "fish",   n: "🎣 낚시 용품점", d: "대회 · 어항 · 팔기",          wall: "#e8f4ff", roofc: "#5f8fb8", aw: "#6fb8e6", roof: "tri", menu: [["🏆 주말 낚시 대회", () => openFishCup()], ["🐠 물고기 어항", () => openTank()], ["💰 물고기 팔기", () => fishAt(["sell", "cook", "rod"], "🎣 낚시 용품점", "sell")], ["🍳 물고기 요리", () => fishAt(["sell", "cook", "rod"], "🎣 낚시 용품점", "cook")], ["🛠 낚싯대 업그레이드", () => fishAt(["sell", "cook", "rod"], "🎣 낚시 용품점", "rod")]], info: "🏆 주말 낚시 대회 · 🐠 어항 · 🪙 물고기 팔기 · 요리 · 낚싯대 (낚시는 광장 연못 · 🚌 버스 낚시터에서!)" },
-  { k: "museum", n: "🏛 박물관",     d: "업적 · 물고기 · 곤충 도감",       wall: "#f2eee6", roofc: "#b8a68a", aw: "#d9c9a8", win2: true, top: 9, roof: "tri", menu: [["🏆 업적 도감", () => openAchBook()], ["🐟 물고기 도감 (전체)", () => fishAt(["dex"], "🐟 물고기 도감 (전체)", "dex", "all")], ["🦋 곤충 도감", () => openBugDex()]], info: "지금까지 모은 업적 · 한정템 · 물고기 · 곤충 전시" },
+  { k: "museum", n: "🏛 박물관",     d: "업적 · 물고기 · 곤충 도감",       wall: "#f2eee6", roofc: "#b8a68a", aw: "#d9c9a8", win2: true, top: 9, roof: "tri", menu: [["🏆 업적 도감", () => openAchBook()], ["🐟 물고기 도감 (전체)", () => fishAt(["dex"], "🐟 물고기 도감 (전체)", "dex", "all")], ["🦋 곤충 도감", () => openBugDex()], ["🫙 곤충 가방 · 표본 액자", () => openBugBag()], ["🏆 곤충 채집 대회", () => openBugCup()]], info: "지금까지 모은 업적 · 한정템 · 물고기 · 곤충 전시" },
   { k: "post",   n: "📮 우체국",     d: "선물함 · 방명록 · 문의",   wall: "#fff0e0", roofc: "#ef6f5c", aw: "#ef4f5a", menu: [["🎉 이벤트", () => openEvents()], ["📬 선물함", () => openMailbox()], ["📒 방명록", () => S && openGuestbook()], ["🙋 문의 게시판", () => openAsk()], ["🐛 버그 제보", () => openBug()], ["📖 도움말", () => openHelp()]], info: "운영자 선물 · 친구 한마디 · 문의 · 설명서" },
   { k: "bus",    n: "🚏 버스 정류장", d: "바다 · 숲 낚시 여행",     stop: true, go: () => openBus(), info: "🚌 버스 타고 🌊 바다 마을 · 🌲 숲 계곡으로! 거기서만 잡히는 물고기가 있어" },
   { k: "job",    n: "💼 알바 구인소", d: "알바하고 코인 벌기",     wall: "#f0f4ff", roofc: "#6a7fd0", aw: "#8fa2ec", roof: "tri", go: () => openJobs(), info: "🥐 빵집 · ☕ 카페 · 🐟 수산시장 · 👮 경찰 · 🚒 소방 · 🪖 군인 · 하루 3번 · 직업 옷 입으면 +50%" },
@@ -8852,7 +8981,7 @@ function openCity(e) {
   setTimeout(syncRowsMode, 0);
   if (!S) { toast("로그인하면 도시에 갈 수 있어!"); return; }
   if (plazaOn) closePlaza();
-  cityOn = true; navSoon(); citySel = 0; tut("city"); clearTimeout(cityWalkT);   // v45: 도시에 올 때마다 왼쪽(시작 지점)에서 출발
+  cityOn = true; navSoon(); citySel = 0; tut("city"); clearTimeout(cityWalkT); guideOnce("city", true);   // v45: 도시에 올 때마다 왼쪽(시작 지점)에서 출발
   let el = $("city"); if (!el) { el = document.createElement("section"); el.id = "city"; document.body.appendChild(el); }
   const winter = icyNow(), wx = WX_LABEL[WX] || "";
   el.className = "wx-" + WX + (winter ? " cWinter" : "");
@@ -9015,7 +9144,7 @@ function paintGardenDot() {
   b.innerHTML = `🌻 텃밭${n === "ripe" ? `<i class="gdDot ripe">🌻</i>` : n === "water" ? `<i class="gdDot">💧</i>` : ""}`;
 }
 function openGarden() {
-  if (!S) return;
+  if (!S) return; guideOnce("garden");
   const g = gd(), td = dayKey();
   const cell = (p, i) => {
     const st = !p ? "빈 땅" : gdRipe(p) ? "활짝 폈어! 🌻" : `물 ${p.g}/${GD_DAYS}일 · ${p.w === td ? "촉촉해" : "목말라…"}`;
