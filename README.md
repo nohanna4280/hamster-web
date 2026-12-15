@@ -2,6 +2,9 @@
 
 친구들이랑 랭킹으로 겨루는 픽셀 작은 동물 키우기 (HTML/CSS/JS + Firebase, Vercel 배포)
 
+## v53-2
+- 🐛 v53-1 에서 하단 탭바가 안 나오던 것 수정 (initTabBar 가 주석 줄에 붙어 실행 안 됨)
+
 ## v53-1 📱 플레이 스토어 준비
 - IN_APP/IN_TWA 감지 (?app=1 · android-app:// referrer · standalone) → 앱에선 구글 로그인 redirect 방식
 - 알림 차단 안내 등 '브라우저' 문구 → 앱에선 '휴대폰 설정 → 애플리케이션 → 햄찌 키우기'

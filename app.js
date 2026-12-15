@@ -3621,7 +3621,8 @@ function startGame() {
   $("adopt").hidden = true; $("game").hidden = false; $("rank").hidden = false; $("askFoot").hidden = false;
   $("seeds").hidden = false; $("dayChip").hidden = false; if ($("coinChip")) $("coinChip").hidden = false;
   coinMigrate(); tutInit();
-  try { if (new URLSearchParams(location.search).get("go") === "city") setTimeout(() => { if (!cityOn && $("modal").hidden) openCity(); }, 1800); } catch (e) { }   // v53 앱 아이콘 꾹 → 도시 가기 try { initTabBar(); } catch (e) { console.error(e); }
+  try { if (new URLSearchParams(location.search).get("go") === "city") setTimeout(() => { if (!cityOn && $("modal").hidden) openCity(); }, 1800); } catch (e) { }   // v53 앱 아이콘 꾹 → 도시 가기
+  try { initTabBar(); } catch (e) { console.error(e); }
   setTimeout(() => loadPolls(), 4000); setInterval(() => loadPolls(), 6e5);
   if (!S.agree && pendingAgree) S.agree = pendingAgree;    // v37 약관 동의 기록
   S.friends ??= []; setTimeout(initSocial, 600);           // v38 친구 코드 · 친구 목록 · 채널
@@ -6719,7 +6720,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 53.1;
+const APP_BUILD = 53.2;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
