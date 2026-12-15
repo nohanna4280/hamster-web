@@ -3449,9 +3449,13 @@ function openGames() {
     <div class="gList">${GAMES.map(g => `<button class="gCard" data-g="${g.k}" ${(g.k === "quiz" && qDone) || (g.k === "chest" && chestLeft() <= 0) ? "disabled" : ""}>
       <span class="gi">${g.i}</span><span><b>${g.n}</b><small>${g.d}</small>
       <em>${gameTag(g, qDone)}</em></span></button>`).join("")}</div>`);
-  $("mBody").querySelectorAll("[data-g]").forEach(b => b.onclick = () => startGameK(b.dataset.g));
+  $("mBody").querySelectorAll("[data-g]").forEach(b => b.onclick = () => {   // v56-25: 게임(시작 창 · 게임 중)에서 ‹·✕ 누르면 미니게임 목록으로
+    gamesParent = menuBack; startGameK(b.dataset.g); if (!$("modal").hidden && !$("mBody").querySelector(".gList")) menuBack = backToGames;
+  });
   if ($("calNudge")) $("calNudge").onclick = () => openCal();
 }
+let gamesParent = null;
+const backToGames = () => { openGames(); menuBack = gamesParent; };
 let gameOk = null;   // v36: 실수로 눌러도 바로 시작 안 하게 (시작 확인)
 function startGameK(k) {
   const g = GAMES.find(x => x.k === k); paid2 = false;
@@ -3461,7 +3465,7 @@ function startGameK(k) {
       <p class="gsCost">⚡ 기운 <b>-${g.cost}</b> · 지금 기운 <b class="${can ? "" : "lo"}">${Math.floor(S.energy)}</b>${isSecond() ? " · 🐹 둘째라 보상 50%" : ""}</p>
       <div class="mrow"><button class="ghost" id="gsBack">← 다른 게임</button>${GAME_HOW[k] ? gdBtn("g_" + k) : ""}<button class="go big" id="gsGo" ${can ? "" : "disabled"}>▶ 시작하기</button></div></div>`);
     if (GAME_HOW[k]) guideOnce("g_" + k);
-    $("gsBack").onclick = () => openGames();
+    $("gsBack").onclick = () => backToGames();
     $("gsGo").onclick = () => { gameOk = k; startGameK(k); gameOk = null; };
     setTimeout(() => $("gsGo")?.focus({ preventScroll: true }), 50);
     return;
@@ -5237,7 +5241,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-24";
+const APP_VERSION = "v56-25";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7492,7 +7496,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.24;
+const APP_BUILD = 56.25;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
