@@ -288,6 +288,22 @@ service cloud.firestore {
       }
     }
 
+    // v49 🗳 마을 투표함: 로그인하면 읽기 · 운영자만 올리기 · 한 사람 한 표(내 문서만) · 진행 중일 때만
+    match /polls/{pid} {
+      allow read: if request.auth != null;
+      allow write: if isDev();
+      match /v/{u} {
+        allow read: if request.auth != null;
+        allow create, update: if request.auth != null && request.auth.uid == u
+          && request.resource.data.keys().hasOnly(["o", "t"])
+          && request.resource.data.o is int && request.resource.data.o >= 0
+          && request.resource.data.o < get(/databases/$(database)/documents/polls/$(pid)).data.opts.size()
+          && get(/databases/$(database)/documents/polls/$(pid)).data.on == true
+          && get(/databases/$(database)/documents/polls/$(pid)).data.end >= request.time.toMillis();
+        allow delete: if request.auth != null && (request.auth.uid == u || isDev());
+      }
+    }
+
     // v45-3 📜 선물·복원 보낸 기록: 운영자만
     match /giftLog/{gid} {
       allow read, write: if isDev();
