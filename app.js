@@ -1821,7 +1821,7 @@ function toggleLamp() {
 }
 function tickClock() {
   const d = new Date(), h = d.getHours();
-  const night = h >= 19 || h < 6; let wl = night ? "🌙 맑음" : "☀️ 맑음";
+  const night = h >= 19 || h < 6, ph = dayPhase(h); let wl = night ? "🌙 맑음" : ph === "m" ? "🌤 맑음" : ph === "s" ? "🌇 맑음" : "☀️ 맑음";   // v57 아침 · 노을 아이콘
   try { if (WX && WX !== "clear") wl = WX_LABEL[WX]; } catch (e) { }   // 날씨 불러오기 전엔 기본값
   const [wi, ...wn] = wl.split(" ");
   $("clock").innerHTML = `<i class="ci">${wi}</i><span class="wxN">${wn.join(" ")} ·</span>${hhmm(d)}`;   // v42: 시간 + 날씨 한 칩 (모바일은 아이콘만)
@@ -2107,12 +2107,15 @@ Object.assign(PROPS, {
 });
 /* 날씨 창문: 맑음/구름/비/눈/안개/천둥 × 낮/밤 */
 PROPS.win = key => {
-  const [wx, nightS] = String(key).split("|"), night = nightS === "1";
+  const [wx, ph0] = String(key).split("|"), ph = ph0 === "1" ? "n" : ph0 === "0" ? "d" : ph0 || "d", night = ph === "n";   // v57 ph: m 아침 · d 낮 · s 노을 · n 밤
   const sky = { clear: night ? "#2b2f5c" : "#9fd8ff", cloudy: night ? "#2a2e45" : "#c9d8e4", rain: night ? "#1f2438" : "#8fa6ba", snow: night ? "#2e3550" : "#d9e6f0", fog: night ? "#3b3f52" : "#dfe4e8", storm: "#3a3550" }[wx] || "#9fd8ff";
   return art(44, 34, ({ R, E, P }) => {
     R(0, 0, 43, 33, "b"); R(3, 3, 40, 30, "s");
+    if (!night && (ph === "m" || ph === "s") && wx !== "fog") { R(3, 19, 40, 30, "h"); R(3, 24, 40, 30, "H"); }   // 아침·노을 하늘 아래쪽 물들기
     if (wx === "clear") {
-      if (night) { E(32, 9.5, 4.5, 4.5, "u"); E(34.4, 8.2, 3.8, 3.8, "s"); [[8, 6], [14, 11], [6, 21], [25, 7], [12, 26], [36, 22], [27, 25]].forEach(([x, y]) => P(x, y, "t")); }
+      if (ph === "s") { E(30, 21, 4.5, 4.5, "u"); E(10, 12, 6, 2, "c"); E(14, 10.6, 4, 2, "c"); }
+      else if (ph === "m") { E(10, 19, 4.5, 4.5, "u"); E(30, 9, 6, 2.2, "c"); E(33, 7.6, 3.6, 2, "c"); }
+      else if (night) { E(32, 9.5, 4.5, 4.5, "u"); E(34.4, 8.2, 3.8, 3.8, "s"); [[8, 6], [14, 11], [6, 21], [25, 7], [12, 26], [36, 22], [27, 25]].forEach(([x, y]) => P(x, y, "t")); }
       else { E(32, 9.5, 4.5, 4.5, "u"); E(10, 25, 6, 2.4, "c"); E(14, 23.2, 4, 2.4, "c"); }
     }
     if (wx === "cloudy" || wx === "rain" || wx === "storm" || wx === "snow") {
@@ -2124,8 +2127,11 @@ PROPS.win = key => {
     if (wx === "snow") { for (let i = 0; i < 22; i++) P(4 + (i * 11) % 36, 14 + (i * 7) % 15, "w"); R(3, 29, 40, 30, "w"); }
     if (wx === "fog") for (const y of [8, 13, 18, 23, 27]) R(3 + (y % 3), y, 38 - (y % 4), y + 1, "f");
     R(21, 3, 22, 30, "b"); R(3, 16, 40, 17, "b");
-  }, { b: "#e2b77a", s: sky, u: night ? "#f4f0c9" : "#ffe27a", t: "#fff8c9", c: "#ffffff", g: night ? "#6d7088" : "#f2f4f7", d: "#5e8fd6", y: "#ffe27a", w: "#ffffff", f: "#f5f7f9" }, { flat: "sucgtdywf" });
+  }, { b: "#e2b77a", s: ph === "s" && wx !== "fog" ? ({ clear: "#f6a98a", cloudy: "#d9a8a0", rain: "#9a8fa8", snow: "#e0bcc0", storm: "#5a4560" }[wx] || sky) : ph === "m" && wx === "clear" ? "#bfe4ff" : sky,
+     h: ph === "s" ? "#ffbf86" : "#ffe3c8", H: ph === "s" ? "#ffd59a" : "#fff1d8", u: night ? "#f4f0c9" : ph === "s" ? "#ff8f4a" : ph === "m" ? "#ffd27a" : "#ffe27a", t: "#fff8c9", c: ph === "s" ? "#ffe0d0" : "#ffffff", g: night ? "#6d7088" : "#f2f4f7", d: "#5e8fd6", y: "#ffe27a", w: "#ffffff", f: "#f5f7f9" }, { flat: "sucgtdywfhH" });
 };
+/* v57 🌅 시간대: 아침(6~9시) · 낮 · 노을(17~19시) · 밤(19~6시) — 창밖 하늘 + 방 빛깔 */
+function dayPhase(h = new Date().getHours()) { return h >= 19 || h < 6 ? "n" : h < 9 ? "m" : h >= 17 ? "s" : "d"; }   // 함수 선언 (맨 위 tickClock에서 먼저 불려도 OK)
 
 /* =========================================================
    v8 가구 (씨앗 상점에서 구매 → 놓기/치우기 → 배치 모드에서 드래그)
@@ -2214,6 +2220,7 @@ const DECOS = [
   { k: "postbox",     n: "빨간 우체통",    lv: 1, price: 0, ex: true, x: 4,  y: 54, w: 8,  layer: "floor" },
   { k: "lighthouse",  n: "등대 램프",      lv: 1, price: 0, ex: true, x: 84, y: 40, w: 8,  layer: "floor" },
   { k: "bdaycake",    n: "생일 케이크",    lv: 1, price: 0, ex: true, x: 46, y: 64, w: 10, layer: "front" },
+  { k: "sproutpot",   n: "새싹 화분",      lv: 1, price: 0, ex: true, x: 72, y: 58, w: 8,  layer: "floor" },   // v57 🐣 새내기 졸업 한정
   // v47 🐠 어항 (낚시 용품점에서 · 잡은 물고기 1~10마리 넣기)
   { k: "aquarium",    n: "물고기 어항",    lv: 1, price: 0, ex: true, x: 32, y: 47, w: 22, layer: "floor" },
   // v47 🛍 주간 상점 한정 가구
@@ -2276,6 +2283,10 @@ Object.assign(PROPS, {
     for (let y = 14; y < 34; y++) { const w = 4 + (y - 14) * .12; R(Math.round(8 - w), y, Math.round(7 + w), y, Math.floor((y - 14) / 4) % 2 ? "r" : "w"); }
     R(1, 34, 14, 35, "k");
   }, { r: "#e8504a", R: "#b8352f", y: "#ffe27a", w: "#fff8ee", k: "#5a4a52" }, { flat: "y" }),
+  sproutpot: () => art(16, 24, ({ R, E, P }) => {    // v57 🌱 새싹 화분 (새내기 졸업)
+    R(7, 6, 8, 14, "g"); E(4.5, 6, 3.6, 2, "l"); E(11.5, 5, 3.6, 2, "l"); E(4, 5.6, 2, 1, "L"); E(12, 4.6, 2, 1, "L"); E(8, 2, 1.8, 1.8, "p"); P(8, 2, "y");
+    R(2, 13, 14, 15, "r"); R(3, 15, 13, 22, "o"); R(3, 15, 13, 16, "R"); R(4, 22, 12, 23, "R"); R(4, 13, 12, 13, "s");
+  }, { g: "#5ea64a", l: "#8fd06f", L: "#b9e89c", p: "#ff9fb2", y: "#ffe27a", r: "#c8744a", R: "#a85a38", o: "#e08a58", s: "#6b4a3a" }, { flat: "y" }),
   bdaycake: () => art(22, 22, ({ R, E, P }) => {
     R(10, 0, 11, 4, "y"); P(10, 0, "o"); R(5, 2, 6, 5, "b"); P(5, 2, "o"); R(15, 2, 16, 5, "g"); P(15, 2, "o");
     E(11, 7, 9, 2.4, "w"); R(2, 7, 20, 14, "p"); R(2, 10, 20, 11, "w"); E(11, 14, 9, 2.4, "P"); for (const x of [4, 8, 12, 16]) P(x, 8, "r");
@@ -2582,7 +2593,12 @@ function buildProps() {
   $("ladder").querySelector("svg")?.setAttribute("preserveAspectRatio", "none");
 }
 let WX = "clear", winKey = null;
-function drawWin(night) { const key = WX + "|" + (night ? 1 : 0); if (key === winKey) return; winKey = key; $("win").innerHTML = prop("win", key); }
+function drawWin(night) {
+  const ph = night ? "n" : dayPhase() === "n" ? "d" : dayPhase(), key = WX + "|" + ph;
+  ["m", "d", "s", "n"].forEach(p => $("cage")?.classList.toggle("ph-" + p, p === ph));
+  if (!$("phTint") && $("cage")) $("cage").insertAdjacentHTML("beforeend", `<div id="phTint" class="phTint"></div>`);
+  if (key === winKey) return; winKey = key; $("win").innerHTML = prop("win", key);
+}
 buildProps();
 drawWin(document.body.classList.contains("night"));
 
@@ -3258,7 +3274,11 @@ const TOYS = {
   clovercush: { n: "클로버 쿠션",   act: "hop",   e: "🍀", say: "깡총!" },
   burrow:     { n: "토끼 굴",       act: "hide",  e: "🕳", say: "빼꼼!", seed: .2 },
   pineball:   { n: "솔방울 공",     act: "kick",  e: "🌰", say: "데굴!" },
-  treehole:   { n: "나무 구멍 집",  act: "hide",  e: "🌰", say: "도토리 찾았다!", seed: .35 }
+  treehole:   { n: "나무 구멍 집",  act: "hide",  e: "🌰", say: "도토리 찾았다!", seed: .35 },
+  // v57 🧸 기본 물건도 누르면 놀아요
+  hay:        { n: "건초 더미",     act: "roll",  e: "🌾", say: "바스락바스락" },
+  bottle:     { n: "물병",          act: "munch", e: "💧", say: "꿀꺽꿀꺽", fy: .95 },
+  bowl:       { n: "밥그릇",        act: "munch", e: "🍚", say: "킁킁… 밥 냄새!" }
 };
 let toyBusy = false;
 function toyLeft(k) { if (S.toy?.day !== today()) S.toy = { day: today(), n: {} }; return TOY_MAX - (S.toy.n[k] || 0); }
@@ -3313,8 +3333,26 @@ $("cage").addEventListener("click", e => {
   const dk = e.target.closest(".dk");
   if (dk && LAMPS.includes(dk.dataset.k)) { e.stopPropagation(); toggleLamp(); return; }      // v36 💡 조명 켜고 끄기
   if (dk && TOYS[dk.dataset.k]) { e.stopPropagation(); playToy(dk.dataset.k, dk); return; }
-  if (e.target.closest("#tunnel") && !sp(S?.breed).terra) playToy("tunnel", $("tunnel"));
+  if (e.target.closest("#tunnel") && !sp(S?.breed).terra) { playToy("tunnel", $("tunnel")); return; }
+  const base = e.target.closest("#hay, #bottle, #bowl, #wheel");                       // v57 기본 물건 누르기
+  if (!base || !S) return;
+  if (base.id === "wheel") return wheelTap();
+  playToy(base.id, base);
 });
+function wheelTap() {                                  // v57 🎡 쳇바퀴 누르면 달려가서 신나게 달리기
+  if (editing || toyBusy || !S) return;
+  const v = sp(S.breed); if (v.terra || v.noWheel) return;
+  if (S.sleeping) { toast("쉿… 자고 있어"); return; }
+  if (S.explore) { toast("탐험 중이라 집에 없어 🎒"); return; }
+  if (S.energy < 5) { toast("기운이 없어서 쳇바퀴는 나중에… 😪"); return; }
+  if ($("ham").classList.contains("running")) { fx("🎡"); return; }
+  runWheel(5000); setMood("happy", 4000);
+  setTimeout(() => {
+    const left = toyLeft("wheel");
+    if (left > 0) { S.toy.n.wheel = (S.toy.n.wheel || 0) + 1; S.happy = clamp(S.happy + 3); toast(`🎡 다다다다! 쳇바퀴에서 신나게 달려요 · 행복 +3 (오늘 ${left - 1}번 더)`); render(); save(); }
+    else toast("🎡 다다다다! (쳇바퀴는 오늘 보상 다 받았어 · 그래도 신났대!)");
+  }, 1800);
+}
 function stepOutWheel() {
   const ham = $("ham");
   ham.classList.remove("running"); $("wheel").classList.remove("spin");
@@ -3808,7 +3846,10 @@ function trimSave() {
 }
 function startGame() {
   if (started) return; started = true;
-  setTimeout(movedHint, 2500);   // v56-18 예전 주소 아이콘으로 들어온 사람: 새 주소로 홈 화면 아이콘 다시 만들기 안내
+  setTimeout(movedHint, 2500);
+  setTimeout(() => { if (!S || S.toyHint || !$("modal").hidden || S.sleeping) return; S.toyHint = 1; save();   // v57 🧸 장난감 누르기 한 번 알려주기
+    ["wheel", "hay", "bottle"].forEach(id => { const e = $(id); if (e) { e.classList.add("tapMe"); setTimeout(() => e.classList.remove("tapMe"), 4200); } });
+    toast("💡 쳇바퀴 · 건초 · 물병 · 장난감을 누르면 햄찌가 가서 놀아요!"); }, 7000);   // v56-18 예전 주소 아이콘으로 들어온 사람: 새 주소로 홈 화면 아이콘 다시 만들기 안내
   try { trimSave(); } catch (e) { console.error(e); }
   { const ps = S.seen || 0, born = acctBorn(S); backGap = ps && Date.now() - born > 3 * 864e5 ? Math.floor((Date.now() - ps) / 864e5) : 0; if (backGap >= 3) setTimeout(backCheck, 2500);
     if (lvl(S.exp).l >= 10 && !S.rvAsk && ((S.rvLater === 1 && S.rvLaterD !== dayKey()) || (S.rvLater == null && S.rvAsk == null && STORE_URL))) setTimeout(() => askReview(), 9000); }   // v51 💝 ⭐
@@ -4969,6 +5010,12 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v57", items: [
+    "🎄 광장에 크리스마스 소원 트리! 트리를 누르고 포스트잇에 소원을 적어 붙여요 (처음 붙이면 🌻 +20)",
+    "🌅 방 창밖이 시간 따라 바뀌어요 · 아침 햇살 · 낮 · 노을 · 밤",
+    "🧸 쳇바퀴 · 건초 · 물병 · 밥그릇을 누르면 햄찌가 달려가서 놀아요",
+    "🐣 새내기 7일 미션 선물이 더 커졌어요 · 졸업하면 🪴 새싹 화분 한정 가구까지!",
+  ] },
   { v: "v56", items: [
     "🦋 곤충 업데이트! 🏙 도시 → 🚏 버스 정류장 → 🦋 꽃나비 숲에서 잠자리채로 톡! 곤충 18종 (낮 · 밤 · 계절마다 달라요) · 처음 잡으면 🪙 보너스",
     "📖 곤충 도감 (☰ 메뉴 → 📖 도감 · 🏛 박물관) · 6 · 12 · 18종 모으면 보상",
@@ -5251,7 +5298,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-28";
+const APP_VERSION = "v57-1";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5609,7 +5656,7 @@ function openPlaza() {
         <div class="pzIt" style="left:84%;top:6%;width:12%">${prop(winter ? "tree" : "pine")}</div>
         <div class="pzIt" style="left:22%;top:22%;width:2.2%">${prop("lampPost")}</div>
         <div class="pzIt" style="left:76%;top:22%;width:2.2%">${prop("lampPost")}</div>
-        ${new Date().getMonth() === 11 ? `<div class="pzIt pzBigTree" style="left:40.5%;top:7%;width:19%">${prop("bigTree")}<i class="tw t1"></i><i class="tw t2"></i><i class="tw t3"></i><i class="tw t4"></i><i class="tw t5"></i></div>` : `<div class="pzIt" style="left:38%;top:30%;width:24%">${prop("fountain")}</div>`}
+        ${wishOn() ? `<button class="pzIt pzBigTree pzWish" id="pzWish" style="left:40.5%;top:7%;width:19%" title="소원 트리">${prop("bigTree")}<i class="tw t1"></i><i class="tw t2"></i><i class="tw t3"></i><i class="tw t4"></i><i class="tw t5"></i>${WISH_DOTS.map(([x, y, c], i) => `<b class="wDot" style="left:${x}%;top:${y}%;background:${WISH_COL[c]};animation-delay:${i * .3}s"></b>`).join("")}<em>🎄 소원 트리</em></button>` : `<div class="pzIt" style="left:38%;top:30%;width:24%">${prop("fountain")}</div>`}
         <button class="pzSpot" id="spCafe" data-spot="cafe" style="left:3%;top:33%;width:18%"><span>${prop("cafeSet")}</span><em>☕ 광장 카페</em></button>
         <button class="pzSpot" id="spSwing" data-spot="swing" style="left:73%;top:21%;width:16%"><span>${prop("swingSet")}</span><em>🎠 그네</em></button>
         <div class="pzIt" style="left:88%;top:62%;width:${winter ? 7 : 10}%">${prop(winter ? "snowman" : "bush")}</div>
@@ -5629,6 +5676,7 @@ function openPlaza() {
   $("pzBack").onclick = closePlaza;
   if ($("pzGhostBtn")) $("pzGhostBtn").onclick = toggleGhost;
   $("pzPond").onclick = () => fishAt(["fish", "dex"], "🎣 광장 연못");
+  if ($("pzWish")) $("pzWish").onclick = e => { e.stopPropagation(); openWishTree(); };
   el.querySelectorAll(".pzSpot").forEach(b => b.onclick = e => { e.stopPropagation(); goSpot(b.dataset.spot); });
   applyPlazaWx(); startSnowman();
   $("pzSend").onclick = sendPlaza;
@@ -7506,7 +7554,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.28;
+const APP_BUILD = 57.1;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -7814,9 +7862,9 @@ function openTutPreview(day = 0) {
       <div class="tutDays">${TUT_DAYS.map((_, j) => `<button data-pv="${j}" class="${j === day ? "on " : ""}${j < day ? "got" : ""}">${j < day ? "✅" : j + 1}</button>`).join("")}</div>
       <p class="tutT"><b>${day + 1}일차 · ${d.t}</b></p>
       <ul>${d.m.map(([, n, g], i) => { const v = i === 0 ? g : 0, ok = v >= g; return `<li class="${ok ? "ok" : ""}"><span>${ok ? "✅" : "⬜"} ${n}</span><span class="mp"><i style="width:${v / g * 100}%"></i></span><b>${v}/${g}</b></li>`; }).join("")}</ul>
-      <p class="tutHint">하루 다 하면 🌻 +${TUT_RW.s} · 🪙 +${TUT_RW.c} · ⭐ +${TUT_RW.x}</p></div>
+      <p class="tutHint">${day + 1}일차 선물: ${tutRwTxt(day)}</p></div>
     <h4 class="fiH">🎓 7일 다 하면 졸업 선물</h4>
-    <div class="tutGrad"><span>${sprA(S.breed, false, { ...(S.acc || {}), hat: "sprout" })}</span><p><b>🌱 새싹 머리띠</b> + 🪙 ${TUT_GRAD.c}<br><small>졸업하면 바로 씌워줘</small></p></div>`);
+    <div class="tutGrad"><span>${sprA(S.breed, false, { ...(S.acc || {}), hat: "sprout" })}</span><p><b>🌱 새싹 머리띠</b> + <b>🪴 새싹 화분</b> (한정 가구) + 🪙 ${TUT_GRAD.c}<br><small>졸업하면 바로 씌워주고 방에 놓아줘</small></p><span class="tgPot">${prop("sproutpot")}</span></div>`);
   $("mBody").querySelectorAll("[data-pv]").forEach(b => b.onclick = () => openTutPreview(+b.dataset.pv));
 }
 /* v48 🐣 새내기 7일 미션: 처음 7일 동안 하루에 하나씩 열리는 미션 3개 · 다 하면 졸업 선물 (새싹 머리띠)
@@ -7830,7 +7878,10 @@ const TUT_DAYS = [
   { t: "👫 친구 사귀기", m: [["plaza", "광장 가보기", 1], ["visit", "친구 집 놀러가기", 1], ["note", "친구에게 한마디", 1]] },
   { t: "🏘 마을 생활",   m: [["req", "주민 의뢰 들어주기", 1], ["cal", "출석 도장 찍기", 1], ["bank", "은행 가보기", 1]] }
 ];
-const TUT_RW = { s: 30, c: 10, x: 20 }, TUT_GRAD = { c: 50, acc: "sprout" };
+const TUT_RW = { s: 30, c: 10, x: 20 }, TUT_GRAD = { c: 80, acc: "sprout", deco: "sproutpot" };
+// v57 🎁 새내기 꾸러미 강화: 날마다 조금씩 커지는 선물 · 3일차 ⚡ 기운 가득 · 7일차 졸업 (🌱 새싹 머리띠 + 🪴 새싹 화분 한정 가구 + 🪙 80)
+const TUT_RWD = [{ s: 30, c: 10, x: 20 }, { s: 40, c: 10, x: 20 }, { s: 40, c: 15, x: 25, en: 30 }, { s: 50, c: 15, x: 25 }, { s: 50, c: 20, x: 30 }, { s: 60, c: 25, x: 30 }, { s: 80, c: 30, x: 40 }];
+const tutRwTxt = i => { const r = TUT_RWD[i]; return `🌻 +${r.s} · 🪙 +${r.c} · ⭐ +${r.x}${r.en ? ` · ⚡ 기운 +${r.en}` : ""}`; };
 const TUT_FROM = new Date("2026-12-15T00:00:00+09:00").getTime();   // 이 날 이후 입양한 새 친구만 자동으로
 const tutOn = () => !!S?.tut && !S.tut.grad;
 const tutDayNow = () => S?.tut ? Math.min(7, Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(S.tut.start).setHours(0, 0, 0, 0)) / 864e5) + 1) : 0;
@@ -7865,19 +7916,21 @@ function renderTut() {
     <ul>${d.m.map(([k, n, g]) => { const v = Math.min(g, S.tut.p?.[k] || 0), ok = v >= g;
       return `<li class="${ok ? "ok" : ""}"><span>${ok ? "✅" : "⬜"} ${n}</span><span class="mp"><i style="width:${v / g * 100}%"></i></span><b>${v}/${g}</b></li>`; }).join("")}</ul>
     ${got.has(i) ? `<p class="mDone">${i + 1}일차 선물 받았어! ${i + 1 < open ? "다음 날 미션도 해보자 →" : "내일 새 미션이 열려 🌙"}</p>`
-      : done ? `<button class="go mClaim" id="tutClaim"><b>🎁 ${i + 1}일차 선물 받기</b><small>🌻 +${TUT_RW.s} · 🪙 +${TUT_RW.c} · ⭐ +${TUT_RW.x}${got.size === 6 ? ` · 🎓 졸업 선물 🪙+${TUT_GRAD.c} + 🌱 새싹 머리띠` : ""}</small></button>`
-      : `<p class="tutHint">7일 다 하면 🎓 졸업 선물 <b>🌱 새싹 머리띠</b>!</p>`}`;
+      : done ? `<button class="go mClaim" id="tutClaim"><b>🎁 ${i + 1}일차 선물 받기</b><small>${tutRwTxt(i)}${got.size === 6 ? ` · 🎓 졸업 선물 🪙+${TUT_GRAD.c} + 🌱 새싹 머리띠` : ""}</small></button>`
+      : `<p class="tutHint">오늘 선물: ${tutRwTxt(i)}<br>7일 다 하면 🎓 <b>🌱 새싹 머리띠 + 🪴 새싹 화분</b>(한정 가구) + 🪙 ${TUT_GRAD.c}</p>`}`;
   box.querySelectorAll("[data-td]").forEach(b => b.onclick = () => { tutView = +b.dataset.td; renderTut(); });
   $("tutClaim")?.addEventListener("click", () => {
     if (got.has(i) || !tutDone(i)) return;
-    S.tut.got = [...got, i]; addSeeds(TUT_RW.s, "tut"); addCoins(TUT_RW.c, "tut"); gain(TUT_RW.x);
-    addLog(`🐣 새내기 ${i + 1}일차 미션 완료! 🌻+${TUT_RW.s} 🪙+${TUT_RW.c}`);
+    const rw = TUT_RWD[i] || TUT_RW;
+    S.tut.got = [...got, i]; addSeeds(rw.s, "tut"); addCoins(rw.c, "tut"); gain(rw.x); if (rw.en) S.energy = clamp(S.energy + rw.en);
+    addLog(`🐣 새내기 ${i + 1}일차 미션 완료! 🌻+${rw.s} 🪙+${rw.c}`);
     if (S.tut.got.length >= 7) {
       S.tut.grad = true; addCoins(TUT_GRAD.c, "tut"); S.accOwned = [...new Set([...(S.accOwned || []), TUT_GRAD.acc])]; S.acc = { ...(S.acc || {}), hat: TUT_GRAD.acc };
+      S.owned = [...new Set([...(S.owned || []), TUT_GRAD.deco])]; S.deco = [...new Set([...(S.deco || []), TUT_GRAD.deco])]; try { renderDeco(); } catch (e) { }
       addLog("🎓 새내기 7일 미션 졸업! 🌱 새싹 머리띠 · 🪙+" + TUT_GRAD.c);
-      openModal("🎓 새내기 졸업!", `<div class="tkHero" style="width:140px">${sprA(S.breed, false, S.acc)}</div><p class="mnote" style="text-align:center">7일 동안 수고했어! <b>🌱 새싹 머리띠</b>를 씌워줬어 · 🪙 +${TUT_GRAD.c}<br>이제 진짜 햄찌 마을 주민이야 🏘</p><div class="mrow"><button class="go" id="gradOk">고마워!</button></div>`);
+      openModal("🎓 새내기 졸업!", `<div class="tkHero" style="width:140px">${sprA(S.breed, false, S.acc)}</div><p class="mnote" style="text-align:center">7일 동안 수고했어! <b>🌱 새싹 머리띠</b>를 씌워주고 <b>🪴 새싹 화분</b>을 방에 놓아줬어 · 🪙 +${TUT_GRAD.c}<br>이제 진짜 햄찌 마을 주민이야 🏘</p><div class="mrow"><button class="go" id="gradOk">고마워!</button></div>`);
       $("gradOk").onclick = closeModal;
-    } else toast(`🎁 ${i + 1}일차 선물! 🌻+${TUT_RW.s} · 🪙+${TUT_RW.c}`);
+    } else toast(`🎁 ${i + 1}일차 선물! ${tutRwTxt(i)}`);
     tutView = null; render(); save(true);
   });
 }
@@ -8892,6 +8945,94 @@ setInterval(() => {
 }, 30000);
 paintAppBtns();
 
+
+/* =========================================================
+   v57 🎄 크리스마스 소원 트리 (광장 · 12월)
+   wish/{uid} : uid · owner · name · breed · text(1~40) · c(색 0~4) · y(해) · t
+   트리를 누르면 포스트잇에 소원을 적어서 붙여요 (한 사람 한 장 · 고치기 가능)
+   ========================================================= */
+const WISH_COL = ["#fff27a", "#ffc2d4", "#bfe8ff", "#c9f2b8", "#e2d0ff"];
+const WT_SLOTS = [[50, 26], [40, 38], [60, 37], [50, 46], [32, 52], [68, 51], [44, 58], [57, 59], [26, 66], [74, 65], [38, 70], [62, 70], [50, 63], [30, 44], [70, 43], [45, 31], [56, 30], [22, 72], [78, 72], [50, 74], [35, 60], [65, 60], [42, 48], [58, 48]];
+const WISH_DOTS = [[30, 40, 1], [58, 36, 2], [44, 52, 0], [66, 58, 3], [28, 66, 4], [52, 72, 1], [38, 30, 3]];
+const wishOn = () => { const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 5); };
+const wishYear = () => { const d = new Date(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); };
+const wishHash = s => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+let wishList = [];
+async function openWishTree() {
+  if (!S || !uid) return;
+  openModal("🎄 크리스마스 소원 트리", `<div class="wtWrap mFullPage"><p class="mnote wtLoad">소원 불러오는 중…</p></div>`);
+  try {
+    const qs = await getDocs(query(collection(db, "wish"), orderBy("t", "desc"), limit(80)));
+    wishList = qs.docs.map(d => ({ id: d.id, ...d.data() })).filter(w => w.y === wishYear() && w.text);
+  } catch (e) { console.warn("wish", e); wishList = []; }
+  if ($("mTitle").textContent.indexOf("소원 트리") < 0) return;
+  paintWishTree();
+}
+function paintWishTree(hl) {
+  const mine = wishList.find(w => w.id === uid), d = new Date(), xmas = d.getMonth() === 11 && d.getDate() >= 24 && d.getDate() <= 25;
+  const onTree = wishList.slice(0, 24);
+  const notes = onTree.map((w, i) => { const h = wishHash(w.id), [x, y] = WT_SLOTS[i % WT_SLOTS.length], r = ((h >> 13) % 22) - 11;   // 트리 삼각형 안 자리에 차례로
+    return `<button class="wtNote${w.id === uid ? " me" : ""}${w.id === hl ? " fly" : ""}" data-wn="${esc(w.id)}" style="left:${x}%;top:${y}%;--r:${r}deg;background:${WISH_COL[w.c] || WISH_COL[0]}"></button>`; }).join("");
+  $("mBody").innerHTML = `<div class="wtWrap mFullPage">
+    <div class="wtScene">${xmas ? `<div class="wtXmas">🎅 메리 크리스마스! 모두의 소원이 이루어지길</div>` : ""}<i class="wtSnow"></i>
+      <div class="wtTree">${prop("bigTree")}${notes}<span class="wtStar">⭐</span></div>
+      <span class="wtCnt">📝 소원 ${wishList.length}장</span></div>
+    <button class="go big wtWrite" id="wtWrite">${mine ? "✏️ 내 소원 고치기" : "✍️ 소원 적어서 붙이기"}</button>
+    <h4 class="fiH">💌 모두의 소원 <small>눌러서 크게 보기</small></h4>
+    <div class="wtGrid">${wishList.length ? wishList.map(w => { const r = ((wishHash(w.id) >> 5) % 7) - 3;
+      return `<button class="wtCard${w.id === uid ? " me" : ""}" data-wn="${esc(w.id)}" style="--r:${r}deg;background:${WISH_COL[w.c] || WISH_COL[0]}"><i class="wtPin"></i><p>${esc(clean(w.text))}</p><small>${esc(w.owner || "")}네 ${esc(w.name || "")}${w.id === uid ? " · 나" : ""}</small></button>`; }).join("")
+      : emptyArt("아직 붙은 소원이 없어요 · 첫 번째 소원을 붙여 볼까요?")}</div>
+    <p class="mnote wtTip">🎄 12월 한 달 동안 광장 트리에 걸려 있어요 · 한 사람 한 장 · 나쁜 말은 신고해 주세요</p></div>`;
+  $("wtWrite").onclick = () => wishEditor(mine);
+  $("mBody").querySelectorAll("[data-wn]").forEach(b => b.onclick = () => wishView(wishList.find(w => w.id === b.dataset.wn)));
+}
+function wishView(w) {
+  if (!w) return;
+  $("wishOv")?.remove();
+  const me = w.id === uid;
+  $("mBody").insertAdjacentHTML("beforeend", `<div class="gsOv" id="wishOv"><div class="wtBig" style="background:${WISH_COL[w.c] || WISH_COL[0]}"><i class="wtPin"></i>
+    <p>${esc(clean(w.text))}</p><div class="wtWho"><span>${spr(w.breed || "golden")}</span><small>${esc(w.owner || "")}네 ${esc(w.name || "")}</small></div>
+    <div class="mrow">${me ? `<button class="ghost" id="wvEdit">✏️ 고치기</button><button class="ghost" id="wvDel">🗑 떼기</button>` : `<button class="ghost" id="wvRep">🚨 신고</button>`}${!me && isDev() ? `<button class="ghost danger" id="wvDev">🗑 (운영자) 떼기</button>` : ""}<button class="go" id="wvOk">닫기</button></div></div></div>`);
+  const shut = () => $("wishOv")?.remove();
+  $("wishOv").onclick = e => { if (e.target.id === "wishOv") shut(); };
+  $("wvOk").onclick = shut;
+  if ($("wvEdit")) $("wvEdit").onclick = () => { shut(); wishEditor(w); };
+  const del = async id => { try { await deleteDoc(doc(db, "wish", id)); wishList = wishList.filter(x => x.id !== id); shut(); paintWishTree(); toast("🗑 소원을 뗐어요"); } catch (e) { console.error(e); toast("떼기 실패 😢"); } };
+  if ($("wvDel")) $("wvDel").onclick = () => { if (confirm("내 소원을 뗄까요?")) del(uid); };
+  if ($("wvDev")) $("wvDev").onclick = () => del(w.id);
+  if ($("wvRep")) $("wvRep").onclick = () => { shut(); openUserMenu({ id: w.id, owner: w.owner, name: w.name, breed: w.breed, kind: "wish", text: w.text, msgId: "" }, "report"); };
+}
+function wishEditor(mine) {
+  $("wishOv")?.remove();
+  let col = mine?.c ?? Math.floor(Math.random() * WISH_COL.length);
+  $("mBody").insertAdjacentHTML("beforeend", `<div class="gsOv" id="wishOv"><div class="wtEdit">
+    <div class="wtPaper" id="wtPaper" style="background:${WISH_COL[col]}"><i class="wtPin"></i>
+      <textarea id="wtText" maxlength="40" rows="4" placeholder="크리스마스 소원을 적어 주세요 🎄&#10;(예: 우리 햄찌랑 내년에도 행복하게!)">${esc(mine?.text || "")}</textarea>
+      <small class="wtBy">— ${esc(S.owner || "")}네 ${esc(S.name || "")}</small><b class="wtLen" id="wtLen">0/40</b></div>
+    <div class="wtCols">${WISH_COL.map((c, i) => `<button class="${i === col ? "on" : ""}" data-wc="${i}" style="background:${c}" aria-label="색 ${i + 1}"></button>`).join("")}</div>
+    <div class="mrow"><button class="ghost" id="wtCancel">취소</button><button class="go" id="wtPost">📌 트리에 붙이기</button></div></div></div>`);
+  const ta = $("wtText"), len = () => { $("wtLen").textContent = `${[...ta.value].length}/40`; };
+  len(); ta.addEventListener("input", len); setTimeout(() => ta.focus(), 80);
+  $("wishOv").onclick = e => { if (e.target.id === "wishOv") $("wishOv").remove(); };
+  $("wtCancel").onclick = () => $("wishOv").remove();
+  $("wishOv").querySelectorAll("[data-wc]").forEach(b => b.onclick = () => { col = +b.dataset.wc; $("wtPaper").style.background = WISH_COL[col]; $("wishOv").querySelectorAll("[data-wc]").forEach(x => x.classList.toggle("on", x === b)); });
+  $("wtPost").onclick = async () => {
+    const text = ta.value.replace(/\s+/g, " ").trim().slice(0, 40);
+    if (!text) { toast("소원을 적어 주세요 ✍️"); return; }
+    if (BAD_RE.test(text)) { BAD_RE.lastIndex = 0; toast("고운 말로 적어 주세요 🙏"); return; }
+    BAD_RE.lastIndex = 0;
+    $("wtPost").disabled = true;
+    const w = { uid, owner: String(S.owner || "").slice(0, 10), name: String(S.name || "").slice(0, 10), breed: String(S.breed || "golden").slice(0, 20), text, c: col, y: wishYear(), t: Date.now() };
+    try { await setDoc(doc(db, "wish", uid), w); }
+    catch (e) { console.error(e); toast("붙이기 실패 😢 잠깐 뒤에 다시 해 주세요"); $("wtPost").disabled = false; return; }
+    wishList = [{ id: uid, ...w }, ...wishList.filter(x => x.id !== uid)];
+    $("wishOv").remove();
+    const first = S.wishY !== wishYear();
+    if (first) { S.wishY = wishYear(); addSeeds(20, "event"); addLog("🎄 광장 소원 트리에 소원을 붙였어요 🌻+20"); save(true); }
+    paintWishTree(uid); feel("lvup"); setMood("happy", 2500);
+    toast(first ? "📌 소원을 트리에 붙였어요! 🌻 +20" : "📌 소원을 고쳐서 다시 붙였어요!");
+  };
+}
 
 /* =========================================================
    v27 ☃️ 광장 눈싸움 (12~1월, 비 오는 날 X) — 하루 10번

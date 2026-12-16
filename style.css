@@ -2764,3 +2764,58 @@ html.lessMotion .busFish em i{animation:none;opacity:1;transform:translateY(-6px
 .pvCard .pvWrap{border-radius:14px;overflow:hidden;margin:4px 0 8px}
 .pvCard .mnote{text-align:center;font-size:13px;margin:0 0 10px}
 .pvCard .mrow{justify-content:center}
+/* v57 🧸 눌러보세요 반짝 */
+.obj.tapMe{animation:tapMe .7s ease-in-out 6}
+@keyframes tapMe{50%{filter:drop-shadow(0 0 7px #ffd23f) brightness(1.15)}}
+#hay,#bottle,#bowl,#wheel{cursor:pointer}
+.tutGrad{position:relative}.tutGrad .tgPot{width:40px;flex:0 0 auto}.tutGrad .tgPot svg{width:100%;display:block}
+/* v57 🌅 시간대별 방 빛깔 */
+.phTint{position:absolute;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity 2s,background 2s;border-radius:inherit}
+.cage.ph-m .phTint{opacity:1;background:radial-gradient(ellipse 70% 60% at 35% 15%,rgb(255 230 170/.28),transparent 70%),linear-gradient(rgb(255 236 200/.12),rgb(255 236 200/.04))}
+.cage.ph-s .phTint{opacity:1;background:radial-gradient(ellipse 70% 60% at 35% 15%,rgb(255 170 100/.32),transparent 70%),linear-gradient(rgb(255 150 90/.16),rgb(230 120 140/.14))}
+.cage.ph-s .win{filter:drop-shadow(0 0 10px rgb(255 160 90/.55))}
+.cage.ph-m .win{filter:drop-shadow(0 0 8px rgb(255 220 150/.5))}
+html.lessMotion .phTint{transition:none}
+/* v57 🎄 크리스마스 소원 트리 */
+.pzWish{background:none;border:0;padding:0;min-height:0;cursor:pointer;display:block}
+.pzWish>svg{width:100%;display:block}
+.pzWish .wDot{position:absolute;width:9%;aspect-ratio:1;border-radius:2px;box-shadow:0 1px 0 rgb(0 0 0/.18);transform:rotate(-8deg);animation:wDot 2.6s ease-in-out infinite}
+@keyframes wDot{50%{transform:rotate(8deg)}}
+.pzWish em{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-family:var(--fT);font-size:12px;background:rgb(255 255 255/.92);color:#2f6a3a;border-radius:999px;padding:1px 9px;box-shadow:0 2px 0 rgb(0 0 0/.08)}
+.wtWrap{display:flex;flex-direction:column}
+.wtScene{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(#26305e,#3d4a86 55%,#e9f1ff 55%,#f7faff);padding:18px 0 10px;margin-bottom:12px;min-height:280px;display:grid;place-items:center}
+.wtSnow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 10% 20%,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle at 30% 8%,#fff 0 1px,transparent 2px),radial-gradient(circle at 55% 25%,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle at 80% 12%,#fff 0 1px,transparent 2px),radial-gradient(circle at 90% 35%,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle at 20% 45%,#fff 0 1px,transparent 2px);background-size:100% 140px;animation:wtSnow 6s linear infinite;opacity:.9}
+@keyframes wtSnow{to{background-position:0 140px}}
+.wtTree{position:relative;width:min(240px,62%);z-index:1}
+.wtTree>svg{width:100%;display:block}
+.wtStar{position:absolute;left:50%;top:-6%;transform:translateX(-50%);font-size:26px;filter:drop-shadow(0 0 8px #ffe27a);animation:tw 1.6s ease-in-out infinite}
+.wtNote{position:absolute;width:13%;aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:3px;transform:translate(-50%,-50%) rotate(var(--r));box-shadow:0 2px 0 rgb(0 0 0/.18),0 0 0 1px rgb(0 0 0/.05);cursor:pointer}
+.wtNote::after{content:"";position:absolute;left:50%;top:-3px;width:5px;height:5px;border-radius:50%;background:#e8504a;transform:translateX(-50%)}
+.wtNote.me{outline:2px solid #fff;box-shadow:0 0 0 3px #ff8f5a,0 2px 0 rgb(0 0 0/.18)}
+.wtNote.fly{animation:wtFly .9s cubic-bezier(.2,1.3,.4,1)}
+@keyframes wtFly{from{transform:translate(-50%,180%) rotate(40deg) scale(2.4);opacity:.3}}
+.wtCnt{position:absolute;right:10px;bottom:8px;z-index:2;background:rgb(255 255 255/.9);border-radius:999px;padding:2px 10px;font-size:12px;font-family:var(--fT);color:#3a4a7a}
+.wtXmas{position:absolute;left:10px;right:10px;top:8px;z-index:2;text-align:center;background:rgb(255 255 255/.88);border-radius:999px;padding:3px 8px;font-family:var(--fT);font-size:13px;color:#c0503f}
+.wtWrite{width:100%;margin:0 0 4px}
+.wtGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:6px 2px 4px}
+.wtCard{position:relative;min-height:96px;border:0;border-radius:4px;padding:16px 10px 10px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;transform:rotate(var(--r));box-shadow:0 3px 0 rgb(0 0 0/.08),0 8px 14px rgb(0 0 0/.08);font-family:var(--fB);color:#4a3a30;cursor:pointer}
+.wtCard p{margin:0;font-size:14px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+.wtCard small{margin-top:8px;font-size:11.5px;color:#8a7060;font-family:var(--fB)}
+.wtCard.me{outline:2px dashed #ff8f5a;outline-offset:3px}
+.wtPin{position:absolute;left:50%;top:-6px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff9f8c,#d9443a);transform:translateX(-50%);box-shadow:0 2px 0 rgb(0 0 0/.2)}
+.wtTip{text-align:center;margin-top:12px}
+.wtBig{position:relative;width:min(300px,86vw);aspect-ratio:1;border-radius:6px;padding:30px 20px 16px;display:flex;flex-direction:column;box-shadow:0 12px 0 rgb(0 0 0/.06),0 24px 40px rgb(0 0 0/.25);transform:rotate(-2deg);animation:mPop .24s cubic-bezier(.2,1.4,.4,1)}
+.wtBig p{flex:1;margin:0;font-size:19px;line-height:1.55;color:#4a3a30;word-break:keep-all;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;text-align:center}
+.wtWho{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:6px 0 10px}.wtWho span{width:30px}.wtWho span svg{width:100%;display:block}.wtWho small{font-size:12.5px;color:#7a6050}
+.wtBig .mrow{justify-content:center;flex-wrap:wrap;gap:6px}.wtBig .mrow button{min-height:38px;padding:0 12px;font-size:14px}
+.wtEdit{width:min(320px,90vw);display:flex;flex-direction:column;align-items:center;gap:12px;animation:mPop .24s cubic-bezier(.2,1.4,.4,1)}
+.wtPaper{position:relative;width:100%;aspect-ratio:1;border-radius:6px;padding:30px 18px 14px;box-shadow:0 12px 0 rgb(0 0 0/.06),0 24px 40px rgb(0 0 0/.25);transform:rotate(-1.5deg);display:flex;flex-direction:column;transition:background .2s}
+.wtPaper textarea{flex:1;width:100%;border:0;background:transparent;resize:none;outline:none;font:19px/1.55 var(--fB);color:#4a3a30;text-align:center;padding:4px}
+.wtPaper textarea::placeholder{color:rgb(74 58 48/.42);font-size:15px}
+.wtBy{text-align:right;color:#7a6050;font-size:12.5px}.wtLen{position:absolute;left:14px;bottom:12px;font-size:11.5px;color:#8a7060;font-weight:400}
+.wtCols{display:flex;gap:10px}
+.wtCols button{width:34px;height:34px;min-height:0;border-radius:8px;border:3px solid #fff;box-shadow:0 2px 6px rgb(0 0 0/.2);padding:0}
+.wtCols button.on{outline:3px solid #ff8f5a;outline-offset:1px}
+.wtEdit .mrow{justify-content:center;width:100%}.wtEdit .mrow .go{flex:1}
+.wtEdit .mrow .ghost,.wtBig .mrow .ghost{background:#fff!important;border:2px solid var(--line)!important}
+.wtPaper{max-height:46vh;aspect-ratio:auto;min-height:220px}
