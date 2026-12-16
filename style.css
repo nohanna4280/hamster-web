@@ -2886,3 +2886,5 @@ html.lessMotion .acts button.fired{animation:none}
 /* v57-10 */
 #modal .dthList{padding:0!important;margin:0!important}
 .hTitle{margin:0 0 8px!important}
+/* v57-13 💻 데스크톱: 요일 띠가 그리드 첫 칸을 먹어서 햄찌 방이 오른쪽으로 밀리던 것 → 띠는 한 줄 전체 차지 */
+#game > .dayBar{grid-column:1 / -1;margin:0}
