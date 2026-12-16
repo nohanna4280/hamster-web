@@ -5298,7 +5298,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v57-4";
+const APP_VERSION = "v57-5";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7519,6 +7519,16 @@ function haptic(k) {
   try { navigator.vibrate(VIB[k].map((x, i) => i % 2 ? x : Math.round(x * m))); } catch (e) { }
 }
 const feel = k => { sfx(k); haptic(k); };
+/* v57-5 👆 눌렀는지 바로 보이게: 손가락이 닿는 순간 버튼이 살짝 눌리고 어두워짐 (빨리 톡 쳐도 최소 0.15초는 보이게) + 진동 켠 사람은 아주 짧게 톡 */
+const TAP_SEL = "button, [role=button], a.btn, .pzSpot, .cB, .chip, label.sw, .tabs > *";
+document.addEventListener("touchstart", () => { }, { passive: true });          // 아이폰 사파리 :active 켜기
+document.addEventListener("pointerdown", e => {
+  const el = e.target.closest(TAP_SEL); if (!el) return;
+  const t0 = Date.now(); el.classList.add("tapOn");
+  if (!el.disabled && e.pointerType === "touch") { try { haptic("tap"); } catch (er) { } }
+  const off = () => { setTimeout(() => el.classList.remove("tapOn"), Math.max(0, 150 - (Date.now() - t0))); removeEventListener("pointerup", off, true); removeEventListener("pointercancel", off, true); };
+  addEventListener("pointerup", off, true); addEventListener("pointercancel", off, true);
+}, { passive: true });
 
 // 💝 복귀 보상: 3일 이상 안 들어왔다가 오면 "보고 싶었어!" (같은 날 한 번)
 let backGap = 0;
@@ -7565,7 +7575,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 57.4;
+const APP_BUILD = 57.5;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;

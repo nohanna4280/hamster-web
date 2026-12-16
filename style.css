@@ -2829,3 +2829,12 @@ html.lessMotion .phTint{transition:none}
 #fiMsg{min-height:2.9em;display:flex;align-items:center;justify-content:center;margin:6px 0!important;line-height:1.35}
 .go.soft{background:#e9ddd5!important;color:#7a6a60!important;box-shadow:0 4px 0 #d4c4b8!important}
 .bnCard{text-align:center}.bnCard .gsIco{font-size:40px}.bnCard p{margin:6px 0 10px;font-size:14.5px}.bnCup{background:#fff6d8;border-radius:12px;padding:6px 10px}
+/* v57-5 👆 누른 느낌 (transform 대신 scale/filter 따로 써서 위치 잡는 transform과 안 겹치게) */
+button,[role=button],.pzSpot,.cB,.chip{transition:scale .08s ease-out,filter .08s ease-out}
+:is(button,[role=button],.pzSpot,.cB,.chip):is(.tapOn,:active):not(:disabled){scale:.95;filter:brightness(.9) saturate(1.05)}
+.go:is(.tapOn,:active):not(:disabled){filter:brightness(.92)}
+.ghost:is(.tapOn,:active):not(:disabled),.chip:is(.tapOn,:active){background-color:color-mix(in srgb,var(--line) 45%,transparent)!important}
+:is(button,[role=button]):disabled.tapOn{filter:brightness(.96);animation:tapNo .25s}
+@keyframes tapNo{25%{translate:-3px 0}75%{translate:3px 0}}
+.bugMob.tapOn,.wtNote.tapOn{scale:1.08}
+html.lessMotion :is(button,[role=button],.pzSpot,.cB,.chip){transition:none}
