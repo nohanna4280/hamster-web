@@ -2820,3 +2820,12 @@ html.lessMotion .phTint{transition:none}
 .wtEdit .mrow .ghost,.wtBig .mrow .ghost{background:#fff!important;border:2px solid var(--line)!important}
 .wtPaper{max-height:46vh;aspect-ratio:auto;min-height:220px}
 .pzIt.pzWish{pointer-events:auto;z-index:4}.pzWish *{pointer-events:none}
+/* v57-3 낚시: 잡은 카드가 옆에서 튀어나오던 것 · 버튼 줄 고정 */
+@keyframes fiGotIn{from{opacity:0;transform:translate(-50%,-30%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%)}}
+.fiGot.leap{animation:fiGotIn .4s cubic-bezier(.2,1.5,.4,1)}
+.fiGot{max-width:72%}
+.fiActs{flex-wrap:nowrap!important}
+.fiActs #fiBtn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fiMsg{min-height:2.9em;display:flex;align-items:center;justify-content:center;margin:6px 0!important;line-height:1.35}
+.go.soft{background:#e9ddd5!important;color:#7a6a60!important;box-shadow:0 4px 0 #d4c4b8!important}
+.bnCard{text-align:center}.bnCard .gsIco{font-size:40px}.bnCard p{margin:6px 0 10px;font-size:14.5px}.bnCup{background:#fff6d8;border-radius:12px;padding:6px 10px}

@@ -5298,7 +5298,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v57-2";
+const APP_VERSION = "v57-4";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5656,7 +5656,7 @@ function openPlaza() {
         <div class="pzIt" style="left:84%;top:6%;width:12%">${prop(winter ? "tree" : "pine")}</div>
         <div class="pzIt" style="left:22%;top:22%;width:2.2%">${prop("lampPost")}</div>
         <div class="pzIt" style="left:76%;top:22%;width:2.2%">${prop("lampPost")}</div>
-        ${wishOn() ? `<button class="pzIt pzBigTree pzWish" id="pzWish" style="left:40.5%;top:7%;width:19%" title="소원 트리">${prop("bigTree")}<i class="tw t1"></i><i class="tw t2"></i><i class="tw t3"></i><i class="tw t4"></i><i class="tw t5"></i>${WISH_DOTS.map(([x, y, c], i) => `<b class="wDot" style="left:${x}%;top:${y}%;background:${WISH_COL[c]};animation-delay:${i * .3}s"></b>`).join("")}<em>🎄 소원 트리</em></button>` : `<div class="pzIt" style="left:38%;top:30%;width:24%">${prop("fountain")}</div>`}
+        ${wishOn() ? `<button class="pzIt pzBigTree pzWish" id="pzWish" style="left:41%;top:23%;width:18%" title="소원 트리">${prop("bigTree")}<i class="tw t1"></i><i class="tw t2"></i><i class="tw t3"></i><i class="tw t4"></i><i class="tw t5"></i>${WISH_DOTS.map(([x, y, c], i) => `<b class="wDot" style="left:${x}%;top:${y}%;background:${WISH_COL[c]};animation-delay:${i * .3}s"></b>`).join("")}<em>🎄 소원 트리</em></button>` : `<div class="pzIt" style="left:38%;top:30%;width:24%">${prop("fountain")}</div>`}
         <button class="pzSpot" id="spCafe" data-spot="cafe" style="left:3%;top:33%;width:18%"><span>${prop("cafeSet")}</span><em>☕ 광장 카페</em></button>
         <button class="pzSpot" id="spSwing" data-spot="swing" style="left:73%;top:21%;width:16%"><span>${prop("swingSet")}</span><em>🎠 그네</em></button>
         <div class="pzIt" style="left:88%;top:62%;width:${winter ? 7 : 10}%">${prop(winter ? "snowman" : "bush")}</div>
@@ -6991,11 +6991,11 @@ function openBugs() {
     <div class="bsNow"><p>지금 만날 수 있는 곤충 <b>${can.length}종</b> <small>${night ? "밤에만 나오는 친구도 있어요" : "나비 · 벌이 많은 시간"}</small></p>
       <div class="bsNowList">${can.map(k => `<span class="${have[k] ? "" : "no"} r-${({ "흔함": "c", "희귀": "r", "전설": "l" })[BUGS[k].r]}" title="${have[k] ? BUGS[k].n : "???"}">${bugIco(k)}</span>`).join("")}</div></div>
     <div class="bugCupLine">${bugCupKey() ? `🏆 곤충 채집 대회 중 · 내 점수 <b>${bugCupPt(bugCupKey())}점</b>` : "🏆 곤충 채집 대회는 평일(월~금)에 열려요"} <button class="ghost mini" id="bugCupBtn">대회 보기</button></div>
-    <button class="go big bsGo" id="bugGo" ${left && !S.sleeping ? "" : "disabled"}>${S.sleeping ? "💤 자는 중" : left ? "🥅 채집하러 가기" : "오늘은 끝! 내일 또 와요"}</button>
+    <button class="go big bsGo${left && !S.sleeping ? "" : " soft"}" id="bugGo">${S.sleeping ? "💤 자는 중" : left ? "🥅 채집하러 가기" : "오늘은 끝! 내일 또 와요"}</button>
     <div class="bsSub"><button class="ghost" id="bugDex">📖 도감 ${got}/${Object.keys(BUGS).length}</button><button class="ghost" id="bugBagBtn">🫙 가방 ${Object.values(S.bugBag || {}).reduce((a, b) => a + b, 0)}</button>${gdBtn("bug")}</div>
     <p class="mnote bsTip">톡! 눌러서 잡아요 · 희귀·전설은 도망갈 수도 있어요 · 처음 잡은 곤충은 🪙 보너스</p></div>`);
   $("bugDex").onclick = () => openBugDex(); $("bugBagBtn").onclick = () => openBugBag(); $("bugCupBtn").onclick = () => openBugCup();
-  $("bugGo").onclick = bugStart;
+  $("bugGo").onclick = () => S.sleeping ? toast("💤 자는 중이에요 · 깨운 다음에 가요") : bugLeft() ? bugStart() : bugNoMore();
   guideOnce("bug");
 }
 function bugStart() {
@@ -7069,10 +7069,21 @@ function bugStart() {
     save(true); render();
     openModal("🦋 채집 끝!", `${caught.length ? `<div class="bugRes">${caught.map(k => `<div class="${fresh.includes(k) ? "new" : ""}"><span>${bugIco(k)}</span><b>${BUGS[k].n}</b><small>${BUGS[k].r}${fresh.includes(k) ? " · NEW!" : ""}</small></div>`).join("")}</div>
       <p class="bugGain">🌻 +${seeds}${coins ? ` · 🪙 +${coins} (새 곤충 보너스)` : ""}${cupPt ? ` · 🏆 대회 +${cupPt}점` : ""}</p><p class="mnote" style="text-align:center">잡은 곤충은 🫙 곤충 가방에 들어가요 (팔기 · 표본 액자)</p>` : emptyArt("이번엔 한 마리도 못 잡았어요… 다음엔 꼭!")}
-      <div class="mrow"><button class="ghost" id="bugDex2">📖 곤충 도감</button><button class="ghost" id="bugBag2">🫙 가방</button><button class="go" id="bugAgain" ${bugLeft() ? "" : "disabled"}>🥅 한 번 더 (${bugLeft()}번 남음)</button></div>`);
-    $("bugDex2").onclick = () => openBugDex(); $("bugBag2").onclick = () => openBugBag(); $("bugAgain").onclick = () => openBugs();
+      <div class="mrow"><button class="ghost" id="bugDex2">📖 곤충 도감</button><button class="ghost" id="bugBag2">🫙 가방</button><button class="go${bugLeft() ? "" : " soft"}" id="bugAgain">${bugLeft() ? `🥅 한 번 더 (${bugLeft()}번 남음)` : "🌙 오늘 채집 끝"}</button></div>`);
+    $("bugDex2").onclick = () => openBugDex(); $("bugBag2").onclick = () => openBugBag(); $("bugAgain").onclick = () => bugLeft() ? openBugs() : bugNoMore();
   };
   setTimeout(spawn, 500); raf = requestAnimationFrame(loop);
+}
+function bugNoMore() {                                    // v57-3 🌙 채집 기회 다 썼을 때 안내 팝업 (창 위에 카드로)
+  $("gsOv")?.remove();
+  const cup = bugCupKey();
+  $("mBody").insertAdjacentHTML("beforeend", `<div class="gsOv" id="gsOv"><div class="gsCard bnCard"><div class="gsIco">🌙</div><h4 class="gsTitle">오늘 채집은 끝났어요</h4>
+    <p>하루 <b>${BUG_DAY}번</b>까지 채집할 수 있어요.<br>내일 아침이면 다시 ${BUG_DAY}번 열려요!</p>
+    ${cup ? `<p class="bnCup">🏆 이번 대회 내 점수 <b>${bugCupPt(cup)}점</b></p>` : ""}
+    <div class="mrow"><button class="ghost" id="bnBag">🫙 가방 보기</button><button class="go" id="bnOk">알겠어요</button></div></div></div>`);
+  const shut = () => $("gsOv")?.remove();
+  $("gsOv").onclick = e => { if (e.target.id === "gsOv") shut(); };
+  $("bnOk").onclick = shut; $("bnBag").onclick = () => { shut(); openBugBag(); };
 }
 function openDexPick() {                                   // v55-3 📖 도감 모음
   const fishN = Object.keys(S.fish || {}).length, bugN = Object.keys(S.bugs || {}).length;
@@ -7554,7 +7565,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 57.2;
+const APP_BUILD = 57.4;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8118,7 +8129,7 @@ function openFishing(tab = "fish") {
       <p class="fiWith" id="fiWith"></p>
       <div class="fiStat"><span>⚡ 내 기운 <b id="fiEn">${Math.floor(S.energy)}</b> / 100</span><span>던지기 ${FISH_COST}씩 · 앞으로 <b id="fiLeft">${Math.floor(S.energy / FISH_COST)}</b>번</span></div>
       <p class="tMsg" id="fiMsg">어디 던져볼까? 🎣</p>
-      <div class="mrow"><button class="go big" id="fiBtn">🎣 던지기</button>${gdBtn("fish")}</div>
+      <div class="mrow fiActs"><button class="go big" id="fiBtn">🎣 던지기</button>${gdBtn("fish")}</div>
       ${cupKey() ? `<button class="fiCup" id="fiCup">🏆 주말 낚시 대회 중! 내 점수 <b>${cupPt(cupKey())}점</b> · 순위 보기 →</button>` : ""}
       <p class="fiWeek">🏆 이번 주 대어: ${bf ? `<b>${bf.n}</b> (${bf.r}) · 랭킹 🎣 대어 탭에 올라가 있어!` : "아직 없어 · 희귀한 걸 낚을수록 높은 순위!"}</p>`;
   }
@@ -8187,7 +8198,7 @@ function openFishing(tab = "fish") {
     if (S.energy < FISH_COST) { toast(`기운이 ${FISH_COST} 필요해… 재우고 오자 🌙`); return; }
     S.energy = clamp(S.energy - FISH_COST); render(); save(); paintFiEn();
     st = "wait"; $("fiGot").hidden = true; $("fiBob").hidden = false; $("fiLine").hidden = false; $("fiBob").classList.remove("bite");
-    btn.textContent = "⏳ 기다리는 중… (지금 당기면 도망가)"; msg("쉿… 조용히 기다려 🤫");
+    btn.textContent = "⏳ 기다리는 중…"; msg("쉿… 찌가 쏙 들어가면 당겨요 🤫");   // v57-3 버튼 글자 짧게 (줄 안 밀리게)
     timer = setTimeout(bite, 2000 + Math.random() * 4500);
   };
   const pull = () => {
