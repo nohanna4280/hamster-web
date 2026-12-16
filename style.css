@@ -2819,3 +2819,4 @@ html.lessMotion .phTint{transition:none}
 .wtEdit .mrow{justify-content:center;width:100%}.wtEdit .mrow .go{flex:1}
 .wtEdit .mrow .ghost,.wtBig .mrow .ghost{background:#fff!important;border:2px solid var(--line)!important}
 .wtPaper{max-height:46vh;aspect-ratio:auto;min-height:220px}
+.pzIt.pzWish{pointer-events:auto;z-index:4}.pzWish *{pointer-events:none}
