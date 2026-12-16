@@ -214,7 +214,7 @@ function openDeleteAccount() {
 const FRIEND_MAX = 100, CH_MAX = 30;
 const OG_CUT = new Date("2026-12-11T00:00:00+09:00").getTime();   // v40: v38 배포일(12/11) 전에 입양한 원래 친구들만 서로 자동 친구 (새로 가입한 사람은 X)
 const OG_END = new Date("2027-01-31T00:00:00+09:00").getTime();   // 자동 친구 맺기는 이때까지만 (늦게 업데이트한 친구도 잡히게)
-const PUB_DROP = ["opc", "cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
+const PUB_DROP = ["opc", "ttlSeen", "cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
 let lastPubJ = "", devRows = [], topRows = [], topAt = 0, rScope = "friend";
 let friendRows = new Map(), chRows = new Map(), friendUnsubs = [], friendKey = "", chUnsub = null, chCur = 0, chBusy = false, chScan = null;
 let freqIn = [], freqOut = [], freqUnsubs = [], mineUnsub = null, socialOn = false, freqInit = false;
@@ -1657,7 +1657,22 @@ function addSeeds(n, src) { n = Math.round(+n || 0); S.seeds += n; seedLog(n, sr
 const COIN = "🪙", DAILY_COIN = 3;
 // v47-3: 코인 가격은 5 단위로 딱 떨어지게 (10 · 15 · 25 · 100 · 125 …) · 예전 씨앗 가격 × 0.8, 최소 10
 const nice5 = n => Math.max(10, Math.ceil((+n || 0) / 5) * 5);
-const coinP = p => nice5((+p || 0) * .8);
+/* v57-9 📅 오늘의 특별한 날 (요일 테마) — 날마다 하나씩 보너스 */
+const DAY_TH = [
+  { k: "care",   i: "🐹", n: "돌봄 데이",  d: "밥 · 청소 · 쓰다듬기 경험치 2배" },
+  { k: "fish",   i: "🎣", n: "낚시 데이",  d: "낚시 씨앗 2배" },
+  { k: "job",    i: "💼", n: "알바 데이",  d: "알바비 +50%" },
+  { k: "bug",    i: "🦋", n: "곤충 데이",  d: "희귀 · 전설 곤충이 2배 잘 나와요" },
+  { k: "garden", i: "🌻", n: "텃밭 데이",  d: "해바라기 수확 씨앗 2배 · 황금 해바라기 2배" },
+  { k: "shop",   i: "🛒", n: "쇼핑 데이",  d: "상점 코인 가격 15% 할인" },
+  { k: "game",   i: "🎮", n: "놀이 데이",  d: "미니게임 씨앗 2배" }
+];
+let devTh = null;                                       // 운영자 미리보기용 (요일 바꿔보기)
+const dayThI = () => devTh ?? new Date().getDay();
+const dayTh = () => DAY_TH[dayThI()].k;
+const thOn = k => dayTh() === k;
+const thTag = k => thOn(k) ? `<p class="thTag">${DAY_TH[dayThI()].i} 오늘은 <b>${DAY_TH[dayThI()].n}</b>! ${DAY_TH[dayThI()].d}</p>` : "";
+const coinP = p => nice5((+p || 0) * .8 * (thOn("shop") ? .85 : 1));
 function coinLog(n, src) {                                 // v55-2 🪙 코인 내역 (씨앗 sst 와 같은 모양 · 최근 14일)
   n = Math.round(n); if (!n || !S) return;
   const k = dayKey(); S.cst = S.cst || {};
@@ -1752,6 +1767,7 @@ function render() {
   try { paintGardenDot(); } catch (e) { }
   const v = sp(S.breed), L = lvl(S.exp), food = v.food || "🌻";
   $("hName").textContent = S.name;
+  paintMyTitle();
   $("hMeta").innerHTML = `${v.n} · <button class="ownEdit" title="닉네임 바꾸기 (무료)">${esc(S.owner)}네 ✏️</button> 아이`;
   $("userName").textContent = `${S.owner} ✏️`;
   $("hTrait").textContent = S.trait ? `#${S.trait} · ${tr().d}` : "";
@@ -2842,7 +2858,7 @@ function openShop(tab) {
   }
   if (shopTab === "up") body = UPGRADES.map(u => card(`<span class="upIcon">${u.k === 2 ? "🔝" : u.k === 4 ? "🏡" : "🏠"}</span>`, u.n, u.lv, u.price, (S.cage || 1) >= u.k, u.k, "up")
     .replace("</b>", `</b><small class="ud">${u.d}</small>`)).join("");
-  openModal(shopOnly ? shopName : "🛒 상점", `<div class="shopTop"><div class="tabs" id="shopTabs" ${tabList.length < 2 ? "hidden" : ""}>
+  openModal(shopOnly ? shopName : "🛒 상점", `${thTag("shop")}<div class="shopTop"><div class="tabs" id="shopTabs" ${tabList.length < 2 ? "hidden" : ""}>
       ${tabList.map(([k, n]) => `<button data-t="${k}" aria-selected="${shopTab === k}">${n}</button>`).join("")}</div>
       <span class="chip seed">🌻 ${S.seeds} · 🪙 ${S.coins || 0} · 🏅 ${S.badges || 0}</span></div>
     <div class="decoGrid">${body}</div>
@@ -3457,6 +3473,7 @@ const gx = n => Math.round(n * (tr().game || 1));          // 운동광 보너�
 let rwSrc = "game";  // v30: 씨앗 통계 출처
 let paid2 = false;   // v28: 이번 판 기운을 둘째가 냈는지
 function reward(seeds, xp, title, lines, badgeWhy) {
+  if (rwSrc === "game" && thOn("game") && seeds > 0) { seeds *= 2; lines = (lines || "") + `<p class="thLine">🎮 놀이 데이라 씨앗 2배!</p>`; }   // v57-9
   if (paid2) { seeds = HALF2(seeds); xp = HALF2(xp); lines = (lines || "") + `<p class="half2">🐹 ${esc(S.name)}${ig(S.name)} 둘째라 보상 50%</p>`; paid2 = false; }
   addSeeds(seeds, rwSrc); rwSrc = "game"; gain(xp); mission("game");
   if (badgeWhy) lines = (lines || "") + giveBadge(badgeWhy);
@@ -3489,7 +3506,7 @@ function gameTag(g, qDone) {
 }
 function openGames() {
   const qDone = S.quizDay === today();
-  openModal("🎮 미니게임", `<p class="mnote">회사에서도 조용히! 마우스 연타 없는 게임들이야.</p>${isSecond() ? `<p class="half2">🐹 지금은 둘째 ${esc(S.name)}${ig(S.name)} 노는 중 · 기운 쓰는 게임·낚시 보상은 50%야 (첫째로 바꾸면 100%)</p>` : ""}
+  openModal("🎮 미니게임", `${thTag("game")}<p class="mnote">회사에서도 조용히! 마우스 연타 없는 게임들이야.</p>${isSecond() ? `<p class="half2">🐹 지금은 둘째 ${esc(S.name)}${ig(S.name)} 노는 중 · 기운 쓰는 게임·낚시 보상은 50%야 (첫째로 바꾸면 100%)</p>` : ""}
     ${calDone() ? "" : `<button class="calNudge" id="calNudge">📅 오늘 출석 도장 아직 안 찍었어! 누르면 바로 가기 →</button>`}
     <div class="gList">${GAMES.map(g => `<button class="gCard" data-g="${g.k}" ${(g.k === "quiz" && qDone) || (g.k === "chest" && chestLeft() <= 0) ? "disabled" : ""}>
       <span class="gi">${g.i}</span><span><b>${g.n}</b><small>${g.d}</small>
@@ -3823,7 +3840,7 @@ function drawRank() {
     const me = r.id === uid, sel = !me && r.id === rankSel, vc = S ? vCount(r.id) : { pet: 0, gift: 0 }, done = vc.pet + vc.gift > 0;
     const onl = me || (d.seen && Date.now() - d.seen < 3 * 60000);
     return `<li class="${me ? "me" : "friend"}${sel ? " sel" : ""}${onl ? " isOn" : ""}" ${me ? "" : `data-id="${esc(r.id)}" tabindex="0" role="button" aria-expanded="${sel}"`}><span class="n">${i + 1}</span><span class="rkArt">${onl ? `<i class="onDot" title="접속 중"></i>` : ""}${sprA(d.breed, !!d.sleeping, d.acc)}${d.pet2 ? `<i class="rk2">${sprA(d.pet2.breed, !!d.pet2.sleeping, d.pet2.acc)}</i>` : ""}</span>
-      <span><div class="nm">${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""}${d.family?.kids?.length ? ` <small class="famN">👪+${d.family.kids.length}</small>` : ""}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 💗${vc.pet} 🎁${vc.gift}</span>` : ""}</div><div class="ow"><span class="o1">${esc(d.owner || "친구")}네</span><span class="o2"> · ${v.short || v.n}${d.trait ? " · #" + esc(d.trait) : ""}</span><span class="stl"> · ${me ? `<span class="onl">🟢 접속 중</span>` : seenText(d.seen) || "-"}</span></div></span>
+      <span><div class="nm">${titleChip(d.title)}${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""}${d.family?.kids?.length ? ` <small class="famN">👪+${d.family.kids.length}</small>` : ""}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 💗${vc.pet} 🎁${vc.gift}</span>` : ""}</div><div class="ow"><span class="o1">${esc(d.owner || "친구")}네</span><span class="o2"> · ${v.short || v.n}${d.trait ? " · #" + esc(d.trait) : ""}</span><span class="stl"> · ${me ? `<span class="onl">🟢 접속 중</span>` : seenText(d.seen) || "-"}</span></div></span>
       <span class="sc">${rm === "week" ? `${weekXp(d)} XP<small>이번 주 · Lv.${L.l}</small>` : rm === "like" ? `❤️ ${likesOf(r.id, d)}<small>Lv.${L.l}</small>` : rm === "fish" ? (bigScore(d) ? `<span class="rkFish">${fishArt(fishOf(d.bigFish.f))}</span>${fishOf(d.bigFish.f).n}<small>${fishOf(d.bigFish.f).r} · ${bigScore(d)}점</small>` : `-<small>이번 주 기록 없음</small>`) : `Lv.${L.l}<small>${Math.floor(d.exp || 0)} XP</small>`}</span>
       ${sel ? `<button class="visitBtn" data-visit="${esc(r.id)}">🏠 ${esc(d.owner || "친구")}네 놀러가기</button>` : ""}</li>`;
   }).join("") : `<li><span></span><span></span><span class="ow">${rScope === "world" ? "불러오는 중…" : "아직 친구가 없어 🥲 👫 친구 버튼에서 친구 코드로 추가해봐!"}</span><span></span></li>`;
@@ -3846,7 +3863,7 @@ function trimSave() {
 }
 function startGame() {
   if (started) return; started = true;
-  setTimeout(movedHint, 2500);
+  setTimeout(movedHint, 2500); paintDayBar();
   setTimeout(() => { if (!S || S.toyHint || !$("modal").hidden || S.sleeping) return; S.toyHint = 1; save();   // v57 🧸 장난감 누르기 한 번 알려주기
     ["wheel", "hay", "bottle"].forEach(id => { const e = $(id); if (e) { e.classList.add("tapMe"); setTimeout(() => e.classList.remove("tapMe"), 4200); } });
     toast("💡 쳇바퀴 · 건초 · 물병 · 장난감을 누르면 햄찌가 가서 놀아요!"); }, 7000);   // v56-18 예전 주소 아이콘으로 들어온 사람: 새 주소로 홈 화면 아이콘 다시 만들기 안내
@@ -4722,7 +4739,7 @@ function decayKids(mBad, cleanMul) {
 }
 /* 육아 중 보너스 · 북적이면 청결↓ 싸움↑ */
 const parenting = () => !!growing();
-const careXp = x => Math.round(x * (parenting() ? 1.2 : 1));
+const careXp = x => Math.round(x * (parenting() ? 1.2 : 1) * (thOn("care") ? 2 : 1));   // v57-9 🐹 돌봄 데이 2배
 const crowdClean = () => 1 + .15 * kids().length;
 const crowdFight = () => 1 + .2 * kids().length;
 function paintFamBar() {
@@ -5015,6 +5032,9 @@ const CHANGELOGS = [
     "🌅 방 창밖이 시간 따라 바뀌어요 · 아침 햇살 · 낮 · 노을 · 밤",
     "🧸 쳇바퀴 · 건초 · 물병 · 밥그릇을 누르면 햄찌가 달려가서 놀아요",
     "🐣 새내기 7일 미션 선물이 더 커졌어요 · 졸업하면 🪴 새싹 화분 한정 가구까지!",
+    "📅 요일마다 특별한 날! 월 낚시 · 화 알바 · 수 곤충 · 목 텃밭 · 금 쇼핑 · 토 놀이 · 일 돌봄 보너스",
+    "🥈🥇 도감 단계: 같은 물고기 · 곤충을 많이 모으면 은빛 · 금빛 도감 (🪙 보너스)",
+    "🏷 칭호! 기록을 모으면 열리고, 골라 달면 이름 위 · 광장 · 랭킹에 보여요 (메뉴 → 칭호)",
   ] },
   { v: "v56", items: [
     "🦋 곤충 업데이트! 🏙 도시 → 🚏 버스 정류장 → 🦋 꽃나비 숲에서 잠자리채로 톡! 곤충 18종 (낮 · 밤 · 계절마다 달라요) · 처음 잡으면 🪙 보너스",
@@ -5298,7 +5318,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v57-8";
+const APP_VERSION = "v57-9";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5357,7 +5377,7 @@ const petEmo = k => ({ frog: "🐸", hedgehog: "🦔", sugar: "🐿️", guinea:
 let devTab = "ops";
 const DEV_OPS = [["dash", "📊", "대시보드 · 백업 복원"], ["gift", "📬", "선물 · 복원 보내기"], ["giftlog", "📜", "보낸 기록"], ["asks", "🙋", "문의 게시판"], ["reports", "🚨", "신고 관리"],
   ["events", "🎉", "이벤트"], ["contest", "🎨", "콘테스트"], ["notice", "📢", "실시간 공지"], ["maint", "🛠", "서버 점검"], ["ghostlog", "👻", "그림자 기록"], ["pubfill", "🌍", "공개 요약 채우기"], ["polls", "🗳", "투표 관리"], ["opcup", "🏆", "대회 열기"]];
-const DEV_PREV = [["coinask", "🪙", "코인 바꾸기 팝업"], ["tutprev", "🐣", "새내기 7일 미션"], ["chlog", "🆕", "업데이트 소식"], ["prologue", "🎬", "프롤로그"], ["update", "🔄", "새 버전 알림"], ["review", "⭐", "리뷰 요청"], ["back", "💝", "복귀 보상"], ["force", "📲", "강제 업데이트"], ["moved", "🏠", "새 주소 이사 안내"]];
+const DEV_PREV = [["coinask", "🪙", "코인 바꾸기 팝업"], ["tutprev", "🐣", "새내기 7일 미션"], ["chlog", "🆕", "업데이트 소식"], ["prologue", "🎬", "프롤로그"], ["update", "🔄", "새 버전 알림"], ["review", "⭐", "리뷰 요청"], ["back", "💝", "복귀 보상"], ["force", "📲", "강제 업데이트"], ["moved", "🏠", "새 주소 이사 안내"], ["dayth", "📅", "요일 테마 바꿔보기"]];
 function openDev() {
   if (!S) { toast("먼저 입양부터 해줘"); return; }
   const tile = ([k, i, n]) => `<button data-t="${k}" class="devTile"><span>${i}</span>${n}</button>`;
@@ -5411,6 +5431,7 @@ function openDev() {
     if (t === "chlog") { closeModal(); openChangelog(); return; }
     if (t === "review") { askReview(true); return; }
     if (t === "moved") { closeModal(); movedHint(true); return; }
+    if (t === "dayth") { devTh = ((devTh ?? new Date().getDay()) + 1) % 7; if (devTh === new Date().getDay()) devTh = null; paintDayBar(); toast(`📅 (나만) ${DAY_TH[dayThI()].i} ${DAY_TH[dayThI()].n}${devTh === null ? " · 진짜 오늘로 돌아옴" : " 미리보기 · 새로고침하면 원래대로"}`); return; }
     if (t === "force") { closeModal(); paintForceUpd(true); return; }
     if (t === "back") { closeModal(); openModal("💝 보고 싶었어! (미리보기)", `<p class="mnote" style="color:#c0503f">👀 미리보기 · 3일 이상 안 들어온 친구가 오면 이렇게 떠 (3~6일: 🪙30 🌻50 ⚡50 · 7일 이상: 🪙60 🌻100 ⚡100)</p><div class="backBox"><span class="backPet">${sprA(S.breed, false, S.acc)}<i>💗</i></span><p><b>${esc(S.name)}</b>(이)가 <b>5일</b> 동안 기다렸어요!<br>다시 와 주셔서 고마워요 🥹</p><ul class="backRw"><li>🪙 30</li><li>🌻 50</li><li>⚡ 기운 +50</li></ul></div>`); return; }
     if (t === "gift") { openGiftSend(); return; }
@@ -5746,7 +5767,7 @@ function plazaSync() {
     if (p.key !== key) {
       p.key = key;
       p.el.querySelector(".pzSpr").innerHTML = gh ? sprA("golden", false, {}) : sprA(d.breed, !!d.sleeping, d.acc);
-      p.el.querySelector(".pzTag").textContent = gh ? "???" : `${me ? "⭐ " : ""}${gMe ? "🫥 " : ""}${d.name} · ${d.owner || "친구"}네`;
+      p.el.querySelector(".pzTag").innerHTML = gh ? "???" : `${!gh && TITLES[d.title] ? `<small class="ttl">${TITLES[d.title].i} ${TITLES[d.title].n}</small>` : ""}${me ? "⭐ " : ""}${gMe ? "🫥 " : ""}${esc(d.name)} · ${esc(d.owner || "친구")}네`;   // v57-9 칭호
       p.el.classList.toggle("zz", !!d.sleeping);
     }
     if (!me) {   // 친구가 낚시 중이면 연못 앞에 나란히, 그네·카페에 있으면 거기로
@@ -6764,7 +6785,7 @@ function openMenu() {
   const groups = [
     ["🎮 놀기", [["🎮", "미니게임", openGames], ["🎫", "시즌 패스", () => openSeason()], ["📖", "도감", () => openDexPick()]]],
     ["👫 친구", [["👫", "친구", openFriends], ["🏆", "랭킹", () => { closeModal(); $("rank")?.scrollIntoView({ behavior: "smooth", block: "start" }); }], ["📬", "선물함", openMailbox]]],
-    ["📚 기록", [["📔", "일기장", () => openDiary()], ["📸", "앨범", openAlbum], ["🏘", "이야기", openStories], ["💰", "내역", () => openLedger()]]],
+    ["📚 기록", [["📔", "일기장", () => openDiary()], ["📸", "앨범", openAlbum], ["🏘", "이야기", openStories], ["💰", "내역", () => openLedger()], ["🏷", "칭호", openTitles]]],
     ["⚙️ 기타", [["❓", "도움말", () => openHelp()], ["⚙️", "설정", openSettings], ...(isDev() ? [["🛠", "개발자", () => { closeModal(); $("devBtn")?.click(); }]] : [])]],
   ];
   const items = groups.flatMap(g => g[1]); let j = 0;
@@ -6870,7 +6891,7 @@ const gdBtn = k => `<button class="ghost gdQ" data-gd="${k}" title="하는 법" 
 /* =========================================================
    v55-2 💰 코인·씨앗 내역 (최근 14일 · 어디서 벌고 어디에 썼는지)
    ========================================================= */
-const LEDGER_SRC = { ...SEED_SRC, job: "💼 알바", tut: "🐣 새내기 미션", bank: "🏦 은행", coin: "🔄 코인으로 바꾸기", exchange: "🔄 씨앗 → 코인", story: "📖 주민 이야기",
+const LEDGER_SRC = { ...SEED_SRC, dex: "🥇 도감 단계", job: "💼 알바", tut: "🐣 새내기 미션", bank: "🏦 은행", coin: "🔄 코인으로 바꾸기", exchange: "🔄 씨앗 → 코인", story: "📖 주민 이야기",
   tank: "🐠 수족관", cup: "🏆 낚시 대회", sell: "💰 물고기·고물 팔기", weekshop: "🛍 주간 한정 상점", color: "🎨 가구 색", season: "🎫 시즌 패스", back: "💝 복귀 선물",
   bug: "🦋 곤충 채집", bugsell: "🦋 곤충 팔기", dev: "🛠 운영자", etc: "기타" };
 let ldgTab = "seed", ldgDays = 7;
@@ -6965,8 +6986,9 @@ const bugOk = (b, night = bugNight(), mon = new Date().getMonth() + 1) => (b.t =
 const bugLeft = () => Math.max(0, BUG_DAY - (S.bugD?.d === dayKey() ? S.bugD.n : 0));
 const bugIco = k => bugArt(BUGS[k].s, BUGS[k].p);
 function bugPick() {
-  const pool = Object.entries(BUGS).filter(([, b]) => bugOk(b)); let t = pool.reduce((a, [, b]) => a + BUG_W[b.r], 0) * Math.random();
-  for (const [k, b] of pool) { t -= BUG_W[b.r]; if (t <= 0) return k; } return pool[0][0];
+  const w = b => BUG_W[b.r] * (thOn("bug") && b.r !== "흔함" ? 2 : 1);   // v57-9 🦋 곤충 데이: 희귀·전설 2배
+  const pool = Object.entries(BUGS).filter(([, b]) => bugOk(b)); let t = pool.reduce((a, [, b]) => a + w(b), 0) * Math.random();
+  for (const [k, b] of pool) { t -= w(b); if (t <= 0) return k; } return pool[0][0];
 }
 let forestUntil = 0;                                       // v55-4: 🦋 꽃나비 숲에 버스 타고 온 뒤 30분 동안 채집 가능
 const inForest = () => Date.now() < forestUntil;
@@ -6987,7 +7009,7 @@ function openBugs() {
       ${pick.map((k, i) => `<span class="bsBug${BUG_GROUND.has(BUGS[k].s) ? " gr" : ""}" style="left:${[16, 44, 70][i]}%;${BUG_GROUND.has(BUGS[k].s) ? "bottom:12%" : `top:${[18, 30, 14][i]}%`};animation-delay:${i * .45}s">${bugIco(k)}</span>`).join("")}
       <span class="bsTag">🦋 꽃나비 숲 <b>${mmss(forestUntil - Date.now())}</b> 남음</span><span class="bsTag r">${night ? "🌙 밤" : "☀️ 낮"}</span>
     </div>
-    <div class="bsStats"><span><small>오늘 채집</small><b>${left}번</b></span><span><small>한 번에</small><b>${BUG_SPAWN}마리</b></span><span><small>기운</small><b>⚡ ${BUG_EN}</b></span></div>
+    ${thTag("bug")}<div class="bsStats"><span><small>오늘 채집</small><b>${left}번</b></span><span><small>한 번에</small><b>${BUG_SPAWN}마리</b></span><span><small>기운</small><b>⚡ ${BUG_EN}</b></span></div>
     <div class="bsNow"><p>지금 만날 수 있는 곤충 <b>${can.length}종</b> <small>${night ? "밤에만 나오는 친구도 있어요" : "나비 · 벌이 많은 시간"}</small></p>
       <div class="bsNowList">${can.map(k => `<span class="${have[k] ? "" : "no"} r-${({ "흔함": "c", "희귀": "r", "전설": "l" })[BUGS[k].r]}" title="${have[k] ? BUGS[k].n : "???"}">${bugIco(k)}</span>`).join("")}</div></div>
     <div class="bugCupLine">${bugCupKey() ? `🏆 곤충 채집 대회 중 · 내 점수 <b>${bugCupPt(bugCupKey())}점</b>` : "🏆 곤충 채집 대회는 평일(월~금)에 열려요"} <button class="ghost mini" id="bugCupBtn">대회 보기</button></div>
@@ -7063,7 +7085,7 @@ function bugStart() {
     done = true; cancelAnimationFrame(raf);
     S.bugs = S.bugs || {}; let seeds = 0, coins = 0; const fresh = [];
     let cupPt = 0; const bag = bugBag();
-    for (const k of caught) { const b = BUGS[k], nw = !S.bugs[k]; if (nw) { fresh.push(k); coins += BUG_NEW[b.r]; } S.bugs[k] = (S.bugs[k] || 0) + 1; bag[k] = (bag[k] || 0) + 1; seeds += BUG_SEED[b.r]; cupPt += bugCupAdd(k, nw); try { opcHit("bug", b.r); } catch (e) { } }
+    for (const k of caught) { const b = BUGS[k], nw = !S.bugs[k]; if (nw) { fresh.push(k); coins += BUG_NEW[b.r]; } const bb = S.bugs[k] || 0; S.bugs[k] = bb + 1; dexUp("bug", b.n, bb, bb + 1); bag[k] = (bag[k] || 0) + 1; seeds += BUG_SEED[b.r]; cupPt += bugCupAdd(k, nw); try { opcHit("bug", b.r); } catch (e) { } }
     if (seeds) addSeeds(seeds, "bug"); if (coins) addCoins(coins, "bug");
     if (caught.length) { tut("bug", caught.length); gain(careXp(4 + caught.length)); addLog(`🦋 곤충 채집: ${caught.map(k => BUGS[k].n).join(", ")}${fresh.length ? ` · 새 곤충 ${fresh.length}종!` : ""}`); }
     save(true); render();
@@ -7074,6 +7096,66 @@ function bugStart() {
   };
   setTimeout(spawn, 500); raf = requestAnimationFrame(loop);
 }
+function paintDayBar() {                                 // v57-9 메인 위 "오늘은 ○○ 데이" 띠
+  const g = $("game"); if (!g || !S) return;
+  let b = $("dayBar"); if (!b) { b = document.createElement("button"); b.id = "dayBar"; b.className = "dayBar"; g.prepend(b); b.onclick = openDayTh; }
+  const t = DAY_TH[dayThI()];
+  b.innerHTML = `<span class="dbI">${t.i}</span><span class="dbT"><b>오늘은 ${t.n}</b><small>${t.d}</small></span><span class="dbM">이번 주 ›</span>`;
+}
+function openDayTh() {
+  const di = dayThI(), names = ["일", "월", "화", "수", "목", "금", "토"];
+  openModal("📅 요일마다 특별한 날", `<p class="mnote">요일마다 보너스가 하나씩 바뀌어요 · 오늘 놓쳐도 다음 주에 또 와요!</p>
+    <ul class="dthList">${[1, 2, 3, 4, 5, 6, 0].map(i => { const t = DAY_TH[i]; return `<li class="${i === di ? "on" : ""}"><em>${names[i]}</em><span class="dI">${t.i}</span><span><b>${t.n}</b><small>${t.d}</small></span>${i === di ? `<i>오늘</i>` : i === (di + 1) % 7 ? `<i class="nx">내일</i>` : ""}</li>`; }).join("")}</ul>`);
+}
+setInterval(() => { try { paintDayBar(); } catch (e) { } }, 60000);
+/* v57-9 🏷 칭호: 기록을 모으면 열리고, 하나를 골라 달면 이름 옆 · 광장 · 랭킹에 보여요 */
+const TITLES = {
+  rookie:  { i: "🐣", n: "새내기 졸업생",  h: "새내기 7일 미션 졸업", ok: d => !!d.tut?.grad },
+  keeper:  { i: "🐹", n: "햄찌 집사",      h: "Lv.10 달성", ok: d => lvl(d.exp || 0).l >= 10, p: d => [lvl(d.exp || 0).l, 10] },
+  vet:     { i: "🌟", n: "베테랑 집사",    h: "Lv.30 달성", ok: d => lvl(d.exp || 0).l >= 30, p: d => [lvl(d.exp || 0).l, 30] },
+  angler1: { i: "🎣", n: "초보 낚시꾼",    h: "물고기 5종 모으기", ok: d => tFish(d) >= 5, p: d => [tFish(d), 5] },
+  angler2: { i: "🐟", n: "낚시 장인",      h: "물고기 20종 모으기", ok: d => tFish(d) >= 20, p: d => [tFish(d), 20] },
+  legend:  { i: "🐉", n: "전설 낚시꾼",    h: "전설 물고기 낚기", ok: d => FISH.some(f => f.r === "전설" && d.fish?.[f.k]) },
+  ice:     { i: "❄️", n: "얼음 낚시왕",    h: "겨울 물고기 전부 낚기", ok: d => { const w = FISH.filter(f => f.win); return w.length > 0 && w.every(f => d.fish?.[f.k]); }, p: d => [FISH.filter(f => f.win && d.fish?.[f.k]).length, FISH.filter(f => f.win).length] },
+  bug1:    { i: "🦋", n: "곤충 친구",      h: "곤충 5종 모으기", ok: d => tBug(d) >= 5, p: d => [tBug(d), 5] },
+  bug2:    { i: "🔬", n: "곤충 박사",      h: "곤충 도감 전부 채우기", ok: d => tBug(d) >= Object.keys(BUGS).length, p: d => [tBug(d), Object.keys(BUGS).length] },
+  silver:  { i: "🥈", n: "반짝 수집가",    h: "은빛 도감 5개", ok: d => tTier(d, 1) >= 5, p: d => [tTier(d, 1), 5] },
+  gold:    { i: "🥇", n: "금빛 수집가",    h: "금빛 도감 3개", ok: d => tTier(d, 2) >= 3, p: d => [tTier(d, 2), 3] },
+  deco:    { i: "🏠", n: "꾸미기 장인",    h: "가구 20개 모으기", ok: d => (d.owned || []).length >= 20, p: d => [(d.owned || []).length, 20] },
+  farmer:  { i: "🌻", n: "해바라기 농부",  h: "해바라기 10번 수확", ok: d => (d.harvN || 0) >= 10, p: d => [d.harvN || 0, 10] },
+  worker:  { i: "💼", n: "성실한 알바생",  h: "알바 20번", ok: d => (d.jobs || 0) >= 20, p: d => [d.jobs || 0, 20] },
+  social:  { i: "👫", n: "인싸 햄찌",      h: "친구 5명 사귀기", ok: d => (d.friends || []).length >= 5, p: d => [(d.friends || []).length, 5] },
+  wish:    { i: "🎄", n: "소원 요정",      h: "광장 소원 트리에 소원 붙이기", ok: d => !!d.wishY }
+};
+const tFish = d => FISH.filter(f => f.r !== "꽝" && d.fish?.[f.k]).length;
+const tBug = d => Object.keys(d.bugs || {}).filter(k => BUGS[k]).length;
+const tTier = (d, t) => FISH.filter(f => f.r !== "꽝" && dexTier("fish", d.fish?.[f.k] || 0) >= t).length + Object.keys(BUGS).filter(k => dexTier("bug", d.bugs?.[k] || 0) >= t).length;
+const titleChip = k => TITLES[k] ? `<span class="ttlChip">${TITLES[k].i} ${TITLES[k].n}</span> ` : "";
+function paintMyTitle() {
+  const h = $("hName"); if (!h || !S) return;
+  let t = $("hTitle"); if (!t) { t = document.createElement("button"); t.id = "hTitle"; t.className = "hTitle"; h.before(t); t.onclick = openTitles; }
+  const tt = TITLES[S.title];
+  t.innerHTML = tt ? `${tt.i} ${tt.n}` : `🏷 칭호 달기`; t.classList.toggle("none", !tt);
+}
+function openTitles() {
+  if (!S) return;
+  const keys = Object.keys(TITLES), got = keys.filter(k => TITLES[k].ok(S));
+  openModal("🏷 칭호", `<p class="mnote">기록을 모으면 칭호가 열려요 · 하나를 골라 달면 이름 위 · 광장 · 랭킹에 보여요 <b>(${got.length} / ${keys.length})</b></p>
+    <div class="ttlGrid">${keys.map(k => { const t = TITLES[k], ok = t.ok(S), on = S.title === k, pr = !ok && t.p ? t.p(S) : null;
+      return `<button class="ttlCard${ok ? "" : " lock"}${on ? " on" : ""}" data-tt="${k}" ${ok ? "" : "disabled"}><span class="tI">${ok ? t.i : "🔒"}</span><b>${t.n}</b><small>${t.h}</small>${pr ? `<span class="tPr"><i style="width:${Math.min(100, pr[0] / pr[1] * 100)}%"></i></span><small class="tPn">${Math.min(pr[0], pr[1])} / ${pr[1]}</small>` : ""}${on ? `<em>달고 있음</em>` : ""}</button>`; }).join("")}</div>
+    ${S.title ? `<div class="mrow"><button class="ghost" id="ttOff">칭호 떼기</button></div>` : ""}`);
+  $("mBody").querySelectorAll("[data-tt]").forEach(b => b.onclick = () => { const k = b.dataset.tt; if (!TITLES[k]?.ok(S)) return; S.title = S.title === k ? null : k; save(true); paintMyTitle(); toast(S.title ? `🏷 '${TITLES[k].n}' 칭호를 달았어요!` : "🏷 칭호를 뗐어요"); openTitles(); });
+  if ($("ttOff")) $("ttOff").onclick = () => { S.title = null; save(true); paintMyTitle(); toast("🏷 칭호를 뗐어요"); openTitles(); };
+}
+function checkTitles() {                                // 새 칭호 열리면 한 번 알려주기
+  if (!S) return;
+  const seen = new Set(S.ttlSeen || []), nw = Object.keys(TITLES).filter(k => !seen.has(k) && TITLES[k].ok(S));
+  if (!nw.length) return;
+  S.ttlSeen = [...seen, ...nw];
+  if (seen.size || nw.length < 4) { const t = TITLES[nw[0]]; toast(`🏷 새 칭호 '${t.i} ${t.n}'이(가) 열렸어요! (메뉴 → 칭호)`); addLog(`🏷 새 칭호: ${t.i} ${t.n}`); }
+  save();
+}
+setInterval(() => { try { checkTitles(); } catch (e) { } }, 20000);
 function bugNoMore() {                                    // v57-3 🌙 채집 기회 다 썼을 때 안내 팝업 (창 위에 카드로)
   $("gsOv")?.remove();
   const cup = bugCupKey();
@@ -7096,9 +7178,11 @@ function openBugDex() {
   const have = S.bugs || {}, all = Object.keys(BUGS), got = all.filter(k => have[k]).length, ms = S.bugMs || [];
   const mon = new Date().getMonth() + 1;
   openModal("📖 곤충 도감", `<div class="bugDexTop"><b>${got} / ${all.length}종</b><div class="spBar"><i style="width:${got / all.length * 100}%"></i></div></div>
+    <p class="dexNote">같은 곤충 <b>5마리 🥈 은빛</b> · <b>15마리 🥇 금빛</b> (🪙 +5 · +15)</p>
     <div class="bugMs">${BUG_MS.map(([n, rw]) => { const ok = got >= n, done = ms.includes(n); return `<button data-bm="${n}" class="${done ? "done" : ok ? "ok" : ""}" ${ok && !done ? "" : "disabled"}>${n}종 · ${rw.coins ? `🪙${rw.coins}` : ""}${rw.badges ? ` 🏅${rw.badges}` : ""}<small>${done ? "받음 ✓" : ok ? "받기!" : "모으는 중"}</small></button>`; }).join("")}</div>
     <div class="bugGrid">${all.map(k => { const b = BUGS[k], h = have[k]; const when = `${b.t === "day" ? "☀️ 낮" : b.t === "night" ? "🌙 밤" : "🕒 언제나"}${b.m ? ` · ${b.m.join("·")}월` : ""}`;
-      return `<div class="bugCard${h ? "" : " lock"} r-${({ "흔함": "c", "희귀": "r", "전설": "l" })[b.r]}"><span class="bugArt">${h ? bugIco(k) : bugArt(b.s, b.p, true)}</span><b>${h ? b.n : "???"}</b><small>${b.r} · ${when}</small>${h ? `<em>${b.d} · ${h}마리</em>` : `<em>${bugOk(b) ? "지금 만날 수 있어요!" : b.m && !b.m.includes(mon) ? "제철이 아니에요" : "다른 시간대에 나와요"}</em>`}</div>`; }).join("")}</div>
+      const tr = h ? dexTier("bug", h) : 0;
+      return `<div class="bugCard${h ? "" : " lock"} r-${({ "흔함": "c", "희귀": "r", "전설": "l" })[b.r]}${tr ? ` dt${tr}` : ""}">${tr ? `<i class="dMed">${dexMedal("bug", h)}</i>` : ""}<span class="bugArt">${h ? bugIco(k) : bugArt(b.s, b.p, true)}</span><b>${h ? b.n : "???"}</b><small>${b.r} · ${when}</small>${h ? `<em>${b.d} · ${h}마리</em><small class="dNx">${dexNext("bug", h)}</small>` : `<em>${bugOk(b) ? "지금 만날 수 있어요!" : b.m && !b.m.includes(mon) ? "제철이 아니에요" : "다른 시간대에 나와요"}</em>`}</div>`; }).join("")}</div>
     <div class="mrow"><button class="ghost" id="bugBag3">🫙 곤충 가방 · 표본 액자</button><button class="go" id="bugGo2">${inForest() ? "🥅 채집하러 가기" : "🦋 꽃나비 숲으로 가기"}</button></div>`);
   $("mBody").querySelectorAll("[data-bm]").forEach(b => b.onclick = () => { const n = +b.dataset.bm, rw = BUG_MS.find(x => x[0] === n)?.[1]; if (!rw || (S.bugMs || []).includes(n)) return; S.bugMs = [...(S.bugMs || []), n]; applyGift(rw, "bug"); addLog(`📖 곤충 도감 ${n}종 달성 보상!`); save(true); render(); openBugDex(); });
   $("bugGo2").onclick = () => openBugs(); $("bugBag3").onclick = () => openBugBag();
@@ -7349,7 +7433,7 @@ const JOBS = [
 const JOB_DAY = 3;
 const jobLeft = () => { const d = S.jobD?.d === dayKey() ? S.jobD.n : 0; return Math.max(0, JOB_DAY - d); };
 const wearsSet = k => { const it = ACC_SETS[k]?.items || [], on = Object.values(S.acc || {}); return it.length && it.every(x => on.includes(x)); };
-const jobPay = (j, bonus) => ({ coins: Math.round(j.coins * (bonus ? 1.5 : 1)), seeds: j.seeds ? Math.round(j.seeds * (bonus ? 1.5 : 1)) : 0 });
+const jobPay = (j, bonus) => { const m = (bonus ? 1.5 : 1) * (thOn("job") ? 1.5 : 1); return { coins: Math.round(j.coins * m), seeds: j.seeds ? Math.round(j.seeds * m) : 0 }; };   // v57-9 💼 알바 데이 +50%
 const jobDone = () => S?.job && Date.now() >= S.job.end;
 const mmss = ms => { const t = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(t / 60); return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}` : `${m}:${String(t % 60).padStart(2, "0")}`; };
 function openJobs() {
@@ -7359,7 +7443,7 @@ function openJobs() {
       <div class="jobBar"><i style="width:${Math.min(100, (Date.now() - S.job.start) / (S.job.end - S.job.start) * 100)}%"></i></div>
       <small>${jobDone() ? `받을 돈: 🪙 ${S.job.pay.coins}${S.job.pay.seeds ? ` · 🌻 ${S.job.pay.seeds}` : ""}${S.job.bonus ? " (옷 보너스 +50%)" : ""}` : `${mmss(S.job.end - Date.now())} 남았어요 · 앱을 꺼도 시간은 흘러가요`}</small>
       <div class="mrow">${jobDone() ? `<button class="go" id="jobGet">💰 알바비 받기</button>` : `<button class="ghost" id="jobQuit">그만두기</button>`}</div></div>` : "";
-  openModal("💼 알바 구인소", `<p class="mnote">알바를 하면 🪙 코인을 벌어요 · 하루 ${JOB_DAY}번 (오늘 <b>${jobLeft()}번</b> 남음) · 직업 옷 세트를 입고 가면 <b>+50%</b></p>${curHTML}
+  openModal("💼 알바 구인소", `${thTag("job")}<p class="mnote">알바를 하면 🪙 코인을 벌어요 · 하루 ${JOB_DAY}번 (오늘 <b>${jobLeft()}번</b> 남음) · 직업 옷 세트를 입고 가면 <b>+50%</b></p>${curHTML}
     <div class="jobList">${JOBS.map(j => {
       const lock = L < j.lv, bonus = j.set && wearsSet(j.set), pay = jobPay(j, bonus), busy = !!S.job;
       return `<div class="jobCard${lock ? " lock" : ""}"><div class="jobTop"><b>${j.n}</b><span>⏱ ${j.min}분</span></div><small>${j.d}</small>
@@ -7576,7 +7660,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 57.8;
+const APP_BUILD = 57.9;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8092,13 +8176,15 @@ function openFishing(tab = "fish") {
   const fTabs = [["fish", "🎣 낚시터"], ["dex", `📖 ${fishLoc === "all" ? "" : (FISH_LOC[fishLoc] || "").replace(/^\S+\s/, "") + " "}도감`], ["cook", "🍳 요리"], ["sell", "💰 팔기"], ["rod", "🛠 낚싯대"]].filter(([k]) => !fishOnly || fishOnly.includes(k));
   const tabs = fTabs.length < 2 ? "" : `<div class="tabs fiTabs" id="fiTabs">${fTabs.map(([k, n]) => `<button data-ft="${k}" aria-selected="${tab === k}">${n}</button>`).join("")}</div>`;
   const card = f => { const n = S.fish?.[f.k] || 0;
-    return `<div class="fiCard ${n ? "" : "no"} r-${({ "흔함": "c", "꽝": "j", "희귀": "r", "전설": "l" })[f.r]}${f.win ? " fiWin" : ""}"><span>${fishArt(f)}</span><b>${n ? f.n : "???"}</b><small>${n ? `${f.r} · ${n}마리` : f.r}${f.win ? " · ❄️겨울" : ""}</small></div>`; };
+    const tr = f.r === "꽝" ? 0 : dexTier("fish", n);
+    return `<div class="fiCard ${n ? "" : "no"} r-${({ "흔함": "c", "꽝": "j", "희귀": "r", "전설": "l" })[f.r]}${f.win ? " fiWin" : ""}${tr ? ` dt${tr}` : ""}">${tr ? `<i class="dMed">${dexMedal("fish", n)}</i>` : ""}<span>${fishArt(f)}</span><b>${n ? f.n : "???"}</b><small>${n ? `${f.r} · ${n}마리` : f.r}${f.win ? " · ❄️겨울" : ""}</small>${n && f.r !== "꽝" ? `<small class="dNx">${dexNext("fish", n)}</small>` : ""}</div>`; };
   // v36: 낚시터 도감은 그 낚시터 물고기만 · 박물관(fishLoc "all")은 전부 지역별로 + 총 업적
   const inLoc = (f, L) => L === "pond" ? !f.loc : f.loc === L;
   const locDex = L => { const fs = FISH.filter(f => inLoc(f, L)); return `<h4 class="fiH">${FISH_LOC[L]} <small>${fs.filter(f => S.fish?.[f.k]).length} / ${fs.length}</small></h4><div class="fiDex">${fs.map(card).join("")}</div>`; };
-  const dex = () => fishLoc === "all"
+  const dexNote = `<p class="dexNote">같은 물고기 <b>10마리 🥈 은빛</b> · <b>30마리 🥇 금빛</b> (🪙 +5 · +15)</p>`;
+  const dex = () => dexNote + (fishLoc === "all"
     ? `<p class="mnote fiAll">🏛 전체 물고기 도감 <b>${FISH.filter(f => S.fish?.[f.k]).length} / ${FISH.length}</b> · 다 모으면 🏆 업적!</p>${["pond", "sea", "forest"].map(locDex).join("")}`
-    : locDex(fishLoc);
+    : locDex(fishLoc));
   // v45: 낚시터 말고 다른 탭(도감·요리·팔기·낚싯대) 내용 — 낚시터는 그대로 두고 이것만 바꿔 끼움
   const paneHTML = t => {
     if (t === "dex") return dex();
@@ -8139,7 +8225,7 @@ function openFishing(tab = "fish") {
       ${fishLoc !== "all" ? `<p class="fiCh"><span class="pzChip chChip ro" data-chchip="ro">📍 채널</span><small>채널은 광장·도시에서 바꿀 수 있어</small></p>` : ""}
       <p class="fiWith" id="fiWith"></p>
       <div class="fiStat"><span>⚡ 내 기운 <b id="fiEn">${Math.floor(S.energy)}</b> / 100</span><span>던지기 ${FISH_COST}씩 · 앞으로 <b id="fiLeft">${Math.floor(S.energy / FISH_COST)}</b>번</span></div>
-      <p class="tMsg" id="fiMsg">어디 던져볼까? 🎣</p>
+      ${thTag("fish")}<p class="tMsg" id="fiMsg">어디 던져볼까? 🎣</p>
       <div class="mrow fiActs"><button class="go big" id="fiBtn">🎣 던지기</button>${gdBtn("fish")}</div>
       ${cupKey() ? `<button class="fiCup" id="fiCup">🏆 주말 낚시 대회 중! 내 점수 <b>${cupPt(cupKey())}점</b> · 순위 보기 →</button>` : ""}
       <p class="fiWeek">🏆 이번 주 대어: ${bf ? `<b>${bf.n}</b> (${bf.r}) · 랭킹 🎣 대어 탭에 올라가 있어!` : "아직 없어 · 희귀한 걸 낚을수록 높은 순위!"}</p>`;
@@ -8218,18 +8304,19 @@ function openFishing(tab = "fish") {
     if (st !== "bite") return;
     clearTimeout(timer); st = "idle";
     const f = rollFish(), first = !S.fish?.[f.k];
-    S.fish = { ...(S.fish || {}), [f.k]: (S.fish?.[f.k] || 0) + 1 };
+    const fBefore = S.fish?.[f.k] || 0;
+    S.fish = { ...(S.fish || {}), [f.k]: fBefore + 1 };
     S.fishBag[f.k] = (S.fishBag[f.k] || 0) + 1; tut("fish"); if (f.r === "희귀" || f.r === "전설") tut("rare");
-    const two = isSecond(), fs = two ? HALF2(f.s) : f.s, fx2 = two ? HALF2(gx(3 + (first ? 10 : 0))) : gx(3 + (first ? 10 : 0));
+    const two = isSecond(), fs = (two ? HALF2(f.s) : f.s) * (thOn("fish") ? 2 : 1), fx2 = two ? HALF2(gx(3 + (first ? 10 : 0))) : gx(3 + (first ? 10 : 0));
     addSeeds(fs, "fish"); gain(fx2); mission("game"); actEv("fish");
-    let extra = (first ? ` · 📖 새로 등록! XP+${fx2}` : ` · XP+${fx2}`) + (two ? " · 🐹 둘째 50%" : "");
+    let extra = (first ? ` · 📖 새로 등록! XP+${fx2}` : ` · XP+${fx2}`) + (two ? " · 🐹 둘째 50%" : "") + (thOn("fish") ? " · 🎣 낚시 데이 2배" : "");
     const wk = weekKey();
     if (f.pt && (S.bigFish?.k !== wk || f.pt > (S.bigFish.pt || 0))) { S.bigFish = { k: wk, f: f.k, pt: f.pt }; if (f.pt >= 4) extra += " · 🏆 이번 주 대어 갱신!"; }
     const b0 = S.badges || 0;
     if (f.k === "koi") giveBadge("황금 잉어 낚기");
     if (f.k === "sturgeon") giveBadge("철갑상어 낚기");
     if (f.k === "goldsmelt") giveBadge("황금 빙어 낚기");
-    extra += checkDex() + cupAdd(f); try { extra += opcHit("fish", f.r); } catch (e) { }
+    extra += checkDex() + cupAdd(f) + (f.r !== "꽝" ? dexUp("fish", f.n, fBefore, fBefore + 1) : ""); try { extra += opcHit("fish", f.r); } catch (e) { }
     checkAchAcc();
     if ((S.badges || 0) > b0) extra += ` · 🏅 뱃지 +${S.badges - b0}`;
     addLog(`🎣 ${f.n}${f.r === "꽝" ? "…를 건졌다" : "를 낚았다!"} 🌻+${fs}`);
@@ -9148,6 +9235,17 @@ const DEX_ACH = [
 ];
 const dexFish = loc => FISH.filter(f => loc === "all" || (f.loc || "pond") === loc);
 const dexProg = loc => { const L = dexFish(loc); return [L.filter(f => S.fish?.[f.k]).length, L.length]; };
+/* v57-9 🥈🥇 도감 단계: 같은 친구를 여러 번 만나면 은빛 · 금빛 (물고기 10/30마리 · 곤충 5/15마리) */
+const DEX_T = { fish: [10, 30], bug: [5, 15] }, DEX_RW = [0, 5, 15];
+const dexTier = (kind, n) => n >= DEX_T[kind][1] ? 2 : n >= DEX_T[kind][0] ? 1 : 0;
+const dexMedal = (kind, n) => ["", "🥈", "🥇"][dexTier(kind, n)];
+const dexNext = (kind, n) => { const [a, b] = DEX_T[kind]; return n < a ? `🥈까지 ${a - n}` : n < b ? `🥇까지 ${b - n}` : "🥇 완성!"; };
+function dexUp(kind, name, before, after) {                // 단계 올라가면 코인 + 알림 (돌려준 글은 결과 줄에 붙여)
+  const t0 = dexTier(kind, before), t1 = dexTier(kind, after); if (t1 <= t0) return "";
+  const c = DEX_RW[t1]; addCoins(c, "dex"); addLog(`${t1 === 2 ? "🥇" : "🥈"} ${name} ${t1 === 2 ? "금빛" : "은빛"} 도감 달성! 🪙+${c}`);
+  setTimeout(() => toast(`${t1 === 2 ? "🥇 금빛" : "🥈 은빛"} 도감! ${name} · 🪙 +${c}`), 900);
+  return ` · ${t1 === 2 ? "🥇" : "🥈"} ${name} ${t1 === 2 ? "금빛" : "은빛"}!`;
+}
 function checkDex() {                                  // 새로 채운 도감이 있으면 뱃지 + 씨앗
   let out = "";
   for (const a of DEX_ACH) {
@@ -9651,7 +9749,7 @@ function openGarden() {
     return `<div class="gdCell${gdRipe(p) ? " ripe" : ""}${gdThirsty(p) ? " dry" : ""}"><div class="gdArt">${prop(gdStage(p))}</div><small>${st}</small>${btn}</div>`;
   };
   const next = g.n < GD_MAX ? GD_COST[g.n + 1] : 0;
-  openModal("🌻 해바라기 텃밭", `<p class="mnote">씨앗 ${GD_PLANT}개로 심고, <b>서로 다른 날 ${GD_DAYS}번</b> 물을 주면 활짝 펴! 수확하면 🌻 씨앗이랑 🌼 해바라기 꽃을 받아. 친구가 놀러와서 물을 줄 수도 있어 💧</p>
+  openModal("🌻 해바라기 텃밭", `${thTag("garden")}<p class="mnote">씨앗 ${GD_PLANT}개로 심고, <b>서로 다른 날 ${GD_DAYS}번</b> 물을 주면 활짝 펴! 수확하면 🌻 씨앗이랑 🌼 해바라기 꽃을 받아. 친구가 놀러와서 물을 줄 수도 있어 💧</p>
     <div class="gdGrid">${g.plots.map(cell).join("")}</div>
     <div class="gdFoot"><span>🌼 해바라기 꽃 <b>${S.flowers || 0}</b>송이 <small>· 🏘 주민 의뢰에 쓸 수 있어</small></span>
       ${next ? `<button class="ghost" id="gdMore">➕ 칸 늘리기 <small>🌻${next}</small></button>` : `<small>칸을 다 늘렸어 (${GD_MAX}칸)</small>`}</div>`);
@@ -9677,7 +9775,7 @@ function gdWater(i) {
 }
 function gdHarvest(i) {
   const g = gd(), p = g.plots[i]; if (!gdRipe(p)) return;
-  const two = isSecond(), sd = 20 + Math.floor(Math.random() * 16), gold = Math.random() < GD_GOLD;
+  const two = isSecond(), sd = (20 + Math.floor(Math.random() * 16)) * (thOn("garden") ? 2 : 1), gold = Math.random() < GD_GOLD * (thOn("garden") ? 2 : 1);   // v57-9 🌻 텃밭 데이
   const seeds = two ? HALF2(sd) : sd, fl = gold ? 3 : 1;
   g.plots[i] = null; S.flowers = (S.flowers || 0) + fl; S.harvN = (S.harvN || 0) + 1;
   addSeeds(seeds, "garden"); gain(careXp(6)); actEv("harvest");

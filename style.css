@@ -2851,3 +2851,35 @@ html.lessMotion .acts button.fired{animation:none}
 .mvN{flex:1;min-width:0;display:flex;flex-direction:column}.mvN b{font-size:14px}.mvN small{font-size:11.5px;color:var(--soft);line-height:1.35}
 .mvList em{font-style:normal;font-family:var(--fT);color:#c0503f;white-space:nowrap}
 #maintBar #mtVisQuick{margin-right:6px}
+/* v57-9 📅 오늘의 특별한 날 */
+.dayBar{display:flex;align-items:center;gap:10px;width:100%;min-height:0;margin:0 0 10px;padding:8px 12px;border-radius:16px;border:2px solid #ffd59a;background:linear-gradient(90deg,#fff6e0,#fffaf0);text-align:left;font-family:var(--fB);color:var(--ink);box-shadow:0 3px 0 #f3d9a8}
+.dbI{font-size:26px;line-height:1}.dbT{flex:1;min-width:0;display:flex;flex-direction:column}.dbT b{font-family:var(--fT);font-weight:400;font-size:16px}.dbT small{font-size:12.5px;color:var(--soft)}
+.dbM{font-size:12px;color:#c07a3f;white-space:nowrap;font-family:var(--fT)}
+.thTag{margin:0 0 10px;padding:7px 12px;border-radius:12px;background:#fff3d6;border:2px dashed #ffcf7a;font-size:13.5px;color:#7a5326;text-align:center}
+.thLine{color:#c07a3f;font-weight:700}
+.dthList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.dthList li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--wall);border:2px solid var(--line)}
+.dthList li em{font-style:normal;font-family:var(--fT);width:22px;text-align:center;color:var(--soft)}
+.dthList .dI{font-size:24px}.dthList li>span:not(.dI){flex:1;display:flex;flex-direction:column}.dthList b{font-family:var(--fT);font-weight:400;font-size:15.5px}.dthList small{font-size:12.5px;color:var(--soft)}
+.dthList li.on{border-color:#ffb27a;background:#fff3e6;box-shadow:0 0 0 3px rgb(255 178 122/.25)}
+.dthList li i{font-style:normal;font-size:11.5px;background:#ff8f5a;color:#fff;border-radius:99px;padding:1px 8px;font-family:var(--fT)}.dthList li i.nx{background:#c9b8aa}
+/* v57-9 🥈🥇 도감 단계 */
+.fiCard,.bugCard{position:relative}
+.dMed{position:absolute;right:4px;top:3px;font-style:normal;font-size:17px;filter:drop-shadow(0 1px 0 rgb(0 0 0/.15))}
+.fiCard.dt1,.bugCard.dt1{border-color:#c9d3dc!important;background:linear-gradient(160deg,#f7fafc,#e9eff4)!important;box-shadow:inset 0 0 0 2px rgb(255 255 255/.8)}
+.fiCard.dt2,.bugCard.dt2{border-color:#f2c94c!important;background:linear-gradient(160deg,#fffbe8,#fff0c0)!important;box-shadow:0 0 0 2px rgb(242 201 76/.25),inset 0 0 0 2px rgb(255 255 255/.7)}
+.dNx{display:block;font-size:11px!important;color:#a08a70!important;margin-top:1px}
+.dexNote{margin:0 0 10px;font-size:12.5px;color:var(--soft);text-align:center;background:var(--wall);border-radius:10px;padding:5px 8px}
+/* v57-9 🏷 칭호 */
+.hTitle{display:inline-flex;align-items:center;gap:4px;min-height:0;margin:0 0 2px;padding:1px 10px;border-radius:999px;border:2px solid #ffd59a;background:#fff6e0;color:#a0573f;font-size:12.5px;font-family:var(--fT)}
+.hTitle.none{border-style:dashed;border-color:var(--line);background:transparent;color:var(--soft)}
+.ttlChip{display:inline-block;font-size:11px;font-family:var(--fT);background:#fff3d6;color:#a0573f;border-radius:999px;padding:0 7px;margin-right:4px;vertical-align:1px}
+.pzTag .ttl{display:block;font-size:9.5px;line-height:1.2;color:#c07a3f;font-family:var(--fT)}
+.ttlGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ttlCard{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0;padding:12px 8px 10px;border-radius:16px;border:2px solid var(--line);background:var(--wall);font-family:var(--fB);color:var(--ink);text-align:center}
+.ttlCard .tI{font-size:28px;line-height:1.1}.ttlCard b{font-family:var(--fT);font-weight:400;font-size:15px}.ttlCard small{font-size:11.5px;color:var(--soft);line-height:1.3}
+.ttlCard.lock{opacity:1;background:#f6f1ec}.ttlCard.lock b{color:#a89888}
+.ttlCard.on{border-color:#ff8f5a;background:#fff3e6;box-shadow:0 0 0 3px rgb(255 143 90/.22)}
+.ttlCard em{position:absolute;top:6px;right:8px;font-style:normal;font-size:10.5px;background:#ff8f5a;color:#fff;border-radius:99px;padding:0 6px;font-family:var(--fT)}
+.tPr{width:80%;height:6px;border-radius:99px;background:#eadfd6;overflow:hidden;margin-top:3px}.tPr i{display:block;height:100%;background:#ffb27a;border-radius:99px}
+.tPn{font-size:10.5px!important}
