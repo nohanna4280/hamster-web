@@ -2858,12 +2858,14 @@ function previewTheme(key) {
   const [kind, k] = key.split(":"), t = (kind === "wall" ? WALLS : FLOORS)[k]; if (!t) return;
   const fake = { ...S, seen: 0, ...(kind === "wall" ? { wall: k } : { floor: k }) };
   const ow = new Set(S.themes || []), has = k === "basic" || ow.has(key), L = lvl(S.exp).l;
+  const prevBack = menuBack, back = () => { openShop("theme"); menuBack = prevBack; };   // v56-27: ‹ · ✕ 눌러도 상점으로 (도시 가구점이면 가구점으로)
   openModal(`👀 미리보기 · ${t.n}`, `<div class="pvWrap">${sceneHTML(fake)}</div>
     <p class="mnote">${kind === "wall" ? "🧱 벽지" : "🟫 바닥"}만 바꿔서 우리 방에 대본 모습이야 (가구·아이는 그대로)</p>
     <div class="mrow"><button class="ghost" id="pvBack">← 상점으로</button>${L < t.lv ? `<button disabled>🔒 Lv.${t.lv}부터</button>` : `<button class="go" id="pvBuy">${has ? "이걸로 바꾸기" : `🪙 ${coinP(t.price)} 구매하고 바꾸기`}</button>`}</div>`);
   fitScene(document.querySelector(".pvWrap"));
-  $("pvBack").onclick = () => openShop("theme");
-  if ($("pvBuy")) $("pvBuy").onclick = () => { if (buyTheme(kind, k)) { toast(`🖼 ${t.n}(으)로 바꿨어!`); openShop("theme"); } };
+  menuBack = back;
+  $("pvBack").onclick = back;
+  if ($("pvBuy")) $("pvBuy").onclick = () => { if (buyTheme(kind, k)) { toast(`🖼 ${t.n}(으)로 바꿨어!`); back(); } };
 }
 function applyStyle(k) {                       // v32: 세트로 사고(10% 할인) → 방을 그 스타일로 한 번에
   const st = STYLES[k], L = lvl(S.exp).l, items = DECOS.filter(d => d.st === k), ow = new Set(S.themes || []), own = new Set(S.owned || []);
@@ -5245,7 +5247,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-26";
+const APP_VERSION = "v56-27";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7500,7 +7502,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.26;
+const APP_BUILD = 56.27;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -7909,13 +7911,14 @@ const gbAgo = t => { const m = (Date.now() - (t || 0)) / 60000; return m < 1 ? "
 const GB_ICO = { pet: "🤍", gift: "🎁", look: "👀", water: "💧", note: "📮", like: "❤️" };
 function openBell() {
   if (!S) return;
+  fullLock = false; menuBack = null; menuBack0 = () => openBell();   // v56-27: 알림에서 연 화면 → ‹ · ✕ 누르면 알림으로
   const items = bellItems(), gb = (S.guestbook || []).slice(0, 10);
   openModal("🔔 알림", `${items.length ? `<ul class="bellList">${items.map((x, i) => `<li><button data-bl="${i}" class="${x.cnt ? "todo" : ""}"><span class="blI">${x.ico}</span><span>${esc(x.txt)}</span>${x.cnt ? `<b class="blN">${x.cnt}</b>` : ""}<i>›</i></button></li>`).join("")}</ul>` : `<p class="mnote">✨ 할 일 다 했어! 새 알림이 없어</p>`}
     <h4 class="fiH">🐾 최근 놀러 온 친구</h4>
     ${gb.length ? `<ul class="bellGb">${gb.map(g => `<li><span class="art">${spr(g.breed)}</span><span><b>${esc(g.owner)}네 ${esc(g.name)}</b> ${GB_ICO[g.type] || "🐾"}${g.msg ? ` <small>“${esc(clean(g.msg))}”</small>` : ""}</span><small>${gbAgo(g.t)}</small></li>`).join("")}</ul>` : `<p class="mnote">아직 없어</p>`}
     <div class="mrow"><button class="ghost" id="blCl">🆕 업데이트 소식 (${APP_VERSION})</button></div>`);
-  $("mBody").querySelectorAll("[data-bl]").forEach(b => b.onclick = () => items[+b.dataset.bl].go());
-  $("blCl").onclick = openChangelog;
+  $("mBody").querySelectorAll("[data-bl]").forEach(b => b.onclick = () => menuGo(items[+b.dataset.bl].go));
+  $("blCl").onclick = () => menuGo(openChangelog);
 }
 setInterval(() => { try { paintBell(); } catch (e) { } }, 15000);
 
