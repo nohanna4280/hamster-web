@@ -2858,14 +2858,18 @@ function previewTheme(key) {
   const [kind, k] = key.split(":"), t = (kind === "wall" ? WALLS : FLOORS)[k]; if (!t) return;
   const fake = { ...S, seen: 0, ...(kind === "wall" ? { wall: k } : { floor: k }) };
   const ow = new Set(S.themes || []), has = k === "basic" || ow.has(key), L = lvl(S.exp).l;
-  const prevBack = menuBack, back = () => { openShop("theme"); menuBack = prevBack; };   // v56-27: ‹ · ✕ 눌러도 상점으로 (도시 가구점이면 가구점으로)
-  openModal(`👀 미리보기 · ${t.n}`, `<div class="pvWrap">${sceneHTML(fake)}</div>
-    <p class="mnote">${kind === "wall" ? "🧱 벽지" : "🟫 바닥"}만 바꿔서 우리 방에 대본 모습이야 (가구·아이는 그대로)</p>
-    <div class="mrow"><button class="ghost" id="pvBack">← 상점으로</button>${L < t.lv ? `<button disabled>🔒 Lv.${t.lv}부터</button>` : `<button class="go" id="pvBuy">${has ? "이걸로 바꾸기" : `🪙 ${coinP(t.price)} 구매하고 바꾸기`}</button>`}</div>`);
-  fitScene(document.querySelector(".pvWrap"));
-  menuBack = back;
-  $("pvBack").onclick = back;
-  if ($("pvBuy")) $("pvBuy").onclick = () => { if (buyTheme(kind, k)) { toast(`🖼 ${t.n}(으)로 바꿨어!`); back(); } };
+  // v56-28: 상점 위에 카드로 띄워서 뒤에 상점이 그대로 보이게 (닫으면 카드만 닫힘)
+  const card = `<div class="gsCard pvCard"><h4 class="gsTitle">👀 ${t.n}</h4><div class="pvWrap">${sceneHTML(fake)}</div>
+    <p class="mnote">${kind === "wall" ? "🧱 벽지" : "🟫 바닥"}만 바꿔서 우리 방에 대본 모습이에요 (가구 · 햄찌는 그대로)</p>
+    <div class="mrow"><button class="ghost" id="pvBack">닫기</button>${L < t.lv ? `<button disabled>🔒 Lv.${t.lv}부터</button>` : `<button class="go" id="pvBuy">${has ? "이걸로 바꾸기" : `🪙 ${coinP(t.price)} 사고 바꾸기`}</button>`}</div></div>`;
+  $("pvOv")?.remove();
+  if ($("modal").hidden) openShop("theme");
+  $("mBody").insertAdjacentHTML("beforeend", `<div class="gsOv" id="pvOv">${card}</div>`);
+  fitScene(document.querySelector("#pvOv .pvWrap"));
+  const shut = () => $("pvOv")?.remove();
+  $("pvOv").onclick = e => { if (e.target.id === "pvOv") shut(); };
+  $("pvBack").onclick = shut;
+  if ($("pvBuy")) $("pvBuy").onclick = () => { if (buyTheme(kind, k)) { toast(`🖼 ${t.n}(으)로 바꿨어!`); const sc = $("mBody").scrollTop; openShop("theme"); $("mBody").scrollTop = sc; } };
 }
 function applyStyle(k) {                       // v32: 세트로 사고(10% 할인) → 방을 그 스타일로 한 번에
   const st = STYLES[k], L = lvl(S.exp).l, items = DECOS.filter(d => d.st === k), ow = new Set(S.themes || []), own = new Set(S.owned || []);
@@ -3135,7 +3139,7 @@ function closeModal() { fullLock = false; menuBack = null; paid2 = false; shopOn
   if (typeof pendingCL !== "undefined" && pendingCL) { pendingCL = false; setTimeout(openChangelog, 300); } }
 /* v36: 낚시터에서 나갈 땐 한 번 물어보기 */
 function userClose() {
-  if ($("gsOv")) { $("gsOv").remove(); return; }   // v56-26 미니게임 시작 카드만 닫기
+  if ($("gsOv") || $("pvOv")) { ($("gsOv") || $("pvOv")).remove(); return; }   // v56-26 미니게임 시작 카드 · v56-28 미리보기 카드만 닫기
   if (fishingOpen && $("fiPond") && !$("fiExit")) {
     $("mBody").insertAdjacentHTML("beforeend", `<div class="fiExit" id="fiExit"><div><b>🎣 낚시터에서 나갈까?</b><small>${fishLoc === "sea" || fishLoc === "forest" ? "나가면 버스 타고 도시로 돌아가 (다시 오려면 버스비 🌻" + BUS_FARE + ")" : "던져둔 찌는 회수돼"}</small>
       <div class="mrow"><button class="ghost" id="fiStay">계속 하기</button><button class="go" id="fiLeave">나가기</button></div></div></div>`);
@@ -5247,7 +5251,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v56-27";
+const APP_VERSION = "v56-28";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7502,7 +7506,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 56.27;
+const APP_BUILD = 56.28;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;

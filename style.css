@@ -2759,3 +2759,8 @@ html.lessMotion .busFish em i{animation:none;opacity:1;transform:translateY(-6px
   .tkGrid button small,.ldgDay small,.bugMs button small{font-size:11.5px}
   .spT small{font-size:11px!important}
 }
+/* v56-28 벽지·바닥 미리보기 카드 */
+.pvCard{width:min(420px,100%);padding:14px 12px 12px}
+.pvCard .pvWrap{border-radius:14px;overflow:hidden;margin:4px 0 8px}
+.pvCard .mnote{text-align:center;font-size:13px;margin:0 0 10px}
+.pvCard .mrow{justify-content:center}
