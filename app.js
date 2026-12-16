@@ -5319,7 +5319,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v57-11";
+const APP_VERSION = "v57-12";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7662,7 +7662,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5711;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5712;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8573,22 +8573,32 @@ async function logMaintVisit() {
     catch (e2) { console.warn("mvisit", e2); }
   }
 }
+async function mvSelfTest() {                               // 운영자 계정으로 시험 기록 하나 써 보고 지우기 → 규칙 게시됐는지 바로 확인
+  const ms = 1000, id = `${ms}_${uid}`, now = Date.now();
+  try {
+    await setDoc(doc(db, "mvisit", id), { uid, owner: String(S.owner || "").slice(0, 10), name: String(S.name || "").slice(0, 10), breed: String(S.breed || "golden").slice(0, 20), ms, t: now, last: now, n: 1, v: APP_VERSION, dv: "테스트" });
+    await deleteDoc(doc(db, "mvisit", id));
+    toast("✅ 기록 저장 OK · 규칙 게시돼 있어요");
+  } catch (e) { console.error(e); toast(`❌ 저장 실패 (${e.code || e.message}) · firestore.rules 를 다시 게시해 주세요`); }
+}
 async function openMaintVisits() {
   if (!isDev()) return;
   openModal("👀 점검 중 접속 기록", `<div class="mFullPage"><p class="mnote">불러오는 중…</p></div>`);
   let rows = [];
   try { const qs = await getDocs(query(collection(db, "mvisit"), orderBy("last", "desc"), limit(300))); rows = qs.docs.map(d => ({ id: d.id, ...d.data() })); }
-  catch (e) { console.error(e); $("mBody").innerHTML = `<p class="mnote">못 불러왔어… Firestore 규칙(mvisit)을 게시했는지 확인해줘</p>`; return; }
+  catch (e) { console.error(e); $("mBody").innerHTML = `<p class="mnote">못 불러왔어 (${esc(e.code || e.message || "")})… Firestore 규칙(mvisit)을 게시했는지 확인해줘</p><div class="mrow"><button class="go" id="mvTest">🧪 기록 저장 테스트</button></div>`; $("mvTest").onclick = mvSelfTest; return; }
   if ($("mTitle").textContent.indexOf("접속 기록") < 0) return;
   const by = {}; rows.forEach(r => (by[r.ms] = by[r.ms] || []).push(r));
   const keys = Object.keys(by).map(Number).sort((a, b) => b - a);
   const md = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${hhmm(d)}`; };
   $("mBody").innerHTML = `<div class="mFullPage">
-    <p class="mnote">점검 화면을 본 친구들이에요 (로그인한 친구만 · 운영자 빼고) · 같은 점검에 여러 번 들어오면 횟수가 올라가요</p>
+    <p class="mnote">점검 화면을 본 친구들이에요 (로그인한 친구만 · 운영자 빼고) · 같은 점검에 여러 번 들어오면 횟수가 올라가요<br>⚠️ v57-8 이후 버전으로 들어온 친구만 기록돼요 (예전 주소·예전 버전은 기록 코드가 없어요)</p>
+    <div class="mrow"><button class="ghost mini" id="mvTest">🧪 기록 저장 테스트</button></div>
     ${keys.length ? keys.map(k => { const list = by[k]; return `<h4 class="fiH">🛠 ${md(k)} 점검${maintNow?.t === k ? " <small>· 지금 진행 중</small>" : ""} <small>${list.length}명 · ${list.reduce((a, r) => a + (r.n || 1), 0)}번</small></h4>
       <ul class="mvList">${list.map(r => `<li><span class="mvA">${spr(r.breed || "golden")}</span><span class="mvN"><b>${esc(r.owner || "?")}네 ${esc(r.name || "")}</b><small>${md(r.t)} 처음 · ${md(r.last)} 마지막 · ${esc(r.dv || "")} · ${esc(r.v || "")}</small></span><em>${r.n || 1}번</em></li>`).join("")}</ul>
       <div class="mrow"><button class="ghost mini" data-mvdel="${k}">🗑 이 점검 기록 지우기</button></div>`; }).join("")
       : emptyArt("아직 점검 중에 들어온 친구가 없어요")}</div>`;
+  if ($("mvTest")) $("mvTest").onclick = mvSelfTest;
   $("mBody").querySelectorAll("[data-mvdel]").forEach(b => b.onclick = async () => {
     const k = +b.dataset.mvdel; if (!confirm(`${md(k)} 점검 기록 ${by[k].length}개를 지울까?`)) return;
     try { await Promise.all(by[k].map(r => deleteDoc(doc(db, "mvisit", r.id)))); toast("🗑 지웠어"); openMaintVisits(); } catch (e) { console.error(e); toast("지우기 실패"); }
