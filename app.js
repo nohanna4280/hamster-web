@@ -5318,7 +5318,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v57-9";
+const APP_VERSION = "v57-10";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7170,8 +7170,9 @@ function bugNoMore() {                                    // v57-3 🌙 채집 �
 function openDexPick() {                                   // v55-3 📖 도감 모음
   const fishN = Object.keys(S.fish || {}).length, bugN = Object.keys(S.bugs || {}).length;
   openModal("📖 도감", `<div class="tbMenu dexPick"><button id="dpFish"><span>🐟</span>물고기 도감<small>${fishN}종</small></button><button id="dpBug"><span>🦋</span>곤충 도감<small>${bugN} / ${Object.keys(BUGS).length}종</small></button><button id="dpAch"><span>🏆</span>업적 도감<small>배지 · 한정템</small></button></div>`);
-  $("dpFish").onclick = () => fishAt(["dex"], "🐟 물고기 도감 (전체)", "dex", "all");
-  $("dpBug").onclick = () => openBugDex(); $("dpAch").onclick = () => openAchBook();
+  const go = fn => () => { const parent = menuBack; fn(); if (!$("modal").hidden) menuBack = () => { openDexPick(); menuBack = parent; }; };   // v57-10: 고른 도감에서 ‹·✕ → 도감 모음으로
+  $("dpFish").onclick = go(() => fishAt(["dex"], "🐟 물고기 도감 (전체)", "dex", "all"));
+  $("dpBug").onclick = go(openBugDex); $("dpAch").onclick = go(openAchBook);
 }
 function openBugDex() {
   if (!S) return;
@@ -7660,7 +7661,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 57.9;
+const APP_BUILD = 5710;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8548,10 +8549,10 @@ function openMaintAdmin() {
     <p class="mnote">💡 순서: 점검 시작 → git push → Vercel 배포 끝나면 → 점검 끝내기</p>
     <div class="mrow"><button class="ghost" id="mtVis">👀 점검 중 접속 기록 보기</button></div>
     <h4 class="setH">📲 강제 업데이트</h4>
-    <p class="mnote">이 버전보다 옛날 버전을 쓰는 친구는 화면이 막히고 "업데이트" 버튼만 보여 (운영자는 안 막힘). 지금 내 버전: <b>${APP_BUILD}</b> · 설정된 최소: <b>${minVer || "없음"}</b></p>
-    <div class="mrow"><input id="mvIn" type="number" step="0.1" min="0" value="${minVer || APP_BUILD}" style="width:100px"><button class="go" id="mvSet">설정</button><button class="ghost" id="mvOff" ${minVer ? "" : "disabled"}>끄기</button></div>
+    <p class="mnote">이 버전보다 옛날 버전을 쓰는 친구는 화면이 막히고 "업데이트" 버튼만 보여 (운영자는 안 막힘). 지금 내 버전: <b>${APP_BUILD}</b> <small>(v57-10부터 큰버전×100+작은버전 · 예: v57-11 → 5711)</small> · 설정된 최소: <b>${minVer || "없음"}</b></p>
+    <div class="mrow"><input id="mvIn" type="number" step="1" min="0" value="${minVer || APP_BUILD}" style="width:100px"><button class="go" id="mvSet">설정</button><button class="ghost" id="mvOff" ${minVer ? "" : "disabled"}>끄기</button></div>
     <p class="mnote">💡 꼭 새 버전을 <b>배포한 다음</b>에 설정해 줘 (안 그러면 다들 업데이트할 게 없는데 막혀)</p>`);
-  $("mvSet").onclick = () => { const v = +$("mvIn").value; if (!(v > 0)) return toast("숫자를 넣어줘 (예: 51.1)"); if (v > APP_BUILD && !confirm(`지금 내 버전(${APP_BUILD})보다 높아! 정말 ${v} 로 설정할까?`)) return; setMinVer(v).then(() => openMaintAdmin()); };
+  $("mvSet").onclick = () => { const v = +$("mvIn").value; if (!(v > 0)) return toast("숫자를 넣어줘 (예: v57-10 → 5710)"); if (v > APP_BUILD && !confirm(`지금 내 버전(${APP_BUILD})보다 높아! 정말 ${v} 로 설정할까?`)) return; setMinVer(v).then(() => openMaintAdmin()); };
   $("mvOff").onclick = () => setMinVer(0).then(() => openMaintAdmin());
   $("mtOn").onclick = () => setMaint(true, $("mtText").value.trim());
   $("mtOff").onclick = () => setMaint(false);

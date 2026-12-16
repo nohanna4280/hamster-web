@@ -2883,3 +2883,6 @@ html.lessMotion .acts button.fired{animation:none}
 .ttlCard em{position:absolute;top:6px;right:8px;font-style:normal;font-size:10.5px;background:#ff8f5a;color:#fff;border-radius:99px;padding:0 6px;font-family:var(--fT)}
 .tPr{width:80%;height:6px;border-radius:99px;background:#eadfd6;overflow:hidden;margin-top:3px}.tPr i{display:block;height:100%;background:#ffb27a;border-radius:99px}
 .tPn{font-size:10.5px!important}
+/* v57-10 */
+#modal .dthList{padding:0!important;margin:0!important}
+.hTitle{margin:0 0 8px!important}
