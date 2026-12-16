@@ -5298,7 +5298,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v57-5";
+const APP_VERSION = "v57-6";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7521,7 +7521,8 @@ function haptic(k) {
 const feel = k => { sfx(k); haptic(k); };
 /* v57-5 👆 눌렀는지 바로 보이게: 손가락이 닿는 순간 버튼이 살짝 눌리고 어두워짐 (빨리 톡 쳐도 최소 0.15초는 보이게) + 진동 켠 사람은 아주 짧게 톡 */
 const TAP_SEL = "button, [role=button], a.btn, .pzSpot, .cB, .chip, label.sw, .tabs > *";
-document.addEventListener("touchstart", () => { }, { passive: true });          // 아이폰 사파리 :active 켜기
+document.addEventListener("touchstart", () => { }, { passive: true });
+document.addEventListener("click", e => { const b = e.target.closest(".acts button"); if (!b || b.disabled) return; b.classList.remove("fired"); void b.offsetWidth; b.classList.add("fired"); setTimeout(() => b.classList.remove("fired"), 460); });   // v57-6 돌보기 버튼 눌렀다는 반짝          // 아이폰 사파리 :active 켜기
 document.addEventListener("pointerdown", e => {
   const el = e.target.closest(TAP_SEL); if (!el) return;
   const t0 = Date.now(); el.classList.add("tapOn");
@@ -7575,7 +7576,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 57.5;
+const APP_BUILD = 57.6;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;

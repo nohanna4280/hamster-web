@@ -2838,3 +2838,9 @@ button,[role=button],.pzSpot,.cB,.chip{transition:scale .08s ease-out,filter .08
 @keyframes tapNo{25%{translate:-3px 0}75%{translate:3px 0}}
 .bugMob.tapOn,.wtNote.tapOn{scale:1.08}
 html.lessMotion :is(button,[role=button],.pzSpot,.cB,.chip){transition:none}
+/* v57-6 메인 돌보기 버튼(밥 주기 등): 다른 버튼처럼 쏙 들어가게 (작아지기 대신 아래로 눌림) + 누른 뒤 잠깐 반짝 */
+.acts button{transition:translate .07s ease-out,box-shadow .07s ease-out,background-color .15s,border-color .15s}
+.acts button:is(.tapOn,:active):not(:disabled){scale:1;filter:none;transform:none;translate:0 3px;box-shadow:0 0 0 var(--line);background:color-mix(in srgb,var(--coral) 14%,var(--wall))}
+.acts button.fired{border-color:var(--coral);animation:actFired .45s ease-out}
+@keyframes actFired{0%{box-shadow:0 0 0 0 rgb(255 127 107/.55),0 3px 0 var(--line)}100%{box-shadow:0 0 0 10px rgb(255 127 107/0),0 3px 0 var(--line)}}
+html.lessMotion .acts button.fired{animation:none}
