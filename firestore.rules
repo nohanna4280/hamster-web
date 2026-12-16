@@ -150,6 +150,24 @@ service cloud.firestore {
       }
     }
     // v25 눈사람: 로그인하면 같이 굴리기 (한 번에 최대 +4, 0~100, 줄어들 수 없음)
+    // v57-8 👀 점검 중에 들어온 사람 기록 (운영자만 읽기) · 문서 id = {점검시작}_{uid}
+    match /mvisit/{vid} {
+      allow read, delete: if isDev();
+      allow create: if request.auth != null
+        && vid == string(request.resource.data.ms) + "_" + request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(["uid", "owner", "name", "breed", "ms", "t", "last", "n", "v", "dv"])
+        && request.resource.data.n == 1
+        && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
+        && request.resource.data.name is string && request.resource.data.name.size() <= 10
+        && request.resource.data.breed is string && request.resource.data.breed.size() <= 20
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20
+        && request.resource.data.dv is string && request.resource.data.dv.size() <= 30;
+      allow update: if request.auth != null && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["n", "last", "v"])
+        && request.resource.data.n == resource.data.n + 1
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20;
+    }
     // v57 🎄 크리스마스 소원 트리: 한 사람 한 장 (문서 id = 내 uid)
     match /wish/{u} {
       allow read: if request.auth != null;

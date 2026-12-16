@@ -2844,3 +2844,10 @@ html.lessMotion :is(button,[role=button],.pzSpot,.cB,.chip){transition:none}
 .acts button.fired{animation:actFired .5s ease-out}
 @keyframes actFired{0%{box-shadow:0 0 0 0 rgb(255 127 107/.28),0 3px 0 var(--line)}100%{box-shadow:0 0 0 8px rgb(255 127 107/0),0 3px 0 var(--line)}}
 html.lessMotion .acts button.fired{animation:none}
+/* v57-8 점검 중 접속 기록 */
+.mvList{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:6px}
+.mvList li{display:flex;align-items:center;gap:10px;background:var(--wall);border:2px solid var(--line);border-radius:14px;padding:8px 10px}
+.mvA{width:34px;flex:0 0 auto}.mvA svg{width:100%;display:block}
+.mvN{flex:1;min-width:0;display:flex;flex-direction:column}.mvN b{font-size:14px}.mvN small{font-size:11.5px;color:var(--soft);line-height:1.35}
+.mvList em{font-style:normal;font-family:var(--fT);color:#c0503f;white-space:nowrap}
+#maintBar #mtVisQuick{margin-right:6px}

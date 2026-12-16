@@ -5298,7 +5298,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v57-7";
+const APP_VERSION = "v57-8";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7576,7 +7576,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 57.7;
+const APP_BUILD = 57.8;
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8398,8 +8398,9 @@ function paintMaint() {
   if (isDev()) {
     if (maintLock) { maintLock = false; $("maintScreen")?.remove(); }                                       // 운영자는 그대로 쓸 수 있어 (테스트용)
     if (!bar) { bar = document.createElement("div"); bar.id = "maintBar"; bar.className = "mtDev"; document.body.appendChild(bar); }
-    bar.innerHTML = `🛠 점검 모드 켜짐 · <b id="mtSince">${mtSince(m.t)}</b> · 친구들은 지금 못 들어와 (운영자는 그대로 사용 가능) <button id="mtOffQuick">점검 끝내기</button>`;
+    bar.innerHTML = `🛠 점검 모드 켜짐 · <b id="mtSince">${mtSince(m.t)}</b> · 친구들은 지금 못 들어와 (운영자는 그대로 사용 가능) <button id="mtVisQuick">👀 접속 기록</button><button id="mtOffQuick">점검 끝내기</button>`;
     $("mtOffQuick").onclick = () => setMaint(false);
+    $("mtVisQuick").onclick = () => openMaintVisits();
     clearInterval(mtDevT); mtDevT = setInterval(() => { const e = $("mtSince"); if (!e || !maintNow) { clearInterval(mtDevT); return; } e.textContent = mtSince(maintNow.t); }, 30000);
     mtPad();
     return;
@@ -8432,6 +8433,7 @@ function showMaintScreen() {
   if (!el) { el = document.createElement("div"); el.id = "maintScreen"; document.body.appendChild(el); }
   const m = maintNow || {};
   if (S && !maintEnT) maintEnT = setInterval(maintEnergyTick, 2000);
+  logMaintVisit();
   el.innerHTML = `<div class="mtBox"><div class="mtSpr">${sprA(S?.breed || "golden", true, S?.acc)}</div><h2>🛠 서버 점검 중입니다…</h2>
     <p>${esc(m.text || "더 재밌게 만드는 중이에요! 조금만 기다려 주세요")}</p>${m.t ? `<p class="mtSince">🕒 ${hhmm(new Date(m.t))}부터 점검 중이에요</p>` : ""}${S ? `<p class="mtGain" id="mtGain">⚡ 점검 동안 기운이 조금씩 차고 있어요… <b>+${maintGain}</b> <small>(2초에 1씩)</small></p>` : ""}<small>점검이 끝나면 자동으로 새로고침돼요 · ${m.t ? new Date(m.t).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) + " 시작" : ""}</small></div>`;
 }
@@ -8457,6 +8459,7 @@ function openMaintAdmin() {
     <textarea id="mtText" maxlength="120" rows="2" class="ntText" placeholder="예) v31 업데이트 중! 5분이면 끝나요 🙏">${esc(maintNow?.text || "")}</textarea>
     <div class="mrow"><button class="go" id="mtOn">🛠 점검 시작</button><button class="ghost" id="mtOff" ${maintNow ? "" : "disabled"}>✅ 점검 끝내기</button></div>
     <p class="mnote">💡 순서: 점검 시작 → git push → Vercel 배포 끝나면 → 점검 끝내기</p>
+    <div class="mrow"><button class="ghost" id="mtVis">👀 점검 중 접속 기록 보기</button></div>
     <h4 class="setH">📲 강제 업데이트</h4>
     <p class="mnote">이 버전보다 옛날 버전을 쓰는 친구는 화면이 막히고 "업데이트" 버튼만 보여 (운영자는 안 막힘). 지금 내 버전: <b>${APP_BUILD}</b> · 설정된 최소: <b>${minVer || "없음"}</b></p>
     <div class="mrow"><input id="mvIn" type="number" step="0.1" min="0" value="${minVer || APP_BUILD}" style="width:100px"><button class="go" id="mvSet">설정</button><button class="ghost" id="mvOff" ${minVer ? "" : "disabled"}>끄기</button></div>
@@ -8465,6 +8468,42 @@ function openMaintAdmin() {
   $("mvOff").onclick = () => setMinVer(0).then(() => openMaintAdmin());
   $("mtOn").onclick = () => setMaint(true, $("mtText").value.trim());
   $("mtOff").onclick = () => setMaint(false);
+  $("mtVis").onclick = () => openMaintVisits();
+}
+/* v57-8 👀 점검 중에 들어온 사람 기록 (운영자만 봄)
+   mvisit/{점검시작t}_{uid} : uid · owner · name · breed · ms(점검 시작) · t(처음) · last(마지막) · n(들어온 횟수) · v(버전) · dv(기기) */
+let mvLogged = 0;
+async function logMaintVisit() {
+  if (!uid || !S || isDev() || !maintNow?.t || mvLogged === maintNow.t) return;
+  mvLogged = maintNow.t;
+  const id = `${maintNow.t}_${uid}`, now = Date.now();
+  const dv = (IS_NATIVE ? "앱" : isStandalone() ? "홈 화면" : "브라우저") + " · " + (isIOS() ? "아이폰" : /android/i.test(navigator.userAgent) ? "안드로이드" : "PC");
+  try { await updateDoc(doc(db, "mvisit", id), { n: increment(1), last: now, v: APP_VERSION }); }
+  catch (e) {
+    try { await setDoc(doc(db, "mvisit", id), { uid, owner: String(S.owner || "").slice(0, 10), name: String(S.name || "").slice(0, 10), breed: String(S.breed || "golden").slice(0, 20), ms: maintNow.t, t: now, last: now, n: 1, v: APP_VERSION, dv }); }
+    catch (e2) { console.warn("mvisit", e2); }
+  }
+}
+async function openMaintVisits() {
+  if (!isDev()) return;
+  openModal("👀 점검 중 접속 기록", `<div class="mFullPage"><p class="mnote">불러오는 중…</p></div>`);
+  let rows = [];
+  try { const qs = await getDocs(query(collection(db, "mvisit"), orderBy("last", "desc"), limit(300))); rows = qs.docs.map(d => ({ id: d.id, ...d.data() })); }
+  catch (e) { console.error(e); $("mBody").innerHTML = `<p class="mnote">못 불러왔어… Firestore 규칙(mvisit)을 게시했는지 확인해줘</p>`; return; }
+  if ($("mTitle").textContent.indexOf("접속 기록") < 0) return;
+  const by = {}; rows.forEach(r => (by[r.ms] = by[r.ms] || []).push(r));
+  const keys = Object.keys(by).map(Number).sort((a, b) => b - a);
+  const md = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${hhmm(d)}`; };
+  $("mBody").innerHTML = `<div class="mFullPage">
+    <p class="mnote">점검 화면을 본 친구들이에요 (로그인한 친구만 · 운영자 빼고) · 같은 점검에 여러 번 들어오면 횟수가 올라가요</p>
+    ${keys.length ? keys.map(k => { const list = by[k]; return `<h4 class="fiH">🛠 ${md(k)} 점검${maintNow?.t === k ? " <small>· 지금 진행 중</small>" : ""} <small>${list.length}명 · ${list.reduce((a, r) => a + (r.n || 1), 0)}번</small></h4>
+      <ul class="mvList">${list.map(r => `<li><span class="mvA">${spr(r.breed || "golden")}</span><span class="mvN"><b>${esc(r.owner || "?")}네 ${esc(r.name || "")}</b><small>${md(r.t)} 처음 · ${md(r.last)} 마지막 · ${esc(r.dv || "")} · ${esc(r.v || "")}</small></span><em>${r.n || 1}번</em></li>`).join("")}</ul>
+      <div class="mrow"><button class="ghost mini" data-mvdel="${k}">🗑 이 점검 기록 지우기</button></div>`; }).join("")
+      : emptyArt("아직 점검 중에 들어온 친구가 없어요")}</div>`;
+  $("mBody").querySelectorAll("[data-mvdel]").forEach(b => b.onclick = async () => {
+    const k = +b.dataset.mvdel; if (!confirm(`${md(k)} 점검 기록 ${by[k].length}개를 지울까?`)) return;
+    try { await Promise.all(by[k].map(r => deleteDoc(doc(db, "mvisit", r.id)))); toast("🗑 지웠어"); openMaintVisits(); } catch (e) { console.error(e); toast("지우기 실패"); }
+  });
 }
 setTimeout(listenMaint, 0);       // 모듈이 다 읽힌 다음에 시작
 /* =========================================================
