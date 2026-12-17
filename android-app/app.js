@@ -1774,7 +1774,7 @@ function render() {
   $("hTrait").textContent = S.trait ? `#${S.trait} · ${tr().d}` : "";
   $("hLv").textContent = "Lv." + L.l;
   $("xpBar").style.width = (L.cur / L.need * 100) + "%";
-  $("xpTxt").textContent = `${L.cur}/${L.need} XP`;
+  $("xpTxt").textContent = `${L.cur}/${L.need} XP`; if ($("xpLv")) $("xpLv").textContent = "Lv." + L.l;
   const nr = nextLvReward(), nh = $("nextRw"); if (nh) nh.innerHTML = nr ? `🎁 다음 보상 <b>Lv.${nr.lv}</b> ${nr.i} ${nr.n}` : "🎁 레벨 보상 다 받았어! 🎉";
   $("bars").innerHTML = BARS.map(([k, l, c]) =>
     `<div class="bar${S[k] < 25 ? " low" : ""}"><span><i class="bi bi-${k}">${l.split(" ")[0]}</i> ${l.split(" ").slice(1).join(" ")}</span><span class="t"><i style="width:${S[k]}%;background:${c}"></i></span><b>${Math.floor(S[k])}</b></div>`).join("");   // v35: 내림으로 통일 (4.6을 5로 보여주면 낚시·게임에서 모자라서 헷갈림)
@@ -1798,7 +1798,7 @@ function render() {
   $("cage").classList.toggle("nowheel", !!v.noWheel);
   $("bowl").classList.toggle("empty", S.hunger < 30);
   try { albumCheck(); } catch (e) { }
-  renderDeco(); applyTheme(); renderMissions(); renderTut(); paintMsStrip(); renderPet2(); paintSickDot(); paintCalDot(); renderKids(); paintFamBar(); paintBell(); placePetTabs();
+  renderDeco(); applyTheme(); renderMissions(); renderTut(); paintMsStrip(); renderPet2(); paintSickDot(); paintCalDot(); renderKids(); paintFamBar(); paintBell(); placePetTabs(); fitOne();
   $("badgeChip").innerHTML = `<i class="ci">🏅</i>${S.badges || 0}`;
   $("dirt").style.opacity = S.clean < 60 ? ((60 - S.clean) / 60).toFixed(2) : 0;
   $("feedTxt").innerHTML = `<i class="ai">${food}</i> 밥주기`;
@@ -3218,7 +3218,7 @@ function openModal(title, html) {
   navSoon();
 }
 let fullLock = false, menuBack = null;   // v56-15 menuBack: 고르기 메뉴에서 연 화면 → ‹·✕ 누르면 그 메뉴로 돌아가기   // v56-11: 고르기 메뉴에서 고른 다음 화면은 전체 화면
-function closeModal() { parkBack(); fullLock = false; menuBack = null; paid2 = false; shopOnly = fishOnly = null; if (fishLoc !== "pond") { const trip = fishLoc === "sea" || fishLoc === "forest"; fishLoc = "pond"; if (trip && cityOn) setTimeout(() => toast("🚌 도시로 돌아왔어!"), 200); } if (gameCleanup) { gameCleanup(); gameCleanup = null; } $("modal").hidden = true; document.body.classList.remove("mOpen"); lastFocus?.focus?.({ preventScroll: true }); navSoon();   // v46-4: 창 닫을 때 원래 버튼 쪽으로 화면이 튀지 않게
+function closeModal() { parkBack(); setTimeout(() => { try { fitOne(); } catch (e) { } }, 30); fullLock = false; menuBack = null; paid2 = false; shopOnly = fishOnly = null; if (fishLoc !== "pond") { const trip = fishLoc === "sea" || fishLoc === "forest"; fishLoc = "pond"; if (trip && cityOn) setTimeout(() => toast("🚌 도시로 돌아왔어!"), 200); } if (gameCleanup) { gameCleanup(); gameCleanup = null; } $("modal").hidden = true; document.body.classList.remove("mOpen"); lastFocus?.focus?.({ preventScroll: true }); navSoon();   // v46-4: 창 닫을 때 원래 버튼 쪽으로 화면이 튀지 않게
   if (typeof pendingCL !== "undefined" && pendingCL) { pendingCL = false; setTimeout(openChangelog, 300); } }
 /* v36: 낚시터에서 나갈 땐 한 번 물어보기 */
 function userClose() {
@@ -5103,6 +5103,13 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v58", items: [
+    "📱 폰에서는 스크롤 없이 한 화면! 방 · 상태 · 돌보기 버튼이 한눈에 (방 크기는 폰 화면에 맞게 자동으로)",
+    "🎨 버튼 · 상태 · 아래 메뉴 그림을 직접 그린 픽셀 아이콘으로 바꿨어요",
+    "📅 출석 달력은 위쪽 알림 옆으로 · 오늘의 미션은 한 줄로 (누르면 자세히) · 이름표를 누르면 내 아이 정보",
+    "🐹 둘째가 있으면 방 안 왼쪽 아래 얼굴 버튼으로 돌볼 아이를 골라요",
+    "🛠 작은 오류 수정",
+  ] },
   { v: "v57", items: [
     "🎄 광장에 크리스마스 소원 트리! 트리를 누르고 포스트잇에 소원을 적어 붙여요 (처음 붙이면 🌻 +20)",
     "🌅 방 창밖이 시간 따라 바뀌어요 · 아침 햇살 · 낮 · 노을 · 밤",
@@ -5113,7 +5120,6 @@ const CHANGELOGS = [
     "🏷 칭호! 기록을 모으면 열리고, 골라 달면 이름 위 · 광장 · 랭킹에 보여요 (메뉴 → 칭호)",
     "📒 방명록이 📮 한마디 · 🐾 다녀감 · ✍️ 내가 남긴 한마디로 나뉘었어요 · 내 방명록은 처음엔 나만 보고, 원하면 모두/친구에게 공개할 수 있어요",
     "🛡 조작 방지를 더 단단하게 했어요 · 짧은 시간에 너무 많이 늘어나는 기록은 저장되지 않아요",
-    "📱 폰에서는 스크롤 없이 한 화면! 방 · 상태 · 돌보기 버튼이 한눈에 · 버튼 그림도 직접 그린 픽셀 아이콘으로 · 출석 달력은 알림 옆 📅",
     "🙋 자기소개 카드: 이름 · 생년월일을 한 번 알려주면 🌻 +30 · 생일날엔 햄찌가 🎂 깜짝 선물 (운영자만 보고 친구들한테는 별명만 보여요)",
   ] },
   { v: "v56", items: [
@@ -5398,7 +5404,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v57-28";
+const APP_VERSION = "v58-1";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7746,7 +7752,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5728;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5801;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -10294,3 +10300,23 @@ function placePetTabs() {
   const fb = $("famBar"); if (fb && fb.parentNode === cg) (t.parentNode === cg ? petTabsPh : t).after(fb);   // 가족 띠는 항상 패널 쪽에
 }
 matchMedia("(max-width:700px)").addEventListener?.("change", () => { try { placePetTabs(); } catch (e) { } });
+
+// v58-1 📏 폰 한 화면 맞추기: 실제 폰마다 주소창 · 알림 띠 · 글꼴 높이가 달라서 → 남는/모자란 만큼 방 높이로 맞춤 (스크롤 안 생기게)
+let fitRaf = 0;
+function fitOne() {
+  cancelAnimationFrame(fitRaf);
+  fitRaf = requestAnimationFrame(() => {
+    const root = document.documentElement, g = $("game"), cg = $("cage");
+    if (document.body.classList.contains("mOpen")) return;   // 창이 열려 있으면 (아래 탭이 숨어서) 재지 않음
+    if (!S || !g || !cg || !isPhone() || g.hidden || (typeof cityOn !== "undefined" && cityOn) || (typeof plazaOn !== "undefined" && plazaOn)) { root.style.removeProperty("--cageH"); return; }
+    const mn = $("main"), bs = getComputedStyle(document.body);   // 문서 끝 = #main 아래 끝 + body 아래 여백(아래 탭 자리)
+    const end = mn.getBoundingClientRect().bottom + scrollY + parseFloat(bs.paddingBottom || 0) + parseFloat(bs.marginBottom || 0);
+    const free = innerHeight - end, cur = cg.getBoundingClientRect().height;
+    const h = Math.round(Math.max(170, Math.min(440, cur + free)));
+    if (Math.abs(h - cur) > 1) root.style.setProperty("--cageH", h + "px");
+  });
+}
+addEventListener("resize", fitOne);
+window.visualViewport?.addEventListener("resize", fitOne);
+document.fonts?.ready?.then(fitOne);
+try { new ResizeObserver(fitOne).observe($("main")); } catch (e) { }
