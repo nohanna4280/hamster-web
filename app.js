@@ -3067,6 +3067,21 @@ function openCloset() {
 
 /* ===== 📮 방명록 ===== */
 let gbTab = "got", gbNotes = null;   // v57-19 gbNotes: 서버(notes)에서 직접 불러온 받은 한마디 (예전엔 기기 기록 30개를 구경 기록과 같이 써서 한마디가 밀려 사라졌음)
+let gbSentSrv = null;   // v57-20 내가 남긴 한마디: 친구 · 다녀간 사람 집의 notes에서 from == 나 를 서버에서 찾아옴 (이 기기 기록이 없어도 보이게)
+async function loadSentNotes() {
+  const ids = [...new Set([...(S.friends || []), ...(S.gbSent || []).map(x => x.to), ...(S.guestbook || []).map(x => x.from)].filter(x => x && x !== uid && okUid(x)))].slice(0, 50);
+  const out = [];
+  await Promise.all(ids.map(async id => {
+    try {
+      const qs = await getDocs(query(collection(db, "hamsters", id, "notes"), where("from", "==", uid), limit(20)));
+      if (!qs.size) return;
+      let h = friendRows.get(id) || chRows.get(id);
+      if (!h) { try { const p = await getDoc(doc(db, "pub", id)); h = p.exists() ? p.data() : {}; } catch (e) { h = {}; } }
+      qs.docs.forEach(d => { const v = d.data(); if (v.msg) out.push({ to: id, owner: h.owner || "", name: h.name || "", breed: h.breed || "golden", msg: v.msg, t: v.t }); });
+    } catch (e) { /* 그 집은 못 읽음 (권한 · 없는 집) */ }
+  }));
+  gbSentSrv = out;
+}
 async function loadGbNotes() {
   try {
     const qs = await getDocs(query(collection(db, "hamsters", uid, "notes"), orderBy("t", "desc"), limit(60)));
@@ -3075,11 +3090,14 @@ async function loadGbNotes() {
 }
 function openGuestbook(tab, loaded) {                        // v57-14 받은 방명록 · 내가 남긴 한마디 · 공개 설정
   if (typeof tab === "string") gbTab = tab;
+  if (!loaded && gbTab === "sent") { loadSentNotes().then(() => { if ($("mTitle").textContent.includes("방명록")) openGuestbook(undefined, true); }); }
   if (!loaded && (gbTab === "note" || gbTab === "got")) { loadGbNotes().then(() => { if ($("mTitle").textContent.includes("방명록")) openGuestbook(undefined, true); }); }
-  const g = S.guestbook || [], sent = S.gbSent || [], op = S.gbOpen || "off";   // v57-16 처음엔 나만 (비공개)
+  const g = S.guestbook || [], op = S.gbOpen || "off";   // v57-16 처음엔 나만 (비공개)
   const kind = v => v.type === "gift" ? "🎁 선물" : v.type === "note" ? "📮 한마디" : v.type === "look" ? "👀 구경" : v.type === "water" ? "💧 물 주기" : "💗 쓰다듬기";
   const dt = t => `${new Date(t).getMonth() + 1}/${new Date(t).getDate()} ${hhmm(t)}`;
   if (gbTab === "got") gbTab = "note";
+  const sk = new Set((gbSentSrv || []).map(x => `${x.to}_${dayKeyOf(x.t)}`));
+  const sent = [...(gbSentSrv || []), ...(S.gbSent || []).filter(x => !sk.has(`${x.to}_${dayKeyOf(x.t)}`))].sort((a, b) => b.t - a.t);
   const local = g.map((v, i) => [v, i]).filter(([v]) => v.type === "note"), visits = g.map((v, i) => [v, i]).filter(([v]) => v.type !== "note");
   // 받은 한마디 = 서버 기록 + (아직 서버 목록에 없는) 기기 기록 · 같은 사람 같은 날은 하나
   const srv = (gbNotes || []).map(v => [v, -1]), seenK = new Set(srv.map(([v]) => `${v.from}_${dayKeyOf(v.t)}`));
@@ -5367,7 +5385,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v57-19";
+const APP_VERSION = "v57-20";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7710,7 +7728,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5719;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5720;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
