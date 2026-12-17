@@ -3069,15 +3069,18 @@ function openCloset() {
 let gbTab = "got";
 function openGuestbook(tab) {                                // v57-14 받은 방명록 · 내가 남긴 한마디 · 공개 설정
   if (typeof tab === "string") gbTab = tab;
-  const g = S.guestbook || [], sent = S.gbSent || [], op = S.gbOpen || "all";
+  const g = S.guestbook || [], sent = S.gbSent || [], op = S.gbOpen || "off";   // v57-16 처음엔 나만 (비공개)
   const kind = v => v.type === "gift" ? "🎁 선물" : v.type === "note" ? "📮 한마디" : v.type === "look" ? "👀 구경" : v.type === "water" ? "💧 물 주기" : "💗 쓰다듬기";
   const dt = t => `${new Date(t).getMonth() + 1}/${new Date(t).getDate()} ${hhmm(t)}`;
-  const got = g.length ? `<ul class="visitors">${g.map((v, i) => `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b> <small>· ${kind(v)} · ${dt(v.t)}</small>${v.msg ? `<br><span class="gbMsg">“${esc(clean(v.msg))}”</span>` : ""}</span>${v.type === "note" ? `<button class="gbDel" data-gbd="${i}" aria-label="방명록에서 지우기">🗑</button>` : ""}${gbRep(v.from, v.t)}</li>`).join("")}</ul>`
-    : emptyArt("아직 다녀간 친구가 없어 · 친구들한테 링크를 공유해봐!");
+  if (gbTab === "got") gbTab = "note";
+  const notes = g.map((v, i) => [v, i]).filter(([v]) => v.type === "note"), visits = g.map((v, i) => [v, i]).filter(([v]) => v.type !== "note");
+  const row = ([v, i]) => `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b> <small>· ${kind(v)} · ${dt(v.t)}</small>${v.msg ? `<br><span class="gbMsg">“${esc(clean(v.msg))}”</span>` : ""}</span>${v.type === "note" ? `<button class="gbDel" data-gbd="${i}" aria-label="방명록에서 지우기">🗑</button>` : ""}${gbRep(v.from, v.t)}</li>`;
+  const got = (gbTab === "visit" ? visits : notes).length ? `<ul class="visitors">${(gbTab === "visit" ? visits : notes).map(row).join("")}</ul>`
+    : emptyArt(gbTab === "visit" ? "아직 다녀간 친구가 없어 · 친구들한테 링크를 공유해봐!" : "아직 받은 한마디가 없어 · 친구가 놀러 와서 📮 한마디를 남기면 여기 보여!");
   const mine = sent.length ? `<ul class="visitors">${sent.map(v => `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b>에게 <small>· ${dt(v.t)}</small><br><span class="gbMsg">“${esc(clean(v.msg))}”</span></span><button class="ghost mini" data-gbgo="${esc(v.to)}">🏠 가기</button></li>`).join("")}</ul>`
     : emptyArt("아직 남긴 한마디가 없어 · 친구 집에 놀러 가서 📮 한마디를 남겨봐!");
-  openModal("📒 방명록", `<i class="mFullPage" hidden></i><div class="tabs gbTabs"><button data-gt="got" aria-selected="${gbTab === "got"}">📮 받은 방명록 <small>${g.length}</small></button><button data-gt="sent" aria-selected="${gbTab === "sent"}">✍️ 내가 남긴 한마디 <small>${sent.length}</small></button></div>
-    ${gbTab === "got" ? `<div class="gbOpenRow"><span>📒 친구들이 내 방명록 한마디 보기</span><div class="seg" id="gbOpen"><button data-v="all" aria-pressed="${op === "all"}">모두</button><button data-v="friends" aria-pressed="${op === "friends"}">친구만</button><button data-v="off" aria-pressed="${op === "off"}">나만</button></div></div>${got}` : mine}`);
+  openModal("📒 방명록", `<i class="mFullPage" hidden></i><div class="tabs gbTabs"><button data-gt="note" aria-selected="${gbTab === "note"}">📮 한마디 <small>${notes.length}</small></button><button data-gt="visit" aria-selected="${gbTab === "visit"}">🐾 다녀감 <small>${visits.length}</small></button><button data-gt="sent" aria-selected="${gbTab === "sent"}">✍️ 내가 남긴 <small>${sent.length}</small></button></div>
+    ${gbTab === "visit" ? `<p class="mnote gbVisNote">💗 쓰다듬기 · 🎁 간식 · 👀 구경 · 💧 물 주기처럼 놀러 와서 한 일이에요 (나만 봐요)</p>${got}` : gbTab === "note" ? `<div class="gbOpenRow"><span>📒 친구들이 내 방명록 한마디 보기 <small>(처음엔 나만)</small></span><div class="seg" id="gbOpen"><button data-v="all" aria-pressed="${op === "all"}">모두</button><button data-v="friends" aria-pressed="${op === "friends"}">친구만</button><button data-v="off" aria-pressed="${op === "off"}">나만</button></div></div>${got}` : mine}`);
   $("mBody").querySelectorAll("[data-gt]").forEach(b => b.onclick = () => openGuestbook(b.dataset.gt));
   if ($("gbOpen")) $("gbOpen").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; S.gbOpen = b.dataset.v; save(true); toast(S.gbOpen === "all" ? "📒 놀러 온 누구나 방명록을 볼 수 있어요" : S.gbOpen === "friends" ? "📒 친구만 방명록을 볼 수 있어요" : "🔒 방명록은 나만 봐요"); openGuestbook(); };
   $("mBody").querySelectorAll("[data-gbd]").forEach(b => b.onclick = async () => {
@@ -4307,7 +4310,7 @@ async function drawMyNotes(id) {
 /* v57-14 📒 친구 집 방명록: 그 집에 다른 친구들이 남긴 한마디도 보여요 (집주인이 모두 · 친구만 · 나만 고르기) */
 async function drawHostNotes(id, d) {
   const box = $("hostNotes"); if (!box) return;
-  if ((d?.gbOpen || "all") === "off") { box.innerHTML = `<p class="small">🔒 ${esc(d.name)}네 방명록은 비공개예요</p>`; return; }
+  if ((d?.gbOpen || "off") === "off") { box.innerHTML = `<p class="small">🔒 ${esc(d.name)}네 방명록은 비공개예요</p>`; return; }
   box.innerHTML = `<p class="small">불러오는 중…</p>`;
   let list = null;
   try { const q = await getDocs(query(collection(db, "hamsters", id, "notes"), orderBy("t", "desc"), limit(30))); list = q.docs.map(x => x.data()).filter(n => n.msg && !isBlocked(n.from)); }
@@ -5069,7 +5072,7 @@ const CHANGELOGS = [
     "📅 요일마다 특별한 날! 월 낚시 · 화 알바 · 수 곤충 · 목 텃밭 · 금 쇼핑 · 토 놀이 · 일 돌봄 보너스",
     "🥈🥇 도감 단계: 같은 물고기 · 곤충을 많이 모으면 은빛 · 금빛 도감 (🪙 보너스)",
     "🏷 칭호! 기록을 모으면 열리고, 골라 달면 이름 위 · 광장 · 랭킹에 보여요 (메뉴 → 칭호)",
-    "📒 친구 집에 놀러 가면 그 집 방명록(다른 친구들 한마디)도 보여요 · 내가 남긴 한마디 모아보기 · 내 방명록 공개 범위 고르기",
+    "📒 방명록이 📮 한마디 · 🐾 다녀감 · ✍️ 내가 남긴 한마디로 나뉘었어요 · 내 방명록은 처음엔 나만 보고, 원하면 모두/친구에게 공개할 수 있어요",
   ] },
   { v: "v56", items: [
     "🦋 곤충 업데이트! 🏙 도시 → 🚏 버스 정류장 → 🦋 꽃나비 숲에서 잠자리채로 톡! 곤충 18종 (낮 · 밤 · 계절마다 달라요) · 처음 잡으면 🪙 보너스",
@@ -5353,7 +5356,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v57-15";
+const APP_VERSION = "v57-16";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7696,7 +7699,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5715;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5716;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;

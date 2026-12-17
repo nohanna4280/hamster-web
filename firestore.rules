@@ -14,8 +14,8 @@ service cloud.firestore {
     }
     // v57-14 📒 방명록 공개: gbOpen "all"(기본 · 방 구경 가능한 사람) / "friends"(친구만) / "off"(나만)
     function gbOk(owner) {
-      return (get(/databases/$(database)/documents/hamsters/$(owner)).data.get("gbOpen", "all") == "all" && roomOk(owner))
-        || (get(/databases/$(database)/documents/hamsters/$(owner)).data.get("gbOpen", "all") == "friends"
+      return (get(/databases/$(database)/documents/hamsters/$(owner)).data.get("gbOpen", "off") == "all" && roomOk(owner))
+        || (get(/databases/$(database)/documents/hamsters/$(owner)).data.get("gbOpen", "off") == "friends"
             && request.auth.uid in get(/databases/$(database)/documents/hamsters/$(owner)).data.get("friends", []));
     }
     // v37 ⛔ 운영자가 채팅·한마디를 제한한 사람
