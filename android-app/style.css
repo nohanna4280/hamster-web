@@ -3115,3 +3115,9 @@ body.editing .hBub,body.editing #mood{display:none!important}
   body.editing .editBar{flex:none}
 }
 @media(max-width:700px) and (min-height:760px){.editTray .trRow{grid-template-rows:88px 88px}}
+@media(max-width:700px){
+  /* v58-8 꾸미기 페이지가 점검 바(운영자) · 공지 띠 밑으로 숨지 않게 */
+  body.hasNotice.editing .stage{top:var(--ntH,44px)}
+  body.hasMtDev.editing .stage{top:var(--mtH,40px)}
+  body.hasNotice.hasMtDev.editing .stage{top:calc(var(--ntH,44px) + var(--mtH,40px))}
+}
