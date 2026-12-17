@@ -2975,7 +2975,7 @@ table.dbT b{font-size:14px}
   .calNew[hidden]{display:none}
 
   #game{display:block!important;padding:0 14px!important;margin:0!important}
-  #game > .dayBar{margin:4px 0 8px!important;padding:6px 12px!important;min-height:0!important;border-radius:14px!important}
+  #game > .dayBar{margin:8px 0 0!important;padding:6px 12px!important;min-height:0!important;border-radius:14px!important}
   #game > .dayBar small{display:none!important}
   #game > .dayBar .dbI{font-size:16px!important}
   #game > .dayBar b,#game > .dayBar .dbM{font-size:13.5px!important}
@@ -2993,8 +2993,8 @@ table.dbT b{font-size:14px}
   #petTabs:has(.adoptMore):not(.parked){display:none!important}
   #famBar:not(.parked){display:none!important}
   #bars{display:grid!important;grid-template-columns:1fr 1fr;gap:6px 16px;margin:0 2px 12px!important}
-  #bars > .bar{margin:0!important;font-size:13px!important;gap:6px!important;min-height:0!important;grid-template-columns:64px minmax(0,1fr) 28px!important;display:grid!important;align-items:center}
-  #bars > .bar > b{text-align:right}
+  #bars > .bar{margin:0!important;font-size:13px!important;gap:6px!important;min-height:0!important;grid-template-columns:64px minmax(0,1fr) 26px!important;column-gap:6px!important;display:grid!important;align-items:center}
+  #bars > .bar > b{text-align:left;font-variant-numeric:tabular-nums}
   #bars > .bar > span:first-child{white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
   #bars .bi{font-size:0;width:18px;height:18px;display:inline-block;vertical-align:-3px;background-position:center;background-size:contain;background-repeat:no-repeat;image-rendering:pixelated;margin-right:2px}
 
@@ -3032,7 +3032,7 @@ table.dbT b{font-size:14px}
   .acts .big.half{padding:9px 4px!important}
 }
 @media(max-width:700px){
-  #game .stage{margin-top:calc(var(--fitGap,0px) * .8)!important}
+  #game .stage{margin-top:calc(10px + var(--fitGap,0px) * .8)!important}
   #game .xpRow{margin-top:calc(10px + var(--fitGap,0px) * .7)!important}
   #game #bars{margin-top:calc(2px + var(--fitGap,0px) * .5)!important;margin-bottom:8px!important}
   #game .msStrip{margin-top:calc(var(--fitGap,0px) * .7)}
