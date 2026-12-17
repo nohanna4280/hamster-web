@@ -5404,7 +5404,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-1";
+const APP_VERSION = "v58-2";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7752,7 +7752,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5801;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5802;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -10308,12 +10308,18 @@ function fitOne() {
   fitRaf = requestAnimationFrame(() => {
     const root = document.documentElement, g = $("game"), cg = $("cage");
     if (document.body.classList.contains("mOpen")) return;   // 창이 열려 있으면 (아래 탭이 숨어서) 재지 않음
-    if (!S || !g || !cg || !isPhone() || g.hidden || (typeof cityOn !== "undefined" && cityOn) || (typeof plazaOn !== "undefined" && plazaOn)) { root.style.removeProperty("--cageH"); return; }
-    const mn = $("main"), bs = getComputedStyle(document.body);   // 문서 끝 = #main 아래 끝 + body 아래 여백(아래 탭 자리)
-    const end = mn.getBoundingClientRect().bottom + scrollY + parseFloat(bs.paddingBottom || 0) + parseFloat(bs.marginBottom || 0);
-    const free = innerHeight - end, cur = cg.getBoundingClientRect().height;
-    const h = Math.round(Math.max(170, Math.min(440, cur + free)));
-    if (Math.abs(h - cur) > 1) root.style.setProperty("--cageH", h + "px");
+    if (!S || !g || !cg || !isPhone() || g.hidden || (typeof cityOn !== "undefined" && cityOn) || (typeof plazaOn !== "undefined" && plazaOn)) { root.style.removeProperty("--cageH"); root.style.removeProperty("--fitGap"); return; }
+    // 1) 방을 '이상적인 모양'(가로의 0.82배) · 여백 0으로 놓고 재보기 → 2) 넘치면 방을 줄이고, 남으면 줄 사이를 고르게 벌림
+    const mn = $("main"), bs = getComputedStyle(document.body), body = document.body;
+    const measure = () => innerHeight - (mn.getBoundingClientRect().bottom + scrollY + parseFloat(bs.paddingBottom || 0) + parseFloat(bs.marginBottom || 0));
+    const ideal = Math.round(cg.getBoundingClientRect().width * 0.82);
+    root.style.setProperty("--fitGap", "0px"); root.style.setProperty("--cageH", ideal + "px");
+    let free = measure();
+    if (free < -8 && !body.classList.contains("fitTight")) { body.classList.add("fitTight"); free = measure(); }   // 모자라면 요일 띠부터 숨김
+    else if (body.classList.contains("fitTight")) { body.classList.remove("fitTight"); const f2 = measure(); if (f2 < -8) body.classList.add("fitTight"); else free = f2; }
+    const h = Math.round(Math.max(170, ideal + Math.min(0, free)));
+    const gap = Math.max(0, Math.min(22, Math.floor(free / 3)));
+    root.style.setProperty("--cageH", h + "px"); root.style.setProperty("--fitGap", gap + "px");
   });
 }
 addEventListener("resize", fitOne);
