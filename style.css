@@ -2913,3 +2913,15 @@ html.lessMotion .acts button.fired{animation:none}
   #maintBar.mtDev .mtLong{display:none}
   #maintBar.mtDev .mtBtns button{min-height:26px;padding:0 9px;font-size:12px}
 }
+/* v57-21 오늘의 기록: 시간과 글(이모지) 사이 간격 고정 */
+#log li{gap:10px}
+#log time{flex:0 0 auto;min-width:3.1em}
+#log li>span{flex:1;min-width:0}
+/* v57-21 광장 이름표: 칭호는 위 작은 칩 · 이름은 원래 이름표 */
+.pzTag.hasTtl{background:none!important;border:0!important;padding:0!important;display:flex;flex-direction:column;align-items:center;gap:1px}
+.pzTag .nmT{display:inline-block}
+.pzTag.hasTtl .nmT{background:rgb(255 255 255/.92);border:1.5px solid #f2c9b8;border-radius:99px;padding:0 8px}
+.pzPet.me .pzTag.hasTtl .nmT{background:#ffe1d6;border-color:#ef6f5c}
+.pzTag .ttl{display:inline-block!important;font-size:.82em!important;line-height:1.35!important;background:#fff3d6;color:#b0623f!important;border:1.5px solid #ffd59a;border-radius:99px;padding:0 6px;font-family:var(--fT)}
+.pzPop{transform:translate(-50%,-100%)}
+.pzPop .ppBtns{display:flex;gap:6px;flex-wrap:nowrap}

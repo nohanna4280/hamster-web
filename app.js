@@ -3554,6 +3554,7 @@ function gameTag(g, qDone) {
   return g.cost ? `기운 ${g.cost}` : "무료";
 }
 function openGames() {
+  if (menuBack === backToGames) menuBack = gamesParent;   // v57-21: 결과 창 "🎮 다른 게임"으로 목록에 오면 ‹·✕가 목록 → 목록으로 무한 반복되던 것 (뒤로가기 안 되던 원인)
   const qDone = S.quizDay === today();
   openModal("🎮 미니게임", `${thTag("game")}<p class="mnote">회사에서도 조용히! 마우스 연타 없는 게임들이야.</p>${isSecond() ? `<p class="half2">🐹 지금은 둘째 ${esc(S.name)}${ig(S.name)} 노는 중 · 기운 쓰는 게임·낚시 보상은 50%야 (첫째로 바꾸면 100%)</p>` : ""}
     ${calDone() ? "" : `<button class="calNudge" id="calNudge">📅 오늘 출석 도장 아직 안 찍었어! 누르면 바로 가기 →</button>`}
@@ -5385,7 +5386,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v57-20";
+const APP_VERSION = "v57-21";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5690,15 +5691,18 @@ function pzPop(id, p) {
   const el = document.createElement("div"); el.id = "pzPop"; el.className = "pzPop";
   const fr = isFriend(id), sent = freqOut.some(r => r.to === id), back = freqIn.some(r => r.from === id);
   el.innerHTML = `<b>${esc(p.d.owner || "친구")}네 ${esc(p.d.name || "")}</b>
-    <div class="ppBtns"><button data-pp="visit">🏠 놀러가기</button>${fr ? `<button disabled>👫 친구</button>` : sent ? `<button disabled>⏳ 신청함</button>` : `<button data-pp="fr" class="ppFr">👫 ${back ? "신청 수락" : "친구 신청"}</button>`}<button data-pp="more" aria-label="신고·차단">⋯</button></div>`;
+    <div class="ppBtns"><button data-pp="pet">💗 쓰다듬기</button><button data-pp="visit">🏠 놀러가기</button>${fr ? `<button disabled>👫 친구</button>` : sent ? `<button disabled>⏳ 신청함</button>` : `<button data-pp="fr" class="ppFr">👫 ${back ? "신청 수락" : "친구 신청"}</button>`}<button data-pp="more" aria-label="신고·차단">⋯</button></div>`;
   field.appendChild(el);
   {                                                     // v44: 광장 가장자리에서 잘리지 않게 (px 로 안쪽에 맞추기)
     const fw = field.clientWidth, fh = field.clientHeight, pw = el.offsetWidth, ph = el.offsetHeight;
-    const x = Math.max(pw / 2 + 6, Math.min(fw - pw / 2 - 6, p.x / 100 * fw)), y = Math.max(ph + 6, (p.y - 14) / 100 * fh);
+    // v57-21: 햄찌 머리 위 💗가 보이게 메뉴는 햄찌 아래쪽에 (아래 공간 없으면 위로)
+    const x = Math.max(pw / 2 + 6, Math.min(fw - pw / 2 - 6, p.x / 100 * fw)), below = p.y / 100 * fh + 42;
+    const y = below + ph + 6 <= fh ? below + ph : Math.max(ph + 6, (p.y - 16) / 100 * fh);
     el.style.left = x + "px"; el.style.top = y + "px";
   }
   el.onclick = async e => {
     const b = e.target.closest("[data-pp]"); if (!b) return; e.stopPropagation();
+    if (b.dataset.pp === "pet") { lastTouch = 0; clearTimeout(pzPopT); pzPopT = setTimeout(() => el.remove(), 6000); const f = p.el.querySelector(".pzEmoF"); showPzEmo(p, "💗"); p.el.classList.remove("petted"); void p.el.offsetWidth; p.el.classList.add("petted"); feel("tap"); return; }
     if (b.dataset.pp === "visit") { el.remove(); openVisit(id, true); }
     if (b.dataset.pp === "more") { el.remove(); openUserMenu({ id, owner: p.d.owner, name: p.d.name, breed: p.d.breed, kind: "user" }); }
     if (b.dataset.pp === "fr") { b.disabled = true; b.textContent = "⏳ 보내는 중…"; const ok = await sendFriendReqTo(id, p.d); b.textContent = ok ? (isFriend(id) ? "👫 친구" : "⏳ 신청함") : "👫 친구 신청"; if (!ok) b.disabled = false; }
@@ -5764,6 +5768,7 @@ function openPlaza() {
   $("pzBack").onclick = closePlaza;
   if ($("pzGhostBtn")) $("pzGhostBtn").onclick = toggleGhost;
   $("pzPond").onclick = () => fishAt(["fish", "dex"], "🎣 광장 연못");
+  $("pzField").addEventListener("click", e => { if (!e.target.closest("#pzPop, .pzPet")) { $("pzPop")?.remove(); clearTimeout(pzPopT); } });   // v57-21 빈 곳 누르면 친구 메뉴 닫기
   if ($("pzWish")) $("pzWish").onclick = e => { e.stopPropagation(); openWishTree(); };
   el.querySelectorAll(".pzSpot").forEach(b => b.onclick = e => { e.stopPropagation(); goSpot(b.dataset.spot); });
   applyPlazaWx(); startSnowman();
@@ -5834,7 +5839,8 @@ function plazaSync() {
     if (p.key !== key) {
       p.key = key;
       p.el.querySelector(".pzSpr").innerHTML = gh ? sprA("golden", false, {}) : sprA(d.breed, !!d.sleeping, d.acc);
-      p.el.querySelector(".pzTag").innerHTML = gh ? "???" : `${!gh && TITLES[d.title] ? `<small class="ttl">${TITLES[d.title].i} ${TITLES[d.title].n}</small>` : ""}${me ? "⭐ " : ""}${gMe ? "🫥 " : ""}${esc(d.name)} · ${esc(d.owner || "친구")}네`;   // v57-9 칭호
+      const tg = p.el.querySelector(".pzTag"); tg.classList.toggle("hasTtl", !gh && !!TITLES[d.title]);
+      tg.innerHTML = gh ? "???" : `${TITLES[d.title] ? `<small class="ttl">${TITLES[d.title].i} ${TITLES[d.title].n}</small>` : ""}<span class="nmT">${me ? "⭐ " : ""}${gMe ? "🫥 " : ""}${esc(d.name)} · ${esc(d.owner || "친구")}네</span>`;   // v57-21 칭호는 위에 작은 칩, 이름은 원래 이름표
       p.el.classList.toggle("zz", !!d.sleeping);
     }
     if (!me) {   // 친구가 낚시 중이면 연못 앞에 나란히, 그네·카페에 있으면 거기로
@@ -7728,7 +7734,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5720;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5721;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
