@@ -3228,3 +3228,7 @@ body.onVer #cDeco,body.onVer #cCloset{display:none!important}
 .vrPC b{font-weight:400;font-size:13px}.vrPC small{font-size:11px;color:var(--soft)}
 @media(prefers-reduced-motion:reduce){.vrStars,.vrCloud,.vrRain,.vrSnow,.vrFlies i,.vrLights i,.vrChime,.vrPot small.d{animation:none}}
 @media(min-width:701px){#cVer,#cVerDeco{display:none}}
+.vrPot.lock.later{opacity:.6}
+.vrPot.lock.later .vrPlus{font-size:16px}
+.vrPot small.buy{background:#fff2b8;color:#b07a00;font-weight:700}
+.vrPot.lock:not(.later) .vrPlus{color:#d98a12;border-color:#f0b45a;background:rgb(255 242 184/.7);font-weight:700}

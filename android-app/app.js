@@ -5416,7 +5416,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-17";
+const APP_VERSION = "v58-18";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7764,7 +7764,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5817;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5818;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -10269,7 +10269,7 @@ const isPhone = () => matchMedia("(max-width:700px)").matches;
   const M = [["#aFeed .ai", "feed"], ["#aClean .ai", "clean"], ["#aPet .ai", "pet"], ["#aSleep .ai", "sleep"], ["#aSleep .ai.wake", "sun"], ["#aGame .ai", "game"], ["#shopBtn .ai", "shop"],
     ["#seeds .ci", "seed"], ["#coinChip .ci", "coin"], ["#bellChip .ci", "bell"], ["#calChip .ci", "cal"], ["#cDeco .ci", "deco"], ["#cCloset .ci", "closet"], ["#msStrip .ci", "note"],
     [".bi-hunger", "feed"], [".bi-happy", "pet"], [".bi-clean", "soap"], [".bi-energy", "bolt"],
-    ["#cVer .ci", "sprout"], ["body.onVer #cVer .ci", "home"], ["#cVerDeco .ci", "pot"], [".ti-home", "home"], [".ti-city", "city"], [".ti-plaza", "plaza"], [".ti-bell", "bell"], [".ti-menu", "menu"]];
+    ["#cVer .ci", "sprout"], ["body.onVer #cVer .ci", "home"], ["#cVerDeco .ci", "deco"], [".ti-home", "home"], [".ti-city", "city"], [".ti-plaza", "plaza"], [".ti-bell", "bell"], [".ti-menu", "menu"]];
   const st = document.createElement("style"); st.id = "pxCss";
   st.textContent = `@media(max-width:700px){${M.map(([sel, k]) => `${sel}{background-image:${u(k)}}`).join("")}}`;
   document.head.appendChild(st);
@@ -10518,7 +10518,8 @@ function paintVeranda() {
       const p = g.plots[i], st = !p ? "empty" : gdRipe(p) ? "ripe" : p.w === td ? "wet" : "dry";
       const tag = st === "empty" ? `<small>🌱 심기</small>` : st === "ripe" ? `<small class="r">수확!</small>` : st === "dry" ? `<small class="d">💧 물</small>` : `<small class="w">${p.g}/${GD_DAYS}일</small>`;
       cells.push(`<button class="vrPot ${st}" data-vp="${i}"><span class="vrPlant">${prop(gdStage(p))}</span>${potSvg(pot[3], pot[4])}${tag}</button>`);
-    } else if (i === g.n) cells.push(`<button class="vrPot lock" data-vx="1"><span class="vrPlus">＋</span><small>🌻${GD_COST[g.n + 1]}</small></button>`);
+    } else cells.push(i === g.n ? `<button class="vrPot lock" data-vx="1" aria-label="화분 칸 사기 🌻${GD_COST[i + 1]}"><span class="vrPlus">＋</span><small class="buy">🌻${GD_COST[i + 1]}</small></button>`
+      : `<button class="vrPot lock later" data-vl="1" aria-label="앞 칸 먼저"><span class="vrPlus">🔒</span><small>🌻${GD_COST[i + 1]}</small></button>`);   // v58-18: 기본 3칸 + 나머지 3칸은 차례로 사기
   }
   v.className = `veranda ph-${ph}${wx ? " wx-" + wx : ""}`;
   v.innerHTML = `<div class="vrSky">${ph === "n" ? `<i class="vrStars"></i>${wx ? "" : `<i class="vrMoon"></i>`}` : wx === "rain" || wx === "snow" ? "" : `<i class="vrSun"></i>`}${wx === "cloud" || wx === "rain" ? `<i class="vrCloud c1"></i><i class="vrCloud c2"></i>` : ""}</div>
@@ -10539,6 +10540,7 @@ function paintVeranda() {
     toast("💧 오늘은 촉촉해 · 내일 또 물 주자");
   });
   v.querySelector("[data-vx]")?.addEventListener("click", gdExpand);
+  v.querySelectorAll("[data-vl]").forEach(b => b.onclick = () => toast("앞 칸부터 차례로 살 수 있어"));
 }
 function openVrShop() {
   const vr = vrS(), own = new Set(vr.own), on = new Set(vr.on), pots = new Set(vr.pots || ["terra"]);
