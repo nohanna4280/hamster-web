@@ -5356,7 +5356,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v57-17";
+const APP_VERSION = "v57-18";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7699,7 +7699,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5717;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5718;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8514,6 +8514,9 @@ function mtPad() {
   if (bar) document.documentElement.style.setProperty("--mtH", bar.offsetHeight + "px");
 }
 function rmMtBar() { $("maintBar")?.remove(); mtPad(); }
+// v57-18: 띠 높이가 바뀔 때마다(글자 줄바꿈 · 버튼 추가) 바로 다시 재서 창 머리(‹)가 가려지거나 틈이 생기지 않게
+const mtRO = "ResizeObserver" in window ? new ResizeObserver(() => mtPad()) : null;
+new MutationObserver(() => { const b = document.querySelector("#maintBar.mtDev"); if (b && mtRO && !b._ro) { b._ro = 1; mtRO.observe(b); } mtPad(); }).observe(document.body, { childList: true });
 addEventListener("resize", () => { if (document.body.classList.contains("hasMtDev")) mtPad(); });
 const mtSince = t => { if (!t) return ""; const d = new Date(t), m = Math.max(0, Math.round((Date.now() - t) / 60000));   // v43: 점검 시작 시각 · 지난 시간
   return `${d.getMonth() + 1}/${d.getDate()} ${hhmm(d)}부터 (${m < 60 ? m + "분" : Math.floor(m / 60) + "시간 " + (m % 60) + "분"}째)`; };
@@ -8524,7 +8527,7 @@ function paintMaint() {
   if (isDev()) {
     if (maintLock) { maintLock = false; $("maintScreen")?.remove(); }                                       // 운영자는 그대로 쓸 수 있어 (테스트용)
     if (!bar) { bar = document.createElement("div"); bar.id = "maintBar"; bar.className = "mtDev"; document.body.appendChild(bar); }
-    bar.innerHTML = `🛠 점검 모드 켜짐 · <b id="mtSince">${mtSince(m.t)}</b> · 친구들은 지금 못 들어와 (운영자는 그대로 사용 가능) <button id="mtVisQuick">👀 접속 기록</button><button id="mtOffQuick">점검 끝내기</button>`;
+    bar.innerHTML = `<span class="mtTxt">🛠 점검 중 · <b id="mtSince">${mtSince(m.t)}</b><span class="mtLong"> · 친구들은 지금 못 들어와 (운영자는 그대로 사용 가능)</span></span><span class="mtBtns"><button id="mtVisQuick">👀 접속 기록</button><button id="mtOffQuick">점검 끝내기</button></span>`;
     $("mtOffQuick").onclick = () => setMaint(false);
     $("mtVisQuick").onclick = () => openMaintVisits();
     clearInterval(mtDevT); mtDevT = setInterval(() => { const e = $("mtSince"); if (!e || !maintNow) { clearInterval(mtDevT); return; } e.textContent = mtSince(maintNow.t); }, 30000);

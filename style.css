@@ -2904,3 +2904,12 @@ html.lessMotion .acts button.fired{animation:none}
 .visitors li > span:not(.art){flex:1;min-width:0;line-height:1.45}
 .visitors li > button{flex:0 0 auto;align-self:center}
 .gbMsg{display:block;margin-top:3px;padding:6px 10px;border-radius:10px;background:var(--bg);font-size:14px;word-break:keep-all;overflow-wrap:anywhere}
+/* v57-18 점검 띠: 한두 줄로 짧게 (폰은 설명 숨김) */
+#maintBar.mtDev{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;line-height:1.35}
+#maintBar.mtDev .mtBtns{display:inline-flex;gap:6px;flex:0 0 auto}
+#maintBar.mtDev .mtBtns button{margin:0!important}
+@media(max-width:700px){
+  #maintBar.mtDev{padding:calc(env(safe-area-inset-top) + 5px) 10px 6px;font-size:12.5px}
+  #maintBar.mtDev .mtLong{display:none}
+  #maintBar.mtDev .mtBtns button{min-height:26px;padding:0 9px;font-size:12px}
+}
