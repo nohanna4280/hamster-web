@@ -3164,7 +3164,7 @@ function sizeModal() {
   const bigPage = !!b.querySelector(".hospList, .mFullPage");
   // v56-14: 불러오는 중(빈 상자·"불러오는 중…")이면 처음부터 전체 화면 → 다 불러온 뒤 작은 창→큰 창으로 두 번 뜨지 않게
   const txt = b.textContent.trim(), loading = !isMenu && (!txt || /^불러오는 중/.test(txt) || /^[^\n]{0,40}불러오는 중…?$/.test(txt));      // v56-11: 동물병원처럼 꼭 전체 화면이어야 하는 곳
-  const chooser = !!b.querySelector(":scope > .dexPick");   // v57-11 📖 도감 모음은 어디서 열어도 작은 고르기 팝업
+  const chooser = !!b.querySelector(":scope > .dexPick, :scope > .updBox, :scope > .mAlwaysSmall");   // v57-17 업데이트 알림도 어디서 떠도 작은 팝업   // v57-11 📖 도감 모음은 어디서 열어도 작은 고르기 팝업
   let small = chooser ? need < innerHeight * .9 : bigPage || loading ? false : isMenu ? !fullLock && need < innerHeight * .9 : !fullLock && need < innerHeight * (m.classList.contains("mSmall") ? .75 : .58) && !$("fiPond") && !$("bugField");   // 이미 작은 창이면 글꼴·그림이 늦게 떠서 조금 커져도 그대로 (작은 창→전체 화면 두 번 뜨는 것 막기)
   if (small && !sizeModal.first && !m.classList.contains("mSmall")) small = false;   // 이미 크게 연 창은 내용이 줄어도 그대로 (창이 두 번 바뀌어 보이지 않게)
   sizeModal.first = false;
@@ -5356,7 +5356,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v57-16";
+const APP_VERSION = "v57-17";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7699,7 +7699,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5716;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5717;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
