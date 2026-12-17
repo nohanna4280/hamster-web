@@ -215,7 +215,7 @@ function openDeleteAccount() {
 const FRIEND_MAX = 100, CH_MAX = 30;
 const OG_CUT = new Date("2026-12-11T00:00:00+09:00").getTime();   // v40: v38 배포일(12/11) 전에 입양한 원래 친구들만 서로 자동 친구 (새로 가입한 사람은 X)
 const OG_END = new Date("2027-01-31T00:00:00+09:00").getTime();   // 자동 친구 맺기는 이때까지만 (늦게 업데이트한 친구도 잡히게)
-const PUB_DROP = ["vr", "vrOpen", "vrHi", "rainW", "trHint2", "trHint", "svT", "who", "bdGot", "mail", "opc", "ttlSeen", "gbSent", "cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
+const PUB_DROP = ["bag", "vr", "vrOpen", "vrHi", "rainW", "trHint2", "trHint", "svT", "who", "bdGot", "mail", "opc", "ttlSeen", "gbSent", "cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
 let lastPubJ = "", devRows = [], topRows = [], topAt = 0, rScope = "friend";
 let friendRows = new Map(), chRows = new Map(), friendUnsubs = [], friendKey = "", chUnsub = null, chCur = 0, chBusy = false, chScan = null;
 let freqIn = [], freqOut = [], freqUnsubs = [], mineUnsub = null, socialOn = false, freqInit = false;
@@ -2843,7 +2843,7 @@ function openShop(tab) {
       <h4 class="shopSub">🟫 바닥</h4><div class="decoGrid">${Object.entries(FLOORS).map(([k, t]) => tcard("floor", k, t)).join("")}`;
   }
   if (shopTab === "special") body = `</div><p class="mnote">미니게임에서 좋은 기록을 내면 <b>🏅 뱃지</b>를 받아. 코인(🥤 드링크는 씨앗)이나 뱃지로 살 수 있어! (내 뱃지 <b>🏅 ${S.badges || 0}</b>)</p><div class="decoGrid spGrid">${Object.entries(SPECIALS).map(([k, it]) => `<div class="dItem spItem"><span class="dArt"><span class="upIcon">${it.i}</span></span><b>${it.n}</b><small class="ud">${it.d}</small>
-      ${k === "drink" ? `<small class="spLeft">오늘 ${drinkLeft()}/${DRINK_MAX}개 남음</small>` : ""}<div class="spBuy"><button data-sp3="${k}" data-pay="${it.coins ? "coins" : "seeds"}" ${k === "drink" && drinkLeft() <= 0 ? "disabled" : ""}>${it.coins ? `🪙 ${it.coins}` : `🌻 ${it.seeds}`}</button>${it.badges ? `<button data-sp3="${k}" data-pay="badges" class="bBadge">🏅 ${it.badges}</button>` : ""}</div></div>`).join("")}`;
+      ${k === "drink" ? `<small class="spLeft">🌻 ${it.seeds} · 오늘 ${drinkLeft()}/${DRINK_MAX}개 더 마실 수 있어 · 🎒 ${bagN()}/${BAG_MAX}</small>` : ""}<div class="spBuy"><button data-sp3="${k}" data-pay="${it.coins ? "coins" : "seeds"}" ${k === "drink" && drinkLeft() <= 0 ? "disabled" : ""}>${k === "drink" ? "🥤 마시기" : it.coins ? `🪙 ${it.coins}` : `🌻 ${it.seeds}`}</button>${k === "drink" ? `<button data-sp3="drink" data-pay="bag" class="bBag" ${bagN() >= BAG_MAX ? "disabled" : ""}>🎒 담기</button>` : ""}${it.badges ? `<button data-sp3="${k}" data-pay="badges" class="bBadge">🏅 ${it.badges}</button>` : ""}</div></div>`).join("")}`;
   if (shopTab === "style") {                     // v32 🏠 인테리어 스타일: 벽지 + 바닥 + 가구 3개 = 한 세트
     const st = STYLES[styleSub], items = DECOS.filter(d => d.st === styleSub), ow = new Set(S.themes || []);
     const wOwn = ow.has("wall:" + st.wall), fOwn = ow.has("floor:" + st.floor), W = WALLS[st.wall], F = FLOORS[st.floor];
@@ -4440,7 +4440,7 @@ document.addEventListener("visibilitychange", checkUpdate);
 const SPECIALS = {
   potion: { n: "성격 바꾸기 물약", i: "🧪", d: "성격을 원하는 걸로 바꿔줘", seeds: 150, coins: 150, badges: 5 },
   ticket: { n: "동물 변경권",     i: "🎫", d: "이름·레벨·가구는 그대로, 동물 종류만 바꿔", seeds: 300, coins: 300, badges: 10 },
-  drink:  { n: "에너지 드링크",   i: "🥤", d: "지금 돌보는 아이 기운 +10 (사자마자 바로 마셔) · 하루 5개까지", seeds: 100, badges: null },
+  drink:  { n: "에너지 드링크",   i: "🥤", d: "기운 +10 · 바로 마시거나 🎒 가방에 넣어뒀다 나중에 마셔 · 하루 5개까지 마실 수 있어", seeds: 100, badges: null },
   rename: { n: "이름 변경권",     i: "🏷️", d: "우리 아이 이름을 새로 지어줘 (둘째가 있으면 골라서). 내 닉네임(ㅇㅇ네)은 무료!", seeds: 200, coins: 200, badges: null },
   adopt2: { n: "둘째 입양권",     i: "🐣", d: "Lv.15 전에도 둘째를 데려올 수 있어 (같이 살 수 있는 동물만)", seeds: 400, coins: 400, badges: 30 }
 };
@@ -4452,8 +4452,42 @@ function giveBadge(why) {
   addLog(`🏅 뱃지 획득! (${why})`);
   return `<p class="badgeGet">🏅 뱃지 +1 <small>${why}</small></p>`;
 }
-const DRINK_MAX = 5;
+const DRINK_MAX = 5, BAG_MAX = 5;   // v58-28 🎒 작은 가방: 드링크 5개까지 보관
 const drinkLeft = () => DRINK_MAX - (S.drinkDay?.day === today() ? S.drinkDay.n : 0);
+const bagN = () => Math.max(0, S?.bag?.drink || 0);
+function canDrink() {
+  if (S.sleeping) { toast("자는 중이라 못 마셔 💤 깨우고 줘!"); return false; }
+  if (S.explore) { toast("탐험 중이라 집에 없어 🎒"); return false; }
+  if (S.energy >= 100) { toast("기운이 벌써 꽉 찼어! ⚡"); return false; }
+  if (drinkLeft() <= 0) { toast(`에너지 드링크는 하루 ${DRINK_MAX}개까지 마실 수 있어! 내일 또 🥤`); return false; }
+  return true;
+}
+function drinkGo() {
+  S.drinkDay = { day: today(), n: (S.drinkDay?.day === today() ? S.drinkDay.n : 0) + 1 };
+  S.energy = clamp(S.energy + 10); if ($("cage")) fx("⚡"); try { say("힘이 솟아! ⚡", "ham", 2600); } catch (e) { }
+}
+// v58-28 🎒 작은 가방 — 사둔 에너지 드링크를 꺼내 마시기
+function openBag() {
+  if (!S) return;
+  fullLock = false; menuBack = null; menuBack0 = () => openBag();
+  openModal("🎒 작은 가방", bagHTML());
+  bindBag($("mBody"), openBag);
+}
+function bagHTML() {
+  const n = bagN();
+  return `<p class="mnote">✨ 특별 상점에서 산 🥤 에너지 드링크를 <b>${BAG_MAX}개</b>까지 넣어둘 수 있어. 기운이 모자랄 때 꺼내 마셔! (오늘 ${drinkLeft()}/${DRINK_MAX}개 더 마실 수 있어)</p>
+    <div class="bagSlots">${Array.from({ length: BAG_MAX }, (_, i) => `<span class="${i < n ? "on" : ""}">${i < n ? "🥤" : ""}</span>`).join("")}</div>
+    <div class="mrow"><button class="go" id="bagDrink" ${n ? "" : "disabled"}>🥤 하나 마시기 · 기운 +10</button><button id="bagShop">✨ 드링크 사러 가기</button></div>`;
+}
+function bindBag(box, again) {
+  box.querySelector("#bagDrink").onclick = () => {
+    if (!bagN() || !canDrink()) return;
+    const before = S.energy; S.bag = { ...(S.bag || {}), drink: bagN() - 1 }; drinkGo(); render(); save(true);
+    addLog(`🥤 가방에서 꺼낸 에너지 드링크를 마셨어요 ⚡ ${Math.floor(before)} → ${Math.floor(S.energy)}`);
+    toast(`🥤 꿀꺽! ${S.name} 기운 +10 ⚡ · 가방 ${bagN()}/${BAG_MAX}`); again();
+  };
+  box.querySelector("#bagShop").onclick = () => { closeModal(); openShop("special"); };
+}
 function buySpecial(k, pay) {
   const it = SPECIALS[k];
   if (pay === "seeds" && it.coins) pay = "coins";                // v45: 코인 아이템은 코인으로만
@@ -4464,16 +4498,18 @@ function buySpecial(k, pay) {
     if (pay === "seeds") addSeeds(-it.seeds, "special"); else if (pay === "coins") addCoins(-it.coins, "special"); else S.badges -= it.badges;
     mission("shop"); render(); save(true); drawRank();
   };
+  if (k === "drink" && pay === "bag") {                              // v58-28 🎒 가방에 담기 (마시는 건 나중에)
+    if (bagN() >= BAG_MAX) { toast(`🎒 가방이 꽉 찼어! (${BAG_MAX}개까지) 먼저 하나 마셔줘`); return; }
+    if (S.seeds < it.seeds) { toast(`씨앗이 ${it.seeds - S.seeds}개 모자라!`); return; }
+    addSeeds(-it.seeds, "special"); S.bag = { ...(S.bag || {}), drink: bagN() + 1 }; mission("shop"); render(); save(true);
+    addLog("🎒 에너지 드링크를 가방에 넣었어요"); toast(`🎒 가방에 쏙! 🥤 ${bagN()}/${BAG_MAX}`); openShop("special");
+    return;
+  }
   if (k === "drink") {
-    if (S.sleeping) { toast("자는 중이라 못 마셔 💤 깨우고 줘!"); return; }
-    if (S.explore) { toast("탐험 중이라 집에 없어 🎒"); return; }
-    if (S.energy >= 100) { toast("기운이 벌써 꽉 찼어! ⚡"); return; }
-    if (drinkLeft() <= 0) { toast(`에너지 드링크는 하루 ${DRINK_MAX}개까지야! 내일 또 🥤`); return; }
-    S.drinkDay = { day: today(), n: (S.drinkDay?.day === today() ? S.drinkDay.n : 0) + 1 };
-    const before = S.energy; S.energy = clamp(S.energy + 10); done();
+    if (!canDrink()) return;
+    const before = S.energy; drinkGo(); done();
     addLog(`🥤 ${S.name}가 에너지 드링크를 마셨어요 ⚡ ${Math.floor(before)} → ${Math.floor(S.energy)}`);
     toast(`🥤 꿀꺽! ${S.name} 기운 +10 ⚡`); openShop("special");
-    if ($("cage")) fx("⚡");
     return;
   }
   if (k === "rename") {
@@ -5119,6 +5155,8 @@ const CHANGELOGS = [
     "📅 출석 달력은 위쪽 알림 옆으로 · 오늘의 미션은 한 줄로 (누르면 자세히) · 이름표를 누르면 내 아이 정보",
     "🐹 둘째가 있으면 방 바로 아래 얼굴 버튼으로 돌볼 아이를 골라요 · 꾸미기·옷장 버튼도 방 아래로 (동물을 안 가려요)",
     "🛋 폰 꾸미기 페이지: 메인 방이랑 똑같은 모양으로 조금 크게 · 아래 '내 가구 서랍'에서 톡 누르면 놓기/치우기 (바닥 · 벽 · 소품 · 러그)",
+    "🎒 작은 가방: 에너지 드링크를 5개까지 넣어뒀다 기운 모자랄 때 꺼내 마셔요 (☰ 메뉴 · 낚시터 🎒 탭)",
+    "🏆 주말 낚시 대회 특별상 2개: 🎣 최다 낚시상 · 🐉 전설 헌터상 (🪙 + 🏅 뱃지)",
     "🏆 아래 메뉴에 랭킹이 생겼어요 · 새 알림이 오면 위쪽 종이 흔들리고 미리보기가 둥둥 떠요",
     "🌱 베란다가 생겼어요! 방 아래 새싹 버튼으로 나가서 화분에 해바라기를 키워요 (Lv.3부터) · 비 오는 날은 화분에 저절로 물이 · 밤에 수확하면 🌼 꽃 +1 · 🪴 베란다 꾸미기 (꼬마 전구 · 의자 · 풍경 · 물뿌리개 · 화분 색)",
     "💬 햄찌가 머리 위 말풍선으로 직접 말해요 · 배고프거나 꼬질꼬질하면 머리 위에 그림으로 알려줘요",
@@ -5418,7 +5456,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-25";
+const APP_VERSION = "v58-29";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -6890,7 +6928,7 @@ function openMenu() {
   fullLock = false; menuBack = null; menuBack0 = () => openMenu();
   // v55-3: 묶음별로 정리 (도시 건물에 있는 알바·투표함 등은 도시에서)
   const groups = [
-    ["🎮 놀기", [["🎮", "미니게임", openGames], ["🎫", "시즌 패스", () => openSeason()], ["📖", "도감", () => openDexPick()]]],
+    ["🎮 놀기", [["🎮", "미니게임", openGames], ["🎒", "가방", openBag], ["🎫", "시즌 패스", () => openSeason()], ["📖", "도감", () => openDexPick()]]],
     ["👫 친구", [["👫", "친구", openFriends], ["🏆", "랭킹", () => { if (isPhone()) { parkIn("🏆 랭킹", [$("rank")], true); return; } closeModal(); $("rank")?.scrollIntoView({ behavior: "smooth", block: "start" }); }], ["📬", "선물함", openMailbox]]],
     ["📚 기록", [["📔", "일기장", () => openDiary()], ["📸", "앨범", openAlbum], ["🏘", "이야기", openStories], ["💰", "내역", () => openLedger()], ["🏷", "칭호", openTitles]]],
     ["⚙️ 기타", [["❓", "도움말", () => openHelp()], ["⚙️", "설정", openSettings], ...(isDev() ? [["🛠", "개발자", () => { closeModal(); $("devBtn")?.click(); }]] : [])]],
@@ -6911,7 +6949,7 @@ function initTabBar() {
     if (k === "city") { if (!$("modal").hidden) closeModal(); if (plazaOn) closePlaza(); if (!cityOn) openCity(); return; }
     if (k === "plaza") { if (!$("modal").hidden) closeModal(); if (cityOn) closeCity(); if (!plazaOn) openPlaza(); return; }
     if (k === "bell") return openBell();
-    if (k === "rank") { if (cityOn) closeCity(); if (plazaOn) closePlaza(); return parkIn("🏆 랭킹", [$("rank")], true); }   // v58-21: 알림 자리에 랭킹 (알림은 위쪽 종)
+    if (k === "rank") { return parkIn("🏆 랭킹", [$("rank")], true); }   // v58-21: 알림 자리에 랭킹 (알림은 위쪽 종)
     if (k === "menu") return openMenu();
   };
   paintTab(); setInterval(paintTab, 1500);
@@ -7769,7 +7807,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5825;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5829;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8248,11 +8286,18 @@ function cupKey() { const d = new Date(); const g = d.getDay(); if (g !== 6 && g
 function lastCupKey() { const d = new Date(); const g = d.getDay(); d.setDate(d.getDate() - ((g + 1) % 7)); if (g === 6 || g === 0) d.setDate(d.getDate() - 7); return satKey(d); }
 const cupPt = k => S?.fishCup?.k === k ? (S.fishCup.pt || 0) : 0;
 const cupTier = pt => CUP_TIERS.filter(t => pt >= t[0]).pop() || null;
-const cupClaimable = () => { const k = lastCupKey(); return !cupKey() && cupTier(cupPt(k)) && S.cupGot !== k; };
+// v58-29 🎣 특별상 2개: 제일 많이 낚은 사람 · 전설 물고기를 제일 많이 낚은 사람 (친구·채널 순위 안에서, 같으면 공동 수상)
+const CUP_SP = { most: { i: "🎣", n: "최다 낚시상", d: "제일 많이 낚은 사람", f: c => c.n || 0, coins: 30, badges: 2 }, leg: { i: "🐉", n: "전설 헌터상", d: "전설 물고기를 제일 많이 낚은 사람", f: c => c.lg || 0, coins: 40, badges: 3 } };
+const cupPool = k => { const p = rows.filter(r => r.id !== uid && r.d?.fishCup?.k === k).map(r => r.d.fishCup); if (S?.fishCup?.k === k) p.push(S.fishCup); return p; };
+const cupTop = (k, sp) => { const v = cupPool(k).map(c => CUP_SP[sp].f(c)); return v.length ? Math.max(...v) : 0; };
+const cupSpWon = (k, sp) => { const me = S?.fishCup?.k === k ? CUP_SP[sp].f(S.fishCup) : 0; return me > 0 && me >= cupTop(k, sp); };
+const cupSpGot = (k, sp) => S.cupSp?.k === k && S.cupSp[sp];
+const cupSpClaimable = () => { const k = lastCupKey(); return !cupKey() && Object.keys(CUP_SP).some(sp => cupSpWon(k, sp) && !cupSpGot(k, sp)); };
+const cupClaimable = () => { const k = lastCupKey(); return !cupKey() && ((cupTier(cupPt(k)) && S.cupGot !== k) || cupSpClaimable()); };
 function cupAdd(f) {
   const k = cupKey(); if (!k || !f.pt) return "";
-  const c = S.fishCup?.k === k ? S.fishCup : { k, pt: 0, n: 0, best: 0 };
-  S.fishCup = { k, pt: c.pt + f.pt, n: c.n + 1, best: Math.max(c.best || 0, f.pt) };
+  const c = S.fishCup?.k === k ? S.fishCup : { k, pt: 0, n: 0, best: 0, lg: 0 };
+  S.fishCup = { k, pt: c.pt + f.pt, n: c.n + 1, best: Math.max(c.best || 0, f.pt), lg: (c.lg || 0) + (f.r === "전설" ? 1 : 0) };
   return ` · 🏆 대회 +${f.pt}점 (${S.fishCup.pt}점)`;
 }
 function openFishCup() {
@@ -8263,8 +8308,11 @@ function openFishCup() {
   board.sort((a, b) => b.pt - a.pt);
   const tier = cupTier(my), canGet = !live && tier && S.cupGot !== k;
   openModal("🏆 주말 낚시 대회", `<p class="mnote">${live ? `<b>지금 대회 중!</b> 토·일 이틀 동안 잡은 물고기 점수를 모아 · 희귀 4~7점 · 전설 15점 · 흔함 1점` : `다음 대회는 <b>토요일</b>에 열려 · 지난 대회 결과야`}</p>
-    <div class="cupMe"><div><small>${live ? "내 점수" : "지난 대회 내 점수"}</small><b>${my}점</b></div><div><small>잡은 물고기</small><b>${S.fishCup?.k === k ? S.fishCup.n : 0}마리</b></div><div><small>받을 상</small><b>${tier ? tier[3] : "-"}</b></div></div>
+    <div class="cupMe"><div><small>${live ? "내 점수" : "지난 대회 내 점수"}</small><b>${my}점</b></div><div><small>잡은 물고기</small><b>${S.fishCup?.k === k ? S.fishCup.n : 0}마리</b></div><div><small>전설</small><b>${S.fishCup?.k === k ? S.fishCup.lg || 0 : 0}마리</b></div><div><small>받을 상</small><b>${tier ? tier[3] : "-"}</b></div></div>
     <ul class="cupTiers">${CUP_TIERS.map(t => `<li class="${my >= t[0] ? "ok" : ""}">${t[3]} <b>${t[0]}점</b> → 🪙${t[1]}${t[2] ? ` · 🏅${t[2]}` : ""}</li>`).join("")}</ul>
+    <h4 class="fiH">🎖 특별상 <small>친구·채널 순위 안에서 1등 (같으면 공동 수상)</small></h4>
+    <ul class="cupTiers cupSp">${Object.entries(CUP_SP).map(([sp, a]) => { const me = S.fishCup?.k === k ? a.f(S.fishCup) : 0, top = cupTop(k, sp), won = cupSpWon(k, sp), got = cupSpGot(k, sp);
+      return `<li class="${won ? "ok" : ""}">${a.i} <b>${a.n}</b> <small>${a.d} · 나 ${me}${sp === "most" ? "마리" : "마리"} / 1등 ${top}마리</small> → 🪙${a.coins} · 🏅${a.badges}${!live && won ? (got ? ` <em>✅ 받음</em>` : ` <button class="go cupSpGet" data-csp="${sp}">🎁 받기</button>`) : live && won ? ` <em>👑 지금 1등!</em>` : ""}</li>`; }).join("")}</ul>
     ${canGet ? `<div class="mrow"><button class="go" id="cupGet">🎁 ${tier[3]} 보상 받기 (🪙${tier[1]}${tier[2] ? ` · 🏅${tier[2]}` : ""})</button></div>` : !live && S.cupGot === k && tier ? `<p class="mnote">✅ 지난 대회 보상은 받았어!</p>` : ""}
     <h4 class="fiH">👫 친구 · 채널 순위</h4>
     <ol class="cupRank">${board.length ? board.slice(0, 20).map((r, i) => `<li class="${r.id === uid ? "me" : ""}"><span class="n">${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span><span class="art">${spr(r.d.breed)}</span><span><b>${esc(r.d.name)}</b><small>${esc(r.d.owner || "")}네</small></span><b>${r.pt}점</b></li>`).join("") : `<li class="empty">아직 아무도 없어 · 첫 기록을 남겨봐!</li>`}</ol>
@@ -8275,6 +8323,12 @@ function openFishCup() {
     render(); save(true); openFishCup(); paintBell();
   };
   if ($("cupGo")) $("cupGo").onclick = () => { fishLoc = "pond"; fishAt(["fish", "dex"], "🎣 연못 낚시터"); };
+  $("mBody").querySelectorAll("[data-csp]").forEach(b => b.onclick = () => {
+    const sp = b.dataset.csp, a = CUP_SP[sp]; if (live || !cupSpWon(k, sp) || cupSpGot(k, sp)) return;
+    S.cupSp = { ...(S.cupSp?.k === k ? S.cupSp : { k }), [sp]: 1 }; addCoins(a.coins, "cup"); S.badges = (S.badges || 0) + a.badges;
+    addLog(`🏆 주말 낚시 대회 ${a.i} ${a.n}! 🪙+${a.coins} 🏅+${a.badges}`); toast(`${a.i} ${a.n}! 🪙+${a.coins} · 🏅+${a.badges}`);
+    render(); save(true); openFishCup(); paintBell();
+  });
 }
 /* v45 🐟 물고기 팔기 (코인) · 🍳 요리 하루 3번 */
 const COOK_MAX = 3;                                    // v45-2: 요리 하나당 하루 3번
@@ -8299,7 +8353,7 @@ function openFishing(tab = "fish") {
   fishBag();
   const tok = { on: true }; let st = "idle", timer = 0, cur = tab;
   const hasFish = !fishOnly || fishOnly.includes("fish");
-  const fTabs = [["fish", "🎣 낚시터"], ["dex", `📖 ${fishLoc === "all" ? "" : (FISH_LOC[fishLoc] || "").replace(/^\S+\s/, "") + " "}도감`], ["cook", "🍳 요리"], ["sell", "💰 팔기"], ["rod", "🛠 낚싯대"]].filter(([k]) => !fishOnly || fishOnly.includes(k));
+  const fTabs = [["fish", "🎣 낚시터"], ["dex", `📖 ${fishLoc === "all" ? "" : (FISH_LOC[fishLoc] || "").replace(/^\S+\s/, "") + " "}도감`], ["bag", "🎒 가방"], ["cook", "🍳 요리"], ["sell", "💰 팔기"], ["rod", "🛠 낚싯대"]].filter(([k]) => !fishOnly || fishOnly.includes(k) || (k === "bag" && hasFish));   // v58-29: 낚시터마다 도감 옆 🎒 가방
   const tabs = fTabs.length < 2 ? "" : `<div class="tabs fiTabs" id="fiTabs">${fTabs.map(([k, n]) => `<button data-ft="${k}" aria-selected="${tab === k}">${n}</button>`).join("")}</div>`;
   const card = f => { const n = S.fish?.[f.k] || 0;
     const tr = f.r === "꽝" ? 0 : dexTier("fish", n);
@@ -8314,6 +8368,7 @@ function openFishing(tab = "fish") {
   // v45: 낚시터 말고 다른 탭(도감·요리·팔기·낚싯대) 내용 — 낚시터는 그대로 두고 이것만 바꿔 끼움
   const paneHTML = t => {
     if (t === "dex") return dex();
+    if (t === "bag") return bagHTML();
     if (t === "cook") {
       const bag = fishBag(), have = FISH.filter(f => bag[f.k]);
       return `<p class="mnote">잡은 물고기로 요리해서 <b>${esc(S.name)}</b>한테 먹여줘! (도감 숫자는 그대로, 가방에서만 빠져)</p>
@@ -8376,6 +8431,7 @@ function openFishing(tab = "fish") {
   };
   const bindPane = t => {
     const x = $("fiPaneX");
+    if (t === "bag") { bindBag(x, () => showTab("bag")); return; }
     if (t === "cook") x.querySelectorAll("[data-ck]").forEach(b => b.onclick = () => {
       const r = RECIPES.find(y => y.k === b.dataset.ck); if (!r || !canCook(r)) return;
       if (cookLeft(r.k) <= 0) { toast(`🍳 ${r.n}은(는) 하루 ${COOK_MAX}번까지야! 내일 또 만들자`); return; }
@@ -9807,7 +9863,7 @@ function paintCityFriends() {
     const br = b.getBoundingClientRect(), hh = hashN(r.id);
     let x = ((br.left + br.width / 2) - r0.left) / r0.width * 100 + ((hh % 7) - 3) * 1.3, y = 77 + (hh % 3) * 2;
     // v58-22: 내 동물이랑 겹치지 않게 옆으로 비켜서고 · 이름표까지 거리 안에 다 보이게 (양 끝 잘림 방지)
-    const gap = isPhone() ? 13 : 7, tw = isPhone() ? 11 : 6;
+    const gap = isPhone() ? 19 : 7, tw = isPhone() ? 11 : 6;   // v58-27: 폰은 인도 한 줄에 같이 서니까 이름표 안 겹치게 더 띄우기
     x = Math.min(100 - tw, Math.max(tw, x));
     for (let k = 0; k < 12 && used.some(u => Math.abs(u - x) < gap); k++) { const u = used.find(u => Math.abs(u - x) < gap); x = u + (x >= u && u + gap <= 100 - tw || u - gap < tw ? gap : -gap); }
     used.push(x);

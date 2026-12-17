@@ -3267,3 +3267,22 @@ body.hasMtDev .bellPop{top:calc(env(safe-area-inset-top) + var(--mtH,40px) + 58p
 .mailSt{float:none;margin-left:auto;white-space:nowrap}
 /* v58-25 📬 선물함 목록: 안쪽 따로 스크롤(60vh)이라 아래가 잘려 보이던 것 → 창 전체로 스크롤 */
 .mailList{max-height:none;overflow:visible;padding-bottom:6px}
+
+/* v58-27 🏙 폰 도시 친구: 찻길 위에 서서 차가 몸을 뚫고 지나가던 것 → 나처럼 아래 인도에 서기 */
+@media(max-width:700px){.cFriend{top:auto!important;bottom:17px;margin-top:0;z-index:6}}
+
+/* v58-28 🎒 작은 가방 */
+#bars > .bar{position:relative}
+.bagPip{position:absolute;right:calc(2.4em + 4px);top:50%;translate:0 -50%;min-height:0;padding:0 6px;border:1.5px solid #e9b98a;border-radius:99px;background:#fff6e6;font-size:11px;line-height:18px;color:#7a4a2a;font-weight:700;box-shadow:0 1px 0 #e9b98a;cursor:pointer;z-index:1}
+.bagSlots{display:flex;justify-content:center;gap:8px;margin:14px 0 16px}
+.bagSlots span{width:46px;height:46px;border:2px dashed #e3c3a8;border-radius:12px;display:grid;place-items:center;font-size:26px;background:light-dark(#fffaf3,#2b211e)}
+.bagSlots span.on{border-style:solid;border-color:#ef9f5c;background:light-dark(#fff1de,#3a2a20)}
+.spBuy .bBag{background:#fff6e6;color:#7a4a2a;border-color:#e9b98a}
+@media(max-width:700px){.bagSlots span{width:40px;height:40px;font-size:22px}}
+@media(max-width:700px){.bagPip{right:28px;font-size:10px;line-height:16px;padding:0 5px}}
+
+/* v58-29 🎖 낚시 대회 특별상 */
+.cupSp li small{display:block;font-size:12px;color:var(--soft);margin:2px 0}
+.cupSp li em{font-style:normal;font-weight:700;color:#2f8a5a;margin-left:4px}
+.cupSp .cupSpGet{min-height:0;padding:3px 12px;font-size:13px;margin-left:6px}
+.cupMe{grid-template-columns:repeat(4,minmax(0,1fr))}
