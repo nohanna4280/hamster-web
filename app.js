@@ -41,7 +41,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
    v37 🛡 출시 준비: 금지어 · 차단 · 신고 · 약관 동의 · 계정 삭제 · 뒤로가기
    ========================================================= */
 let wiping = false, banned = false, pendingAgree = null;
-const TERMS_V = 1;
+const TERMS_V = 3;   // v57-24: 실명·생년월일(운영자만 봄) 동의 → 기존 이용자도 한 번 더 동의
 // "새끼(아기 동물)·시바견·보지 마·자지 마·걸레질"처럼 게임에서 평범하게 쓰는 말은 안 걸리게 골랐어
 const BAD_WORDS = ["씨발", "시발", "씨바", "ㅅㅂ", "ㅆㅂ", "병신", "븅신", "ㅂㅅ", "개새끼", "개새기", "이새끼", "저새끼", "니새끼", "새끼야", "ㅅㄲ", "좆", "존나", "졸라", "ㅈㄴ", "지랄", "ㅈㄹ", "미친놈", "미친년", "미친새", "닥쳐", "꺼져", "엿먹", "느금", "니애미", "니애비", "엠창", "창녀", "걸레년", "섹스", "야동", "fuck", "shit", "bitch"];
 const reEsc = c => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -142,7 +142,7 @@ async function openReports() {
       <div><b>${REPORT_WHY[v.why] || v.why}</b> · ${({ chat: "💬 광장 수다", note: "📮 한마디", user: "🏠 사용자" })[v.kind] || v.kind} <small>${new Date(v.t).toLocaleString("ko-KR")}</small></div>
       <div>🎯 <b>${esc(v.targetOwner)}네 ${esc(v.targetName)}</b> ${bans.has(v.target) ? `<em class="banTag">⛔ 제한 중</em>` : ""} <small>← ${esc(v.fromOwner)}네가 신고</small></div>
       ${v.text ? `<div class="repTx">“${esc(v.text)}”</div>` : ""}${v.memo ? `<div class="repTx">📝 ${esc(v.memo)}</div>` : ""}
-      <div class="repAct">${v.msgId ? `<button data-rd="${esc(v.msgId)}">🗑 글 삭제</button>` : ""}<button data-rb="${esc(v.target)}" data-ro="${esc(v.targetOwner)}">${bans.has(v.target) ? "✅ 제한 해제" : "⛔ 제한"}</button>${v.status === "open" ? `<button data-rs="${id}">✔ 처리 완료</button>` : `<span class="done">✔ 처리됨</span>`}<button data-rx="${id}">신고 지우기</button></div></li>`).join("")}</ul>` : `<p class="mnote">신고가 없어 🎉</p>`);
+      <div class="repAct">${v.msgId ? `<button data-rd="${esc(v.msgId)}">🗑 글 삭제</button>` : ""}<button data-who="${esc(v.target)}">🔎 누구야</button><button data-rb="${esc(v.target)}" data-ro="${esc(v.targetOwner)}">${bans.has(v.target) ? "✅ 제한 해제" : "⛔ 제한"}</button>${v.status === "open" ? `<button data-rs="${id}">✔ 처리 완료</button>` : `<span class="done">✔ 처리됨</span>`}<button data-rx="${id}">신고 지우기</button></div></li>`).join("")}</ul>` : `<p class="mnote">신고가 없어 🎉</p>`);
     const act = async (fn, msg) => { try { await fn(); toast(msg); openReports(); } catch (e) { console.error(e); toast("실패 (규칙 게시 확인)"); } };
     $("mBody").querySelectorAll("[data-rd]").forEach(b => b.onclick = () => act(() => deleteDoc(doc(db, "plaza", b.dataset.rd)), "🗑 글 삭제됨"));
     $("mBody").querySelectorAll("[data-rb]").forEach(b => b.onclick = async () => { await toggleBan(b.dataset.rb, b.dataset.ro); openReports(); });
@@ -162,8 +162,9 @@ function agreeGate() {
       <label class="agAll"><input type="checkbox" id="agAll"> <b>모두 동의합니다</b></label>
       <label><input type="checkbox" class="agC"> [필수] <a href="/terms.html" target="_blank" rel="noopener">이용약관 · 운영정책</a> 동의</label>
       <label><input type="checkbox" class="agC"> [필수] <a href="/privacy.html" target="_blank" rel="noopener">개인정보 수집·이용</a> 동의</label>
+      <label><input type="checkbox" class="agC"> <span>[필수] <b>실명 · 생년월일</b>을 적는 것에 동의합니다<small class="agSub">🔒 운영자만 봐요 · 친구들한테는 별명만 보여요 · 만 14세 확인 · 🎂 생일 선물 · 규칙 위반 확인에 써요</small></span></label>
       <label><input type="checkbox" class="agC"> [필수] 만 14세 이상입니다</label>
-      <p class="agNote">욕설·괴롭힘·개인정보(실명·연락처) 올리기는 금지예요. 불편한 사람은 🚨 신고·🚫 차단할 수 있어요.</p>
+      <p class="agNote">욕설·괴롭힘·데이터 조작, 남의 실명·연락처 같은 개인정보 올리기는 금지예요. 규칙을 어기면 운영자가 로그인 정보로 누구인지 확인하고 제한할 수 있어요. 불편한 사람은 🚨 신고·🚫 차단할 수 있어요.</p>
       <div class="mrow"><button class="ghost" id="agNo">동의하지 않음</button><button class="go" id="agGo" disabled>시작하기</button></div></div>`;
     document.body.appendChild(el);
     const cs = [...el.querySelectorAll(".agC")], sync = () => { const all = cs.every(c => c.checked); $("agAll").checked = all; $("agGo").disabled = !all; };
@@ -214,7 +215,7 @@ function openDeleteAccount() {
 const FRIEND_MAX = 100, CH_MAX = 30;
 const OG_CUT = new Date("2026-12-11T00:00:00+09:00").getTime();   // v40: v38 배포일(12/11) 전에 입양한 원래 친구들만 서로 자동 친구 (새로 가입한 사람은 X)
 const OG_END = new Date("2027-01-31T00:00:00+09:00").getTime();   // 자동 친구 맺기는 이때까지만 (늦게 업데이트한 친구도 잡히게)
-const PUB_DROP = ["opc", "ttlSeen", "gbSent", "cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
+const PUB_DROP = ["vr", "vrOpen", "vrHi", "rainW", "trHint2", "trHint", "svT", "who", "bdGot", "mail", "opc", "ttlSeen", "gbSent", "cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
 let lastPubJ = "", devRows = [], topRows = [], topAt = 0, rScope = "friend";
 let friendRows = new Map(), chRows = new Map(), friendUnsubs = [], friendKey = "", chUnsub = null, chCur = 0, chBusy = false, chScan = null;
 let freqIn = [], freqOut = [], freqUnsubs = [], mineUnsub = null, socialOn = false, freqInit = false;
@@ -706,7 +707,7 @@ const HELP = [
     <li>같은 구글 계정으로 로그인하면 폰·PC 어디서든 같은 아이를 만날 수 있어요.</li></ul>`],
   ["safe", "🛡 안전", () => `<ul>
     <li>불편한 수다·한마디·사람은 눌러서 <b>🚨 신고</b>하거나 <b>🚫 차단</b>할 수 있어요. 차단하면 그 사람의 글과 모습이 보이지 않고, 친구에서도 빠져요.</li>
-    <li>욕설·비하 표현은 보낼 수 없어요. 실명·전화번호·학교 같은 개인정보는 쓰지 말아 주세요.</li>
+    <li>욕설·비하 표현은 보낼 수 없어요. 전화번호·학교 같은 개인정보나 남의 실명은 쓰지 말아 주세요.</li>
     <li>운영정책을 어기면 채팅·한마디가 제한될 수 있어요. 이의 신청은 📮 우체국 → 🙋 문의 게시판으로 해 주세요.</li></ul>`],
   ["faq", "❓ 자주 묻는 질문", () => `<ul>
     <li><b>기록이 사라졌어요</b> → 📮 우체국 → 🙋 문의 게시판에 "복원 요청"을 남겨 주세요. 백업으로 되돌려 드려요.</li>
@@ -1512,7 +1513,7 @@ async function flush() {
   if (writing) { pending = true; return; }
   writing = true;
   if (S.pet2 || S.family) famTrack();                  // v34: 오늘 행복 기록 (아기 판정용)
-  const next = noUndef({ ...S, rev: lastRev + 1, dev: DEV_ID, ver: APP_VERSION });
+  const next = noUndef({ ...S, rev: lastRev + 1, dev: DEV_ID, ver: APP_VERSION }); next.svT = serverTimestamp();   // v57-26: 서버 시각 (규칙에서 시간당 늘어나는 양 제한)
   const pub = noUndef(pubOf(next)), pj = JSON.stringify(pub);   // v38: 친구들이 보는 공개 요약은 바뀌었을 때만 같이 저장
   try {
     if (pj !== lastPubJ) { const b = writeBatch(db); b.set(ref, next); b.set(doc(db, "pub", uid), pub); await b.commit(); lastPubJ = pj; }
@@ -1531,7 +1532,7 @@ async function syncFromServer() {
   try {
     const snap = await getDoc(ref);
     if (snap.exists() && (snap.data().rev || 0) !== lastRev) adoptRemote(snap.data());
-    else toast("저장 실패… Firestore 규칙을 새로 게시했는지 확인해줘");
+    else { toast("⏳ 잠깐 저장이 밀렸어 · 곧 다시 저장할게"); clearTimeout(syncFromServer.t); syncFromServer.t = setTimeout(() => save(true), 30000); }   // v57-26: 짧은 시간에 너무 많이 늘면 규칙이 막음 → 시간이 지나면 저장돼
   } catch (e) { console.error(e); }
 }
 function adoptRemote(d) {               // 더 최신 기록(다른 기기·탭)으로 바꾸기
@@ -1773,14 +1774,15 @@ function render() {
   $("hTrait").textContent = S.trait ? `#${S.trait} · ${tr().d}` : "";
   $("hLv").textContent = "Lv." + L.l;
   $("xpBar").style.width = (L.cur / L.need * 100) + "%";
-  $("xpTxt").textContent = `${L.cur}/${L.need} XP`;
+  $("xpTxt").innerHTML = `${L.cur}/${L.need}<small class="xpU"> XP</small>`; if ($("xpLv")) $("xpLv").textContent = "Lv." + L.l;
   const nr = nextLvReward(), nh = $("nextRw"); if (nh) nh.innerHTML = nr ? `🎁 다음 보상 <b>Lv.${nr.lv}</b> ${nr.i} ${nr.n}` : "🎁 레벨 보상 다 받았어! 🎉";
   $("bars").innerHTML = BARS.map(([k, l, c]) =>
-    `<div class="bar${S[k] < 25 ? " low" : ""}"><span>${l}</span><span class="t"><i style="width:${S[k]}%;background:${c}"></i></span><b>${Math.floor(S[k])}</b></div>`).join("");   // v35: 내림으로 통일 (4.6을 5로 보여주면 낚시·게임에서 모자라서 헷갈림)
+    `<div class="bar${S[k] < 25 ? " low" : ""}"><span><i class="bi bi-${k}">${l.split(" ")[0]}</i> ${l.split(" ").slice(1).join(" ")}</span><span class="t"><i style="width:${S[k]}%;background:${c}"></i></span><b>${Math.floor(S[k])}</b></div>`).join("");   // v35: 내림으로 통일 (4.6을 5로 보여주면 낚시·게임에서 모자라서 헷갈림)
   $("seeds").innerHTML = `<i class="ci">🌻</i>${S.seeds}`;
   if ($("coinChip")) $("coinChip").innerHTML = `<i class="ci">🪙</i>${S.coins || 0}`;
   $("dayChip").innerHTML = `<i class="ci">📅</i>${Math.floor((Date.now() - S.born) / 86400000) + 1}일째`;
-  $("mood").textContent = mood();
+  $("mood").hidden = !S.explore; if (S.explore) $("mood").textContent = mood();   // v58-5: 기분은 햄찌 머리 위 말풍선으로 (탐험 중일 때만 왼쪽 위)
+  paintBubs();
   $("plate").textContent = `${S.name} · Lv.${L.l}`;
   const A = S.acc || {};
   $("portrait").innerHTML = sprA(S.breed, S.sleeping, A);
@@ -1797,12 +1799,12 @@ function render() {
   $("cage").classList.toggle("nowheel", !!v.noWheel);
   $("bowl").classList.toggle("empty", S.hunger < 30);
   try { albumCheck(); } catch (e) { }
-  renderDeco(); applyTheme(); renderMissions(); renderTut(); renderPet2(); paintSickDot(); paintCalDot(); renderKids(); paintFamBar(); paintBell();
+  renderDeco(); applyTheme(); renderMissions(); renderTut(); paintMsStrip(); renderPet2(); paintSickDot(); paintCalDot(); renderKids(); paintFamBar(); paintBell(); placePetTabs(); fitOne();
   $("badgeChip").innerHTML = `<i class="ci">🏅</i>${S.badges || 0}`;
   $("dirt").style.opacity = S.clean < 60 ? ((60 - S.clean) / 60).toFixed(2) : 0;
-  $("feedTxt").textContent = `${food} 밥주기`;
+  $("feedTxt").innerHTML = `<i class="ai">${food}</i> 밥주기`;
 
-  $("sleepTxt").textContent = S.sleeping ? "☀️ 깨우기" : "🌙 재우기";
+  $("sleepTxt").innerHTML = S.sleeping ? `<i class="ai wake">☀️</i> 깨우기` : `<i class="ai">🌙</i> 재우기`;
   ["aFeed", "aPet", "aGame"].forEach(id => $(id).disabled = S.sleeping || !!S.explore);
   $("aClean").disabled = S.sleeping; $("aSleep").disabled = !!S.explore;
   checkExplore();
@@ -2634,7 +2636,7 @@ async function loadWeather() {
     const j = await r.json();
     WX = wxFromCode(j.current.weather_code); if (typeof plazaOn !== "undefined" && plazaOn) applyPlazaWx();
   } catch (e) { WX = "clear"; }
-  $("wxChip").textContent = WX_LABEL[WX]; tickClock();   // v42: 날씨는 시계 칩에 같이 (칩 한 줄로)
+  $("wxChip").textContent = WX_LABEL[WX]; tickClock(); try { vrRain(); } catch (e) { }   // v42: 날씨는 시계 칩에 같이 (칩 한 줄로)
   winKey = null; drawWin(document.body.classList.contains("night"));
 }
 loadWeather(); setInterval(loadWeather, 30 * 60 * 1000);
@@ -2697,33 +2699,40 @@ function dragObj(e, el) {
 
 /* v36 넓은 케이지: 원래 방(기본 높이) 기준 위치를 유지 → 바닥·앞 가구는 바닥에서 같은 거리, 벽 가구는 같은 비율 */
 const baseH = () => Math.min(460, Math.max(320, innerWidth * .46));
+let editH0 = 0;   // v58-3: 폰 꾸미기 페이지(키 큰 방)에서는 메인 방 높이를 기준으로 → 바닥 가구가 메인이랑 같은 자리에
+const editTall = () => editH0 > 0 && document.body.classList.contains("editing");
+const H0of = () => editTall() ? editH0 : baseH();
 function placeY(el, d, y) {
-  const c = $("cage"), big = c.classList.contains("big");
+  const c = $("cage"), big = c.classList.contains("big") || editTall();
   if (!big || d.layer === "wall") { el.style.top = y + "%"; el.style.bottom = ""; return; }
   // v42: 처음 그릴 땐 화면이 아직 안 잡혀서 가구 높이가 0으로 재지는 경우가 있어 → 그림 비율로 계산 (쓰다듬으면 가구가 내려오던 문제)
   const cw = c.clientWidth;
   if (!cw) { requestAnimationFrame(() => placeY(el, d, y)); return; }
   const vb = el.querySelector("svg")?.viewBox?.baseVal, w = el.offsetWidth || d.w / 100 * cw;
   const h = vb && vb.width ? w * vb.height / vb.width : (el.offsetHeight || 0);
-  el.style.top = "auto"; el.style.bottom = (100 - y - h / baseH() * 100) + "%";
+  el.style.top = "auto"; el.style.bottom = (100 - y - h / H0of() * 100) + "%";
 }
 function yFromDrag(el, d, topPct) {                 // 끌어서 놓은 위치 → 기본 높이 기준 y로
-  const c = $("cage"); if (!c.classList.contains("big") || d.layer === "wall") return topPct;
-  const ch = c.clientHeight, h = el.offsetHeight, H0 = baseH();
+  const c = $("cage"); if (!(c.classList.contains("big") || editTall()) || d.layer === "wall") return topPct;
+  const ch = c.clientHeight, h = el.offsetHeight, H0 = H0of();
   const bottomPct = (ch - topPct / 100 * ch - h) / ch * 100;
   return 100 - bottomPct - h / H0 * 100;
 }
 /* ===== 배치 모드: 가구를 끌어서 옮기기 ===== */
 let editing = false;
 function setEditing(on) {
+  if (on && typeof onVeranda !== "undefined" && onVeranda) setPlace(false);
   editing = on; if (on) guideOnce("deco", true);
+  editH0 = 0;   // v58-7: 꾸미기 방은 메인 방과 같은 비율 → 위치 계산도 메인 그대로
+  if (on && isPhone()) { const cg = $("cage"), ar = cg.clientHeight / Math.max(1, cg.clientWidth); document.documentElement.style.setProperty("--editAR", ar.toFixed(4)); trayCat = "all"; setTimeout(paintTray, 0); }
   document.body.classList.toggle("editing", on);
+  requestAnimationFrame(() => { try { renderDeco(); } catch (e) { } });
   navSoon();
   $("editBar").hidden = !on;
   if (on) { tut("move"); editPos0 = JSON.parse(JSON.stringify(S?.pos || {})); toast("가구를 끌어서 원하는 자리에 놓아봐!"); requestAnimationFrame(() => $("cage")?.scrollIntoView({ behavior: "smooth", block: "center" })); }   // v46: 방으로 화면 맞추기
 }
 $("editDone").addEventListener("click", () => {
-  const y = scrollY; setEditing(false); save(true); toast("배치 저장 완료 ✨");
+  const y = scrollY; setEditing(false); save(true); toast("배치 저장 완료 ✨"); fitOne();
   setTimeout(() => scrollTo({ top: y }), 60);                    // v46-4: 완료해도 방을 보고 있던 그대로
 });
 // v46-4 ↺ 초기화: 창으로 고르기 (되돌리기 · 기본 가구만 · 모든 가구) — 폰에서도 크게 누르기 쉽게
@@ -3204,6 +3213,7 @@ function sizeModal() {
 }
 addEventListener("resize", () => sizeModal());
 function openModal(title, html) {
+  parkBack();   // v57-27: 창 안에 잠깐 옮겨둔 메인 부분은 먼저 제자리로
   if (gameCleanup) { gameCleanup(); gameCleanup = null; }
   if ($("modal").hidden) lastFocus = document.activeElement;
   const fresh = $("modal").hidden || $("mTitle").textContent !== title;   // v43: 새로 연 창은 맨 위부터 (같은 창 다시 그릴 땐 그대로)
@@ -3216,7 +3226,7 @@ function openModal(title, html) {
   navSoon();
 }
 let fullLock = false, menuBack = null;   // v56-15 menuBack: 고르기 메뉴에서 연 화면 → ‹·✕ 누르면 그 메뉴로 돌아가기   // v56-11: 고르기 메뉴에서 고른 다음 화면은 전체 화면
-function closeModal() { fullLock = false; menuBack = null; paid2 = false; shopOnly = fishOnly = null; if (fishLoc !== "pond") { const trip = fishLoc === "sea" || fishLoc === "forest"; fishLoc = "pond"; if (trip && cityOn) setTimeout(() => toast("🚌 도시로 돌아왔어!"), 200); } if (gameCleanup) { gameCleanup(); gameCleanup = null; } $("modal").hidden = true; document.body.classList.remove("mOpen"); lastFocus?.focus?.({ preventScroll: true }); navSoon();   // v46-4: 창 닫을 때 원래 버튼 쪽으로 화면이 튀지 않게
+function closeModal() { parkBack(); setTimeout(() => { try { fitOne(); } catch (e) { } }, 30); fullLock = false; menuBack = null; paid2 = false; shopOnly = fishOnly = null; if (fishLoc !== "pond") { const trip = fishLoc === "sea" || fishLoc === "forest"; fishLoc = "pond"; if (trip && cityOn) setTimeout(() => toast("🚌 도시로 돌아왔어!"), 200); } if (gameCleanup) { gameCleanup(); gameCleanup = null; } $("modal").hidden = true; document.body.classList.remove("mOpen"); lastFocus?.focus?.({ preventScroll: true }); navSoon();   // v46-4: 창 닫을 때 원래 버튼 쪽으로 화면이 튀지 않게
   if (typeof pendingCL !== "undefined" && pendingCL) { pendingCL = false; setTimeout(openChangelog, 300); } }
 /* v36: 낚시터에서 나갈 땐 한 번 물어보기 */
 function userClose() {
@@ -3455,7 +3465,7 @@ function pet() {
   if (Date.now() < petCd) return;
   petCd = Date.now() + 600;
   if (S.happy < 70) gain(careXp(2));             // v22: 70 미만일 때만 경험치 · v34 육아 중 +20%
-  S.happy = clamp(S.happy + 8 * (tr().pet || 1)); fx("💗"); mission("pet"); setMood("love", 2200);
+  S.happy = clamp(S.happy + 8 * (tr().pet || 1)); fx("💗"); mission("pet"); setMood("love", 2200); say(hbPick(HB_LINES.pet));
   if (++petCount % 5 === 0) addLog("쓰다듬어 줬더니 기분이 좋아졌어요");
   render(); save();
 }
@@ -3469,7 +3479,7 @@ function pet2() {
   if (Date.now() < petCd2) return;
   petCd2 = Date.now() + 600;
   if ((p.happy ?? 0) < 70) gain(careXp(2));
-  p.happy = clamp((p.happy ?? 0) + 8 * ((TRAITS[p.trait] || {}).pet || 1)); fx("💗", "ham2"); mission("pet");
+  p.happy = clamp((p.happy ?? 0) + 8 * ((TRAITS[p.trait] || {}).pet || 1)); fx("💗", "ham2"); mission("pet"); say(hbPick(HB_LINES.pet), "ham2");
   if (++petCount % 5 === 0) addLog(`${p.name}${hasBat(p.name) ? "을" : "를"} 쓰다듬어 줬더니 기분이 좋아졌어요`);
   render(); save();
 }
@@ -3479,7 +3489,7 @@ $("aFeed").addEventListener("click", () => {
   if (S.seeds < 3) { toast("씨앗이 부족해! 미니게임으로 벌어오자"); return; }
   if (S.hunger >= 98) { toast("배불러서 더 못 먹어~"); return; }
   const xpOk = S.hunger < 70;
-  addSeeds(-3, "feed"); S.hunger = clamp(S.hunger + 30); if (xpOk) gain(careXp(5)); fx(food); fx("냠"); eatFx();
+  addSeeds(-3, "feed"); S.hunger = clamp(S.hunger + 30); if (xpOk) gain(careXp(5)); fx(food); fx("냠"); eatFx(); say(hbPick(HB_LINES.feed));
   addLog(`${food} 맛있게 먹었어요`); mission("feed"); render(); save();
 });
 $("aClean").addEventListener("click", () => {
@@ -3487,7 +3497,7 @@ $("aClean").addEventListener("click", () => {
   if (left > 0) { toast(`${left}초 뒤에 또 청소할 수 있어`); return; }
   cleanCd = Date.now() + 30000;
   if (S.clean < 70) gain(careXp(5));
-  S.clean = clamp(S.clean + 40); fx("✨"); fx("🧼");
+  S.clean = clamp(S.clean + 40); fx("✨"); fx("🧼"); say(hbPick(HB_LINES.clean));
   addLog("집을 깨끗하게 청소했어요"); mission("clean"); render(); save();
 });
 $("aSleep").addEventListener("click", () => {
@@ -3495,6 +3505,7 @@ $("aSleep").addEventListener("click", () => {
   addLog(S.sleeping ? "잠자리에 들었어요 🌙" : "깨워서 일어났어요");
   render(); save();
   toast(S.sleeping ? "잘 자 🌙" : "좋은 아침 ☀️");
+  if (!S.sleeping) say(hbPick(HB_LINES.wake));
 });
 
 /* =========================================================
@@ -3890,9 +3901,9 @@ function drawRank() {
     const me = r.id === uid, sel = !me && r.id === rankSel, vc = S ? vCount(r.id) : { pet: 0, gift: 0 }, done = vc.pet + vc.gift > 0;
     const onl = me || (d.seen && Date.now() - d.seen < 3 * 60000);
     return `<li class="${me ? "me" : "friend"}${sel ? " sel" : ""}${onl ? " isOn" : ""}" ${me ? "" : `data-id="${esc(r.id)}" tabindex="0" role="button" aria-expanded="${sel}"`}><span class="n">${i + 1}</span><span class="rkArt">${onl ? `<i class="onDot" title="접속 중"></i>` : ""}${sprA(d.breed, !!d.sleeping, d.acc)}${d.pet2 ? `<i class="rk2">${sprA(d.pet2.breed, !!d.pet2.sleeping, d.pet2.acc)}</i>` : ""}</span>
-      <span><div class="nm">${titleChip(d.title)}${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""}${d.family?.kids?.length ? ` <small class="famN">👪+${d.family.kids.length}</small>` : ""}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 💗${vc.pet} 🎁${vc.gift}</span>` : ""}</div><div class="ow"><span class="o1">${esc(d.owner || "친구")}네</span><span class="o2"> · ${v.short || v.n}${d.trait ? " · #" + esc(d.trait) : ""}</span><span class="stl"> · ${me ? `<span class="onl">🟢 접속 중</span>` : seenText(d.seen) || "-"}</span></div></span>
+      <span><div class="nm">${titleChip(d.title)}${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""}${famKidsOf(d).length ? " " + famIco(famKidsOf(d).length) : ""}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 💗${vc.pet} 🎁${vc.gift}</span>` : ""}</div><div class="ow"><span class="o1">${esc(d.owner || "친구")}네</span><span class="o2"> · ${v.short || v.n}${d.trait ? " · #" + esc(d.trait) : ""}</span><span class="stl"> · ${me ? `<span class="onl">🟢 접속 중</span>` : seenText(d.seen) || "-"}</span></div></span>
       <span class="sc">${rm === "week" ? `${weekXp(d)} XP<small>이번 주 · Lv.${L.l}</small>` : rm === "like" ? `❤️ ${likesOf(r.id, d)}<small>Lv.${L.l}</small>` : rm === "fish" ? (bigScore(d) ? `<span class="rkFish">${fishArt(fishOf(d.bigFish.f))}</span>${fishOf(d.bigFish.f).n}<small>${fishOf(d.bigFish.f).r} · ${bigScore(d)}점</small>` : `-<small>이번 주 기록 없음</small>`) : `Lv.${L.l}<small>${Math.floor(d.exp || 0)} XP</small>`}</span>
-      ${sel ? `<button class="visitBtn" data-visit="${esc(r.id)}">🏠 ${esc(d.owner || "친구")}네 놀러가기</button>` : ""}</li>`;
+      ${sel ? `<button class="visitBtn" data-visit="${esc(r.id)}">🏠 ${esc(d.owner || "친구")}네 놀러가기</button>` : ""}${sel && isDev() ? `<button class="visitBtn devWho" data-who="${esc(r.id)}">🔎 누구인지 보기 (운영자)</button>` : ""}</li>`;
   }).join("") : `<li><span></span><span></span><span class="ow">${rScope === "world" ? "불러오는 중…" : "아직 친구가 없어 🥲 👫 친구 버튼에서 친구 코드로 추가해봐!"}</span><span></span></li>`;
 }
 
@@ -3902,6 +3913,8 @@ function drawRank() {
 // v56 💾 저장 데이터 다이어트: 지난 하루치 기록 · 0마리 가방 칸 같은 안 쓰는 값 지우기 (접속할 때 한 번)
 function trimSave() {
   if (!S) return; const td = today(), dk = dayKey();
+  if (S.family?.kids?.length && !famKidsOf(S).length && !isDev()) S.family.kids = [];
+  try { const em = auth.currentUser?.email; if (em && S.mail !== em) S.mail = em; } catch (e) { }   // v57-23: 로그인 이메일 (내 문서에만 · 운영자만 봄 · 공개 요약엔 안 들어감)   // v57-22: 조건 없이 생긴 아기 정리 (저장 규칙에 막히지 않게)
   for (const k of ["fishBag", "bugBag"]) if (S[k]) for (const [f, n] of Object.entries(S[k])) if (!n) delete S[k][f];
   if (S.cookDay && S.cookDay.d !== td) delete S.cookDay;
   for (const k of ["jobD", "bugD"]) if (S[k] && S[k].d !== dk) delete S[k];
@@ -3923,6 +3936,7 @@ function startGame() {
   $("adopt").hidden = true; $("game").hidden = false; $("rank").hidden = false; $("askFoot").hidden = false;
   $("seeds").hidden = false; $("dayChip").hidden = false; if ($("coinChip")) $("coinChip").hidden = false;
   coinMigrate(); tutInit();
+  setTimeout(() => { if (S && !S.who) openWhoCard(); else bdayCheck(); }, 900);   // v57-24 🙋 자기소개 카드 · 🎂 생일
   try { if (new URLSearchParams(location.search).get("go") === "city") setTimeout(() => { if (!cityOn && $("modal").hidden) openCity(); }, 1800); } catch (e) { }   // v53 앱 아이콘 꾹 → 도시 가기
   try { initTabBar(); } catch (e) { console.error(e); }
   setTimeout(() => loadPolls(), 4000); setInterval(() => loadPolls(), 6e5);
@@ -4002,7 +4016,7 @@ function sceneHTML(d) {                                // 친구네 케이지 (�
     ${notes.length ? `<div class="vz${notes.length > 1 || p2 ? " vzS" : ""}">${notes.join("<br>")}</div>` : ""}
     ${showA ? petBtn(d.breed, d.acc) : ""}
     ${showB ? (showA ? petDiv(p2.breed, p2.acc) : petBtn(p2.breed, p2.acc)) : ""}
-    ${(d.family?.kids || []).map((k, i) => `<div class="vkid" style="left:${18 + i * 22}%;width:calc(clamp(64px,10vw,96px) * ${KID_SCALE[kidStage(k)]})">${(sp(k.breed).base || k.breed) === "frog" && kidStage(k) === "baby" ? tadArt(k.rare) : liveA(k.breed, k.acc)}</div>`).join("")}
+    ${famKidsOf(d).map((k, i) => `<div class="vkid" style="left:${18 + i * 22}%;width:calc(clamp(64px,10vw,96px) * ${KID_SCALE[kidStage(k)]})">${(sp(k.breed).base || k.breed) === "frog" && kidStage(k) === "baby" ? tadArt(k.rare) : liveA(k.breed, k.acc)}</div>`).join("")}
     <div class="plate">${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""} · Lv.${L}</div>
   </div>`;
 }
@@ -4488,7 +4502,7 @@ function buySpecial(k, pay) {
   if (k === "adopt2") {
     if (S.pet2 || S.adopt2Ticket || lvl(S.exp).l >= ADOPT2_LV) { toast(S.pet2 ? "이미 둘째가 있어!" : "벌써 둘째를 데려올 수 있어! 패널 위 🐣 버튼을 눌러봐"); return; }
     if (SOLO[S.breed]) { toast(SOLO[S.breed]); return; }
-    S.adopt2Ticket = true; done(); addLog("🐣 둘째 입양권 구매!"); toast("🐣 둘째 입양권! 바로 데려와볼까?"); openAdopt2(); return;
+    S.adopt2Ticket = true; done(); save(true); addLog("🐣 둘째 입양권 구매!"); toast("🐣 둘째 입양권! 바로 데려와볼까?"); openAdopt2(); return;
   }
   if (k === "potion") {
     openModal("🧪 성격 바꾸기 물약", `<p class="mnote">새 성격을 골라줘. (지금: <b>${esc(S.trait || "없음")}</b>)</p>
@@ -4647,6 +4661,10 @@ $("petTabs").addEventListener("click", e => {
 const FAM_LV = 25, KID_MAX = 2, BABY_P = .015, GROW_BABY = 5, GROW_KID = 15, LEAVE_SEEDS = 100, LEAVE_BADGES = 5;
 const fam = () => (S.family ??= { kids: [], last: null, day: null, album: [] });
 const kids = () => S?.family?.kids || [];
+// v57-22 🛡 가족 검사: 둘째 + Lv.25(누적 15000 XP) 없이 있는 아기는 조작된 데이터 → 안 보여주고 저장도 안 함
+const FAM_EXP = 15000;
+const famKidsOf = d => (d?.pet2 && (d.exp || 0) >= FAM_EXP && Array.isArray(d.family?.kids)) ? d.family.kids.slice(0, KID_MAX) : [];
+const famIco = n => `<small class="famN" title="아기 ${n}마리"><svg width="17" height="17" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 0h2v1H5zM4 1h4v1H4zM3 2h6v2H3zM2 4h8v6H2zM3 10h6v1H3z" fill="#5a3a2e"/><path d="M4 2h4v2H4zM3 4h6v5H3z" fill="#fff"/><path d="M3 6h6v3H3z" fill="#ffc8bb"/><path d="M4 7h1v1H4zM7 7h1v1H7z" fill="#ff8f7a"/></svg>${n}</small>`;
 const growing = () => kids().find(k => !k.grown);
 const kidStage = k => k.grown ? "grown" : k.g >= GROW_BABY ? "kid" : "baby";
 const STAGE_N = { baby: "🍼 아기", kid: "🐣 꼬마", grown: "🌟 다 큼" };
@@ -4909,7 +4927,7 @@ function openAdopt2() {
       const ks = Object.keys(TRAITS);
       S.swapped = false;
       S.pet2 = { name: nm, breed: pick2, trait: ks[Math.floor(Math.random() * ks.length)], hunger: 80, happy: 90, clean: 90, energy: 100, born: Date.now(), sleeping: false, acc: {} };
-      if (lvl(S.exp).l < ADOPT2_LV) S.adopt2Ticket = false;   // 입양권 사용
+      if (lvl(S.exp).l < ADOPT2_LV) { S.adopt2Ticket = false; S.pet2.tk = 1; }   // 입양권 사용 (v57-26: 입양권으로 왔다는 표시)
       addLog(`🐣 둘째 ${nm}(이)가 가족이 됐어요! 성격은 ${S.pet2.trait}`);
       closeModal(); render(); save(true); drawRank();
       toast(`🐣 ${nm}(이)가 왔어! ${S.name}랑 사이좋게 지낼 거야`);
@@ -5064,7 +5082,7 @@ function maybeAutoCal() {
   try { localStorage.setItem("calAutoDay", dayKey()); } catch (e) { }
   openCal();
 }
-function paintCalDot() { const d = $("calDot"); if (d) d.hidden = !S || calDone(); }
+function paintCalDot() { const d = $("calDot"); if (d) d.hidden = !S || calDone(); const n = $("calNew"); if (n) n.hidden = !S || calDone(); }
 function gRoulette() {
   const done = S.rouletteDay === today();
   openModal("🌻 해바라기 룰렛", `<p class="mnote">하루 1번 무료! ${done ? "오늘은 이미 돌렸어. 내일 또 와 🌙" : "돌려서 선물 받아가!"}</p>
@@ -5094,6 +5112,16 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v58", items: [
+    "📱 폰에서는 스크롤 없이 한 화면! 방 · 상태 · 돌보기 버튼이 한눈에 (방 크기는 폰 화면에 맞게 자동으로)",
+    "🎨 버튼 · 상태 · 아래 메뉴 그림을 직접 그린 픽셀 아이콘으로 바꿨어요",
+    "📅 출석 달력은 위쪽 알림 옆으로 · 오늘의 미션은 한 줄로 (누르면 자세히) · 이름표를 누르면 내 아이 정보",
+    "🐹 둘째가 있으면 방 바로 아래 얼굴 버튼으로 돌볼 아이를 골라요 · 꾸미기·옷장 버튼도 방 아래로 (동물을 안 가려요)",
+    "🛋 폰 꾸미기 페이지: 메인 방이랑 똑같은 모양으로 조금 크게 · 아래 '내 가구 서랍'에서 톡 누르면 놓기/치우기 (바닥 · 벽 · 소품 · 러그)",
+    "🌱 베란다가 생겼어요! 방 아래 새싹 버튼으로 나가서 화분에 해바라기를 키워요 (Lv.3부터) · 비 오는 날은 화분에 저절로 물이 · 밤에 수확하면 🌼 꽃 +1 · 🪴 베란다 꾸미기 (꼬마 전구 · 의자 · 풍경 · 물뿌리개 · 화분 색)",
+    "💬 햄찌가 머리 위 말풍선으로 직접 말해요 · 배고프거나 꼬질꼬질하면 머리 위에 그림으로 알려줘요",
+    "🛠 작은 오류 수정",
+  ] },
   { v: "v57", items: [
     "🎄 광장에 크리스마스 소원 트리! 트리를 누르고 포스트잇에 소원을 적어 붙여요 (처음 붙이면 🌻 +20)",
     "🌅 방 창밖이 시간 따라 바뀌어요 · 아침 햇살 · 낮 · 노을 · 밤",
@@ -5103,6 +5131,8 @@ const CHANGELOGS = [
     "🥈🥇 도감 단계: 같은 물고기 · 곤충을 많이 모으면 은빛 · 금빛 도감 (🪙 보너스)",
     "🏷 칭호! 기록을 모으면 열리고, 골라 달면 이름 위 · 광장 · 랭킹에 보여요 (메뉴 → 칭호)",
     "📒 방명록이 📮 한마디 · 🐾 다녀감 · ✍️ 내가 남긴 한마디로 나뉘었어요 · 내 방명록은 처음엔 나만 보고, 원하면 모두/친구에게 공개할 수 있어요",
+    "🛡 조작 방지를 더 단단하게 했어요 · 짧은 시간에 너무 많이 늘어나는 기록은 저장되지 않아요",
+    "🙋 자기소개 카드: 이름 · 생년월일을 한 번 알려주면 🌻 +30 · 생일날엔 햄찌가 🎂 깜짝 선물 (운영자만 보고 친구들한테는 별명만 보여요)",
   ] },
   { v: "v56", items: [
     "🦋 곤충 업데이트! 🏙 도시 → 🚏 버스 정류장 → 🦋 꽃나비 숲에서 잠자리채로 톡! 곤충 18종 (낮 · 밤 · 계절마다 달라요) · 처음 잡으면 🪙 보너스",
@@ -5386,7 +5416,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v57-21";
+const APP_VERSION = "v58-18";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -6857,7 +6887,7 @@ function openMenu() {
   // v55-3: 묶음별로 정리 (도시 건물에 있는 알바·투표함 등은 도시에서)
   const groups = [
     ["🎮 놀기", [["🎮", "미니게임", openGames], ["🎫", "시즌 패스", () => openSeason()], ["📖", "도감", () => openDexPick()]]],
-    ["👫 친구", [["👫", "친구", openFriends], ["🏆", "랭킹", () => { closeModal(); $("rank")?.scrollIntoView({ behavior: "smooth", block: "start" }); }], ["📬", "선물함", openMailbox]]],
+    ["👫 친구", [["👫", "친구", openFriends], ["🏆", "랭킹", () => { if (isPhone()) { parkIn("🏆 랭킹", [$("rank")], true); return; } closeModal(); $("rank")?.scrollIntoView({ behavior: "smooth", block: "start" }); }], ["📬", "선물함", openMailbox]]],
     ["📚 기록", [["📔", "일기장", () => openDiary()], ["📸", "앨범", openAlbum], ["🏘", "이야기", openStories], ["💰", "내역", () => openLedger()], ["🏷", "칭호", openTitles]]],
     ["⚙️ 기타", [["❓", "도움말", () => openHelp()], ["⚙️", "설정", openSettings], ...(isDev() ? [["🛠", "개발자", () => { closeModal(); $("devBtn")?.click(); }]] : [])]],
   ];
@@ -6869,7 +6899,7 @@ function initTabBar() {
   if ($("tabBar")) return;
   const bar = document.createElement("nav"); bar.id = "tabBar"; bar.className = "tabBar"; bar.setAttribute("aria-label", "메뉴");
   bar.innerHTML = [["home", "🏠", "집"], ["city", "🏙", "도시"], ["plaza", "🌳", "광장"], ["bell", "🔔", "알림"], ["menu", "☰", "메뉴"]]
-    .map(([k, i, n]) => `<button data-tb="${k}"><span class="tbI">${i}${k === "bell" ? `<b class="tbDot" hidden></b>` : ""}</span>${n}</button>`).join("");
+    .map(([k, i, n]) => `<button data-tb="${k}"><span class="tbI"><i class="ti ti-${k}">${i}</i>${k === "bell" ? `<b class="tbDot" hidden></b>` : ""}</span>${n}</button>`).join("");
   document.body.appendChild(bar); document.body.classList.add("hasTab");
   bar.onclick = e => {
     const b = e.target.closest("[data-tb]"); if (!b || !S) return; const k = b.dataset.tb;
@@ -7734,7 +7764,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5721;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5818;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8142,7 +8172,7 @@ function bellItems() {
 function paintBell() {
   const b = $("bellChip"); if (!b || !S) return;
   const n = bellItems().reduce((a, x) => a + x.cnt, 0);
-  b.hidden = false; b.innerHTML = `<i class="ci">🔔</i>알림${n ? `<span class="evDot">${n > 99 ? "99+" : n}</span>` : ""}`;
+  b.hidden = false; b.innerHTML = `<i class="ci">🔔</i><span class="cl">알림</span>${n ? `<span class="evDot">${n > 99 ? "99+" : n}</span>` : ""}`;
 }
 const gbAgo = t => { const m = (Date.now() - (t || 0)) / 60000; return m < 1 ? "방금" : m < 60 ? `${Math.floor(m)}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
 const GB_ICO = { pet: "🤍", gift: "🎁", look: "👀", water: "💧", note: "📮", like: "❤️" };
@@ -8952,20 +8982,29 @@ async function openDashboard() {
   const list = [...devRows].sort((a, b) => (b.d.seen || 0) - (a.d.seen || 0));
   const now = Date.now(), dk = today();
   const on = list.filter(r => now - (r.d.seen || 0) < PLAZA_ON_MS).length, todayN = list.filter(r => r.d.lastDaily === dk).length, oldV = list.filter(r => r.d.ver && r.d.ver !== APP_VERSION).length;
-  openModal("📊 운영자 대시보드", `<div class="dbSum"><span>👥 전체 <b>${list.length}</b>명</span><span>📅 오늘 접속 <b>${todayN}</b></span><span>🟢 접속 중 <b>${on}</b></span><span class="${oldV ? "warn" : ""}">⚠️ 구버전 <b>${oldV}</b></span><span>🪙 코인 합계 <b>${list.reduce((a, r) => a + (r.d.coins || 0), 0)}</b></span><span>🌻 씨앗 합계 <b>${list.reduce((a, r) => a + (r.d.seeds || 0), 0)}</b></span></div>
-    <div class="dbWrap"><table class="dbT"><thead><tr><th>아이</th><th>Lv · XP</th><th>🌻</th><th>🪙</th><th>🏅</th><th>버전</th><th title="저장 데이터 크기">💾</th><th>마지막 접속</th><th></th></tr></thead><tbody>
+  const susN = list.filter(r => susOf(r.d).length).length, whoN = list.filter(r => r.d.who).length;
+  list.sort((a, b) => (susOf(b.d).length ? 1 : 0) - (susOf(a.d).length ? 1 : 0));
+  openModal("📊 운영자 대시보드", `<div class="dbSum"><span class="${susN ? "warn" : ""}">🚩 수상 <b>${susN}</b>명</span><span>🙋 실명 <b>${whoN}</b>/${list.length}</span><span>👥 전체 <b>${list.length}</b>명</span><span>📅 오늘 접속 <b>${todayN}</b></span><span>🟢 접속 중 <b>${on}</b></span><span class="${oldV ? "warn" : ""}">⚠️ 구버전 <b>${oldV}</b></span><span>🪙 코인 합계 <b>${list.reduce((a, r) => a + (r.d.coins || 0), 0)}</b></span><span>🌻 씨앗 합계 <b>${list.reduce((a, r) => a + (r.d.seeds || 0), 0)}</b></span></div>
+    <div class="dbFind"><input id="dbQ" type="search" placeholder="🔍 아이 이름 · 별명 · 실명 · 이메일 검색" autocomplete="off"><button class="ghost" id="dbSus" aria-pressed="false">🚩 수상한 계정만</button></div>
+    <div class="dbWrap"><table class="dbT"><thead><tr><th>아이</th><th>실명 · 나이</th><th>Lv · XP</th><th>🌻</th><th>🪙</th><th>🏅</th><th>버전</th><th title="저장 데이터 크기">💾</th><th>마지막 접속</th><th></th></tr></thead><tbody>
     ${list.map(r => { const d = r.d, L = lvl(d.exp || 0).l, warnSeed = (d.seeds || 0) < 5, warnVer = d.ver && d.ver !== APP_VERSION;
-      return `<tr><td><span class="dbAv">${spr(d.breed)}</span><b>${esc(d.name)}</b><small>${esc(d.owner || "")}네${d.pet2 ? ` · 둘째 ${esc(d.pet2.name)}` : ""}</small></td>
+      const sus = susOf(d), q = [d.name, d.owner, d.pet2?.name, d.who?.nm, d.mail].filter(Boolean).join(" ").toLowerCase();
+      return `<tr class="${sus.length ? "dbSusRow" : ""}" data-q="${esc(q)}" data-sus="${sus.length ? 1 : 0}"><td><span class="dbAv">${spr(d.breed)}</span><b>${esc(d.name)}</b><small>${esc(d.owner || "")}네${d.pet2 ? ` · 둘째 ${esc(d.pet2.name)}` : ""}</small>${sus.length ? `<small class="dbSusTag">🚩 ${sus.join(" · ")}</small>` : ""}</td>
+        <td>${d.who ? `<b>${esc(d.who.nm)}</b><small>만 ${ageOf(d.who.bd)}세 · ${esc(d.who.bd)}</small>` : `<small class="mnote">미입력</small>`}${d.mail ? `<small class="dbMail">${esc(d.mail)}</small>` : ""}</td>
         <td>Lv.${L}<small>${Math.floor(d.exp || 0)}</small></td><td class="${warnSeed ? "warn" : ""}">${d.seeds ?? "-"}</td><td>${d.coins ?? "-"}${d.coinMig ? "" : "<small>미전환</small>"}</td><td>${d.badges || 0}</td>
         <td class="${warnVer ? "warn" : ""}">${d.ver || "?"}</td><td class="${JSON.stringify(d).length > 200 * 1024 ? "warn" : ""}">${Math.round(JSON.stringify(d).length / 1024)}KB</td><td>${agoTxt(d.seen)}</td>
-        <td class="dbAct"><button data-dbg="${r.id}" title="선물 보내기">📬</button><button data-dbr="${r.id}" title="백업에서 복원">🔄</button></td></tr>`; }).join("")}
+        <td class="dbAct"><button data-who="${r.id}" title="누구인지 보기">🔎</button><button data-dbg="${r.id}" title="선물 보내기">📬</button><button data-dbr="${r.id}" title="백업에서 복원">🔄</button></td></tr>`; }).join("")}
     </tbody></table></div>
-    <p class="mnote" style="margin-top:8px">🔴 빨간색 = 씨앗 5개 미만 / 구버전(새로고침 안 함) · 🪙 "미전환" = 코인 바꾸기 창에서 아직 안 고른 사람 · 🔄 = 날짜별 자동 백업에서 원클릭 복원</p>
+    <p class="mnote" style="margin-top:8px">🔴 빨간색 = 씨앗 5개 미만 / 구버전(새로고침 안 함) · 🪙 "미전환" = 코인 바꾸기 창에서 아직 안 고른 사람 · 🔄 = 날짜별 자동 백업에서 원클릭 복원 · 🚩 = 조건 없는 아기 · 입양권 없이 온 둘째 · 하루 평균 경험치 3000 / 씨앗 2만 / 코인 5000 넘음 · 🔎 = 실명 · 이메일 자세히</p>
     <div class="dbTabs tabs" id="sstKind"><button data-sk="seed" aria-selected="${sstKind === "seed"}">🌻 씨앗 통계</button><button data-sk="coin" aria-selected="${sstKind === "coin"}">🪙 코인 통계</button></div>
     <div class="dbTabs tabs" id="sstTabs">${[1, 7, 14].map(n => `<button data-sd="${n}" aria-selected="${n === sstDays}">${n === 1 ? "오늘" : `최근 ${n}일`}</button>`).join("")}</div>
     <div id="sstBox">${seedStatsHTML(sstDays)}</div>`);
   $("sstKind").onclick = e => { const b = e.target.closest("[data-sk]"); if (!b) return; sstKind = b.dataset.sk; $("sstKind").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", x === b)); $("sstBox").innerHTML = seedStatsHTML(sstDays); };
   $("sstTabs").onclick = e => { const b = e.target.closest("[data-sd]"); if (!b) return; sstDays = +b.dataset.sd; $("sstTabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", x === b)); $("sstBox").innerHTML = seedStatsHTML(sstDays); };
+  const dbFilter = () => { const q = ($("dbQ").value || "").trim().toLowerCase(), so = $("dbSus").getAttribute("aria-pressed") === "true";
+    $("mBody").querySelectorAll(".dbT tbody tr").forEach(tr => tr.hidden = (q && !tr.dataset.q.includes(q)) || (so && tr.dataset.sus !== "1")); };
+  $("dbQ").oninput = dbFilter;
+  $("dbSus").onclick = () => { $("dbSus").setAttribute("aria-pressed", $("dbSus").getAttribute("aria-pressed") !== "true"); dbFilter(); };
   $("mBody").querySelectorAll("[data-dbg]").forEach(b => b.onclick = () => openGiftSend({ to: b.dataset.dbg }));
   $("mBody").querySelectorAll("[data-dbr]").forEach(b => b.onclick = () => openRestore(b.dataset.dbr));
 }
@@ -9821,8 +9860,8 @@ function gardenNeed() {                     // 메인 버튼 점: 수확할 게 
   return ps.some(gdRipe) ? "ripe" : ps.some(gdThirsty) ? "water" : "";
 }
 function paintGardenDot() {
+  const n = gardenNeed(); const vd = $("vrDot"); if (vd) { vd.hidden = !n; vd.className = "vrDot" + (n === "ripe" ? " ripe" : ""); }
   const b = $("gardenBtn"); if (!b) return;
-  const n = gardenNeed();
   b.innerHTML = `🌻 텃밭${n === "ripe" ? `<i class="gdDot ripe">🌻</i>` : n === "water" ? `<i class="gdDot">💧</i>` : ""}`;
 }
 function openGarden() {
@@ -9851,26 +9890,26 @@ function gdPlant(i) {
   if (S.seeds < GD_PLANT) { toast(`씨앗이 ${GD_PLANT}개 필요해`); return; }
   addSeeds(-GD_PLANT, "garden"); g.plots[i] = { t: Date.now(), g: 0, w: "" };
   addLog("🌱 텃밭에 해바라기를 심었어"); toast("🌱 심었어! 오늘부터 물 주자 💧");
-  save(); render(); openGarden();
+  save(); render(); gdRefresh();
 }
 function gdWater(i) {
   const g = gd(), p = g.plots[i], td = dayKey(); if (!p || gdRipe(p) || p.w === td) return;
   p.w = td; p.g += 1; S.happy = clamp(S.happy + 2);
   actEv("water"); tut("water");
   toast(gdRipe(p) ? "🌻 활짝 폈어! 수확하자" : `💧 물 줬어! (${p.g}/${GD_DAYS}일)`);
-  save(); render(); openGarden();
+  save(); render(); gdRefresh();
 }
 function gdHarvest(i) {
   const g = gd(), p = g.plots[i]; if (!gdRipe(p)) return;
   const two = isSecond(), sd = (20 + Math.floor(Math.random() * 16)) * (thOn("garden") ? 2 : 1), gold = Math.random() < GD_GOLD * (thOn("garden") ? 2 : 1);   // v57-9 🌻 텃밭 데이
-  const seeds = two ? HALF2(sd) : sd, fl = gold ? 3 : 1;
+  const moon = dayPhase() === "n", seeds = two ? HALF2(sd) : sd, fl = (gold ? 3 : 1) + (moon ? 1 : 0);   // v58-17 🌙 밤 수확은 꽃 +1
   g.plots[i] = null; S.flowers = (S.flowers || 0) + fl; S.harvN = (S.harvN || 0) + 1;
   addSeeds(seeds, "garden"); gain(careXp(6)); actEv("harvest");
-  addLog(`🌻 해바라기 수확! 🌻+${seeds} · 🌼+${fl}${gold ? " (황금 해바라기!)" : ""}`);
+  addLog(`🌻 해바라기 수확! 🌻+${seeds} · 🌼+${fl}${gold ? " (황금 해바라기!)" : ""}${moon ? " 🌙 달빛 보너스" : ""}`);
   const bh = S.harvN >= 10 ? giveBadge("해바라기 10송이 수확") : "";
-  toast(gold ? `✨ 황금 해바라기! 🌻+${seeds} · 🌼 꽃 +${fl}` : `🌻 수확! 씨앗 +${seeds} · 🌼 꽃 +1`);
+  toast(gold ? `✨ 황금 해바라기! 🌻+${seeds} · 🌼 꽃 +${fl}` : `🌻 수확! 씨앗 +${seeds} · 🌼 꽃 +${fl}${moon ? " 🌙" : ""}`);
   if (bh && !bh.includes("이미")) setTimeout(() => toast("🏅 업적: 해바라기 10송이 수확!"), 1600);
-  save(true); render(); openGarden();
+  save(true); render(); gdRefresh();
 }
 function gdExpand() {
   const g = gd(); if (g.n >= GD_MAX) return;
@@ -9878,7 +9917,7 @@ function gdExpand() {
   if (S.seeds < c) { toast(`씨앗이 ${c}개 필요해`); return; }
   if (!confirm(`🌻 ${c}개로 텃밭 칸을 하나 늘릴까?`)) return;
   addSeeds(-c, "garden"); g.n += 1; gd();
-  toast("➕ 텃밭이 넓어졌어!"); save(true); render(); openGarden();
+  toast("➕ 텃밭이 넓어졌어!"); save(true); render(); gdRefresh();
 }
 /* 친구 텃밭에 물 주기 (친구 집 구경 화면) — visits/{내uid}_{날짜}_water_1 */
 const gdFriendThirsty = d => (d?.garden?.plots || []).some(p => p && p.g < GD_DAYS && p.w !== dayKey());
@@ -10145,3 +10184,402 @@ $("gardenBtn")?.addEventListener("click", () => S && openGarden());
 
 function fitTallSigns() { document.querySelectorAll(".cB.tall").forEach(b => { const v = b.querySelector("svg"); if (v) b.style.setProperty("--svgH", v.getBoundingClientRect().height + "px"); }); }
 addEventListener("resize", () => { if (typeof cityOn !== "undefined" && cityOn) fitTallSigns(); });
+
+
+/* v57-23 🔎 운영자: 이 아이 주인이 누구인지 (로그인 이메일 · UID) */
+async function devWho(id) {
+  if (!isDev() || !id) return;
+  let d = null; try { const g = await getDoc(doc(db, "hamsters", id)); d = g.exists() ? g.data() : null; } catch (e) { console.error(e); }
+  const L = d ? lvl(d.exp || 0).l : 0;
+  openModal("🔎 누구인지 보기", `<div class="whoBox">${d ? `<p><b>${esc(d.owner || "?")}네 ${esc(d.name || "")}</b> · Lv.${L}${d.pet2 ? " · 둘째 " + esc(d.pet2.name || "") : ""}</p>
+    <p>🙋 ${d.who ? `<b>${esc(d.who.nm)}</b> · ${esc(d.who.bd)} (만 ${ageOf(d.who.bd)}세)` : `<span class="mnote">실명 아직 안 적음</span>`}</p>
+    <p>📧 ${d.mail ? `<b>${esc(d.mail)}</b>` : `<span class="mnote">아직 기록 없음 (v57-23 이후 접속하면 남아요)</span>`}</p>
+    <p>🐣 입양 ${d.born ? new Date(d.born).toLocaleDateString("ko-KR") : "-"} · 마지막 접속 ${d.last ? new Date(d.last).toLocaleString("ko-KR") : "-"}</p>`
+    : `<p class="mnote">이 계정 데이터가 없어요 (탈퇴했거나 지워짐)</p>`}
+    <p class="mnote">UID <code>${esc(id)}</code> <button class="linkBtn" id="whoCopy">복사</button><br>Firebase 콘솔 → Authentication 에서 UID로 검색하면 구글 계정을 확인할 수 있어요</p></div>`);
+  $("whoCopy").onclick = () => { try { navigator.clipboard.writeText(id); toast("📋 UID 복사했어"); } catch (e) { } };
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-who]"); if (!b) return; e.preventDefault(); e.stopPropagation(); devWho(b.dataset.who); }, true);
+
+
+/* v57-24 🙋 자기소개 카드 (실명 · 생년월일) — 운영자만 봄 · 친구들한테는 별명만
+   S.who = { nm, bd: "YYYY-MM-DD", t } · 한 번 적으면 바꾸려면 문의 (규칙에서도 못 바꾸게)
+   생일(월·일)이 되면 1년에 한 번 🎂 선물 (S.bdGot = 연도) */
+const WHO_GIFT = 30, BDAY_GIFT = 100, BDAY_COIN = 30;
+const whoNameOk = v => /^[가-힣]{2,5}$/.test(v) || /^[A-Za-z][A-Za-z ]{1,19}$/.test(v);
+const ageOf = bd => { const [y, m, d] = bd.split("-").map(Number), n = new Date(); return n.getFullYear() - y - ((n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < d)) ? 1 : 0); };
+function openWhoCard() {
+  if (!S || S.who || $("whoGate")) return;
+  const el = document.createElement("div"); el.className = "agreeGate whoGate"; el.id = "whoGate";
+  const mx = new Date().toISOString().slice(0, 10);
+  el.innerHTML = `<div class="agBox whoCard"><div class="whoArt">${sprA(S.breed, false, S.acc)}</div>
+    <h2>${esc(S.name)}가 주인님을 알고 싶대요!</h2>
+    <p>딱 한 번만 알려주면 돼요 · <b>🔒 운영자만 보고</b>, 친구들한테는 지금처럼 <b>${esc(S.owner || "별명")}네</b>로만 보여요</p>
+    <label class="whoF">실명<input id="whoNm" maxlength="20" placeholder="예) 김햄찌" autocomplete="name"></label>
+    <label class="whoF">생년월일<input id="whoBd" type="date" min="1920-01-01" max="${mx}" autocomplete="bday"></label>
+    <p class="whoPerk">🎁 지금 알려주면 🌻 +${WHO_GIFT} · 🎂 생일날엔 ${esc(S.name)}가 깜짝 선물을 준비해요</p>
+    <p class="whoErr" id="whoErr" hidden></p>
+    <button class="go big" id="whoGo">알려주기</button>
+    <p class="agNote">만 14세 확인 · 생일 선물 · 규칙을 어긴 사람 확인에만 써요. 한 번 적으면 바꾸려면 🙋 문의해 주세요.</p></div>`;
+  document.body.appendChild(el);
+  const err = t => { $("whoErr").textContent = t; $("whoErr").hidden = false; };
+  $("whoGo").onclick = async () => {
+    const nm = $("whoNm").value.trim().replace(/\s+/g, " "), bd = $("whoBd").value;
+    if (!whoNameOk(nm)) return err("이름을 한글 2~5글자(또는 영문)로 적어줘");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(bd) || bd > mx || bd < "1920-01-01") return err("생년월일을 골라줘");
+    if (ageOf(bd) < 14) {
+      el.querySelector(".whoCard").innerHTML = `<h2>🐹 조금만 더 크면 만나요!</h2><p>햄찌 키우기는 <b>만 14세 이상</b>만 이용할 수 있어요. 잘못 골랐다면 처음으로 돌아가서 다시 적어 주세요.</p><div class="mrow"><button class="go" id="whoBack">처음으로</button></div>`;
+      $("whoBack").onclick = async () => { try { await signOut(auth); } catch (e) { } location.reload(); };
+      return;
+    }
+    S.who = { nm, bd, t: Date.now() }; addSeeds(WHO_GIFT, "gift"); addLog(`🙋 ${S.name}한테 자기소개 완료! 🌻+${WHO_GIFT}`);
+    save(true); el.remove(); toast(`💛 반가워요! 🌻 +${WHO_GIFT}`); render(); setTimeout(bdayCheck, 1200);
+  };
+}
+function bdayCheck() {
+  if (!S?.who?.bd) return; const n = new Date(), md = `${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+  if (S.who.bd.slice(5) !== md || S.bdGot === n.getFullYear()) return;
+  if (!$("modal").hidden) { setTimeout(bdayCheck, 5000); return; }
+  S.bdGot = n.getFullYear(); addSeeds(BDAY_GIFT, "gift"); addCoins(BDAY_COIN, "gift"); addLog(`🎂 생일 축하해요! ${S.name}의 선물 🌻+${BDAY_GIFT} 🪙+${BDAY_COIN}`); save(true);
+  openModal("🎂 생일 축하해요!", `<div class="babyHi"><div class="babyArt">${sprA(S.breed, false, S.acc)}</div><p class="mnote"><b>${esc(S.name)}</b>가 주인님 생일이라고 선물을 숨겨뒀어요! 🎉</p><p class="mnote">🌻 +${BDAY_GIFT} · 🪙 +${BDAY_COIN}</p><div class="mrow"><button class="go" id="bdOk">고마워 💛</button></div></div>`);
+  $("bdOk").onclick = closeModal;
+}
+
+
+/* v57-26 🚩 수상한 계정 찾기 (운영자 대시보드) — 기준은 넉넉하게: 정상 플레이로는 거의 안 걸리는 값 */
+const SUS_FROM = Date.parse("2026-12-18T00:00:00+09:00");   // 이 날 이후 온 둘째만 검사 (예전 둘째는 표시가 없어서)
+const SUS_XP_DAY = 3000, SUS_SEED_DAY = 20000, SUS_COIN_DAY = 5000;
+function susOf(d) {
+  if (!d) return []; const r = [], days = Math.max(1, (Date.now() - (d.born || Date.now())) / 864e5);
+  if (d.family?.kids?.length && !famKidsOf(d).length) r.push("조건 없는 아기");
+  if ((d.family?.kids?.length || 0) > KID_MAX) r.push("아기 수 초과");
+  if ((d.exp || 0) / days > SUS_XP_DAY) r.push(`경험치 하루 ${Math.round((d.exp || 0) / days)}`);
+  if ((d.seeds || 0) / days > SUS_SEED_DAY) r.push(`씨앗 하루 ${Math.round((d.seeds || 0) / days)}`);
+  if ((d.coins || 0) / days > SUS_COIN_DAY) r.push(`코인 하루 ${Math.round((d.coins || 0) / days)}`);
+  if (d.pet2 && lvl(d.exp || 0).l < ADOPT2_LV && (d.pet2.born || 0) > SUS_FROM && !d.pet2.tk) r.push("입양권 없이 온 둘째");
+  return r;
+}
+
+
+/* v57-27 📱 폰 한 화면 · 직접 그린 픽셀 아이콘 (폰 화면에서만 · 데스크톱은 그대로) */
+const PX_ICONS = {"sprout":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M2 1h3v1h-3zM10 1h3v1h-3zM1 2h1v1h-1zM5 2h1v1h-1zM9 2h1v1h-1zM13 2h1v1h-1zM0 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM14 3h1v1h-1zM0 4h1v1h-1zM7 4h1v1h-1zM14 4h1v1h-1zM1 5h1v1h-1zM7 5h1v1h-1zM13 5h1v1h-1zM2 6h4v1h-4zM7 6h1v1h-1zM9 6h4v1h-4zM6 7h1v1h-1zM8 7h1v1h-1zM2 8h5v1h-5zM8 8h5v1h-5zM1 9h1v1h-1zM13 9h1v1h-1zM1 10h1v1h-1zM13 10h1v1h-1zM2 11h1v1h-1zM12 11h1v1h-1zM2 12h1v1h-1zM12 12h1v1h-1zM3 13h9v1h-9z\"/><path fill=\"#7cc65a\" d=\"M2 2h3v1h-3zM10 2h3v1h-3zM1 3h1v1h-1zM3 3h3v1h-3zM9 3h3v1h-3zM13 3h1v1h-1zM1 4h6v1h-6zM8 4h6v1h-6zM2 5h5v1h-5zM8 5h5v1h-5zM6 6h1v1h-1zM8 6h1v1h-1zM7 7h1v1h-1zM7 8h1v1h-1z\"/><path fill=\"#b6e39a\" d=\"M2 3h1v1h-1zM12 3h1v1h-1z\"/><path fill=\"#d9845a\" d=\"M2 9h11v1h-11zM2 10h1v1h-1zM4 10h9v1h-9zM3 11h9v1h-9zM3 12h9v1h-9z\"/><path fill=\"#f2b08a\" d=\"M3 10h1v1h-1z\"/></svg>","pot":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M4 2h2v1h-2zM9 2h2v1h-2zM3 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM2 4h1v1h-1zM7 4h1v1h-1zM12 4h1v1h-1zM2 5h1v1h-1zM7 5h1v1h-1zM12 5h1v1h-1zM3 6h2v1h-2zM10 6h2v1h-2zM5 7h1v1h-1zM9 7h1v1h-1zM2 8h11v1h-11zM1 9h1v1h-1zM13 9h1v1h-1zM1 10h1v1h-1zM13 10h1v1h-1zM2 11h1v1h-1zM12 11h1v1h-1zM2 12h1v1h-1zM12 12h1v1h-1zM3 13h9v1h-9z\"/><path fill=\"#7cc65a\" d=\"M4 3h2v1h-2zM9 3h2v1h-2zM3 4h1v1h-1zM5 4h2v1h-2zM8 4h2v1h-2zM11 4h1v1h-1zM3 5h4v1h-4zM8 5h4v1h-4zM5 6h5v1h-5zM6 7h3v1h-3z\"/><path fill=\"#b6e39a\" d=\"M4 4h1v1h-1zM10 4h1v1h-1z\"/><path fill=\"#f7a8bd\" d=\"M2 9h11v1h-11zM2 10h1v1h-1zM4 10h9v1h-9zM3 11h9v1h-9zM3 12h9v1h-9z\"/><path fill=\"#ffd3e2\" d=\"M3 10h1v1h-1z\"/></svg>","feed":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M6 2h4v1h-4zM4 3h2v1h-2zM10 3h2v1h-2zM3 4h1v1h-1zM12 4h1v1h-1zM2 5h1v1h-1zM13 5h1v1h-1zM1 6h14v1h-14zM1 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM14 8h1v1h-1zM1 9h1v1h-1zM14 9h1v1h-1zM2 10h1v1h-1zM13 10h1v1h-1zM2 11h1v1h-1zM13 11h1v1h-1zM3 12h1v1h-1zM12 12h1v1h-1zM4 13h8v1h-8z\"/><path fill=\"#6b4a2e\" d=\"M6 3h1v1h-1zM8 3h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1z\"/><path fill=\"#efe0bf\" d=\"M7 3h1v1h-1zM9 3h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1z\"/><path fill=\"#ffd9cf\" d=\"M2 7h12v1h-12z\"/><path fill=\"#ff8f7a\" d=\"M2 8h12v1h-12zM2 9h12v1h-12zM3 10h10v1h-10zM4 11h8v1h-8z\"/><path fill=\"#e0664f\" d=\"M3 11h1v1h-1zM12 11h1v1h-1zM4 12h8v1h-8z\"/></svg>","clean":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M12 1h2v1h-2zM11 2h1v1h-1zM13 2h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM4 7h3v1h-3zM8 7h1v1h-1zM3 8h1v1h-1zM6 8h2v1h-2zM2 9h1v1h-1zM7 9h1v1h-1zM1 10h1v1h-1zM7 10h1v1h-1zM0 11h1v1h-1zM6 11h1v1h-1zM0 12h1v1h-1zM5 12h1v1h-1zM1 13h4v1h-4z\"/><path fill=\"#c98a5a\" d=\"M12 2h1v1h-1zM11 3h1v1h-1zM10 4h1v1h-1zM9 5h1v1h-1zM8 6h1v1h-1z\"/><path fill=\"#ff8f7a\" d=\"M7 7h1v1h-1z\"/><path fill=\"#ffcf5a\" d=\"M4 8h2v1h-2zM3 9h1v1h-1zM5 9h2v1h-2zM2 10h2v1h-2zM5 10h2v1h-2zM1 11h3v1h-3zM5 11h1v1h-1zM1 12h1v1h-1zM3 12h2v1h-2z\"/><path fill=\"#fff0b8\" d=\"M4 9h1v1h-1zM4 10h1v1h-1zM4 11h1v1h-1zM2 12h1v1h-1z\"/><path fill=\"#7fc3f1\" d=\"M12 9h1v1h-1zM11 10h3v1h-3zM12 11h1v1h-1z\"/></svg>","pet":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M2 2h4v1h-4zM9 2h4v1h-4zM1 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM13 3h1v1h-1zM0 4h1v1h-1zM7 4h1v1h-1zM14 4h1v1h-1zM0 5h1v1h-1zM14 5h1v1h-1zM0 6h1v1h-1zM14 6h1v1h-1zM0 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM13 8h1v1h-1zM2 9h1v1h-1zM12 9h1v1h-1zM3 10h1v1h-1zM11 10h1v1h-1zM4 11h1v1h-1zM10 11h1v1h-1zM5 12h1v1h-1zM9 12h1v1h-1zM6 13h3v1h-3z\"/><path fill=\"#ff8fb0\" d=\"M2 3h4v1h-4zM9 3h4v1h-4zM1 4h1v1h-1zM4 4h3v1h-3zM8 4h6v1h-6zM1 5h1v1h-1zM3 5h11v1h-11zM1 6h13v1h-13zM1 7h12v1h-12zM2 8h10v1h-10zM3 9h8v1h-8zM4 10h6v1h-6zM5 11h4v1h-4zM6 12h2v1h-2z\"/><path fill=\"#ffffff\" d=\"M2 4h2v1h-2zM2 5h1v1h-1z\"/><path fill=\"#e5638f\" d=\"M13 7h1v1h-1zM12 8h1v1h-1zM11 9h1v1h-1zM10 10h1v1h-1zM9 11h1v1h-1zM8 12h1v1h-1z\"/></svg>","sleep":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M5 1h4v1h-4zM3 2h2v1h-2zM8 2h1v1h-1zM2 3h1v1h-1zM7 3h1v1h-1zM1 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1zM0 6h1v1h-1zM5 6h1v1h-1zM0 7h1v1h-1zM5 7h1v1h-1zM0 8h1v1h-1zM6 8h1v1h-1zM0 9h1v1h-1zM7 9h1v1h-1zM13 9h2v1h-2zM1 10h1v1h-1zM8 10h5v1h-5zM14 10h1v1h-1zM1 11h1v1h-1zM13 11h1v1h-1zM2 12h1v1h-1zM12 12h1v1h-1zM3 13h2v1h-2zM10 13h2v1h-2zM5 14h5v1h-5z\"/><path fill=\"#ffd75a\" d=\"M5 2h3v1h-3zM3 3h4v1h-4zM2 4h4v1h-4zM2 5h3v1h-3zM1 6h4v1h-4zM1 7h4v1h-4zM1 8h5v1h-5zM1 9h6v1h-6zM2 10h6v1h-6zM13 10h1v1h-1zM3 11h10v1h-10zM5 12h7v1h-7z\"/><path fill=\"#8c7ae6\" d=\"M11 2h4v1h-4zM13 3h1v1h-1zM12 4h1v1h-1zM11 5h4v1h-4z\"/><path fill=\"#f0b43a\" d=\"M2 11h1v1h-1zM3 12h2v1h-2zM5 13h5v1h-5z\"/></svg>","sun":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M6 1h2v1h-2zM1 2h1v1h-1zM6 2h2v1h-2zM12 2h1v1h-1zM2 3h1v1h-1zM11 3h1v1h-1zM4 4h6v1h-6zM3 5h1v1h-1zM10 5h1v1h-1zM0 6h2v1h-2zM3 6h1v1h-1zM10 6h1v1h-1zM12 6h2v1h-2zM0 7h2v1h-2zM3 7h1v1h-1zM10 7h1v1h-1zM12 7h2v1h-2zM3 8h1v1h-1zM10 8h1v1h-1zM3 9h1v1h-1zM10 9h1v1h-1zM4 10h6v1h-6zM2 11h1v1h-1zM11 11h1v1h-1zM1 12h1v1h-1zM6 12h2v1h-2zM12 12h1v1h-1zM6 13h2v1h-2z\"/><path fill=\"#ffc93c\" d=\"M4 5h6v1h-6zM4 6h1v1h-1zM6 6h4v1h-4zM4 7h1v1h-1zM6 7h4v1h-4zM4 8h6v1h-6zM4 9h5v1h-5z\"/><path fill=\"#fff3b0\" d=\"M5 6h1v1h-1zM5 7h1v1h-1z\"/><path fill=\"#f0a020\" d=\"M9 9h1v1h-1z\"/></svg>","game":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M3 3h10v1h-10zM2 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM14 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM7 8h2v1h-2zM14 8h1v1h-1zM1 9h1v1h-1zM6 9h1v1h-1zM9 9h1v1h-1zM14 9h1v1h-1zM2 10h1v1h-1zM5 10h1v1h-1zM10 10h1v1h-1zM13 10h1v1h-1zM3 11h2v1h-2zM11 11h2v1h-2z\"/><path fill=\"#9fe3cf\" d=\"M3 4h10v1h-10z\"/><path fill=\"#5ec4a6\" d=\"M2 5h2v1h-2zM5 5h6v1h-6zM12 5h2v1h-2zM2 6h1v1h-1zM6 6h4v1h-4zM11 6h1v1h-1zM13 6h1v1h-1zM2 7h2v1h-2zM5 7h6v1h-6zM12 7h2v1h-2zM2 8h5v1h-5zM9 8h5v1h-5zM2 9h4v1h-4zM10 9h4v1h-4zM3 10h2v1h-2zM11 10h2v1h-2z\"/><path fill=\"#2f7a64\" d=\"M4 5h1v1h-1zM3 6h3v1h-3zM4 7h1v1h-1z\"/><path fill=\"#ff7b6b\" d=\"M11 5h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM11 7h1v1h-1z\"/></svg>","shop":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M2 3h12v1h-12zM1 4h1v1h-1zM14 4h1v1h-1zM1 5h1v1h-1zM14 5h1v1h-1zM2 6h12v1h-12zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h1v1h-1zM8 8h1v1h-1zM11 8h1v1h-1zM13 8h1v1h-1zM2 9h1v1h-1zM8 9h1v1h-1zM11 9h1v1h-1zM13 9h1v1h-1zM2 10h1v1h-1zM8 10h1v1h-1zM11 10h1v1h-1zM13 10h1v1h-1zM2 11h1v1h-1zM8 11h1v1h-1zM11 11h1v1h-1zM13 11h1v1h-1zM1 12h14v1h-14z\"/><path fill=\"#ff8f7a\" d=\"M2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1z\"/><path fill=\"#fff8ee\" d=\"M3 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM13 5h1v1h-1z\"/><path fill=\"#fff0d6\" d=\"M3 7h10v1h-10zM3 8h1v1h-1zM7 8h1v1h-1zM12 8h1v1h-1zM3 9h1v1h-1zM7 9h1v1h-1zM12 9h1v1h-1zM3 10h5v1h-5zM12 10h1v1h-1zM3 11h5v1h-5zM12 11h1v1h-1z\"/><path fill=\"#9fd6ff\" d=\"M4 8h3v1h-3zM4 9h3v1h-3z\"/><path fill=\"#a5704a\" d=\"M9 8h2v1h-2zM9 9h2v1h-2zM9 10h1v1h-1zM9 11h2v1h-2z\"/><path fill=\"#ffd75a\" d=\"M10 10h1v1h-1z\"/></svg>","seed":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M6 2h3v1h-3zM5 3h1v1h-1zM9 3h1v1h-1zM4 4h1v1h-1zM10 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM3 6h1v1h-1zM11 6h1v1h-1zM3 7h1v1h-1zM11 7h1v1h-1zM3 8h1v1h-1zM11 8h1v1h-1zM3 9h1v1h-1zM11 9h1v1h-1zM4 10h1v1h-1zM10 10h1v1h-1zM4 11h1v1h-1zM10 11h1v1h-1zM5 12h1v1h-1zM9 12h1v1h-1zM6 13h3v1h-3z\"/><path fill=\"#5b3d24\" d=\"M6 3h3v1h-3zM7 4h1v1h-1zM9 4h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM9 6h2v1h-2zM5 7h1v1h-1zM7 7h1v1h-1zM9 7h2v1h-2zM5 8h1v1h-1zM7 8h1v1h-1zM9 8h2v1h-2zM4 9h2v1h-2zM7 9h1v1h-1zM9 9h2v1h-2zM5 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM5 11h5v1h-5zM6 12h3v1h-3z\"/><path fill=\"#8a6236\" d=\"M5 4h1v1h-1zM5 5h1v1h-1zM4 6h1v1h-1zM4 7h1v1h-1zM4 8h1v1h-1z\"/><path fill=\"#f3e6c6\" d=\"M6 4h1v1h-1zM8 4h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM6 7h1v1h-1zM8 7h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1z\"/></svg>","coin":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M5 1h6v1h-6zM3 2h2v1h-2zM11 2h2v1h-2zM2 3h1v1h-1zM13 3h1v1h-1zM2 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM14 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM14 8h1v1h-1zM1 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM14 10h1v1h-1zM2 11h1v1h-1zM13 11h1v1h-1zM2 12h1v1h-1zM13 12h1v1h-1zM3 13h2v1h-2zM11 13h2v1h-2zM5 14h6v1h-6z\"/><path fill=\"#e09a12\" d=\"M5 2h6v1h-6zM3 3h2v1h-2zM11 3h2v1h-2zM3 4h1v1h-1zM8 4h1v1h-1zM12 4h1v1h-1zM2 5h1v1h-1zM7 5h3v1h-3zM13 5h1v1h-1zM2 6h1v1h-1zM5 6h7v1h-7zM13 6h1v1h-1zM2 7h1v1h-1zM6 7h5v1h-5zM13 7h1v1h-1zM2 8h1v1h-1zM6 8h5v1h-5zM13 8h1v1h-1zM2 9h1v1h-1zM5 9h2v1h-2zM10 9h2v1h-2zM13 9h1v1h-1zM2 10h1v1h-1zM5 10h1v1h-1zM11 10h1v1h-1zM13 10h1v1h-1zM3 11h1v1h-1zM12 11h1v1h-1zM3 12h2v1h-2zM11 12h2v1h-2zM5 13h6v1h-6z\"/><path fill=\"#ffc53d\" d=\"M5 3h6v1h-6zM6 4h2v1h-2zM9 4h3v1h-3zM5 5h2v1h-2zM10 5h3v1h-3zM4 6h1v1h-1zM12 6h1v1h-1zM3 7h3v1h-3zM11 7h2v1h-2zM3 8h3v1h-3zM11 8h2v1h-2zM3 9h2v1h-2zM7 9h3v1h-3zM12 9h1v1h-1zM3 10h2v1h-2zM6 10h5v1h-5zM12 10h1v1h-1zM4 11h8v1h-8zM5 12h6v1h-6z\"/><path fill=\"#fff0a0\" d=\"M4 4h2v1h-2zM3 5h2v1h-2zM3 6h1v1h-1z\"/></svg>","bell":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M7 1h2v1h-2zM6 2h1v1h-1zM9 2h1v1h-1zM5 3h1v1h-1zM10 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM4 5h1v1h-1zM11 5h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1zM3 7h1v1h-1zM12 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM1 9h14v1h-14zM1 10h1v1h-1zM14 10h1v1h-1zM1 11h14v1h-14zM6 12h1v1h-1zM9 12h1v1h-1zM7 13h2v1h-2z\"/><path fill=\"#ffd75a\" d=\"M7 2h2v1h-2zM6 3h1v1h-1zM8 3h2v1h-2zM5 4h1v1h-1zM7 4h4v1h-4zM5 5h1v1h-1zM7 5h4v1h-4zM5 6h6v1h-6zM4 7h8v1h-8zM3 8h10v1h-10z\"/><path fill=\"#fff3b0\" d=\"M7 3h1v1h-1zM6 4h1v1h-1zM6 5h1v1h-1z\"/><path fill=\"#e0a52a\" d=\"M2 10h12v1h-12zM7 12h2v1h-2z\"/></svg>","cal":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M4 2h1v1h-1zM11 2h1v1h-1zM1 3h14v1h-14zM1 4h1v1h-1zM5 4h1v1h-1zM10 4h1v1h-1zM14 4h1v1h-1zM1 5h1v1h-1zM14 5h1v1h-1zM1 6h14v1h-14zM1 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM11 8h1v1h-1zM14 8h1v1h-1zM1 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM7 10h1v1h-1zM14 10h1v1h-1zM1 11h1v1h-1zM14 11h1v1h-1zM1 12h1v1h-1zM3 12h1v1h-1zM5 12h1v1h-1zM7 12h1v1h-1zM14 12h1v1h-1zM1 13h14v1h-14z\"/><path fill=\"#ff8f7a\" d=\"M2 4h3v1h-3zM6 4h4v1h-4zM11 4h3v1h-3zM2 5h12v1h-12zM9 10h2v1h-2zM9 11h2v1h-2z\"/><path fill=\"#fff8ee\" d=\"M2 7h12v1h-12zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h2v1h-2zM2 9h12v1h-12zM2 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM11 10h3v1h-3zM2 11h7v1h-7zM11 11h3v1h-3zM2 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM8 12h6v1h-6z\"/></svg>","deco":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M2 2h12v1h-12zM1 3h1v1h-1zM14 3h1v1h-1zM1 4h1v1h-1zM14 4h1v1h-1zM0 5h2v1h-2zM14 5h2v1h-2zM0 6h1v1h-1zM2 6h12v1h-12zM15 6h1v1h-1zM0 7h1v1h-1zM15 7h1v1h-1zM0 8h1v1h-1zM15 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM0 10h16v1h-16zM1 11h1v1h-1zM3 11h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM1 12h3v1h-3zM12 12h3v1h-3z\"/><path fill=\"#ff9f8c\" d=\"M2 3h12v1h-12zM2 4h1v1h-1zM4 4h10v1h-10zM2 5h12v1h-12zM3 7h10v1h-10zM3 8h1v1h-1zM5 8h8v1h-8zM3 9h10v1h-10z\"/><path fill=\"#ffd3c8\" d=\"M3 4h1v1h-1zM4 8h1v1h-1z\"/><path fill=\"#f07a64\" d=\"M1 6h1v1h-1zM14 6h1v1h-1zM1 7h2v1h-2zM13 7h2v1h-2zM1 8h2v1h-2zM13 8h2v1h-2zM1 9h2v1h-2zM13 9h2v1h-2z\"/><path fill=\"#a5704a\" d=\"M2 11h1v1h-1zM13 11h1v1h-1z\"/></svg>","closet":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M1 2h3v1h-3zM12 2h3v1h-3zM0 3h1v1h-1zM4 3h2v1h-2zM10 3h2v1h-2zM15 3h1v1h-1zM0 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM15 4h1v1h-1zM0 5h1v1h-1zM7 5h2v1h-2zM15 5h1v1h-1zM0 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM15 6h1v1h-1zM0 7h1v1h-1zM6 7h1v1h-1zM9 7h1v1h-1zM15 7h1v1h-1zM0 8h1v1h-1zM4 8h2v1h-2zM7 8h2v1h-2zM10 8h2v1h-2zM15 8h1v1h-1zM1 9h3v1h-3zM6 9h1v1h-1zM9 9h1v1h-1zM12 9h3v1h-3zM6 10h1v1h-1zM9 10h1v1h-1zM5 11h1v1h-1zM10 11h1v1h-1zM5 12h1v1h-1zM7 12h2v1h-2zM10 12h1v1h-1zM5 13h2v1h-2zM9 13h2v1h-2z\"/><path fill=\"#ff9fbf\" d=\"M1 3h3v1h-3zM12 3h3v1h-3zM1 4h1v1h-1zM3 4h3v1h-3zM10 4h3v1h-3zM14 4h1v1h-1zM1 5h2v1h-2zM4 5h3v1h-3zM9 5h3v1h-3zM13 5h2v1h-2zM1 6h5v1h-5zM10 6h5v1h-5zM1 7h5v1h-5zM10 7h5v1h-5zM1 8h3v1h-3zM12 8h3v1h-3zM7 9h2v1h-2zM7 10h2v1h-2zM6 11h4v1h-4zM6 12h1v1h-1zM9 12h1v1h-1z\"/><path fill=\"#ffd3e2\" d=\"M2 4h1v1h-1zM13 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1z\"/><path fill=\"#e5638f\" d=\"M7 6h2v1h-2zM7 7h2v1h-2z\"/></svg>","note":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M4 2h6v1h-6zM2 3h3v1h-3zM9 3h3v1h-3zM2 4h1v1h-1zM4 4h6v1h-6zM11 4h1v1h-1zM2 5h1v1h-1zM11 5h1v1h-1zM2 6h1v1h-1zM5 6h1v1h-1zM7 6h3v1h-3zM11 6h1v1h-1zM2 7h1v1h-1zM11 7h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM7 8h3v1h-3zM11 8h1v1h-1zM2 9h1v1h-1zM11 9h1v1h-1zM2 10h1v1h-1zM4 10h2v1h-2zM7 10h3v1h-3zM11 10h1v1h-1zM2 11h1v1h-1zM11 11h1v1h-1zM2 12h10v1h-10z\"/><path fill=\"#c98a5a\" d=\"M5 3h4v1h-4z\"/><path fill=\"#fff8ee\" d=\"M3 4h1v1h-1zM10 4h1v1h-1zM3 5h8v1h-8zM3 6h1v1h-1zM6 6h1v1h-1zM10 6h1v1h-1zM3 7h8v1h-8zM3 8h1v1h-1zM6 8h1v1h-1zM10 8h1v1h-1zM3 9h8v1h-8zM3 10h1v1h-1zM6 10h1v1h-1zM10 10h1v1h-1zM3 11h8v1h-8z\"/><path fill=\"#7cc65a\" d=\"M4 6h1v1h-1zM4 8h1v1h-1z\"/></svg>","soap":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M10 2h2v1h-2zM9 3h1v1h-1zM12 3h1v1h-1zM6 4h2v1h-2zM10 4h2v1h-2zM5 5h1v1h-1zM8 5h1v1h-1zM6 6h2v1h-2zM2 7h11v1h-11zM1 8h1v1h-1zM13 8h1v1h-1zM0 9h1v1h-1zM14 9h1v1h-1zM0 10h1v1h-1zM14 10h1v1h-1zM0 11h1v1h-1zM14 11h1v1h-1zM1 12h13v1h-13z\"/><path fill=\"#ffffff\" d=\"M10 3h1v1h-1zM6 5h1v1h-1z\"/><path fill=\"#d8f0ff\" d=\"M11 3h1v1h-1zM7 5h1v1h-1zM2 9h2v1h-2z\"/><path fill=\"#7fc3f1\" d=\"M2 8h11v1h-11zM1 9h1v1h-1zM4 9h10v1h-10zM1 10h12v1h-12zM1 11h11v1h-11z\"/><path fill=\"#4f9ad8\" d=\"M13 10h1v1h-1zM12 11h2v1h-2z\"/></svg>","bolt":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M7 2h5v1h-5zM6 3h1v1h-1zM10 3h1v1h-1zM5 4h1v1h-1zM9 4h1v1h-1zM4 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM8 6h5v1h-5zM2 7h1v1h-1zM12 7h1v1h-1zM2 8h5v1h-5zM11 8h1v1h-1zM6 9h1v1h-1zM10 9h1v1h-1zM5 10h1v1h-1zM9 10h1v1h-1zM4 11h1v1h-1zM7 11h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM4 13h2v1h-2z\"/><path fill=\"#7ed36b\" d=\"M7 3h3v1h-3zM6 4h3v1h-3zM5 5h3v1h-3zM4 6h4v1h-4zM3 7h9v1h-9zM7 8h4v1h-4zM7 9h3v1h-3zM6 10h3v1h-3zM5 11h2v1h-2zM5 12h1v1h-1z\"/></svg>","home":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M7 2h2v1h-2zM6 3h1v1h-1zM9 3h1v1h-1zM5 4h1v1h-1zM10 4h1v1h-1zM4 5h1v1h-1zM11 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM2 7h1v1h-1zM13 7h1v1h-1zM1 8h14v1h-14zM2 9h1v1h-1zM13 9h1v1h-1zM2 10h1v1h-1zM8 10h1v1h-1zM11 10h1v1h-1zM13 10h1v1h-1zM2 11h1v1h-1zM8 11h1v1h-1zM11 11h1v1h-1zM13 11h1v1h-1zM2 12h1v1h-1zM8 12h1v1h-1zM11 12h1v1h-1zM13 12h1v1h-1zM2 13h12v1h-12z\"/><path fill=\"#ff8f7a\" d=\"M7 3h2v1h-2zM6 4h4v1h-4zM5 5h6v1h-6zM4 6h8v1h-8zM3 7h10v1h-10z\"/><path fill=\"#fff0d6\" d=\"M3 9h10v1h-10zM3 10h1v1h-1zM6 10h2v1h-2zM12 10h1v1h-1zM3 11h1v1h-1zM6 11h2v1h-2zM12 11h1v1h-1zM3 12h5v1h-5zM12 12h1v1h-1z\"/><path fill=\"#9fd6ff\" d=\"M4 10h2v1h-2zM4 11h2v1h-2z\"/><path fill=\"#a5704a\" d=\"M9 10h2v1h-2zM9 11h2v1h-2zM9 12h2v1h-2z\"/></svg>","city":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M6 2h4v1h-4zM6 3h1v1h-1zM9 3h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM1 5h4v1h-4zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h4v1h-4zM1 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM11 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM4 8h3v1h-3zM9 8h3v1h-3zM14 8h1v1h-1zM1 9h1v1h-1zM4 9h1v1h-1zM11 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1zM14 10h1v1h-1zM1 11h1v1h-1zM4 11h1v1h-1zM11 11h1v1h-1zM14 11h1v1h-1zM1 12h1v1h-1zM4 12h1v1h-1zM11 12h1v1h-1zM14 12h1v1h-1zM0 13h16v1h-16z\"/><path fill=\"#b59af0\" d=\"M7 3h2v1h-2zM8 4h1v1h-1zM7 5h2v1h-2zM8 6h1v1h-1zM7 7h2v1h-2zM8 8h1v1h-1zM5 9h6v1h-6zM5 10h1v1h-1zM7 10h1v1h-1zM9 10h2v1h-2zM5 11h6v1h-6zM5 12h1v1h-1zM7 12h1v1h-1zM9 12h2v1h-2z\"/><path fill=\"#fff6c2\" d=\"M7 4h1v1h-1zM7 6h1v1h-1zM2 7h1v1h-1zM12 7h1v1h-1zM7 8h1v1h-1zM2 9h1v1h-1zM12 9h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM2 11h1v1h-1zM12 11h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1z\"/><path fill=\"#7fb6f0\" d=\"M2 6h2v1h-2zM3 7h1v1h-1zM2 8h2v1h-2zM3 9h1v1h-1zM2 10h2v1h-2zM3 11h1v1h-1zM2 12h2v1h-2z\"/><path fill=\"#8fd6a8\" d=\"M12 6h2v1h-2zM13 7h1v1h-1zM12 8h2v1h-2zM13 9h1v1h-1zM12 10h2v1h-2zM13 11h1v1h-1zM12 12h2v1h-2z\"/></svg>","plaza":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M6 1h4v1h-4zM4 2h2v1h-2zM10 2h2v1h-2zM3 3h1v1h-1zM12 3h1v1h-1zM2 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM14 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM14 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM3 9h2v1h-2zM10 9h3v1h-3zM5 10h2v1h-2zM9 10h2v1h-2zM6 11h1v1h-1zM9 11h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM4 13h8v1h-8z\"/><path fill=\"#7cc65a\" d=\"M6 2h4v1h-4zM4 3h2v1h-2zM7 3h5v1h-5zM3 4h1v1h-1zM5 4h5v1h-5zM11 4h2v1h-2zM2 5h12v1h-12zM2 6h2v1h-2zM5 6h6v1h-6zM12 6h2v1h-2zM2 7h11v1h-11zM3 8h9v1h-9zM6 9h3v1h-3z\"/><path fill=\"#b6e39a\" d=\"M6 3h1v1h-1zM4 4h1v1h-1zM10 4h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1z\"/><path fill=\"#4f9a3a\" d=\"M13 7h1v1h-1zM12 8h1v1h-1zM5 9h1v1h-1zM9 9h1v1h-1z\"/><path fill=\"#a5704a\" d=\"M7 10h2v1h-2zM7 11h2v1h-2zM7 12h2v1h-2z\"/></svg>","menu":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" shape-rendering=\"crispEdges\"><path fill=\"#5a3a2e\" d=\"M2 2h12v1h-12zM2 3h1v1h-1zM13 3h1v1h-1zM2 4h12v1h-12zM2 6h12v1h-12zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h12v1h-12zM2 10h12v1h-12zM2 11h1v1h-1zM13 11h1v1h-1zM2 12h12v1h-12z\"/><path fill=\"#fff0d6\" d=\"M3 3h10v1h-10zM3 7h10v1h-10zM3 11h10v1h-10z\"/></svg>"};
+const isPhone = () => matchMedia("(max-width:700px)").matches;
+(function pxStyle() {
+  const u = k => `url("data:image/svg+xml,${encodeURIComponent(PX_ICONS[k])}")`;
+  const M = [["#aFeed .ai", "feed"], ["#aClean .ai", "clean"], ["#aPet .ai", "pet"], ["#aSleep .ai", "sleep"], ["#aSleep .ai.wake", "sun"], ["#aGame .ai", "game"], ["#shopBtn .ai", "shop"],
+    ["#seeds .ci", "seed"], ["#coinChip .ci", "coin"], ["#bellChip .ci", "bell"], ["#calChip .ci", "cal"], ["#cDeco .ci", "deco"], ["#cCloset .ci", "closet"], ["#msStrip .ci", "note"],
+    [".bi-hunger", "feed"], [".bi-happy", "pet"], [".bi-clean", "soap"], [".bi-energy", "bolt"],
+    ["#cVer .ci", "sprout"], ["body.onVer #cVer .ci", "home"], ["#cVerDeco .ci", "deco"], [".ti-home", "home"], [".ti-city", "city"], [".ti-plaza", "plaza"], [".ti-bell", "bell"], [".ti-menu", "menu"]];
+  const st = document.createElement("style"); st.id = "pxCss";
+  st.textContent = `@media(max-width:700px){${M.map(([sel, k]) => `${sel}{background-image:${u(k)}}`).join("")}}`;
+  document.head.appendChild(st);
+})();
+// 메인 부분을 창 안에 잠깐 옮겨서 보여주기 (미션 · 내 아이 · 랭킹) → 창 닫으면 제자리로
+var parked = [];
+function parkBack() { if (!parked || !parked.length) return; for (const [el, ph] of parked) { try { ph.replaceWith(el); } catch (e) { } el.classList.remove("parked"); } parked = []; }
+function parkIn(title, els, full) {
+  openModal(title, `${full ? `<i class="mFullPage" hidden></i>` : ""}<div class="parkBox" id="parkBox"></div>`);
+  const box = $("parkBox");
+  for (const el of els) { if (!el) continue; const ph = document.createComment("park"); el.before(ph); parked.push([el, ph]); el.classList.add("parked"); box.appendChild(el); }
+  sizeModal();
+}
+function paintMsStrip() {
+  const b = $("msStrip"); if (!b || !S?.mission?.list) return;
+  const L = S.mission.list, n = L.filter(m => m.p >= MISSIONS[m.k].goal).length, tut = $("tutBox") && !$("tutBox").hidden;
+  $("msFill").style.width = (n / L.length * 100) + "%";
+  const ready = n === L.length && !S.mission.claimed;
+  $("msCnt").textContent = ready ? "🎁 받기 ›" : `${n}/${L.length} ›`;
+  b.classList.toggle("ready", ready); b.classList.toggle("tut", !!tut);
+  b.querySelector("b").textContent = tut ? "새내기 · 오늘의 미션" : "오늘의 미션";
+}
+$("msStrip")?.addEventListener("click", () => S && parkIn("📋 오늘의 미션", [$("tutBox"), $("missions"), document.querySelector(".panel .diary")], true));
+$("calChip")?.addEventListener("click", () => S && openCal());
+$("cDeco")?.addEventListener("click", e => { e.stopPropagation(); $("decoBtn")?.click(); });
+$("cCloset")?.addEventListener("click", e => { e.stopPropagation(); $("closetBtn")?.click(); });
+$("cageTools")?.addEventListener("pointerdown", e => e.stopPropagation());
+$("plate")?.addEventListener("click", e => {
+  if (!S || !isPhone()) return; e.stopPropagation();
+  parkIn("🐹 " + S.name, [document.querySelector(".panel .profile"), $("nextRw"), S.pet2 ? null : $("petTabs"), $("famBar")?.hidden ? null : $("famBar"), document.querySelector(".panel .tools")]);
+});
+
+// v57-27: 폰에서는 둘째 고르기 탭을 방 안 왼쪽 아래로 (방 크기는 그대로) · 데스크톱은 원래 자리
+let petTabsPh = null;
+function placePetTabs() {
+  const t = $("petTabs"), cg = $("cage"); if (!t || !cg || t.classList.contains("parked")) return;
+  if (!petTabsPh) { petTabsPh = document.createComment("petTabs"); t.before(petTabsPh); }
+  // v58-12: 방 안에 두면 동물·가구를 가려서 → 폰에서는 방 바로 아래 줄(경험치 줄) 왼쪽으로 · 꾸미기·옷장 버튼은 오른쪽으로
+  const xr = document.querySelector("#game .xpRow"), tools = $("cageTools");
+  if (!placePetTabs.toolsPh && tools) { placePetTabs.toolsPh = document.createComment("cageTools"); tools.before(placePetTabs.toolsPh); }
+  if (isPhone() && xr) {
+    if (t.parentNode !== xr) xr.prepend(t);
+    if (tools && tools.parentNode !== xr) xr.appendChild(tools);
+  } else {
+    if (t.parentNode !== petTabsPh.parentNode || t.previousSibling !== petTabsPh) petTabsPh.after(t);
+    if (tools && placePetTabs.toolsPh && tools.previousSibling !== placePetTabs.toolsPh) placePetTabs.toolsPh.after(tools);
+  }
+  const fb = $("famBar"); if (fb && fb.parentNode !== petTabsPh.parentNode) (t.previousSibling === petTabsPh ? t : petTabsPh).after(fb);   // 가족 띠는 항상 패널 쪽에
+}
+matchMedia("(max-width:700px)").addEventListener?.("change", () => { try { placePetTabs(); } catch (e) { } });
+
+// v58-1 📏 폰 한 화면 맞추기: 실제 폰마다 주소창 · 알림 띠 · 글꼴 높이가 달라서 → 남는/모자란 만큼 방 높이로 맞춤 (스크롤 안 생기게)
+let fitRaf = 0;
+function fitOne() {
+  cancelAnimationFrame(fitRaf);
+  fitRaf = requestAnimationFrame(() => {
+    const root = document.documentElement, g = $("game"), cg = $("cage");
+    if (document.body.classList.contains("mOpen") || document.body.classList.contains("editing")) return;   // 창이 열려 있거나 꾸미기 중이면 재지 않음
+    if (!S || !g || !cg || !isPhone() || g.hidden || (typeof cityOn !== "undefined" && cityOn) || (typeof plazaOn !== "undefined" && plazaOn)) { root.style.removeProperty("--cageH"); root.style.removeProperty("--fitGap"); return; }
+    // 1) 방을 '이상적인 모양'(가로의 0.82배) · 여백 0으로 놓고 재보기 → 2) 넘치면 방을 줄이고, 남으면 줄 사이를 고르게 벌림
+    const mn = $("main"), bs = getComputedStyle(document.body), body = document.body;
+    const measure = () => innerHeight - (mn.getBoundingClientRect().bottom + scrollY + parseFloat(bs.paddingBottom || 0) + parseFloat(bs.marginBottom || 0));
+    const ideal = Math.round(cg.getBoundingClientRect().width * 0.82);
+    root.style.setProperty("--fitGap", "0px"); root.style.setProperty("--cageH", ideal + "px");
+    let free = measure();
+    if (free < -8 && !body.classList.contains("fitTight")) { body.classList.add("fitTight"); free = measure(); }   // 모자라면 요일 띠부터 숨김
+    else if (body.classList.contains("fitTight")) { body.classList.remove("fitTight"); const f2 = measure(); if (f2 < -8) body.classList.add("fitTight"); else free = f2; }
+    // v58-15: 남는 높이는 먼저 방에 (가로의 0.95배까지) → 그래도 남으면 줄 사이를 벌림 · 줄 간격은 일정하게
+    const grow = free > 0 ? Math.min(free, Math.round(cg.getBoundingClientRect().width * 0.95) - ideal) : free;
+    const h = Math.round(Math.max(170, ideal + grow));
+    const gap = Math.max(0, Math.min(20, Math.floor((free - Math.max(0, grow)) / 3.4)));
+    root.style.setProperty("--cageH", h + "px"); root.style.setProperty("--fitGap", gap + "px");
+  });
+}
+addEventListener("resize", fitOne);
+window.visualViewport?.addEventListener("resize", fitOne);
+document.fonts?.ready?.then(fitOne);
+try { new ResizeObserver(fitOne).observe($("main")); } catch (e) { }
+
+// v58-3 🛋 폰: 가구 옮기기는 꽉 찬 화면(꾸미기 페이지)에서 크게 → 완료하면 메인 방에 그대로
+$("editPick")?.addEventListener("click", () => S && openDeco());
+
+/* v58-6 💬 머리 위 말풍선: 평소엔 없음 · 돌봐줄 때 · 눌렀을 때 · 가끔 혼잣말 (3초) · 급할 땐 그림 말풍선이 계속 */
+const HB_LINES = {
+  feed: ["냠냠! 맛있어 😋", "해바라기씨 최고!", "배 빵빵~", "오물오물…"],
+  pet: ["헤헤 좋아 💗", "더 쓰다듬어 줘!", "기분 최고! ✨", "간지러워~"],
+  clean: ["반짝반짝 ✨", "깨끗해졌다!", "상쾌해~"],
+  wake: ["좋은 아침! ☀️", "잘 잤다~", "으쌰, 일어났어!"],
+  good: ["기분 최고! ✨", "오늘 날씨 좋다~", "쳇바퀴 돌고 싶어!", "주인님 보고 싶었어", "흥얼흥얼 ♪"],
+  ok: ["평화로운 하루~", "뭐 하고 놀까?", "심심한데…", "꾸벅…"],
+  low: ["조금 시무룩해…", "놀아줘…", "관심 좀 줘~"],
+};
+const hbPick = a => a[Math.floor(Math.random() * a.length)];
+const hbTemp = { ham: 0, ham2: 0 };
+const pxSrc = k => `data:image/svg+xml,${encodeURIComponent(PX_ICONS[k])}`;
+function hbEl(id) {
+  const h = $(id); if (!h) return null;
+  let b = h.querySelector(":scope > .hBub");
+  if (!b) { b = document.createElement("div"); b.className = "hBub"; b.hidden = true; h.appendChild(b); }
+  return b;
+}
+function petNeed(p) {                       // 급한 것 → 그림 말풍선 (자는 중 · 탐험 중엔 없음)
+  if (!p || p.sleeping || (p.explore && (!p.explore.until || p.explore.until > Date.now()))) return null;
+  if (p.sick) return { t: "콜록… 🤒" };
+  if (p.dirtySince) return { i: "soap" };
+  const lo = BARS.map(b => [b[0], p[b[0]] ?? 100]).sort((a, b) => a[1] - b[1])[0];
+  if (lo[1] < 25) return { i: { hunger: "feed", happy: "pet", clean: "soap", energy: "bolt" }[lo[0]] };
+  return null;
+}
+function fitBub(b) {                         // 방 밖으로 안 잘리게 좌우 · 위 맞추기
+  b.style.setProperty("--bx", "0px"); b.classList.remove("below");
+  const c = $("cage").getBoundingClientRect(), r = b.getBoundingClientRect();
+  let dx = 0; if (r.left < c.left + 6) dx = c.left + 6 - r.left; else if (r.right > c.right - 6) dx = c.right - 6 - r.right;
+  if (dx) b.style.setProperty("--bx", dx + "px");
+  if (r.top < c.top + 4) b.classList.add("below");
+}
+function paintBub(id, p) {
+  const b = hbEl(id); if (!b) return;
+  if (Date.now() < hbTemp[id]) return;
+  const n = editing || $(id).hidden ? null : petNeed(p);
+  if (!n) { b.hidden = true; return; }
+  b.className = "hBub need";
+  b.innerHTML = (n.i ? `<img src="${pxSrc(n.i)}" alt="">` : "") + (n.t ? `<span>${n.t}</span>` : "");
+  b.hidden = false; requestAnimationFrame(() => fitBub(b));
+}
+function paintBubs() { try { paintBub("ham", S); paintBub("ham2", S?.pet2); } catch (e) { } }
+function say(text, id = "ham", ms = 3000) {
+  if (!S || editing) return; const b = hbEl(id); if (!b || $(id).hidden) return;
+  hbTemp[id] = Date.now() + ms;
+  b.className = "hBub talk"; b.innerHTML = `<span>${esc(text)}</span>`; b.hidden = false;
+  requestAnimationFrame(() => {
+    fitBub(b);
+    const o = hbEl(id === "ham" ? "ham2" : "ham");    // 다른 아이 말풍선이랑 겹치면 말하는 동안 잠깐 숨김
+    if (o && !o.hidden) { const r1 = b.getBoundingClientRect(), r2 = o.getBoundingClientRect(); if (r1.left < r2.right && r2.left < r1.right && r1.top < r2.bottom && r2.top < r1.bottom) o.hidden = true; }
+  });
+  clearTimeout(say["t" + id]); say["t" + id] = setTimeout(() => { hbTemp[id] = 0; paintBubs(); }, ms);
+}
+setInterval(() => {                          // 가끔 혼잣말 (화면 보고 있을 때만)
+  if (!S || document.hidden || !$("modal").hidden || editing || $("game").hidden || Math.random() < .4) return;
+  const who = S.pet2 && Math.random() < .4 ? "ham2" : "ham", p = who === "ham" ? S : S.pet2;
+  if (!p || p.sleeping || petNeed(p) || Date.now() < hbTemp[who]) return;
+  const avg = ((p.hunger ?? 0) + (p.happy ?? 0) + (p.clean ?? 0)) / 3;
+  say(hbPick(avg > 80 ? HB_LINES.good : avg > 55 ? HB_LINES.ok : HB_LINES.low), who);
+}, 25000);
+
+/* v58-7 🧺 꾸미기 페이지 아래 "내 가구 서랍": 카테고리별 · 톡 누르면 놓기/치우기 */
+const TRAY_CAT = [["all", "전체"], ["floor", "바닥"], ["wall", "벽"], ["front", "소품"], ["mat", "러그"]];
+let trayCat = "all";
+function paintTray() {
+  const t = $("editTray"); if (!t || !S) return;
+  const owned = DECOS.filter(d => (S.owned || []).includes(d.k)), on = new Set(S.deco || []);
+  if (!owned.length) { t.innerHTML = `<div class="trEmpty">아직 산 가구가 없어<button class="go" id="trShop">🛒 상점 가기</button></div>`; $("trShop").onclick = () => { setEditing(false); shopAt(null, "", "furn"); }; return; }
+  const cats = TRAY_CAT.filter(([k]) => k === "all" || owned.some(d => (d.layer || "floor") === k));
+  if (!cats.some(([k]) => k === trayCat)) trayCat = "all";
+  const list = owned.filter(d => trayCat === "all" || (d.layer || "floor") === trayCat).sort((a, b) => (on.has(b.k) ? 1 : 0) - (on.has(a.k) ? 1 : 0));
+  const hint = S.trHint2 ? "" : `<div class="trHint"><b>💡 처음이라면</b> 가구를 누르면 방에 놓이고, 한 번 더 누르면 치워져. 놓은 가구는 방에서 <b>꾹 눌러 끌면</b> 옮길 수 있어 <button id="trHintX" aria-label="안내 닫기">✕</button></div>`;
+  t.innerHTML = hint + `<div class="trTabs">${cats.map(([k, n]) => `<button class="${k === trayCat ? "on" : ""}" data-tc="${k}">${n}</button>`).join("")}<small>${on.size}개 놓음</small></div>
+    <div class="trRow">${list.map(d => `<button class="trIt${on.has(d.k) ? " on" : ""}" data-tk="${d.k}" aria-label="${esc(d.n)} ${on.has(d.k) ? "치우기" : "놓기"}">
+      <span class="dArt" style="${COLORABLE.includes(d.k) ? `filter:${colFilterK(d.k, decoColOf(S, d.k))}` : ""}">${prop(d.k)}</span><b>${esc(d.n)}</b></button>`).join("")}</div>`;
+  t.querySelectorAll("[data-tc]").forEach(b => b.onclick = () => { trayCat = b.dataset.tc; paintTray(); });
+  $("trHintX")?.addEventListener("click", () => { S.trHint2 = 1; save(); paintTray(); });
+  requestAnimationFrame(() => { try { fitEdit(); } catch (e) { } });
+  t.querySelectorAll("[data-tk]").forEach(b => b.onclick = () => {
+    const set = new Set(S.deco || []), k = b.dataset.tk, put = !set.has(k);
+    put ? set.add(k) : set.delete(k);
+    S.deco = [...set]; tut("deco"); if (!S.trHint2) S.trHint2 = 1; renderDeco(); save(); haptic?.("tap");   // v58-10: 놓기·치우기 알림 팝업은 없음 (처음 한 번 안내만)
+    const sc = t.querySelector(".trRow")?.scrollLeft || 0; paintTray(); const r = t.querySelector(".trRow"); if (r) r.scrollLeft = sc;
+    if (put) requestAnimationFrame(() => { const el = $("cage").querySelector(`.dk[data-k="${k}"]`) || $("cage").querySelector(`[data-k="${k}"]`); if (el) { el.classList.add("newPick"); setTimeout(() => el.classList.remove("newPick"), 2500); } });
+  });
+}
+
+// v58-10 📏 꾸미기 페이지: 가구 서랍은 2줄만큼만 · 남는 높이는 방에 (메인 모양에서 최대 1.2배까지만 → 자연스럽게)
+function fitEdit() {
+  if (!document.body.classList.contains("editing") || !isPhone()) { document.documentElement.style.removeProperty("--editCH"); return; }
+  const st = document.querySelector(".stage"), cg = $("cage"), t = $("editTray"); if (!st || !cg || !t) return;
+  const cs = getComputedStyle(st), gap = parseFloat(cs.rowGap || cs.gap || 8) || 8;
+  const inner = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const head = $("editHead")?.offsetHeight || 0, bar = $("editBar")?.offsetHeight || 0;
+  const tabs = t.querySelector(".trTabs")?.offsetHeight || 0, hint = t.querySelector(".trHint")?.offsetHeight || 0;
+  const need = n => 24 + tabs + (hint ? hint + 8 : 0) + 8 + 86 * n + 8 * (n - 1) + 10;   // 테두리·여백 + 탭 + (안내) + n줄
+  const ar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--editAR")) || .8;
+  const base = cg.clientWidth * ar, room = inner - head - bar - gap * 3;
+  const rows = room - need(2) >= base ? 2 : 1;                  // 2줄이 안 들어가면 1줄 + 남는 건 방에
+  const h = Math.round(Math.max(base, Math.min(room - need(rows), base * 1.2)));
+  document.documentElement.style.setProperty("--editCH", h + "px");
+  document.documentElement.style.setProperty("--trRows", rows);
+  requestAnimationFrame(() => {                // 방이 최대(1.2배)여도 서랍이 남으면 한 줄 더 (최대 3줄)
+    const r = t.querySelector(".trRow"); if (!r) return;
+    const cs2 = getComputedStyle(r), ih = r.clientHeight - parseFloat(cs2.paddingTop) - parseFloat(cs2.paddingBottom);
+    const fit = Math.floor((ih + 8) / 94); if (fit > rows) document.documentElement.style.setProperty("--trRows", Math.min(3, fit));
+  });
+}
+addEventListener("resize", () => { try { fitEdit(); } catch (e) { } });
+
+
+/* =========================================================
+   v58-17 🌱 베란다: 방 옆 장소 · 화분에서 텃밭(S.garden) 그대로 키우기
+   Lv.3부터 (이미 텃밭 쓰던 사람은 바로) · 비 오면 자동 물 · 밤엔 별·반딧불 + 수확 꽃 +1 · 베란다 꾸미기(코인)
+   ========================================================= */
+const VR_LV = 3;
+const VR_ITEMS = [
+  { k: "lights", n: "꼬마 전구", p: 60, d: "밤에 반짝반짝" },
+  { k: "chair", n: "작은 의자", p: 80, d: "햇볕 쬐는 자리" },
+  { k: "chime", n: "풍경", p: 50, d: "바람 불면 딸랑" },
+  { k: "can", n: "물뿌리개", p: 40, d: "화분 옆에 쏙" },
+];
+const VR_POTS = [["terra", "토분", 0, "#d9845a", "#b8673f"], ["mint", "민트", 30, "#7fd3bb", "#4fae94"], ["pink", "분홍", 30, "#f7a8bd", "#e07c98"], ["white", "하양", 30, "#f4efe8", "#cfc5b8"]];
+let onVeranda = false;
+const vrS = () => (S.vr ??= { own: [], on: [], pot: "terra", pots: ["terra"] });
+const vrUnlocked = () => !!S && (lvl(S.exp || 0).l >= VR_LV || !!S.vrOpen || (S.garden && ((S.garden.plots || []).some(Boolean) || (S.harvN || 0) > 0 || (S.garden.n || 0) > GD_START)));
+function gdRefresh() { if (onVeranda) paintVeranda(); else if (!$("modal").hidden && $("mTitle")?.textContent.includes("텃밭")) openGarden(); }
+function vrRain() {                         // 🌧 비(천둥) 오는 날: 하루 한 번 목마른 화분에 자동으로 물
+  if (!S?.garden || !(WX === "rain" || WX === "storm")) return;
+  const td = dayKey(); if (S.rainW === td) return;
+  const ps = (S.garden.plots || []).filter(p => p && !gdRipe(p) && p.w !== td); S.rainW = td;
+  if (!ps.length) return;
+  ps.forEach(p => { p.w = td; p.g += 1; });
+  addLog(`🌧 비가 와서 베란다 화분 ${ps.length}개가 촉촉해졌어`); toast("🌧 비가 와서 화분에 물이 들어갔어!"); save(); try { render(); } catch (e) { }
+  if (onVeranda) paintVeranda();
+}
+function setPlace(v) {
+  if (v && !vrUnlocked()) { openModal("🌱 베란다", `<div class="babyHi"><p class="mnote">🔒 <b>Lv.${VR_LV}</b>이 되면 베란다 문이 열려요!<br>베란다 화분에서 해바라기를 키울 수 있어요 🌻</p><div class="mrow"><button class="go" id="vrOk">알겠어</button></div></div>`); $("vrOk").onclick = closeModal; return; }
+  if (v && editing) setEditing(false);
+  onVeranda = !!v; document.body.classList.toggle("onVer", onVeranda);
+  $("veranda").hidden = !onVeranda; $("cVerDeco").hidden = !onVeranda;
+  $("cVer").setAttribute("aria-label", onVeranda ? "방으로 돌아가기" : "베란다 가기");
+  if (onVeranda) { if (!S.vrOpen) { S.vrOpen = 1; save(); } guideOnce?.("garden"); paintVeranda(); vrRain(); }
+}
+function potSvg(c1, c2) {
+  return `<svg viewBox="0 0 24 16" class="vrPotSvg" aria-hidden="true" shape-rendering="crispEdges"><path d="M1 0h22v4H1z" fill="${c2}"/><path d="M2 1h20v2H2z" fill="${c1}"/><path d="M3 4h18l-2 12H5z" fill="${c1}"/><path d="M17 4h4l-2 12h-3z" fill="${c2}" opacity=".55"/><path d="M5 6h2v7H6z" fill="#fff" opacity=".35"/></svg>`;
+}
+function vrDecoSvg(k) {
+  if (k === "chair") return `<svg viewBox="0 0 20 22" shape-rendering="crispEdges"><path d="M3 0h14v10H3z" fill="#e0a36b"/><path d="M4 1h12v8H4z" fill="#f2c08b"/><path d="M1 10h18v3H1z" fill="#c98a5a"/><path d="M2 13h2v9H2zM16 13h2v9h-2z" fill="#a8714c"/></svg>`;
+  if (k === "chime") return `<svg viewBox="0 0 14 26" shape-rendering="crispEdges"><path d="M6 0h2v6H6z" fill="#8a6a58"/><path d="M2 6h10v6H2z" fill="#9fd6ff"/><path d="M3 7h3v3H3z" fill="#fff" opacity=".6"/><path d="M6 12h2v6H6z" fill="#8a6a58"/><path d="M4 18h6v8H4z" fill="#fff6c2"/><path d="M4 18h6v2H4z" fill="#f2b5a8"/></svg>`;
+  if (k === "can") return `<svg viewBox="0 0 24 18" shape-rendering="crispEdges"><path d="M5 5h12v12H5z" fill="#7fb6f0"/><path d="M6 6h3v9H6z" fill="#b9dbff"/><path d="M17 7h4v2h-4zM20 4h3v4h-3z" fill="#4f8fd6"/><path d="M7 1h8v2H7zM7 3h2v2H7zM13 3h2v2h-2z" fill="#4f8fd6"/></svg>`;
+  return "";
+}
+function paintVeranda() {
+  const v = $("veranda"); if (!v || !S) return;
+  const g = gd(), td = dayKey(), ph = dayPhase(), vr = vrS(), on = new Set(vr.on || []);
+  const pot = VR_POTS.find(p => p[0] === vr.pot) || VR_POTS[0];
+  const wx = WX === "rain" || WX === "storm" ? "rain" : WX === "snow" ? "snow" : WX === "cloudy" || WX === "fog" ? "cloud" : "";
+  const cells = [];
+  for (let i = 0; i < GD_MAX; i++) {
+    if (i < g.n) {
+      const p = g.plots[i], st = !p ? "empty" : gdRipe(p) ? "ripe" : p.w === td ? "wet" : "dry";
+      const tag = st === "empty" ? `<small>🌱 심기</small>` : st === "ripe" ? `<small class="r">수확!</small>` : st === "dry" ? `<small class="d">💧 물</small>` : `<small class="w">${p.g}/${GD_DAYS}일</small>`;
+      cells.push(`<button class="vrPot ${st}" data-vp="${i}"><span class="vrPlant">${prop(gdStage(p))}</span>${potSvg(pot[3], pot[4])}${tag}</button>`);
+    } else cells.push(i === g.n ? `<button class="vrPot lock" data-vx="1" aria-label="화분 칸 사기 🌻${GD_COST[i + 1]}"><span class="vrPlus">＋</span><small class="buy">🌻${GD_COST[i + 1]}</small></button>`
+      : `<button class="vrPot lock later" data-vl="1" aria-label="앞 칸 먼저"><span class="vrPlus">🔒</span><small>🌻${GD_COST[i + 1]}</small></button>`);   // v58-18: 기본 3칸 + 나머지 3칸은 차례로 사기
+  }
+  v.className = `veranda ph-${ph}${wx ? " wx-" + wx : ""}`;
+  v.innerHTML = `<div class="vrSky">${ph === "n" ? `<i class="vrStars"></i>${wx ? "" : `<i class="vrMoon"></i>`}` : wx === "rain" || wx === "snow" ? "" : `<i class="vrSun"></i>`}${wx === "cloud" || wx === "rain" ? `<i class="vrCloud c1"></i><i class="vrCloud c2"></i>` : ""}</div>
+    ${on.has("lights") ? `<div class="vrLights">${"<i></i>".repeat(11)}</div>` : ""}
+    ${on.has("chime") ? `<div class="vrChime">${vrDecoSvg("chime")}</div>` : ""}
+    <div class="vrRail"></div><div class="vrDeck"></div>
+    ${on.has("chair") ? `<div class="vrChair">${vrDecoSvg("chair")}</div>` : ""}
+    ${on.has("can") ? `<div class="vrCan">${vrDecoSvg("can")}</div>` : ""}
+    ${wx === "rain" ? `<div class="vrRain"></div>` : wx === "snow" ? `<div class="vrSnow"></div>` : ""}
+    ${ph === "n" ? `<div class="vrFlies">${"<i></i>".repeat(6)}</div>` : ""}
+    <div class="vrTop"><span>🌼 꽃 <b>${S.flowers || 0}</b></span>${ph === "n" ? `<span>🌙 밤에 수확하면 꽃 +1</span>` : wx === "rain" ? `<span>🌧 비 오는 날은 물이 저절로</span>` : ""}</div>
+    <div class="vrPots">${cells.join("")}</div>`;
+  v.querySelectorAll("[data-vp]").forEach(b => b.onclick = () => {
+    const i = +b.dataset.vp, p = g.plots[i];
+    if (!p) return gdPlant(i);
+    if (gdRipe(p)) return gdHarvest(i);
+    if (p.w !== td) return gdWater(i);
+    toast("💧 오늘은 촉촉해 · 내일 또 물 주자");
+  });
+  v.querySelector("[data-vx]")?.addEventListener("click", gdExpand);
+  v.querySelectorAll("[data-vl]").forEach(b => b.onclick = () => toast("앞 칸부터 차례로 살 수 있어"));
+}
+function openVrShop() {
+  const vr = vrS(), own = new Set(vr.own), on = new Set(vr.on), pots = new Set(vr.pots || ["terra"]);
+  openModal("🪴 베란다 꾸미기", `<p class="mnote">한 번 사면 언제든 놓고 치울 수 있어 · 🪙 코인 ${S.coins || 0}</p>
+    <div class="vrShopGrid">${VR_ITEMS.map(it => `<div class="vrSI"><span class="vrSArt">${it.k === "lights" ? `<span class="vrLightsMini">${"<i></i>".repeat(5)}</span>` : vrDecoSvg(it.k)}</span><b>${it.n}</b><small>${it.d}</small>
+      ${own.has(it.k) ? `<button class="${on.has(it.k) ? "ghost" : "go"}" data-vt="${it.k}">${on.has(it.k) ? "치우기" : "놓기"}</button>` : `<button class="go" data-vb="${it.k}">🪙 ${it.p}</button>`}</div>`).join("")}</div>
+    <h4 class="vrSH">화분 색</h4>
+    <div class="vrPotRow">${VR_POTS.map(([k, n, p, c1, c2]) => `<button class="vrPC${vr.pot === k ? " on" : ""}" data-pc="${k}">${potSvg(c1, c2)}<b>${n}</b><small>${pots.has(k) ? (vr.pot === k ? "사용 중" : "바꾸기") : `🪙 ${p}`}</small></button>`).join("")}</div>`);
+  const box = $("mBody");
+  box.querySelectorAll("[data-vb]").forEach(b => b.onclick = () => {
+    const it = VR_ITEMS.find(x => x.k === b.dataset.vb); if ((S.coins || 0) < it.p) { toast(`코인이 ${it.p - (S.coins || 0)}개 모자라!`); return; }
+    addCoins(-it.p, "veranda"); vr.own = [...new Set([...vr.own, it.k])]; vr.on = [...new Set([...vr.on, it.k])];
+    addLog(`🪴 베란다에 ${it.n} 놓았어 🪙-${it.p}`); save(true); render(); paintVeranda(); openVrShop();
+  });
+  box.querySelectorAll("[data-vt]").forEach(b => b.onclick = () => { const k = b.dataset.vt, s2 = new Set(vr.on); s2.has(k) ? s2.delete(k) : s2.add(k); vr.on = [...s2]; save(); paintVeranda(); openVrShop(); });
+  box.querySelectorAll("[data-pc]").forEach(b => b.onclick = () => {
+    const pc = VR_POTS.find(x => x[0] === b.dataset.pc); const has = (vr.pots || ["terra"]).includes(pc[0]);
+    if (!has) { if ((S.coins || 0) < pc[2]) { toast(`코인이 ${pc[2] - (S.coins || 0)}개 모자라!`); return; } addCoins(-pc[2], "veranda"); vr.pots = [...new Set([...(vr.pots || ["terra"]), pc[0]])]; addLog(`🪴 ${pc[1]} 화분 색 🪙-${pc[2]}`); }
+    vr.pot = pc[0]; save(true); render(); paintVeranda(); openVrShop();
+  });
+}
+$("cVer")?.addEventListener("click", e => { e.stopPropagation(); setPlace(!onVeranda); });
+$("cVerDeco")?.addEventListener("click", e => { e.stopPropagation(); S && openVrShop(); });
+// 방에서 옆으로 밀면 베란다 ↔ 방
+(() => {
+  let x0 = null, y0 = 0;
+  $("cage")?.addEventListener("touchstart", e => { if (editing) return; const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+  $("cage")?.addEventListener("touchend", e => {
+    if (x0 == null || editing) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * .6) return;
+    if (dx < 0 && !onVeranda) setPlace(true); else if (dx > 0 && onVeranda) setPlace(false);
+  }, { passive: true });
+})();
+// Lv.3 되면 한 번 알려주기
+let vrNoticeT = 0;
+function vrNotice() {
+  if (!S || S.vrOpen || S.vrHi || !vrUnlocked() || !$("modal").hidden || !isPhone()) return;
+  S.vrHi = 1; save();
+  openModal("🌱 베란다 문이 열렸어!", `<div class="babyHi"><p class="mnote">방 아래 <b>새싹 버튼</b>을 누르거나 방을 <b>옆으로 밀면</b> 베란다로 나갈 수 있어.<br>화분에 해바라기를 심고, 매일 물을 주면 활짝 펴 🌻</p><div class="mrow"><button class="go" id="vrGo">베란다 가 보기</button><button class="ghost" id="vrLater">나중에</button></div></div>`);
+  $("vrGo").onclick = () => { closeModal(); setPlace(true); }; $("vrLater").onclick = closeModal;
+}
+setInterval(() => { try { vrNotice(); } catch (e) { } }, 15000);

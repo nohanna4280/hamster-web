@@ -28,7 +28,42 @@ service cloud.firestore {
         && request.resource.data.owner is string
         && request.resource.data.owner.size() <= 10
         && request.resource.data.exp is number
-        && request.resource.data.seeds is number;
+        && request.resource.data.seeds is number
+        && (isDev() || famOk(request.resource.data))
+        && (isDev() || !("mail" in request.resource.data) || request.resource.data.mail == request.auth.token.email)   // v57-23: 이메일은 진짜 로그인 이메일만
+        && (isDev() || whoOk());
+    }
+    // v57-24 🙋 실명·생년월일: 모양 검사 + 한 번 적으면 본인은 못 바꿈 (운영자만)
+    function whoOk() {
+      let d = request.resource.data;
+      let had = resource != null && ("who" in resource.data) && resource.data.who != null;
+      return (had && ("who" in d) && d.who == resource.data.who)
+        || (!had && (!("who" in d)
+          || (d.who.nm is string && d.who.nm.size() >= 2 && d.who.nm.size() <= 20 && d.who.bd is string && d.who.bd.size() == 10)));
+    }
+    // v57-26 ⏱ 시간당 늘어나는 양 제한: 저장할 때마다 서버 시각(svT)을 남기고, 지난 저장 이후 지난 시간만큼만 늘 수 있음
+    //   경험치 2000 + 1초당 3 · 씨앗/코인 3000 + 1초당 5 (막히면 앱이 30초 뒤에 다시 저장)
+    function rateOk() {
+      let d = request.resource.data;
+      let had = ("svT" in resource.data) && resource.data.svT is timestamp;
+      let sec = had ? (request.time - resource.data.svT).seconds() : 86400;
+      return ("svT" in d) && d.svT == request.time
+        && d.exp - resource.data.get("exp", 0) <= 2000 + sec * 3
+        && d.seeds - resource.data.get("seeds", 0) <= 3000 + sec * 5
+        && d.get("coins", 0) - resource.data.get("coins", 0) <= 3000 + sec * 5;
+    }
+    // v57-26 🐣 둘째는 Lv.15(누적 5250 XP) 이상이거나, 입양권이 먼저 저장돼 있을 때만 새로 생길 수 있음
+    function pet2Ok() {
+      let d = request.resource.data;
+      let had = ("pet2" in resource.data) && resource.data.pet2 != null;
+      return had || !("pet2" in d) || d.pet2 == null
+        || resource.data.get("adopt2Ticket", false) == true || resource.data.get("exp", 0) >= 5250;
+    }
+    // v57-22 🛡 아기는 둘째 + Lv.25(누적 15000 XP)일 때만 · 최대 2마리 (조작된 가족 막기)
+    function famOk(d) {
+      return !("family" in d) || d.family == null || !("kids" in d.family) || d.family.kids == null
+        || d.family.kids.size() == 0
+        || (d.family.kids.size() <= 2 && ("pet2" in d) && d.pet2 != null && d.exp >= 15000);
     }
     // v38 치트 방지: 한 번 저장할 때 늘어날 수 있는 양 제한 (운영자는 예외)
     function fairGain() {
@@ -52,7 +87,7 @@ service cloud.firestore {
         && (request.auth.uid == uid || isDev())          // v25: 운영자는 백업 복원 가능
         && validHam()
         && request.resource.data.rev == resource.data.get("rev", 0) + 1
-        && (isDev() || (fairGain()
+        && (isDev() || (fairGain() && rateOk() && pet2Ok()
           && request.resource.data.get("invitedBy", null) == resource.data.get("invitedBy", null)));   // v41: 초대한 사람은 처음 입양할 때만 정할 수 있어
       allow delete: if request.auth != null && (request.auth.uid == uid || isDev());   // v37: 운영자도 (만 14세 미만·삭제 요청 처리)
 
@@ -293,7 +328,9 @@ service cloud.firestore {
         && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
         && request.resource.data.exp == getAfter(/databases/$(database)/documents/hamsters/$(uid)).data.exp
         && request.resource.data.seeds == getAfter(/databases/$(database)/documents/hamsters/$(uid)).data.seeds
-        && request.resource.data.ch is int && request.resource.data.ch >= 0 && request.resource.data.ch <= 999;
+        && request.resource.data.ch is int && request.resource.data.ch >= 0 && request.resource.data.ch <= 999
+        && (isDev() || famOk(request.resource.data))
+        && !("mail" in request.resource.data) && !("who" in request.resource.data);   // v57-23·24: 공개 요약엔 이메일 · 실명 금지
       allow delete: if request.auth != null && (request.auth.uid == uid || isDev());
     }
 
