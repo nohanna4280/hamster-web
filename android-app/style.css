@@ -3071,7 +3071,7 @@ table.dbT b{font-size:14px}
   body.editing .editHead{order:-1;display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--fT);font-size:18px}
   body.editing .editHead b{font-weight:400}
   body.editing .editHead button{font-size:14px;padding:7px 12px}
-  body.editing .cage{height:calc((100vw - 16px) * var(--editAR,.8))!important;flex:none;margin:0!important}
+  body.editing .cage{height:var(--editCH,calc((100vw - 16px) * var(--editAR,.8)))!important;flex:none;margin:0!important}
   body.editing .cageTools,body.editing .cage > #petTabs,body.editing #mood,body.editing .tabBar,body.editing #devBtn{display:none!important}
   body.editing .editBar{margin:0!important;position:static!important;transform:none!important;width:100%!important;max-width:none!important;display:flex!important;gap:10px;justify-content:stretch;background:none!important;box-shadow:none!important;padding:0!important}
   body.editing .editBar .ebT{display:none!important}
@@ -3104,7 +3104,7 @@ body.editing .hBub,body.editing #mood{display:none!important}
   .editTray .trTabs button{flex:none;border:2px solid var(--line);background:light-dark(#fff,#3a2c28);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:13.5px;box-shadow:none}
   .editTray .trTabs button.on{background:var(--coral,#ff8a73);border-color:var(--coral,#ff8a73);color:#fff}
   .editTray .trTabs small{margin-left:auto;color:var(--soft);font-size:12px;white-space:nowrap}
-  .editTray .trRow{display:grid;grid-auto-flow:column;grid-auto-columns:78px;grid-template-rows:repeat(auto-fill,86px);gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px 16px 8px!important;scroll-padding-inline:16px;scroll-snap-type:x proximity;align-content:start;scrollbar-width:thin;flex:1 1 auto;min-height:94px}
+  .editTray .trRow{display:grid;grid-auto-flow:column;grid-auto-columns:78px;grid-template-rows:repeat(var(--trRows,2),86px);gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px 16px 8px!important;scroll-padding-inline:16px;scroll-snap-type:x proximity;align-content:start;scrollbar-width:thin;flex:1 1 auto;min-height:94px}
   .editTray .trRow::after{content:"";width:8px;grid-row:1}
   .editTray .trIt{width:78px;height:84px;box-sizing:border-box;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px solid var(--line);border-radius:14px;background:light-dark(#fff,#3a2c28);padding:6px 4px;font:inherit;color:var(--ink);position:relative;box-shadow:0 2px 0 var(--line)}
   .editTray .trIt .dArt{width:52px;height:44px;display:flex;align-items:center;justify-content:center}
@@ -3124,4 +3124,9 @@ body.editing .hBub,body.editing #mood{display:none!important}
 @media(max-width:700px){
   /* v58-9 폰: 방 테두리 반으로 (8→4px) · 아래 나무 두께도 반 → 방 안이 조금 더 넓게 */
   .cage{border-width:4px!important;border-radius:18px!important;box-shadow:inset 0 0 0 2px light-dark(#e7ad8f,#6d4a40),0 4px 0 light-dark(#b77457,#5c3d35)!important}
+}
+@media(max-width:700px){
+  .editTray .trHint{margin:0 12px;padding:8px 30px 8px 10px;border-radius:12px;background:light-dark(#fff3d6,#3a2c1e);border:2px dashed #f0b45a;font-size:12.5px;line-height:1.45;position:relative;color:var(--ink)}
+  .editTray .trHint b{font-weight:700}
+  .editTray .trHint button{position:absolute;top:4px;right:4px;width:24px;height:24px;border:0;background:none;color:var(--soft);font-size:13px;padding:0;box-shadow:none}
 }

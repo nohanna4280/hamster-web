@@ -215,7 +215,7 @@ function openDeleteAccount() {
 const FRIEND_MAX = 100, CH_MAX = 30;
 const OG_CUT = new Date("2026-12-11T00:00:00+09:00").getTime();   // v40: v38 배포일(12/11) 전에 입양한 원래 친구들만 서로 자동 친구 (새로 가입한 사람은 X)
 const OG_END = new Date("2027-01-31T00:00:00+09:00").getTime();   // 자동 친구 맺기는 이때까지만 (늦게 업데이트한 친구도 잡히게)
-const PUB_DROP = ["svT", "who", "bdGot", "mail", "opc", "ttlSeen", "gbSent", "cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
+const PUB_DROP = ["trHint", "svT", "who", "bdGot", "mail", "opc", "ttlSeen", "gbSent", "cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
 let lastPubJ = "", devRows = [], topRows = [], topAt = 0, rScope = "friend";
 let friendRows = new Map(), chRows = new Map(), friendUnsubs = [], friendKey = "", chUnsub = null, chCur = 0, chBusy = false, chScan = null;
 let freqIn = [], freqOut = [], freqUnsubs = [], mineUnsub = null, socialOn = false, freqInit = false;
@@ -5414,7 +5414,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-9";
+const APP_VERSION = "v58-10";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7762,7 +7762,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5809;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5810;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -10413,16 +10413,41 @@ function paintTray() {
   const cats = TRAY_CAT.filter(([k]) => k === "all" || owned.some(d => (d.layer || "floor") === k));
   if (!cats.some(([k]) => k === trayCat)) trayCat = "all";
   const list = owned.filter(d => trayCat === "all" || (d.layer || "floor") === trayCat).sort((a, b) => (on.has(b.k) ? 1 : 0) - (on.has(a.k) ? 1 : 0));
-  t.innerHTML = `<div class="trTabs">${cats.map(([k, n]) => `<button class="${k === trayCat ? "on" : ""}" data-tc="${k}">${n}</button>`).join("")}<small>${on.size}개 놓음</small></div>
+  const hint = S.trHint ? "" : `<div class="trHint"><b>💡 처음이라면</b> 가구를 <b>톡</b> 누르면 방에 놓이고, 한 번 더 누르면 치워져. 놓은 가구는 방에서 <b>꾹 눌러 끌면</b> 옮길 수 있어 <button id="trHintX" aria-label="안내 닫기">✕</button></div>`;
+  t.innerHTML = hint + `<div class="trTabs">${cats.map(([k, n]) => `<button class="${k === trayCat ? "on" : ""}" data-tc="${k}">${n}</button>`).join("")}<small>${on.size}개 놓음</small></div>
     <div class="trRow">${list.map(d => `<button class="trIt${on.has(d.k) ? " on" : ""}" data-tk="${d.k}" aria-label="${esc(d.n)} ${on.has(d.k) ? "치우기" : "놓기"}">
       <span class="dArt" style="${COLORABLE.includes(d.k) ? `filter:${colFilterK(d.k, decoColOf(S, d.k))}` : ""}">${prop(d.k)}</span><b>${esc(d.n)}</b></button>`).join("")}</div>`;
   t.querySelectorAll("[data-tc]").forEach(b => b.onclick = () => { trayCat = b.dataset.tc; paintTray(); });
+  $("trHintX")?.addEventListener("click", () => { S.trHint = 1; save(); paintTray(); });
+  requestAnimationFrame(() => { try { fitEdit(); } catch (e) { } });
   t.querySelectorAll("[data-tk]").forEach(b => b.onclick = () => {
     const set = new Set(S.deco || []), k = b.dataset.tk, put = !set.has(k);
     put ? set.add(k) : set.delete(k);
-    S.deco = [...set]; tut("deco"); renderDeco(); save(); haptic?.("tap");
-    toast(put ? `${DECOS.find(d => d.k === k)?.n || "가구"} 놓았어 · 끌어서 옮겨봐` : "치웠어");
+    S.deco = [...set]; tut("deco"); if (!S.trHint) S.trHint = 1; renderDeco(); save(); haptic?.("tap");   // v58-10: 놓기·치우기 알림 팝업은 없음 (처음 한 번 안내만)
     const sc = t.querySelector(".trRow")?.scrollLeft || 0; paintTray(); const r = t.querySelector(".trRow"); if (r) r.scrollLeft = sc;
     if (put) requestAnimationFrame(() => { const el = $("cage").querySelector(`.dk[data-k="${k}"]`) || $("cage").querySelector(`[data-k="${k}"]`); if (el) { el.classList.add("newPick"); setTimeout(() => el.classList.remove("newPick"), 2500); } });
   });
 }
+
+// v58-10 📏 꾸미기 페이지: 가구 서랍은 2줄만큼만 · 남는 높이는 방에 (메인 모양에서 최대 1.2배까지만 → 자연스럽게)
+function fitEdit() {
+  if (!document.body.classList.contains("editing") || !isPhone()) { document.documentElement.style.removeProperty("--editCH"); return; }
+  const st = document.querySelector(".stage"), cg = $("cage"), t = $("editTray"); if (!st || !cg || !t) return;
+  const cs = getComputedStyle(st), gap = parseFloat(cs.rowGap || cs.gap || 8) || 8;
+  const inner = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const head = $("editHead")?.offsetHeight || 0, bar = $("editBar")?.offsetHeight || 0;
+  const tabs = t.querySelector(".trTabs")?.offsetHeight || 0, hint = t.querySelector(".trHint")?.offsetHeight || 0;
+  const need = n => 24 + tabs + (hint ? hint + 8 : 0) + 8 + 86 * n + 8 * (n - 1) + 10;   // 테두리·여백 + 탭 + (안내) + n줄
+  const ar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--editAR")) || .8;
+  const base = cg.clientWidth * ar, room = inner - head - bar - gap * 3;
+  const rows = room - need(2) >= base ? 2 : 1;                  // 2줄이 안 들어가면 1줄 + 남는 건 방에
+  const h = Math.round(Math.max(base, Math.min(room - need(rows), base * 1.2)));
+  document.documentElement.style.setProperty("--editCH", h + "px");
+  document.documentElement.style.setProperty("--trRows", rows);
+  requestAnimationFrame(() => {                // 방이 최대(1.2배)여도 서랍이 남으면 한 줄 더 (최대 3줄)
+    const r = t.querySelector(".trRow"); if (!r) return;
+    const cs2 = getComputedStyle(r), ih = r.clientHeight - parseFloat(cs2.paddingTop) - parseFloat(cs2.paddingBottom);
+    const fit = Math.floor((ih + 8) / 94); if (fit > rows) document.documentElement.style.setProperty("--trRows", Math.min(3, fit));
+  });
+}
+addEventListener("resize", () => { try { fitEdit(); } catch (e) { } });
