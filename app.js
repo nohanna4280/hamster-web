@@ -5416,7 +5416,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-19";
+const APP_VERSION = "v58-20";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7764,7 +7764,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5819;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5820;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -10216,7 +10216,11 @@ function openWhoCard() {
     <h2>${esc(S.name)}가 주인님을 알고 싶대요!</h2>
     <p>딱 한 번만 알려주면 돼요 · <b>🔒 운영자만 보고</b>, 친구들한테는 지금처럼 <b>${esc(S.owner || "별명")}네</b>로만 보여요</p>
     <label class="whoF">실명<input id="whoNm" maxlength="20" placeholder="예) 김햄찌" autocomplete="name"></label>
-    <label class="whoF">생년월일<input id="whoBd" type="date" min="1920-01-01" max="${mx}" autocomplete="bday"></label>
+    <div class="whoF"><span>생년월일</span><div class="whoBd">
+      <select id="whoY" aria-label="태어난 해"><option value="">년</option>${Array.from({ length: new Date().getFullYear() - 1929 }, (_, i) => new Date().getFullYear() - i).map(y => `<option>${y}</option>`).join("")}</select>
+      <select id="whoM" aria-label="태어난 달"><option value="">월</option>${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}월</option>`).join("")}</select>
+      <select id="whoD" aria-label="태어난 날"><option value="">일</option>${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}일</option>`).join("")}</select>
+    </div></div>
     <p class="whoPerk">🎁 지금 알려주면 🌻 +${WHO_GIFT} · 🎂 생일날엔 ${esc(S.name)}가 깜짝 선물을 준비해요</p>
     <p class="whoErr" id="whoErr" hidden></p>
     <button class="go big" id="whoGo">알려주기</button>
@@ -10224,7 +10228,9 @@ function openWhoCard() {
   document.body.appendChild(el);
   const err = t => { $("whoErr").textContent = t; $("whoErr").hidden = false; };
   $("whoGo").onclick = async () => {
-    const nm = $("whoNm").value.trim().replace(/\s+/g, " "), bd = $("whoBd").value;
+    const y = $("whoY").value, m = $("whoM").value, d = $("whoD").value;
+    const nm = $("whoNm").value.trim().replace(/\s+/g, " "), bd = y && m && d ? `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : "";
+    if (bd && new Date(+y, +m - 1, +d).getDate() !== +d) return err("없는 날짜예요 · 다시 골라줘");
     if (!whoNameOk(nm)) return err("이름을 한글 2~5글자(또는 영문)로 적어줘");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(bd) || bd > mx || bd < "1920-01-01") return err("생년월일을 골라줘");
     if (ageOf(bd) < 14) {
