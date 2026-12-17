@@ -3232,3 +3232,9 @@ body.onVer #cDeco,body.onVer #cCloset{display:none!important}
 .vrPot.lock.later .vrPlus{font-size:16px}
 .vrPot small.buy{background:#fff2b8;color:#b07a00;font-weight:700}
 .vrPot.lock:not(.later) .vrPlus{color:#d98a12;border-color:#f0b45a;background:rgb(255 242 184/.7);font-weight:700}
+@media(max-width:700px){
+  /* v58-19 로그아웃·로그인 화면에서 게임 화면이 같이 보이던 것 (폰 레이아웃 display가 hidden을 덮어씀) */
+  #game[hidden]{display:none!important}
+  body:has(#game[hidden]) #calChip{display:none!important}
+}
+@media(max-width:700px){.acts button[hidden],#bars[hidden],.xpRow[hidden],.msStrip[hidden]{display:none!important}}
