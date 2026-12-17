@@ -12,6 +12,12 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/hamsters/$(owner)).data.get("roomOpen", "all") != "friends"
         || request.auth.uid in get(/databases/$(database)/documents/hamsters/$(owner)).data.get("friends", []);
     }
+    // v57-14 📒 방명록 공개: gbOpen "all"(기본 · 방 구경 가능한 사람) / "friends"(친구만) / "off"(나만)
+    function gbOk(owner) {
+      return (get(/databases/$(database)/documents/hamsters/$(owner)).data.get("gbOpen", "all") == "all" && roomOk(owner))
+        || (get(/databases/$(database)/documents/hamsters/$(owner)).data.get("gbOpen", "all") == "friends"
+            && request.auth.uid in get(/databases/$(database)/documents/hamsters/$(owner)).data.get("friends", []));
+    }
     // v37 ⛔ 운영자가 채팅·한마디를 제한한 사람
     function notBanned() {
       return !exists(/databases/$(database)/documents/bans/$(request.auth.uid));
@@ -123,8 +129,9 @@ service cloud.firestore {
       // v9 한마디: 친구 1명당 하루 1개 (id = 내uid_YYYYMMDD), 같은 날엔 내가 고칠 수 있음
       // 받은 사람 + 쓴 사람만 읽을 수 있음
       match /notes/{nid} {
+        // v57-14 📒 집주인 · 쓴 사람 + 집주인이 방명록을 공개(모두/친구만)했으면 놀러 온 사람도 읽기
         allow read: if request.auth != null
-          && (request.auth.uid == uid || resource.data.from == request.auth.uid);
+          && (request.auth.uid == uid || resource.data.from == request.auth.uid || gbOk(uid));
         allow create: if request.auth != null
           && request.auth.uid != uid
           && request.resource.data.from == request.auth.uid

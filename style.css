@@ -2888,3 +2888,19 @@ html.lessMotion .acts button.fired{animation:none}
 .hTitle{margin:0 0 8px!important}
 /* v57-13 💻 데스크톱: 요일 띠가 그리드 첫 칸을 먹어서 햄찌 방이 오른쪽으로 밀리던 것 → 띠는 한 줄 전체 차지 */
 #game > .dayBar{grid-column:1 / -1;margin:0}
+/* v57-14 📒 방명록 */
+.gbTabs{margin:0 0 10px}.gbTabs small{opacity:.7;margin-left:2px}
+.gbOpenRow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:8px 10px;border-radius:12px;background:var(--wall);font-size:13px}
+.gbDel{min-height:0;padding:2px 6px;border:0;background:none;font-size:14px;opacity:.6;align-self:flex-start}.gbDel:hover{opacity:1}
+.hostNotes li{align-items:flex-start}
+.meTag{font-style:normal;font-size:10.5px;background:#ff8f5a;color:#fff;border-radius:99px;padding:0 6px;font-family:var(--fT);vertical-align:1px}
+#modal ul.visitors{padding:0!important;margin:0!important}
+.visitors li:has(> button){grid-template-columns:52px minmax(0,1fr) auto}
+.visitors li > button{align-self:center}
+.visitors li:has(> .gbDel):has(> .gbRep){grid-template-columns:52px minmax(0,1fr) auto auto}
+/* v57-15 📒 방명록 목록 정돈: 글이 좁게 꺾이지 않게 */
+.visitors li{display:flex;align-items:flex-start;gap:10px}
+.visitors li > .art{flex:0 0 40px}
+.visitors li > span:not(.art){flex:1;min-width:0;line-height:1.45}
+.visitors li > button{flex:0 0 auto;align-self:center}
+.gbMsg{display:block;margin-top:3px;padding:6px 10px;border-radius:10px;background:var(--bg);font-size:14px;word-break:keep-all;overflow-wrap:anywhere}

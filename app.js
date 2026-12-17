@@ -214,7 +214,7 @@ function openDeleteAccount() {
 const FRIEND_MAX = 100, CH_MAX = 30;
 const OG_CUT = new Date("2026-12-11T00:00:00+09:00").getTime();   // v40: v38 배포일(12/11) 전에 입양한 원래 친구들만 서로 자동 친구 (새로 가입한 사람은 X)
 const OG_END = new Date("2027-01-31T00:00:00+09:00").getTime();   // 자동 친구 맺기는 이때까지만 (늦게 업데이트한 친구도 잡히게)
-const PUB_DROP = ["opc", "ttlSeen", "cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
+const PUB_DROP = ["opc", "ttlSeen", "gbSent", "cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
 let lastPubJ = "", devRows = [], topRows = [], topAt = 0, rScope = "friend";
 let friendRows = new Map(), chRows = new Map(), friendUnsubs = [], friendKey = "", chUnsub = null, chCur = 0, chBusy = false, chScan = null;
 let freqIn = [], freqOut = [], freqUnsubs = [], mineUnsub = null, socialOn = false, freqInit = false;
@@ -3066,10 +3066,26 @@ function openCloset() {
 }
 
 /* ===== 📮 방명록 ===== */
-function openGuestbook() {
-  const g = S.guestbook || [];
-  openModal("📮 방명록", g.length ? `<ul class="visitors">${g.map(v => `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b> <small>· ${v.type === "gift" ? "🎁 선물" : v.type === "note" ? "📮 한마디" : v.type === "look" ? "👀 구경" : v.type === "water" ? "💧 물 주기" : "💗 쓰다듬기"} · ${new Date(v.t).getMonth() + 1}/${new Date(v.t).getDate()} ${hhmm(v.t)}</small>${v.msg ? `<br><span class="gbMsg">“${esc(clean(v.msg))}”</span>` : ""}</span>${v.msg ? gbRep(v.from, v.t) : ""}</li>`).filter((x, i) => !isBlocked(g[i].from)).join("")}</ul>`
-    : `<p class="mnote">아직 다녀간 친구가 없어. 친구들한테 링크를 공유해봐!</p>`);
+let gbTab = "got";
+function openGuestbook(tab) {                                // v57-14 받은 방명록 · 내가 남긴 한마디 · 공개 설정
+  if (typeof tab === "string") gbTab = tab;
+  const g = S.guestbook || [], sent = S.gbSent || [], op = S.gbOpen || "all";
+  const kind = v => v.type === "gift" ? "🎁 선물" : v.type === "note" ? "📮 한마디" : v.type === "look" ? "👀 구경" : v.type === "water" ? "💧 물 주기" : "💗 쓰다듬기";
+  const dt = t => `${new Date(t).getMonth() + 1}/${new Date(t).getDate()} ${hhmm(t)}`;
+  const got = g.length ? `<ul class="visitors">${g.map((v, i) => `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b> <small>· ${kind(v)} · ${dt(v.t)}</small>${v.msg ? `<br><span class="gbMsg">“${esc(clean(v.msg))}”</span>` : ""}</span>${v.type === "note" ? `<button class="gbDel" data-gbd="${i}" aria-label="방명록에서 지우기">🗑</button>` : ""}${gbRep(v.from, v.t)}</li>`).join("")}</ul>`
+    : emptyArt("아직 다녀간 친구가 없어 · 친구들한테 링크를 공유해봐!");
+  const mine = sent.length ? `<ul class="visitors">${sent.map(v => `<li><span class="art">${spr(v.breed)}</span><span><b>${esc(v.owner)}네 ${esc(v.name)}</b>에게 <small>· ${dt(v.t)}</small><br><span class="gbMsg">“${esc(clean(v.msg))}”</span></span><button class="ghost mini" data-gbgo="${esc(v.to)}">🏠 가기</button></li>`).join("")}</ul>`
+    : emptyArt("아직 남긴 한마디가 없어 · 친구 집에 놀러 가서 📮 한마디를 남겨봐!");
+  openModal("📒 방명록", `<i class="mFullPage" hidden></i><div class="tabs gbTabs"><button data-gt="got" aria-selected="${gbTab === "got"}">📮 받은 방명록 <small>${g.length}</small></button><button data-gt="sent" aria-selected="${gbTab === "sent"}">✍️ 내가 남긴 한마디 <small>${sent.length}</small></button></div>
+    ${gbTab === "got" ? `<div class="gbOpenRow"><span>📒 친구들이 내 방명록 한마디 보기</span><div class="seg" id="gbOpen"><button data-v="all" aria-pressed="${op === "all"}">모두</button><button data-v="friends" aria-pressed="${op === "friends"}">친구만</button><button data-v="off" aria-pressed="${op === "off"}">나만</button></div></div>${got}` : mine}`);
+  $("mBody").querySelectorAll("[data-gt]").forEach(b => b.onclick = () => openGuestbook(b.dataset.gt));
+  if ($("gbOpen")) $("gbOpen").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; S.gbOpen = b.dataset.v; save(true); toast(S.gbOpen === "all" ? "📒 놀러 온 누구나 방명록을 볼 수 있어요" : S.gbOpen === "friends" ? "📒 친구만 방명록을 볼 수 있어요" : "🔒 방명록은 나만 봐요"); openGuestbook(); };
+  $("mBody").querySelectorAll("[data-gbd]").forEach(b => b.onclick = async () => {
+    const v = (S.guestbook || [])[+b.dataset.gbd]; if (!v || !confirm(`${v.owner}네 ${v.name}의 한마디를 방명록에서 지울까요?`)) return;
+    try { await deleteDoc(doc(db, "hamsters", uid, "notes", `${v.from}_${dayKeyOf(v.t)}`)); } catch (e) { console.warn(e); }
+    S.guestbook = (S.guestbook || []).filter(x => x !== v); save(true); toast("🗑 지웠어요"); openGuestbook();
+  });
+  $("mBody").querySelectorAll("[data-gbgo]").forEach(b => b.onclick = () => { const id = b.dataset.gbgo; if (!friendOf(id)) { toast("그 친구 집 정보를 아직 못 불러왔어요 · 랭킹이나 광장에서 찾아가 주세요"); return; } closeModal(); openVisit(id); });
   bindGbRep();
 }
 $("shopBtn").addEventListener("click", () => S && shopAt(null));
@@ -4015,11 +4031,12 @@ function openVisit(id, fromPlaza = false) {
     <div class="vSafe"><span id="vFrBox">${frBtnHTML(id)}</span><button class="ghost" id="vRep">🚨 신고</button><button class="ghost" id="vBlk">🚫 차단</button></div>
     <section class="noteBox"><h4>📮 한마디 남기기 <small>하루 1개 · 오늘 남긴 건 다시 쓰면 고쳐져</small></h4>
       <div class="noteRow"><input id="vMsg" maxlength="30" placeholder="예) ${esc(d.name)}야 귀여워! 또 놀러올게"><button class="go" id="vSend">남기기</button></div>
-      <h4 class="nSub">✍️ 내가 남긴 한마디</h4><div id="myNotes"></div></section>`);
+      <h4 class="nSub">✍️ 내가 남긴 한마디</h4><div id="myNotes"></div>
+      <h4 class="nSub">📒 ${esc(d.name)}네 방명록 <small>친구들이 남긴 한마디</small></h4><div id="hostNotes"></div></section>`);
   $("vWaterBox").onclick = e => { if (e.target.closest("#vWater")) waterFriend(id); };   // v44 💧
   $("vSend").onclick = () => sendNote(id);
   $("vMsg").addEventListener("keydown", e => { if (e.key === "Enter") sendNote(id); });
-  drawMyNotes(id);
+  drawMyNotes(id); drawHostNotes(id, d);
   paintVisitBtns(id, d); fitScene(document.querySelector(".visitScene"));
   const bindFr = () => { if ($("vFr")) $("vFr").onclick = async () => { $("vFr").disabled = true; $("vFr").textContent = "⏳ 보내는 중…"; await sendFriendReqTo(id, d); if ($("vFrBox")) { $("vFrBox").innerHTML = frBtnHTML(id); bindFr(); } }; };
   bindFr();
@@ -4270,7 +4287,8 @@ const swatch = (kind, k) => `<span class="sw ${kind === "wall" ? "swWall wl-" + 
 /* =========================================================
    v9 ④ 한마디 남기기 (방문과 따로 · 친구 1명당 하루 1개, 같은 날 수정 가능)
    ========================================================= */
-const dayKey = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; };
+const dayKeyOf = t => { const d = new Date(t); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; };
+const dayKey = () => dayKeyOf(Date.now());
 async function loadMyNotes(id) {
   try {
     const q = await getDocs(query(collection(db, "hamsters", id, "notes"), where("from", "==", uid)));
@@ -4286,6 +4304,20 @@ async function drawMyNotes(id) {
     : list.length ? `<ul class="myNotes">${list.map(n => `<li><span class="gbMsg">“${esc(n.msg)}”</span><small>${new Date(n.t).getMonth() + 1}/${new Date(n.t).getDate()} ${hhmm(n.t)}${n.seen ? " · 읽음 ✓" : ""}</small></li>`).join("")}</ul>`
     : `<p class="small">아직 남긴 한마디가 없어.</p>`;
 }
+/* v57-14 📒 친구 집 방명록: 그 집에 다른 친구들이 남긴 한마디도 보여요 (집주인이 모두 · 친구만 · 나만 고르기) */
+async function drawHostNotes(id, d) {
+  const box = $("hostNotes"); if (!box) return;
+  if ((d?.gbOpen || "all") === "off") { box.innerHTML = `<p class="small">🔒 ${esc(d.name)}네 방명록은 비공개예요</p>`; return; }
+  box.innerHTML = `<p class="small">불러오는 중…</p>`;
+  let list = null;
+  try { const q = await getDocs(query(collection(db, "hamsters", id, "notes"), orderBy("t", "desc"), limit(30))); list = q.docs.map(x => x.data()).filter(n => n.msg && !isBlocked(n.from)); }
+  catch (e) { console.warn("hostNotes", e); }
+  if (!$("hostNotes")) return;
+  box.innerHTML = list === null ? `<p class="small">🔒 ${esc(d.name)}네 방명록은 ${d?.gbOpen === "friends" ? "친구만 볼 수 있어요" : "지금 볼 수 없어요"}</p>`
+    : list.length ? `<ul class="visitors hostNotes">${list.map(n => `<li><span class="art">${spr(n.breed || "golden")}</span><span><b>${esc(n.owner || "")}네 ${esc(n.name || "")}</b>${n.from === uid ? ` <em class="meTag">나</em>` : ""} <small>· ${new Date(n.t).getMonth() + 1}/${new Date(n.t).getDate()}</small><br><span class="gbMsg">“${esc(clean(n.msg))}”</span></span>${n.from !== uid ? `<button class="gbRep" data-hnf="${esc(n.from)}" data-hnt="${n.t}" aria-label="신고·차단">⋯</button>` : ""}</li>`).join("")}</ul>`
+    : `<p class="small">아직 아무도 한마디를 안 남겼어 · 첫 번째로 남겨볼까?</p>`;
+  box.querySelectorAll("[data-hnf]").forEach(b => b.onclick = () => { const n = list.find(x => x.from === b.dataset.hnf && String(x.t) === b.dataset.hnt) || {}; openUserMenu({ id: n.from, owner: n.owner, name: n.name, breed: n.breed, kind: "note", text: n.msg }); });
+}
 async function sendNote(id) {
   const d = friendOf(id), msg = ($("vMsg").value || "").trim().slice(0, 30);
   if (!msg) { toast("한마디를 적어줘!"); $("vMsg").focus(); return; }
@@ -4297,8 +4329,9 @@ async function sendNote(id) {
       from: uid, owner: S.owner, name: S.name, breed: S.breed, msg, t: Date.now(), seen: false
     });
     $("vMsg").value = ""; toast("📮 한마디 남겼어!");
+    S.gbSent = [{ to: id, owner: d?.owner || "", name: d?.name || "", breed: d?.breed || "golden", msg, t: Date.now() }, ...(S.gbSent || []).filter(x => !(x.to === id && dayKeyOf(x.t) === dayKey()))].slice(0, 40);   // v57-14 내가 남긴 한마디 기록
     addLog(`📮 ${d?.owner || "친구"}네에 한마디: “${msg}”`); mission("note"); save();
-    drawMyNotes(id);
+    drawMyNotes(id); drawHostNotes(id, d);
   } catch (e) { console.error(e); toast("한마디 남기기 실패… (Firestore 규칙 확인)"); }
   $("vSend").disabled = false;
 }
@@ -5036,6 +5069,7 @@ const CHANGELOGS = [
     "📅 요일마다 특별한 날! 월 낚시 · 화 알바 · 수 곤충 · 목 텃밭 · 금 쇼핑 · 토 놀이 · 일 돌봄 보너스",
     "🥈🥇 도감 단계: 같은 물고기 · 곤충을 많이 모으면 은빛 · 금빛 도감 (🪙 보너스)",
     "🏷 칭호! 기록을 모으면 열리고, 골라 달면 이름 위 · 광장 · 랭킹에 보여요 (메뉴 → 칭호)",
+    "📒 친구 집에 놀러 가면 그 집 방명록(다른 친구들 한마디)도 보여요 · 내가 남긴 한마디 모아보기 · 내 방명록 공개 범위 고르기",
   ] },
   { v: "v56", items: [
     "🦋 곤충 업데이트! 🏙 도시 → 🚏 버스 정류장 → 🦋 꽃나비 숲에서 잠자리채로 톡! 곤충 18종 (낮 · 밤 · 계절마다 달라요) · 처음 잡으면 🪙 보너스",
@@ -5319,7 +5353,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v57-13";
+const APP_VERSION = "v57-15";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7662,7 +7696,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5713;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5715;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
