@@ -2992,13 +2992,6 @@ table.dbT b{font-size:14px}
   .panel .profile:not(.parked),#nextRw:not(.parked),#missions:not(.parked),#tutBox:not(.parked),.panel .tools:not(.parked),.panel .diary:not(.parked),#aPlaza,#aCity,#askFoot,#rank:not(.parked),#calDot{display:none!important}
   #petTabs:has(.adoptMore):not(.parked){display:none!important}
   #famBar:not(.parked){display:none!important}
-  .cage > #petTabs{position:absolute;left:10px;bottom:10px;z-index:6;display:flex;gap:4px;padding:3px;margin:0;border-radius:14px;background:rgb(255 251 245/.92);border:2px solid var(--line);box-shadow:0 2px 0 var(--line)}
-  .cage > #petTabs{grid-template-columns:none!important;align-items:center}
-  .cage > #petTabs button{flex:0 0 42px;box-sizing:border-box;width:42px;height:38px;min-height:0!important;margin:0;padding:0!important;border:0!important;border-radius:10px;font-size:0;line-height:0;display:flex!important;align-items:center;justify-content:center;gap:0!important;background:transparent!important;box-shadow:none!important;transform:none!important}
-  .cage > #petTabs button > span{width:30px!important;height:30px;flex:none;display:flex;align-items:center;justify-content:center;margin:0!important}
-  .cage > #petTabs button > span svg{width:100%!important;height:auto;display:block}
-  .cage > #petTabs button .tabEx{display:none!important}
-  .cage > #petTabs button.on{background:#ffe3d8!important;box-shadow:inset 0 0 0 2px #f08a74!important}
   #bars{display:grid!important;grid-template-columns:1fr 1fr;gap:6px 16px;margin:0 2px 12px!important}
   #bars > .bar{margin:0!important;font-size:13px!important;gap:6px!important;min-height:0!important;grid-template-columns:64px minmax(0,1fr) 28px!important;display:grid!important;align-items:center}
   #bars > .bar > b{text-align:right}
@@ -3129,4 +3122,20 @@ body.editing .hBub,body.editing #mood{display:none!important}
   .editTray .trHint{margin:0 12px;padding:8px 30px 8px 10px;border-radius:12px;background:light-dark(#fff3d6,#3a2c1e);border:2px dashed #f0b45a;font-size:12.5px;line-height:1.45;position:relative;color:var(--ink)}
   .editTray .trHint b{font-weight:700}
   .editTray .trHint button{position:absolute;top:4px;right:4px;width:24px;height:24px;border:0;background:none;color:var(--soft);font-size:13px;padding:0;box-shadow:none}
+}
+@media(max-width:700px){
+  /* v58-12 방 아래 줄: [둘째 고르기] [Lv][경험치 바][숫자] [꾸미기][옷장] — 방 안에서 동물·가구를 가리지 않게 */
+  #game .xpRow{gap:6px!important;min-height:36px}
+  #game .xpRow #xpTxt{font-size:12px;white-space:nowrap;flex:none}
+  #game .xpRow .xpU{display:none}
+  #game .xpRow > #petTabs{position:static;display:flex;gap:3px;padding:2px;margin:0;border-radius:12px;background:light-dark(#fff8f1,#2b211e);border:2px solid var(--line);box-shadow:none;flex:none;grid-template-columns:none!important;align-items:center}
+  #game .xpRow > #petTabs button{flex:0 0 34px;box-sizing:border-box;width:34px;height:30px;min-height:0!important;margin:0;padding:0!important;border:0!important;border-radius:9px;font-size:0;line-height:0;display:flex!important;align-items:center;justify-content:center;gap:0!important;background:transparent!important;box-shadow:none!important;transform:none!important}
+  #game .xpRow > #petTabs button > span{width:26px!important;height:26px;flex:none;display:flex;align-items:center;justify-content:center;margin:0!important}
+  #game .xpRow > #petTabs button > span svg{width:100%!important;height:auto;display:block}
+  #game .xpRow > #petTabs button .tabEx{display:none!important}
+  #game .xpRow > #petTabs button.on{background:#ffe3d8!important;box-shadow:inset 0 0 0 2px #f08a74!important}
+  #game .xpRow > .cageTools{position:static;display:flex;flex-direction:row;gap:5px;flex:none;z-index:auto}
+  #game .xpRow > .cageTools button{width:34px;height:34px;border-radius:11px;box-shadow:0 2px 0 var(--line)}
+  #game .xpRow > .cageTools .ci{width:20px;height:20px}
+  body.editing #game .xpRow > .cageTools{display:none}
 }

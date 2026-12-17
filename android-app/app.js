@@ -1774,7 +1774,7 @@ function render() {
   $("hTrait").textContent = S.trait ? `#${S.trait} · ${tr().d}` : "";
   $("hLv").textContent = "Lv." + L.l;
   $("xpBar").style.width = (L.cur / L.need * 100) + "%";
-  $("xpTxt").textContent = `${L.cur}/${L.need} XP`; if ($("xpLv")) $("xpLv").textContent = "Lv." + L.l;
+  $("xpTxt").innerHTML = `${L.cur}/${L.need}<small class="xpU"> XP</small>`; if ($("xpLv")) $("xpLv").textContent = "Lv." + L.l;
   const nr = nextLvReward(), nh = $("nextRw"); if (nh) nh.innerHTML = nr ? `🎁 다음 보상 <b>Lv.${nr.lv}</b> ${nr.i} ${nr.n}` : "🎁 레벨 보상 다 받았어! 🎉";
   $("bars").innerHTML = BARS.map(([k, l, c]) =>
     `<div class="bar${S[k] < 25 ? " low" : ""}"><span><i class="bi bi-${k}">${l.split(" ")[0]}</i> ${l.split(" ").slice(1).join(" ")}</span><span class="t"><i style="width:${S[k]}%;background:${c}"></i></span><b>${Math.floor(S[k])}</b></div>`).join("");   // v35: 내림으로 통일 (4.6을 5로 보여주면 낚시·게임에서 모자라서 헷갈림)
@@ -5115,7 +5115,7 @@ const CHANGELOGS = [
     "📱 폰에서는 스크롤 없이 한 화면! 방 · 상태 · 돌보기 버튼이 한눈에 (방 크기는 폰 화면에 맞게 자동으로)",
     "🎨 버튼 · 상태 · 아래 메뉴 그림을 직접 그린 픽셀 아이콘으로 바꿨어요",
     "📅 출석 달력은 위쪽 알림 옆으로 · 오늘의 미션은 한 줄로 (누르면 자세히) · 이름표를 누르면 내 아이 정보",
-    "🐹 둘째가 있으면 방 안 왼쪽 아래 얼굴 버튼으로 돌볼 아이를 골라요",
+    "🐹 둘째가 있으면 방 바로 아래 얼굴 버튼으로 돌볼 아이를 골라요 · 꾸미기·옷장 버튼도 방 아래로 (동물을 안 가려요)",
     "🛋 폰 꾸미기 페이지: 메인 방이랑 똑같은 모양으로 조금 크게 · 아래 '내 가구 서랍'에서 톡 누르면 놓기/치우기 (바닥 · 벽 · 소품 · 러그)",
     "💬 햄찌가 머리 위 말풍선으로 직접 말해요 · 배고프거나 꼬질꼬질하면 머리 위에 그림으로 알려줘요",
     "🛠 작은 오류 수정",
@@ -5414,7 +5414,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-11";
+const APP_VERSION = "v58-12";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7762,7 +7762,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5811;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5812;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -10305,9 +10305,17 @@ let petTabsPh = null;
 function placePetTabs() {
   const t = $("petTabs"), cg = $("cage"); if (!t || !cg || t.classList.contains("parked")) return;
   if (!petTabsPh) { petTabsPh = document.createComment("petTabs"); t.before(petTabsPh); }
-  if (isPhone()) { if (t.parentNode !== cg) cg.appendChild(t); }
-  else if (t.parentNode === cg) petTabsPh.after(t);
-  const fb = $("famBar"); if (fb && fb.parentNode === cg) (t.parentNode === cg ? petTabsPh : t).after(fb);   // 가족 띠는 항상 패널 쪽에
+  // v58-12: 방 안에 두면 동물·가구를 가려서 → 폰에서는 방 바로 아래 줄(경험치 줄) 왼쪽으로 · 꾸미기·옷장 버튼은 오른쪽으로
+  const xr = document.querySelector("#game .xpRow"), tools = $("cageTools");
+  if (!placePetTabs.toolsPh && tools) { placePetTabs.toolsPh = document.createComment("cageTools"); tools.before(placePetTabs.toolsPh); }
+  if (isPhone() && xr) {
+    if (t.parentNode !== xr) xr.prepend(t);
+    if (tools && tools.parentNode !== xr) xr.appendChild(tools);
+  } else {
+    if (t.parentNode !== petTabsPh.parentNode || t.previousSibling !== petTabsPh) petTabsPh.after(t);
+    if (tools && placePetTabs.toolsPh && tools.previousSibling !== placePetTabs.toolsPh) placePetTabs.toolsPh.after(tools);
+  }
+  const fb = $("famBar"); if (fb && fb.parentNode !== petTabsPh.parentNode) (t.previousSibling === petTabsPh ? t : petTabsPh).after(fb);   // 가족 띠는 항상 패널 쪽에
 }
 matchMedia("(max-width:700px)").addEventListener?.("change", () => { try { placePetTabs(); } catch (e) { } });
 
