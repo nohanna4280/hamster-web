@@ -3260,3 +3260,10 @@ body.hasMtDev .bellPop{top:calc(env(safe-area-inset-top) + var(--mtH,40px) + 58p
 /* v58-22 🏙 도시 친구: 이름표 한 줄로 또렷하게 · 내 이름표보다 살짝 연하게 */
 .cFriend .pzTag{opacity:1;background:rgb(255 255 255/.95);border-color:#b9d7ef;color:#3f5a73;max-width:none}
 @media(max-width:700px){.cFriend{width:36px}.cFriend .pzTag{font-size:9px;padding:0 5px}}
+
+/* v58-25 📬 선물함 "받음" 표시: 떠다니며 글자 덮던 것 → 보낸이 줄 오른쪽 끝 (좁으면 그 아래 줄 오른쪽) */
+.mailFrom{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.mailFrom small{margin-left:0}
+.mailSt{float:none;margin-left:auto;white-space:nowrap}
+/* v58-25 📬 선물함 목록: 안쪽 따로 스크롤(60vh)이라 아래가 잘려 보이던 것 → 창 전체로 스크롤 */
+.mailList{max-height:none;overflow:visible;padding-bottom:6px}
