@@ -5418,7 +5418,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-21";
+const APP_VERSION = "v58-24";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5998,7 +5998,9 @@ function giftLines(it = {}) {
   for (const k of it.theme || []) { const [kind, key] = k.split(":"); const t = (kind === "wall" ? WALLS : FLOORS)[key]; if (t) out.push(`🖼 ${t.n}`); }
   return out;
 }
-function applyGift(it = {}, src = "mail") {
+let noFly = false;   // v58-22: 선물 받을 땐 왼쪽 위 +씨앗 둥실 안 띄움
+function applyGift(it = {}, src = "mail") { noFly = true; try { applyGift0(it, src); } finally { noFly = false; } }
+function applyGift0(it = {}, src = "mail") {
   if (it.seeds) addSeeds(+it.seeds, src);
   if (it.coins) addCoins(+it.coins, src);
   if (it.badges) S.badges = (S.badges || 0) + +it.badges;
@@ -7767,7 +7769,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5821;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5824;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -7847,7 +7849,7 @@ function giftFx(lines) {
 // 🪙🌻 v50-4: 날아가기 대신 — 위쪽 칩 옆에 "+N" 이 천천히 떠올랐다 사라짐 (짧은 시간 안에 여러 번 받으면 합쳐서)
 const gainPop = {};
 function flyFx(kind, n) {
-  if (!S || n <= 0) return;
+  if (!S || n <= 0 || noFly) return;
   const tgt = cityOn ? $("cSeeds") : kind === "coin" ? $("coinChip") : $("seeds");
   if (!tgt || tgt.hidden || !tgt.offsetParent) return;
   const g = gainPop[kind];
@@ -8377,12 +8379,13 @@ function openFishing(tab = "fish") {
     if (t === "cook") x.querySelectorAll("[data-ck]").forEach(b => b.onclick = () => {
       const r = RECIPES.find(y => y.k === b.dataset.ck); if (!r || !canCook(r)) return;
       if (cookLeft(r.k) <= 0) { toast(`🍳 ${r.n}은(는) 하루 ${COOK_MAX}번까지야! 내일 또 만들자`); return; }
-      if (S.sleeping) { toast("자고 있어서 못 먹어 💤"); return; }
-      if (S.explore) { toast("탐험 중이라 집에 없어 🎒"); return; }
+      const junk = r.k === "recycle";   // v58-24: 고물 재활용은 먹는 게 아니라서 냠냠 X · 자거나 탐험 중이어도 OK
+      if (!junk && S.sleeping) { toast("자고 있어서 못 먹어 💤"); return; }
+      if (!junk && S.explore) { toast("탐험 중이라 집에 없어 🎒"); return; }
       for (const [k, n] of Object.entries(r.need)) S.fishBag[k] -= n;
       const m = S.cookDay?.d === today() ? { ...(S.cookDay.m || {}) } : {}; m[r.k] = (m[r.k] || 0) + 1; S.cookDay = { d: today(), m };
-      r.fx(); tut("cook"); addLog(`🍳 ${r.n} 요리해서 먹였어요! (${r.d})`); render(); save(true);
-      toast(`${r.i} ${r.n} 완성! 냠냠 (${r.d}) · 오늘 ${COOK_MAX - cookLeft(r.k)}/${COOK_MAX}`); if ($("cage")) fx(r.i);
+      r.fx(); tut("cook"); addLog(junk ? `♻️ 고물을 재활용했어요! (${r.d})` : `🍳 ${r.n} 요리해서 먹였어요! (${r.d})`); render(); save(true);
+      toast(`${r.i} ${r.n} ${junk ? "완료! 반짝반짝 ✨" : "완성! 냠냠"} (${r.d}) · 오늘 ${COOK_MAX - cookLeft(r.k)}/${COOK_MAX}`); if ($("cage")) fx(r.i);
       showTab("cook");
     });
     if (t === "sell") {
@@ -9798,10 +9801,16 @@ function paintCityFriends() {
   if (mini) { const nm = fr.map(r => esc(r.d.owner || r.d.name)); mini.innerHTML = `👈 옆으로 밀면 거리 구경 · 👥 ${nm.length ? `지금 도시에 <b>${nm.slice(0, 3).join(", ")}${nm.length > 3 ? ` 외 ${nm.length - 3}명` : ""}</b> 와 있어` : "지금 도시엔 나 혼자야"}`; }
   if (!box || !st) return;
   const r0 = st.getBoundingClientRect(), keep = new Set();
+  const meEl = $("cMe"), used = meEl ? [((meEl.getBoundingClientRect().left + meEl.offsetWidth / 2) - r0.left) / r0.width * 100] : [];   // v58-23: 나·친구끼리 안 겹치게
   for (const r of fr) {
     const d = r.d, b = document.querySelector(`.cB[data-cb="${d.city.b}"]`); if (!b) continue;
     const br = b.getBoundingClientRect(), hh = hashN(r.id);
-    const x = ((br.left + br.width / 2) - r0.left) / r0.width * 100 + ((hh % 7) - 3) * 1.3, y = 77 + (hh % 3) * 2;
+    let x = ((br.left + br.width / 2) - r0.left) / r0.width * 100 + ((hh % 7) - 3) * 1.3, y = 77 + (hh % 3) * 2;
+    // v58-22: 내 동물이랑 겹치지 않게 옆으로 비켜서고 · 이름표까지 거리 안에 다 보이게 (양 끝 잘림 방지)
+    const gap = isPhone() ? 13 : 7, tw = isPhone() ? 11 : 6;
+    x = Math.min(100 - tw, Math.max(tw, x));
+    for (let k = 0; k < 12 && used.some(u => Math.abs(u - x) < gap); k++) { const u = used.find(u => Math.abs(u - x) < gap); x = u + (x >= u && u + gap <= 100 - tw || u - gap < tw ? gap : -gap); }
+    used.push(x);
     let el = box.querySelector(`[data-fid="${r.id}"]`);
     if (!el) { el = document.createElement("button"); el.className = "cFriend"; el.dataset.fid = r.id; box.appendChild(el);
       el.onclick = () => { el.classList.remove("wave"); void el.offsetWidth; el.classList.add("wave"); toast(`👋 ${d.owner || "친구"}네 ${d.name}도 도시 구경 중!`); }; }
