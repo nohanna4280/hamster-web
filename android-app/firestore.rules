@@ -30,7 +30,16 @@ service cloud.firestore {
         && request.resource.data.exp is number
         && request.resource.data.seeds is number
         && (isDev() || famOk(request.resource.data))
-        && (isDev() || !("mail" in request.resource.data) || request.resource.data.mail == request.auth.token.email);   // v57-23: 이메일은 진짜 로그인 이메일만
+        && (isDev() || !("mail" in request.resource.data) || request.resource.data.mail == request.auth.token.email)   // v57-23: 이메일은 진짜 로그인 이메일만
+        && (isDev() || whoOk());
+    }
+    // v57-24 🙋 실명·생년월일: 모양 검사 + 한 번 적으면 본인은 못 바꿈 (운영자만)
+    function whoOk() {
+      let d = request.resource.data;
+      let had = resource != null && ("who" in resource.data) && resource.data.who != null;
+      return (had && ("who" in d) && d.who == resource.data.who)
+        || (!had && (!("who" in d)
+          || (d.who.nm is string && d.who.nm.size() >= 2 && d.who.nm.size() <= 20 && d.who.bd is string && d.who.bd.size() == 10)));
     }
     // v57-22 🛡 아기는 둘째 + Lv.25(누적 15000 XP)일 때만 · 최대 2마리 (조작된 가족 막기)
     function famOk(d) {
@@ -303,7 +312,7 @@ service cloud.firestore {
         && request.resource.data.seeds == getAfter(/databases/$(database)/documents/hamsters/$(uid)).data.seeds
         && request.resource.data.ch is int && request.resource.data.ch >= 0 && request.resource.data.ch <= 999
         && (isDev() || famOk(request.resource.data))
-        && !("mail" in request.resource.data);   // v57-23: 공개 요약엔 이메일 금지
+        && !("mail" in request.resource.data) && !("who" in request.resource.data);   // v57-23·24: 공개 요약엔 이메일 · 실명 금지
       allow delete: if request.auth != null && (request.auth.uid == uid || isDev());
     }
 

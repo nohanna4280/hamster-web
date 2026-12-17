@@ -41,7 +41,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
    v37 🛡 출시 준비: 금지어 · 차단 · 신고 · 약관 동의 · 계정 삭제 · 뒤로가기
    ========================================================= */
 let wiping = false, banned = false, pendingAgree = null;
-const TERMS_V = 2;   // v57-23: 내 이름(실명 가능) 공개 동의 추가 → 기존 이용자도 한 번 더 동의
+const TERMS_V = 3;   // v57-24: 실명·생년월일(운영자만 봄) 동의 → 기존 이용자도 한 번 더 동의
 // "새끼(아기 동물)·시바견·보지 마·자지 마·걸레질"처럼 게임에서 평범하게 쓰는 말은 안 걸리게 골랐어
 const BAD_WORDS = ["씨발", "시발", "씨바", "ㅅㅂ", "ㅆㅂ", "병신", "븅신", "ㅂㅅ", "개새끼", "개새기", "이새끼", "저새끼", "니새끼", "새끼야", "ㅅㄲ", "좆", "존나", "졸라", "ㅈㄴ", "지랄", "ㅈㄹ", "미친놈", "미친년", "미친새", "닥쳐", "꺼져", "엿먹", "느금", "니애미", "니애비", "엠창", "창녀", "걸레년", "섹스", "야동", "fuck", "shit", "bitch"];
 const reEsc = c => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -162,7 +162,7 @@ function agreeGate() {
       <label class="agAll"><input type="checkbox" id="agAll"> <b>모두 동의합니다</b></label>
       <label><input type="checkbox" class="agC"> [필수] <a href="/terms.html" target="_blank" rel="noopener">이용약관 · 운영정책</a> 동의</label>
       <label><input type="checkbox" class="agC"> [필수] <a href="/privacy.html" target="_blank" rel="noopener">개인정보 수집·이용</a> 동의</label>
-      <label><input type="checkbox" class="agC"> <span>[필수] 입양할 때 적는 <b>내 이름</b>(실명을 적으면 실명 포함)이 친구·랭킹·광장에서 다른 이용자에게 보이는 것에 동의합니다<small class="agSub">실명이 싫으면 별명을 써도 돼요 · 설정에서 언제든 바꿀 수 있어요</small></span></label>
+      <label><input type="checkbox" class="agC"> <span>[필수] <b>실명 · 생년월일</b>을 적는 것에 동의합니다<small class="agSub">🔒 운영자만 봐요 · 친구들한테는 별명만 보여요 · 만 14세 확인 · 🎂 생일 선물 · 규칙 위반 확인에 써요</small></span></label>
       <label><input type="checkbox" class="agC"> [필수] 만 14세 이상입니다</label>
       <p class="agNote">욕설·괴롭힘·데이터 조작, 남의 실명·연락처 같은 개인정보 올리기는 금지예요. 규칙을 어기면 운영자가 로그인 정보로 누구인지 확인하고 제한할 수 있어요. 불편한 사람은 🚨 신고·🚫 차단할 수 있어요.</p>
       <div class="mrow"><button class="ghost" id="agNo">동의하지 않음</button><button class="go" id="agGo" disabled>시작하기</button></div></div>`;
@@ -215,7 +215,7 @@ function openDeleteAccount() {
 const FRIEND_MAX = 100, CH_MAX = 30;
 const OG_CUT = new Date("2026-12-11T00:00:00+09:00").getTime();   // v40: v38 배포일(12/11) 전에 입양한 원래 친구들만 서로 자동 친구 (새로 가입한 사람은 X)
 const OG_END = new Date("2027-01-31T00:00:00+09:00").getTime();   // 자동 친구 맺기는 이때까지만 (늦게 업데이트한 친구도 잡히게)
-const PUB_DROP = ["mail", "opc", "ttlSeen", "gbSent", "cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
+const PUB_DROP = ["who", "bdGot", "mail", "opc", "ttlSeen", "gbSent", "cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
 let lastPubJ = "", devRows = [], topRows = [], topAt = 0, rScope = "friend";
 let friendRows = new Map(), chRows = new Map(), friendUnsubs = [], friendKey = "", chUnsub = null, chCur = 0, chBusy = false, chScan = null;
 let freqIn = [], freqOut = [], freqUnsubs = [], mineUnsub = null, socialOn = false, freqInit = false;
@@ -3926,6 +3926,7 @@ function startGame() {
   $("adopt").hidden = true; $("game").hidden = false; $("rank").hidden = false; $("askFoot").hidden = false;
   $("seeds").hidden = false; $("dayChip").hidden = false; if ($("coinChip")) $("coinChip").hidden = false;
   coinMigrate(); tutInit();
+  setTimeout(() => { if (S && !S.who) openWhoCard(); else bdayCheck(); }, 900);   // v57-24 🙋 자기소개 카드 · 🎂 생일
   try { if (new URLSearchParams(location.search).get("go") === "city") setTimeout(() => { if (!cityOn && $("modal").hidden) openCity(); }, 1800); } catch (e) { }   // v53 앱 아이콘 꾹 → 도시 가기
   try { initTabBar(); } catch (e) { console.error(e); }
   setTimeout(() => loadPolls(), 4000); setInterval(() => loadPolls(), 6e5);
@@ -5110,7 +5111,7 @@ const CHANGELOGS = [
     "🥈🥇 도감 단계: 같은 물고기 · 곤충을 많이 모으면 은빛 · 금빛 도감 (🪙 보너스)",
     "🏷 칭호! 기록을 모으면 열리고, 골라 달면 이름 위 · 광장 · 랭킹에 보여요 (메뉴 → 칭호)",
     "📒 방명록이 📮 한마디 · 🐾 다녀감 · ✍️ 내가 남긴 한마디로 나뉘었어요 · 내 방명록은 처음엔 나만 보고, 원하면 모두/친구에게 공개할 수 있어요",
-    "✏️ 처음 들어올 때 내 이름을 실명으로 적어도 돼요 (친구들한테 보여요 · 시작할 때 한 번 더 동의를 받아요)",
+    "🙋 자기소개 카드: 이름 · 생년월일을 한 번 알려주면 🌻 +30 · 생일날엔 햄찌가 🎂 깜짝 선물 (운영자만 보고 친구들한테는 별명만 보여요)",
   ] },
   { v: "v56", items: [
     "🦋 곤충 업데이트! 🏙 도시 → 🚏 버스 정류장 → 🦋 꽃나비 숲에서 잠자리채로 톡! 곤충 18종 (낮 · 밤 · 계절마다 달라요) · 처음 잡으면 🪙 보너스",
@@ -5394,7 +5395,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v57-23";
+const APP_VERSION = "v57-25";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7742,7 +7743,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5723;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5725;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -10161,6 +10162,7 @@ async function devWho(id) {
   let d = null; try { const g = await getDoc(doc(db, "hamsters", id)); d = g.exists() ? g.data() : null; } catch (e) { console.error(e); }
   const L = d ? lvl(d.exp || 0).l : 0;
   openModal("🔎 누구인지 보기", `<div class="whoBox">${d ? `<p><b>${esc(d.owner || "?")}네 ${esc(d.name || "")}</b> · Lv.${L}${d.pet2 ? " · 둘째 " + esc(d.pet2.name || "") : ""}</p>
+    <p>🙋 ${d.who ? `<b>${esc(d.who.nm)}</b> · ${esc(d.who.bd)} (만 ${ageOf(d.who.bd)}세)` : `<span class="mnote">실명 아직 안 적음</span>`}</p>
     <p>📧 ${d.mail ? `<b>${esc(d.mail)}</b>` : `<span class="mnote">아직 기록 없음 (v57-23 이후 접속하면 남아요)</span>`}</p>
     <p>🐣 입양 ${d.born ? new Date(d.born).toLocaleDateString("ko-KR") : "-"} · 마지막 접속 ${d.last ? new Date(d.last).toLocaleString("ko-KR") : "-"}</p>`
     : `<p class="mnote">이 계정 데이터가 없어요 (탈퇴했거나 지워짐)</p>`}
@@ -10168,3 +10170,47 @@ async function devWho(id) {
   $("whoCopy").onclick = () => { try { navigator.clipboard.writeText(id); toast("📋 UID 복사했어"); } catch (e) { } };
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-who]"); if (!b) return; e.preventDefault(); e.stopPropagation(); devWho(b.dataset.who); }, true);
+
+
+/* v57-24 🙋 자기소개 카드 (실명 · 생년월일) — 운영자만 봄 · 친구들한테는 별명만
+   S.who = { nm, bd: "YYYY-MM-DD", t } · 한 번 적으면 바꾸려면 문의 (규칙에서도 못 바꾸게)
+   생일(월·일)이 되면 1년에 한 번 🎂 선물 (S.bdGot = 연도) */
+const WHO_GIFT = 30, BDAY_GIFT = 100, BDAY_COIN = 30;
+const whoNameOk = v => /^[가-힣]{2,5}$/.test(v) || /^[A-Za-z][A-Za-z ]{1,19}$/.test(v);
+const ageOf = bd => { const [y, m, d] = bd.split("-").map(Number), n = new Date(); return n.getFullYear() - y - ((n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < d)) ? 1 : 0); };
+function openWhoCard() {
+  if (!S || S.who || $("whoGate")) return;
+  const el = document.createElement("div"); el.className = "agreeGate whoGate"; el.id = "whoGate";
+  const mx = new Date().toISOString().slice(0, 10);
+  el.innerHTML = `<div class="agBox whoCard"><div class="whoArt">${sprA(S.breed, false, S.acc)}</div>
+    <h2>${esc(S.name)}가 주인님을 알고 싶대요!</h2>
+    <p>딱 한 번만 알려주면 돼요 · <b>🔒 운영자만 보고</b>, 친구들한테는 지금처럼 <b>${esc(S.owner || "별명")}네</b>로만 보여요</p>
+    <label class="whoF">실명<input id="whoNm" maxlength="20" placeholder="예) 김햄찌" autocomplete="name"></label>
+    <label class="whoF">생년월일<input id="whoBd" type="date" min="1920-01-01" max="${mx}" autocomplete="bday"></label>
+    <p class="whoPerk">🎁 지금 알려주면 🌻 +${WHO_GIFT} · 🎂 생일날엔 ${esc(S.name)}가 깜짝 선물을 준비해요</p>
+    <p class="whoErr" id="whoErr" hidden></p>
+    <button class="go big" id="whoGo">알려주기</button>
+    <p class="agNote">만 14세 확인 · 생일 선물 · 규칙을 어긴 사람 확인에만 써요. 한 번 적으면 바꾸려면 🙋 문의해 주세요.</p></div>`;
+  document.body.appendChild(el);
+  const err = t => { $("whoErr").textContent = t; $("whoErr").hidden = false; };
+  $("whoGo").onclick = async () => {
+    const nm = $("whoNm").value.trim().replace(/\s+/g, " "), bd = $("whoBd").value;
+    if (!whoNameOk(nm)) return err("이름을 한글 2~5글자(또는 영문)로 적어줘");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(bd) || bd > mx || bd < "1920-01-01") return err("생년월일을 골라줘");
+    if (ageOf(bd) < 14) {
+      el.querySelector(".whoCard").innerHTML = `<h2>🐹 조금만 더 크면 만나요!</h2><p>햄찌 키우기는 <b>만 14세 이상</b>만 이용할 수 있어요. 잘못 골랐다면 처음으로 돌아가서 다시 적어 주세요.</p><div class="mrow"><button class="go" id="whoBack">처음으로</button></div>`;
+      $("whoBack").onclick = async () => { try { await signOut(auth); } catch (e) { } location.reload(); };
+      return;
+    }
+    S.who = { nm, bd, t: Date.now() }; addSeeds(WHO_GIFT, "gift"); addLog(`🙋 ${S.name}한테 자기소개 완료! 🌻+${WHO_GIFT}`);
+    save(true); el.remove(); toast(`💛 반가워요! 🌻 +${WHO_GIFT}`); render(); setTimeout(bdayCheck, 1200);
+  };
+}
+function bdayCheck() {
+  if (!S?.who?.bd) return; const n = new Date(), md = `${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+  if (S.who.bd.slice(5) !== md || S.bdGot === n.getFullYear()) return;
+  if (!$("modal").hidden) { setTimeout(bdayCheck, 5000); return; }
+  S.bdGot = n.getFullYear(); addSeeds(BDAY_GIFT, "gift"); addCoins(BDAY_COIN, "gift"); addLog(`🎂 생일 축하해요! ${S.name}의 선물 🌻+${BDAY_GIFT} 🪙+${BDAY_COIN}`); save(true);
+  openModal("🎂 생일 축하해요!", `<div class="babyHi"><div class="babyArt">${sprA(S.breed, false, S.acc)}</div><p class="mnote"><b>${esc(S.name)}</b>가 주인님 생일이라고 선물을 숨겨뒀어요! 🎉</p><p class="mnote">🌻 +${BDAY_GIFT} · 🪙 +${BDAY_COIN}</p><div class="mrow"><button class="go" id="bdOk">고마워 💛</button></div></div>`);
+  $("bdOk").onclick = closeModal;
+}
