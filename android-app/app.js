@@ -5414,7 +5414,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-14";
+const APP_VERSION = "v58-15";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7762,7 +7762,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5814;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5815;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -10335,8 +10335,10 @@ function fitOne() {
     let free = measure();
     if (free < -8 && !body.classList.contains("fitTight")) { body.classList.add("fitTight"); free = measure(); }   // 모자라면 요일 띠부터 숨김
     else if (body.classList.contains("fitTight")) { body.classList.remove("fitTight"); const f2 = measure(); if (f2 < -8) body.classList.add("fitTight"); else free = f2; }
-    const h = Math.round(Math.max(170, ideal + Math.min(0, free)));
-    const gap = Math.max(0, Math.min(20, Math.floor(free / 3.4)));
+    // v58-15: 남는 높이는 먼저 방에 (가로의 0.95배까지) → 그래도 남으면 줄 사이를 벌림 · 줄 간격은 일정하게
+    const grow = free > 0 ? Math.min(free, Math.round(cg.getBoundingClientRect().width * 0.95) - ideal) : free;
+    const h = Math.round(Math.max(170, ideal + grow));
+    const gap = Math.max(0, Math.min(20, Math.floor((free - Math.max(0, grow)) / 3.4)));
     root.style.setProperty("--cageH", h + "px"); root.style.setProperty("--fitGap", gap + "px");
   });
 }
