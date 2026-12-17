@@ -1781,7 +1781,8 @@ function render() {
   $("seeds").innerHTML = `<i class="ci">🌻</i>${S.seeds}`;
   if ($("coinChip")) $("coinChip").innerHTML = `<i class="ci">🪙</i>${S.coins || 0}`;
   $("dayChip").innerHTML = `<i class="ci">📅</i>${Math.floor((Date.now() - S.born) / 86400000) + 1}일째`;
-  $("mood").textContent = mood();
+  $("mood").hidden = !S.explore; if (S.explore) $("mood").textContent = mood();   // v58-5: 기분은 햄찌 머리 위 말풍선으로 (탐험 중일 때만 왼쪽 위)
+  paintBubs();
   $("plate").textContent = `${S.name} · Lv.${L.l}`;
   const A = S.acc || {};
   $("portrait").innerHTML = sprA(S.breed, S.sleeping, A);
@@ -2721,7 +2722,8 @@ function yFromDrag(el, d, topPct) {                 // 끌어서 놓은 위치 �
 let editing = false;
 function setEditing(on) {
   editing = on; if (on) guideOnce("deco", true);
-  editH0 = on && isPhone() && !$("cage").classList.contains("big") ? $("cage").clientHeight : 0;
+  editH0 = 0;   // v58-7: 꾸미기 방은 메인 방과 같은 비율 → 위치 계산도 메인 그대로
+  if (on && isPhone()) { const cg = $("cage"), ar = cg.clientHeight / Math.max(1, cg.clientWidth); document.documentElement.style.setProperty("--editAR", ar.toFixed(4)); trayCat = "all"; setTimeout(paintTray, 0); }
   document.body.classList.toggle("editing", on);
   requestAnimationFrame(() => { try { renderDeco(); } catch (e) { } });
   navSoon();
@@ -3462,7 +3464,7 @@ function pet() {
   if (Date.now() < petCd) return;
   petCd = Date.now() + 600;
   if (S.happy < 70) gain(careXp(2));             // v22: 70 미만일 때만 경험치 · v34 육아 중 +20%
-  S.happy = clamp(S.happy + 8 * (tr().pet || 1)); fx("💗"); mission("pet"); setMood("love", 2200);
+  S.happy = clamp(S.happy + 8 * (tr().pet || 1)); fx("💗"); mission("pet"); setMood("love", 2200); say(hbPick(HB_LINES.pet));
   if (++petCount % 5 === 0) addLog("쓰다듬어 줬더니 기분이 좋아졌어요");
   render(); save();
 }
@@ -3476,7 +3478,7 @@ function pet2() {
   if (Date.now() < petCd2) return;
   petCd2 = Date.now() + 600;
   if ((p.happy ?? 0) < 70) gain(careXp(2));
-  p.happy = clamp((p.happy ?? 0) + 8 * ((TRAITS[p.trait] || {}).pet || 1)); fx("💗", "ham2"); mission("pet");
+  p.happy = clamp((p.happy ?? 0) + 8 * ((TRAITS[p.trait] || {}).pet || 1)); fx("💗", "ham2"); mission("pet"); say(hbPick(HB_LINES.pet), "ham2");
   if (++petCount % 5 === 0) addLog(`${p.name}${hasBat(p.name) ? "을" : "를"} 쓰다듬어 줬더니 기분이 좋아졌어요`);
   render(); save();
 }
@@ -3486,7 +3488,7 @@ $("aFeed").addEventListener("click", () => {
   if (S.seeds < 3) { toast("씨앗이 부족해! 미니게임으로 벌어오자"); return; }
   if (S.hunger >= 98) { toast("배불러서 더 못 먹어~"); return; }
   const xpOk = S.hunger < 70;
-  addSeeds(-3, "feed"); S.hunger = clamp(S.hunger + 30); if (xpOk) gain(careXp(5)); fx(food); fx("냠"); eatFx();
+  addSeeds(-3, "feed"); S.hunger = clamp(S.hunger + 30); if (xpOk) gain(careXp(5)); fx(food); fx("냠"); eatFx(); say(hbPick(HB_LINES.feed));
   addLog(`${food} 맛있게 먹었어요`); mission("feed"); render(); save();
 });
 $("aClean").addEventListener("click", () => {
@@ -3494,7 +3496,7 @@ $("aClean").addEventListener("click", () => {
   if (left > 0) { toast(`${left}초 뒤에 또 청소할 수 있어`); return; }
   cleanCd = Date.now() + 30000;
   if (S.clean < 70) gain(careXp(5));
-  S.clean = clamp(S.clean + 40); fx("✨"); fx("🧼");
+  S.clean = clamp(S.clean + 40); fx("✨"); fx("🧼"); say(hbPick(HB_LINES.clean));
   addLog("집을 깨끗하게 청소했어요"); mission("clean"); render(); save();
 });
 $("aSleep").addEventListener("click", () => {
@@ -3502,6 +3504,7 @@ $("aSleep").addEventListener("click", () => {
   addLog(S.sleeping ? "잠자리에 들었어요 🌙" : "깨워서 일어났어요");
   render(); save();
   toast(S.sleeping ? "잘 자 🌙" : "좋은 아침 ☀️");
+  if (!S.sleeping) say(hbPick(HB_LINES.wake));
 });
 
 /* =========================================================
@@ -5113,7 +5116,8 @@ const CHANGELOGS = [
     "🎨 버튼 · 상태 · 아래 메뉴 그림을 직접 그린 픽셀 아이콘으로 바꿨어요",
     "📅 출석 달력은 위쪽 알림 옆으로 · 오늘의 미션은 한 줄로 (누르면 자세히) · 이름표를 누르면 내 아이 정보",
     "🐹 둘째가 있으면 방 안 왼쪽 아래 얼굴 버튼으로 돌볼 아이를 골라요",
-    "🛋 폰에서 가구 옮기기는 꽉 찬 화면에서 크게! 다 놓고 완료하면 메인 방에 그대로",
+    "🛋 폰 꾸미기 페이지: 메인 방이랑 똑같은 모양으로 조금 크게 · 아래 '내 가구 서랍'에서 톡 누르면 놓기/치우기 (바닥 · 벽 · 소품 · 깔개)",
+    "💬 햄찌가 머리 위 말풍선으로 직접 말해요 · 배고프거나 꼬질꼬질하면 머리 위에 그림으로 알려줘요",
     "🛠 작은 오류 수정",
   ] },
   { v: "v57", items: [
@@ -5410,7 +5414,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-4";
+const APP_VERSION = "v58-7";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7758,7 +7762,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5804;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5807;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -10335,3 +10339,90 @@ try { new ResizeObserver(fitOne).observe($("main")); } catch (e) { }
 
 // v58-3 🛋 폰: 가구 옮기기는 꽉 찬 화면(꾸미기 페이지)에서 크게 → 완료하면 메인 방에 그대로
 $("editPick")?.addEventListener("click", () => S && openDeco());
+
+/* v58-6 💬 머리 위 말풍선: 평소엔 없음 · 돌봐줄 때 · 눌렀을 때 · 가끔 혼잣말 (3초) · 급할 땐 그림 말풍선이 계속 */
+const HB_LINES = {
+  feed: ["냠냠! 맛있어 😋", "해바라기씨 최고!", "배 빵빵~", "오물오물…"],
+  pet: ["헤헤 좋아 💗", "더 쓰다듬어 줘!", "기분 최고! ✨", "간지러워~"],
+  clean: ["반짝반짝 ✨", "깨끗해졌다!", "상쾌해~"],
+  wake: ["좋은 아침! ☀️", "잘 잤다~", "으쌰, 일어났어!"],
+  good: ["기분 최고! ✨", "오늘 날씨 좋다~", "쳇바퀴 돌고 싶어!", "주인님 보고 싶었어", "흥얼흥얼 ♪"],
+  ok: ["평화로운 하루~", "뭐 하고 놀까?", "심심한데…", "꾸벅…"],
+  low: ["조금 시무룩해…", "놀아줘…", "관심 좀 줘~"],
+};
+const hbPick = a => a[Math.floor(Math.random() * a.length)];
+const hbTemp = { ham: 0, ham2: 0 };
+const pxSrc = k => `data:image/svg+xml,${encodeURIComponent(PX_ICONS[k])}`;
+function hbEl(id) {
+  const h = $(id); if (!h) return null;
+  let b = h.querySelector(":scope > .hBub");
+  if (!b) { b = document.createElement("div"); b.className = "hBub"; b.hidden = true; h.appendChild(b); }
+  return b;
+}
+function petNeed(p) {                       // 급한 것 → 그림 말풍선 (자는 중 · 탐험 중엔 없음)
+  if (!p || p.sleeping || (p.explore && (!p.explore.until || p.explore.until > Date.now()))) return null;
+  if (p.sick) return { t: "콜록… 🤒" };
+  if (p.dirtySince) return { i: "soap" };
+  const lo = BARS.map(b => [b[0], p[b[0]] ?? 100]).sort((a, b) => a[1] - b[1])[0];
+  if (lo[1] < 25) return { i: { hunger: "feed", happy: "pet", clean: "soap", energy: "bolt" }[lo[0]] };
+  return null;
+}
+function fitBub(b) {                         // 방 밖으로 안 잘리게 좌우 · 위 맞추기
+  b.style.setProperty("--bx", "0px"); b.classList.remove("below");
+  const c = $("cage").getBoundingClientRect(), r = b.getBoundingClientRect();
+  let dx = 0; if (r.left < c.left + 6) dx = c.left + 6 - r.left; else if (r.right > c.right - 6) dx = c.right - 6 - r.right;
+  if (dx) b.style.setProperty("--bx", dx + "px");
+  if (r.top < c.top + 4) b.classList.add("below");
+}
+function paintBub(id, p) {
+  const b = hbEl(id); if (!b) return;
+  if (Date.now() < hbTemp[id]) return;
+  const n = editing || $(id).hidden ? null : petNeed(p);
+  if (!n) { b.hidden = true; return; }
+  b.className = "hBub need";
+  b.innerHTML = (n.i ? `<img src="${pxSrc(n.i)}" alt="">` : "") + (n.t ? `<span>${n.t}</span>` : "");
+  b.hidden = false; requestAnimationFrame(() => fitBub(b));
+}
+function paintBubs() { try { paintBub("ham", S); paintBub("ham2", S?.pet2); } catch (e) { } }
+function say(text, id = "ham", ms = 3000) {
+  if (!S || editing) return; const b = hbEl(id); if (!b || $(id).hidden) return;
+  hbTemp[id] = Date.now() + ms;
+  b.className = "hBub talk"; b.innerHTML = `<span>${esc(text)}</span>`; b.hidden = false;
+  requestAnimationFrame(() => {
+    fitBub(b);
+    const o = hbEl(id === "ham" ? "ham2" : "ham");    // 다른 아이 말풍선이랑 겹치면 말하는 동안 잠깐 숨김
+    if (o && !o.hidden) { const r1 = b.getBoundingClientRect(), r2 = o.getBoundingClientRect(); if (r1.left < r2.right && r2.left < r1.right && r1.top < r2.bottom && r2.top < r1.bottom) o.hidden = true; }
+  });
+  clearTimeout(say["t" + id]); say["t" + id] = setTimeout(() => { hbTemp[id] = 0; paintBubs(); }, ms);
+}
+setInterval(() => {                          // 가끔 혼잣말 (화면 보고 있을 때만)
+  if (!S || document.hidden || !$("modal").hidden || editing || $("game").hidden || Math.random() < .4) return;
+  const who = S.pet2 && Math.random() < .4 ? "ham2" : "ham", p = who === "ham" ? S : S.pet2;
+  if (!p || p.sleeping || petNeed(p) || Date.now() < hbTemp[who]) return;
+  const avg = ((p.hunger ?? 0) + (p.happy ?? 0) + (p.clean ?? 0)) / 3;
+  say(hbPick(avg > 80 ? HB_LINES.good : avg > 55 ? HB_LINES.ok : HB_LINES.low), who);
+}, 25000);
+
+/* v58-7 🧺 꾸미기 페이지 아래 "내 가구 서랍": 카테고리별 · 톡 누르면 놓기/치우기 */
+const TRAY_CAT = [["all", "전체"], ["floor", "바닥"], ["wall", "벽"], ["front", "소품"], ["mat", "깔개"]];
+let trayCat = "all";
+function paintTray() {
+  const t = $("editTray"); if (!t || !S) return;
+  const owned = DECOS.filter(d => (S.owned || []).includes(d.k)), on = new Set(S.deco || []);
+  if (!owned.length) { t.innerHTML = `<div class="trEmpty">아직 산 가구가 없어<button class="go" id="trShop">🛒 상점 가기</button></div>`; $("trShop").onclick = () => { setEditing(false); shopAt(null, "", "furn"); }; return; }
+  const cats = TRAY_CAT.filter(([k]) => k === "all" || owned.some(d => (d.layer || "floor") === k));
+  if (!cats.some(([k]) => k === trayCat)) trayCat = "all";
+  const list = owned.filter(d => trayCat === "all" || (d.layer || "floor") === trayCat).sort((a, b) => (on.has(b.k) ? 1 : 0) - (on.has(a.k) ? 1 : 0));
+  t.innerHTML = `<div class="trTabs">${cats.map(([k, n]) => `<button class="${k === trayCat ? "on" : ""}" data-tc="${k}">${n}</button>`).join("")}<small>${on.size}개 놓음</small></div>
+    <div class="trRow">${list.map(d => `<button class="trIt${on.has(d.k) ? " on" : ""}" data-tk="${d.k}" aria-label="${esc(d.n)} ${on.has(d.k) ? "치우기" : "놓기"}">
+      <span class="dArt" style="${COLORABLE.includes(d.k) ? `filter:${colFilterK(d.k, decoColOf(S, d.k))}` : ""}">${prop(d.k)}</span><b>${esc(d.n)}</b></button>`).join("")}</div>`;
+  t.querySelectorAll("[data-tc]").forEach(b => b.onclick = () => { trayCat = b.dataset.tc; paintTray(); });
+  t.querySelectorAll("[data-tk]").forEach(b => b.onclick = () => {
+    const set = new Set(S.deco || []), k = b.dataset.tk, put = !set.has(k);
+    put ? set.add(k) : set.delete(k);
+    S.deco = [...set]; tut("deco"); renderDeco(); save(); haptic?.("tap");
+    toast(put ? `${DECOS.find(d => d.k === k)?.n || "가구"} 놓았어 · 끌어서 옮겨봐` : "치웠어");
+    const sc = t.querySelector(".trRow")?.scrollLeft || 0; paintTray(); const r = t.querySelector(".trRow"); if (r) r.scrollLeft = sc;
+    if (put) requestAnimationFrame(() => { const el = $("cage").querySelector(`.dk[data-k="${k}"]`) || $("cage").querySelector(`[data-k="${k}"]`); if (el) { el.classList.add("newPick"); setTimeout(() => el.classList.remove("newPick"), 2500); } });
+  });
+}

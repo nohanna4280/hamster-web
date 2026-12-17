@@ -2955,7 +2955,7 @@ table.dbT b{font-size:14px}
 /* =========================================================
    v57-27 📱 폰 한 화면 (max-width:700px) · 데스크톱은 그대로
    ========================================================= */
-.calChip,.cageTools,.msStrip,.xpLv,.editHead{display:none}
+.calChip,.cageTools,.msStrip,.xpLv,.editHead,.editTray{display:none}
 .ai,.bi,.ti{font-style:normal}
 @media(max-width:700px){
   header{padding:10px 12px 4px!important;margin:0!important;min-height:0!important}
@@ -3071,8 +3071,8 @@ table.dbT b{font-size:14px}
   body.editing .editHead{order:-1;display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--fT);font-size:18px}
   body.editing .editHead b{font-weight:400}
   body.editing .editHead button{font-size:14px;padding:7px 12px}
-  body.editing .cage{height:auto!important;flex:1 1 auto;min-height:0;max-height:640px;margin:0!important}
-  body.editing .cageTools,body.editing .cage > #petTabs,body.editing .tabBar,body.editing #devBtn{display:none!important}
+  body.editing .cage{height:calc((100vw - 16px) * var(--editAR,.8))!important;flex:none;margin:0 -4px!important}
+  body.editing .cageTools,body.editing .cage > #petTabs,body.editing #mood,body.editing .tabBar,body.editing #devBtn{display:none!important}
   body.editing .editBar{margin:0!important;position:static!important;transform:none!important;width:100%!important;max-width:none!important;display:flex!important;gap:10px;justify-content:stretch;background:none!important;box-shadow:none!important;padding:0!important}
   body.editing .editBar .ebT{display:none!important}
   body.editing .editBar button{flex:1;min-height:48px;font-size:16px!important;border-radius:14px!important}
@@ -3083,3 +3083,35 @@ table.dbT b{font-size:14px}
   .cage.loftOn #loft,.cage.big.loftOn #loft{top:36%!important;bottom:29%!important}
   .cage.loftOn #ladder,.cage.big.loftOn #ladder{top:calc(36% + 10px)!important;bottom:29%!important}
 }
+
+/* v58-6 💬 머리 위 말풍선 */
+.hBub{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(calc(-50% + var(--bx,0px)));z-index:8;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:3px 10px;font-family:var(--fT);font-size:14px;line-height:1.35;white-space:nowrap;color:var(--ink);box-shadow:0 2px 0 var(--line);pointer-events:none;animation:hbIn .22s ease-out}
+.hBub[hidden]{display:none}
+.hBub::after{content:"";position:absolute;left:calc(50% - var(--bx,0px) - 6px);top:100%;border:6px solid transparent;border-top-color:var(--line)}
+.hBub.below{bottom:auto;top:calc(100% + 4px)}
+.hBub.below::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:var(--line)}
+.hBub.need{display:flex;align-items:center;gap:4px;padding:3px 6px;animation:hbIn .22s ease-out,hbBob 1.6s ease-in-out .3s infinite}
+.hBub.need img{width:22px;height:22px;image-rendering:pixelated;display:block}
+@keyframes hbIn{from{opacity:0;transform:translateX(calc(-50% + var(--bx,0px))) translateY(4px) scale(.9)}}
+@keyframes hbBob{50%{transform:translateX(calc(-50% + var(--bx,0px))) translateY(-3px)}}
+body.editing .hBub,body.editing #mood{display:none!important}
+@media(prefers-reduced-motion:reduce){.hBub,.hBub.need{animation:none}}
+@media(max-width:700px){
+  body.editing .stage{padding-left:8px!important;padding-right:8px!important;gap:8px}
+  body.editing .editHead{padding:0 4px}
+  body.editing .editTray{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0;background:light-dark(#fff8f1,#2b211e);border:2px solid var(--line);border-radius:18px;padding:10px 0 10px}
+  .editTray .trTabs{display:flex;gap:6px;padding:0 10px;align-items:center;overflow-x:auto;scrollbar-width:none}
+  .editTray .trTabs button{flex:none;border:2px solid var(--line);background:light-dark(#fff,#3a2c28);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:13.5px;box-shadow:none}
+  .editTray .trTabs button.on{background:var(--coral,#ff8a73);border-color:var(--coral,#ff8a73);color:#fff}
+  .editTray .trTabs small{margin-left:auto;color:var(--soft);font-size:12px;white-space:nowrap}
+  .editTray .trRow{display:grid;grid-auto-flow:column;grid-auto-columns:78px;grid-template-rows:88px;gap:8px;overflow-x:auto;overflow-y:hidden;padding:2px 10px 4px;scroll-snap-type:x proximity;align-content:start;scrollbar-width:thin}
+  .editTray .trIt{width:78px;height:88px;box-sizing:border-box;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px solid var(--line);border-radius:14px;background:light-dark(#fff,#3a2c28);padding:6px 4px;font:inherit;color:var(--ink);position:relative;box-shadow:0 2px 0 var(--line)}
+  .editTray .trIt .dArt{width:52px;height:44px;display:flex;align-items:center;justify-content:center}
+  .editTray .trIt .dArt svg{max-width:100%;max-height:100%;width:auto;height:auto}
+  .editTray .trIt b{font-weight:400;font-size:11.5px;line-height:1.2;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .editTray .trIt.on{border-color:#7cc65a;background:light-dark(#effae6,#2c3a26)}
+  .editTray .trIt.on::after{content:"✓";position:absolute;top:3px;right:5px;font-size:12px;color:#4f9a3a;font-weight:700}
+  .editTray .trEmpty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;flex:1;color:var(--soft);font-size:14px}
+  body.editing .editBar{flex:none}
+}
+@media(max-width:700px) and (min-height:760px){.editTray .trRow{grid-template-rows:88px 88px}}
