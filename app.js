@@ -4440,7 +4440,7 @@ document.addEventListener("visibilitychange", checkUpdate);
 const SPECIALS = {
   potion: { n: "성격 바꾸기 물약", i: "🧪", d: "성격을 원하는 걸로 바꿔줘", seeds: 150, coins: 150, badges: 5 },
   ticket: { n: "동물 변경권",     i: "🎫", d: "이름·레벨·가구는 그대로, 동물 종류만 바꿔", seeds: 300, coins: 300, badges: 10 },
-  drink:  { n: "에너지 드링크",   i: "🥤", d: "기운 +10 · 바로 마시거나 🎒 가방에 넣어뒀다 나중에 마셔 · 하루 5개까지 마실 수 있어", seeds: 100, badges: null },
+  drink:  { n: "에너지 드링크",   i: "🥤", d: "기운 +30 · 바로 마시거나 🎒 가방에 넣어뒀다 나중에 마셔 · 하루 5개까지 마실 수 있어", seeds: 250, badges: null },
   rename: { n: "이름 변경권",     i: "🏷️", d: "우리 아이 이름을 새로 지어줘 (둘째가 있으면 골라서). 내 닉네임(ㅇㅇ네)은 무료!", seeds: 200, coins: 200, badges: null },
   adopt2: { n: "둘째 입양권",     i: "🐣", d: "Lv.15 전에도 둘째를 데려올 수 있어 (같이 살 수 있는 동물만)", seeds: 400, coins: 400, badges: 30 }
 };
@@ -4452,8 +4452,8 @@ function giveBadge(why) {
   addLog(`🏅 뱃지 획득! (${why})`);
   return `<p class="badgeGet">🏅 뱃지 +1 <small>${why}</small></p>`;
 }
-const DRINK_MAX = 5, BAG_MAX = 5;   // v58-28 🎒 작은 가방: 드링크 5개까지 보관
-const drinkLeft = () => DRINK_MAX - (S.drinkDay?.day === today() ? S.drinkDay.n : 0);
+const DRINK_MAX = 5, BAG_MAX = 5, DRINK_EN = 30;   // v58-31: 하루 5개 · 기운 +30 · 🌻250 · 가방 5칸
+const drinkLeft = () => Math.max(0, DRINK_MAX - (S.drinkDay?.day === today() ? S.drinkDay.n : 0));
 const bagN = () => Math.max(0, S?.bag?.drink || 0);
 function canDrink() {
   if (S.sleeping) { toast("자는 중이라 못 마셔 💤 깨우고 줘!"); return false; }
@@ -4464,7 +4464,34 @@ function canDrink() {
 }
 function drinkGo() {
   S.drinkDay = { day: today(), n: (S.drinkDay?.day === today() ? S.drinkDay.n : 0) + 1 };
-  S.energy = clamp(S.energy + 10); if ($("cage")) fx("⚡"); try { say("힘이 솟아! ⚡", "ham", 2600); } catch (e) { }
+  S.energy = clamp(S.energy + DRINK_EN); if ($("cage")) fx("⚡"); try { say("힘이 솟아! ⚡", "ham", 2600); } catch (e) { }
+}
+// v58-32 🥤 낚시하다 아주 가끔(1%) 에너지 드링크 줍기 → 가방에 넣기 / 바로 마시기 (가방 꽉 차면 바로 마시기만)
+const DRINK_FIND = .01; let fiEnHook = null;
+function fiDrinkFound() {
+  const m = $("fiMsg"); if (!m) return;
+  $("fiDrink")?.remove();
+  const box = document.createElement("div"); box.id = "fiDrink"; box.className = "fiDrink";
+  const full = bagN() >= BAG_MAX;
+  box.innerHTML = `<b>🥤 앗! 에너지 드링크도 같이 건졌어!</b><small>${full ? `🎒 가방이 꽉 찼어요 (${BAG_MAX}/${BAG_MAX})` : `기운 +${DRINK_EN} · 🎒 가방 ${bagN()}/${BAG_MAX}`}</small>
+    <div class="fdBtns">${full ? "" : `<button class="go" data-fd="bag">🎒 가방에 넣기</button>`}<button ${full ? `class="go"` : ""} data-fd="drink">🥤 바로 마시기</button></div>`;
+  m.after(box); addLog("🥤 낚시하다 에너지 드링크를 건졌어요!"); feel?.("fish");
+  box.querySelectorAll("[data-fd]").forEach(b => b.onclick = () => {
+    if (b.dataset.fd === "bag") {
+      if (bagN() >= BAG_MAX) { toast("🎒 가방이 꽉 찼어요!"); return; }
+      S.bag = { ...(S.bag || {}), drink: bagN() + 1 }; toast(`🎒 가방에 쏙! 🥤 ${bagN()}/${BAG_MAX}`);
+    } else {
+      if (!canDrink()) return;
+      const before = S.energy; drinkGo(); toast(`🥤 꿀꺽! ${S.name} 기운 +${DRINK_EN} ⚡`);
+      addLog(`🥤 건진 에너지 드링크를 마셨어요 ⚡ ${Math.floor(before)} → ${Math.floor(S.energy)}`); try { fiEnHook?.(); } catch (e) { }
+    }
+    box.remove(); render(); save(true);
+  });
+}
+// 고르지 않고 다시 던지면: 가방에 자리 있으면 알아서 넣어두기 (없으면 두고 감)
+function fiDrinkLeave() {
+  const box = $("fiDrink"); if (!box) return; box.remove();
+  if (bagN() < BAG_MAX) { S.bag = { ...(S.bag || {}), drink: bagN() + 1 }; toast(`🎒 건진 드링크는 가방에 넣어뒀어 (${bagN()}/${BAG_MAX})`); save(true); }
 }
 // v58-28 🎒 작은 가방 — 사둔 에너지 드링크를 꺼내 마시기
 function openBag() {
@@ -4476,15 +4503,15 @@ function openBag() {
 function bagHTML() {
   const n = bagN();
   return `<p class="mnote">✨ 특별 상점에서 산 🥤 에너지 드링크를 <b>${BAG_MAX}개</b>까지 넣어둘 수 있어. 기운이 모자랄 때 꺼내 마셔! (오늘 ${drinkLeft()}/${DRINK_MAX}개 더 마실 수 있어)</p>
-    <div class="bagSlots">${Array.from({ length: BAG_MAX }, (_, i) => `<span class="${i < n ? "on" : ""}">${i < n ? "🥤" : ""}</span>`).join("")}</div>
-    <div class="mrow"><button class="go" id="bagDrink" ${n ? "" : "disabled"}>🥤 하나 마시기 · 기운 +10</button><button id="bagShop">✨ 드링크 사러 가기</button></div>`;
+    <div class="bagSlots">${Array.from({ length: Math.max(BAG_MAX, n) }, (_, i) => `<span class="${i < n ? "on" : ""}">${i < n ? "🥤" : ""}</span>`).join("")}</div>
+    <div class="mrow"><button class="go" id="bagDrink" ${n ? "" : "disabled"}>🥤 하나 마시기 · 기운 +${DRINK_EN}</button><button id="bagShop">✨ 드링크 사러 가기</button></div>`;
 }
 function bindBag(box, again) {
   box.querySelector("#bagDrink").onclick = () => {
     if (!bagN() || !canDrink()) return;
     const before = S.energy; S.bag = { ...(S.bag || {}), drink: bagN() - 1 }; drinkGo(); render(); save(true);
     addLog(`🥤 가방에서 꺼낸 에너지 드링크를 마셨어요 ⚡ ${Math.floor(before)} → ${Math.floor(S.energy)}`);
-    toast(`🥤 꿀꺽! ${S.name} 기운 +10 ⚡ · 가방 ${bagN()}/${BAG_MAX}`); again();
+    toast(`🥤 꿀꺽! ${S.name} 기운 +${DRINK_EN} ⚡ · 가방 ${bagN()}/${BAG_MAX}`); again();
   };
   box.querySelector("#bagShop").onclick = () => { closeModal(); openShop("special"); };
 }
@@ -4509,7 +4536,7 @@ function buySpecial(k, pay) {
     if (!canDrink()) return;
     const before = S.energy; drinkGo(); done();
     addLog(`🥤 ${S.name}가 에너지 드링크를 마셨어요 ⚡ ${Math.floor(before)} → ${Math.floor(S.energy)}`);
-    toast(`🥤 꿀꺽! ${S.name} 기운 +10 ⚡`); openShop("special");
+    toast(`🥤 꿀꺽! ${S.name} 기운 +${DRINK_EN} ⚡`); openShop("special");
     return;
   }
   if (k === "rename") {
@@ -5156,6 +5183,7 @@ const CHANGELOGS = [
     "🐹 둘째가 있으면 방 바로 아래 얼굴 버튼으로 돌볼 아이를 골라요 · 꾸미기·옷장 버튼도 방 아래로 (동물을 안 가려요)",
     "🛋 폰 꾸미기 페이지: 메인 방이랑 똑같은 모양으로 조금 크게 · 아래 '내 가구 서랍'에서 톡 누르면 놓기/치우기 (바닥 · 벽 · 소품 · 러그)",
     "🎒 작은 가방: 에너지 드링크를 5개까지 넣어뒀다 기운 모자랄 때 꺼내 마셔요 (☰ 메뉴 · 낚시터 🎒 탭)",
+    "🥤 에너지 드링크: 기운 +30 · 하루 5개까지 · 🌻250 · 낚시하다 아주 가끔 건질 수도 있어요",
     "🏆 주말 낚시 대회 특별상 2개: 🎣 최다 낚시상 · 🐉 전설 헌터상 (🪙 + 🏅 뱃지)",
     "🏆 아래 메뉴에 랭킹이 생겼어요 · 새 알림이 오면 위쪽 종이 흔들리고 미리보기가 둥둥 떠요",
     "🌱 베란다가 생겼어요! 방 아래 새싹 버튼으로 나가서 화분에 해바라기를 키워요 (Lv.3부터) · 비 오는 날은 화분에 저절로 물이 · 밤에 수확하면 🌼 꽃 +1 · 🪴 베란다 꾸미기 (꼬마 전구 · 의자 · 풍경 · 물뿌리개 · 화분 색)",
@@ -5456,7 +5484,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-29";
+const APP_VERSION = "v58-32";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7807,7 +7835,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5829;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5832;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8461,7 +8489,7 @@ function openFishing(tab = "fish") {
   if (!(tab === "fish" && hasFish)) showTab(tab);
   if (!hasFish) return;
   const btn = $("fiBtn"), msg = t => $("fiMsg").textContent = t;
-  var paintFiEn = () => { if ($("fiEn")) { $("fiEn").textContent = Math.floor(S.energy); $("fiLeft").textContent = Math.floor(S.energy / FISH_COST); $("fiEn").parentElement.classList.toggle("low", S.energy < FISH_COST * 2); } };
+  var paintFiEn = () => { if ($("fiEn")) { $("fiEn").textContent = Math.floor(S.energy); $("fiLeft").textContent = Math.floor(S.energy / FISH_COST); $("fiEn").parentElement.classList.toggle("low", S.energy < FISH_COST * 2); } }; fiEnHook = paintFiEn;
   paintFiEn();
   const reset = () => { st = "idle"; clearTimeout(timer); $("fiBob").hidden = true; $("fiLine").hidden = true; $("fiBob").classList.remove("bite"); btn.textContent = "🎣 다시 던지기"; };
   // 입질: 낚시터를 보고 있을 때만 (도감 등 다른 탭에 있으면 돌아올 때까지 물고기가 기다려줘)
@@ -8477,7 +8505,7 @@ function openFishing(tab = "fish") {
     if (S.sick) { toast("🤒 감기 걸려서 못 놀아… 도시 🏥 동물병원에 데려가 줘"); return; }
     if (S.energy < FISH_COST) { toast(`기운이 ${FISH_COST} 필요해… 재우고 오자 🌙`); return; }
     S.energy = clamp(S.energy - FISH_COST); render(); save(); paintFiEn();
-    st = "wait"; $("fiGot").hidden = true; $("fiBob").hidden = false; $("fiLine").hidden = false; $("fiBob").classList.remove("bite");
+    st = "wait"; fiDrinkLeave(); $("fiGot").hidden = true; $("fiBob").hidden = false; $("fiLine").hidden = false; $("fiBob").classList.remove("bite");
     btn.textContent = "⏳ 기다리는 중…"; msg("쉿… 찌가 쏙 들어가면 당겨요 🤫");   // v57-3 버튼 글자 짧게 (줄 안 밀리게)
     timer = setTimeout(bite, 2000 + Math.random() * 4500);
   };
@@ -8509,6 +8537,7 @@ function openFishing(tab = "fish") {
     g.innerHTML = `<span>${fishArt(f)}</span><b>${f.n}</b><small>${f.r} · 팔면 🪙${fishCoin(f)}</small>`;
     msg(`${f.r === "꽝" ? `🗑 꽝… ${f.n}` : f.r === "전설" ? `🌟 전설의 ${f.n}!!!` : f.r === "희귀" ? `✨ ${f.n}! 대박` : `🐟 ${f.n} 낚았다!`} 🌻+${fs}${extra}`);
     btn.textContent = "🎣 다시 던지기";
+    if (Math.random() < DRINK_FIND) fiDrinkFound();   // v58-32 🥤 아주 가끔 에너지 드링크도 같이 건져
     if (plazaOn) { S.plazaEmo = { e: f.r === "전설" ? "🌟" : f.r === "꽝" ? "👢" : "🐟", t: Date.now() }; save(true); }
   };
   btn.onclick = pull; $("fiPond").onclick = () => { if (st !== "idle") pull(); };
