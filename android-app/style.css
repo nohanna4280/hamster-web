@@ -3144,3 +3144,8 @@ body.editing .hBub,body.editing #mood{display:none!important}
   #game #bars{margin-bottom:12px!important}
   .msStrip{margin-bottom:12px!important}
 }
+@media(max-width:700px){
+  /* v58-16 오늘의 미션 줄 살짝 얇게 + 위아래 간격 조금 줄임 → 그만큼 방으로 */
+  #game .msStrip{padding-top:6px!important;padding-bottom:6px!important;margin-bottom:10px!important}
+  #game #bars{margin-bottom:8px!important}
+}
