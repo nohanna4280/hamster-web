@@ -2698,19 +2698,22 @@ function dragObj(e, el) {
 
 /* v36 넓은 케이지: 원래 방(기본 높이) 기준 위치를 유지 → 바닥·앞 가구는 바닥에서 같은 거리, 벽 가구는 같은 비율 */
 const baseH = () => Math.min(460, Math.max(320, innerWidth * .46));
+let editH0 = 0;   // v58-3: 폰 꾸미기 페이지(키 큰 방)에서는 메인 방 높이를 기준으로 → 바닥 가구가 메인이랑 같은 자리에
+const editTall = () => editH0 > 0 && document.body.classList.contains("editing");
+const H0of = () => editTall() ? editH0 : baseH();
 function placeY(el, d, y) {
-  const c = $("cage"), big = c.classList.contains("big");
+  const c = $("cage"), big = c.classList.contains("big") || editTall();
   if (!big || d.layer === "wall") { el.style.top = y + "%"; el.style.bottom = ""; return; }
   // v42: 처음 그릴 땐 화면이 아직 안 잡혀서 가구 높이가 0으로 재지는 경우가 있어 → 그림 비율로 계산 (쓰다듬으면 가구가 내려오던 문제)
   const cw = c.clientWidth;
   if (!cw) { requestAnimationFrame(() => placeY(el, d, y)); return; }
   const vb = el.querySelector("svg")?.viewBox?.baseVal, w = el.offsetWidth || d.w / 100 * cw;
   const h = vb && vb.width ? w * vb.height / vb.width : (el.offsetHeight || 0);
-  el.style.top = "auto"; el.style.bottom = (100 - y - h / baseH() * 100) + "%";
+  el.style.top = "auto"; el.style.bottom = (100 - y - h / H0of() * 100) + "%";
 }
 function yFromDrag(el, d, topPct) {                 // 끌어서 놓은 위치 → 기본 높이 기준 y로
-  const c = $("cage"); if (!c.classList.contains("big") || d.layer === "wall") return topPct;
-  const ch = c.clientHeight, h = el.offsetHeight, H0 = baseH();
+  const c = $("cage"); if (!(c.classList.contains("big") || editTall()) || d.layer === "wall") return topPct;
+  const ch = c.clientHeight, h = el.offsetHeight, H0 = H0of();
   const bottomPct = (ch - topPct / 100 * ch - h) / ch * 100;
   return 100 - bottomPct - h / H0 * 100;
 }
@@ -2718,13 +2721,15 @@ function yFromDrag(el, d, topPct) {                 // 끌어서 놓은 위치 �
 let editing = false;
 function setEditing(on) {
   editing = on; if (on) guideOnce("deco", true);
+  editH0 = on && isPhone() && !$("cage").classList.contains("big") ? $("cage").clientHeight : 0;
   document.body.classList.toggle("editing", on);
+  requestAnimationFrame(() => { try { renderDeco(); } catch (e) { } });
   navSoon();
   $("editBar").hidden = !on;
   if (on) { tut("move"); editPos0 = JSON.parse(JSON.stringify(S?.pos || {})); toast("가구를 끌어서 원하는 자리에 놓아봐!"); requestAnimationFrame(() => $("cage")?.scrollIntoView({ behavior: "smooth", block: "center" })); }   // v46: 방으로 화면 맞추기
 }
 $("editDone").addEventListener("click", () => {
-  const y = scrollY; setEditing(false); save(true); toast("배치 저장 완료 ✨");
+  const y = scrollY; setEditing(false); save(true); toast("배치 저장 완료 ✨"); fitOne();
   setTimeout(() => scrollTo({ top: y }), 60);                    // v46-4: 완료해도 방을 보고 있던 그대로
 });
 // v46-4 ↺ 초기화: 창으로 고르기 (되돌리기 · 기본 가구만 · 모든 가구) — 폰에서도 크게 누르기 쉽게
@@ -5108,6 +5113,7 @@ const CHANGELOGS = [
     "🎨 버튼 · 상태 · 아래 메뉴 그림을 직접 그린 픽셀 아이콘으로 바꿨어요",
     "📅 출석 달력은 위쪽 알림 옆으로 · 오늘의 미션은 한 줄로 (누르면 자세히) · 이름표를 누르면 내 아이 정보",
     "🐹 둘째가 있으면 방 안 왼쪽 아래 얼굴 버튼으로 돌볼 아이를 골라요",
+    "🛋 폰에서 가구 옮기기는 꽉 찬 화면에서 크게! 다 놓고 완료하면 메인 방에 그대로",
     "🛠 작은 오류 수정",
   ] },
   { v: "v57", items: [
@@ -5404,7 +5410,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-2";
+const APP_VERSION = "v58-3";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7752,7 +7758,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5802;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5803;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -10307,7 +10313,7 @@ function fitOne() {
   cancelAnimationFrame(fitRaf);
   fitRaf = requestAnimationFrame(() => {
     const root = document.documentElement, g = $("game"), cg = $("cage");
-    if (document.body.classList.contains("mOpen")) return;   // 창이 열려 있으면 (아래 탭이 숨어서) 재지 않음
+    if (document.body.classList.contains("mOpen") || document.body.classList.contains("editing")) return;   // 창이 열려 있거나 꾸미기 중이면 재지 않음
     if (!S || !g || !cg || !isPhone() || g.hidden || (typeof cityOn !== "undefined" && cityOn) || (typeof plazaOn !== "undefined" && plazaOn)) { root.style.removeProperty("--cageH"); root.style.removeProperty("--fitGap"); return; }
     // 1) 방을 '이상적인 모양'(가로의 0.82배) · 여백 0으로 놓고 재보기 → 2) 넘치면 방을 줄이고, 남으면 줄 사이를 고르게 벌림
     const mn = $("main"), bs = getComputedStyle(document.body), body = document.body;
@@ -10318,7 +10324,7 @@ function fitOne() {
     if (free < -8 && !body.classList.contains("fitTight")) { body.classList.add("fitTight"); free = measure(); }   // 모자라면 요일 띠부터 숨김
     else if (body.classList.contains("fitTight")) { body.classList.remove("fitTight"); const f2 = measure(); if (f2 < -8) body.classList.add("fitTight"); else free = f2; }
     const h = Math.round(Math.max(170, ideal + Math.min(0, free)));
-    const gap = Math.max(0, Math.min(22, Math.floor(free / 3)));
+    const gap = Math.max(0, Math.min(20, Math.floor(free / 3.4)));
     root.style.setProperty("--cageH", h + "px"); root.style.setProperty("--fitGap", gap + "px");
   });
 }
@@ -10326,3 +10332,6 @@ addEventListener("resize", fitOne);
 window.visualViewport?.addEventListener("resize", fitOne);
 document.fonts?.ready?.then(fitOne);
 try { new ResizeObserver(fitOne).observe($("main")); } catch (e) { }
+
+// v58-3 🛋 폰: 가구 옮기기는 꽉 찬 화면(꾸미기 페이지)에서 크게 → 완료하면 메인 방에 그대로
+$("editPick")?.addEventListener("click", () => S && openDeco());
