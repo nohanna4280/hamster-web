@@ -1,0 +1,498 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // v21 운영자(개발자) = firebase-config.js 의 devEmails 와 같은 이메일
+    function isDev() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ["hannano7278@gmail.com"];
+    }
+    // v42 🏠 '친구만' 방이면 그 사람 친구 목록에 있는 사람만 놀러가기(쓰다듬기·선물·구경·한마디·좋아요)
+    function roomOk(owner) {
+      return get(/databases/$(database)/documents/hamsters/$(owner)).data.get("roomOpen", "all") != "friends"
+        || request.auth.uid in get(/databases/$(database)/documents/hamsters/$(owner)).data.get("friends", []);
+    }
+    // v57-14 📒 방명록 공개: gbOpen "all"(기본 · 방 구경 가능한 사람) / "friends"(친구만) / "off"(나만)
+    function gbOk(owner) {
+      return (get(/databases/$(database)/documents/hamsters/$(owner)).data.get("gbOpen", "off") == "all" && roomOk(owner))
+        || (get(/databases/$(database)/documents/hamsters/$(owner)).data.get("gbOpen", "off") == "friends"
+            && request.auth.uid in get(/databases/$(database)/documents/hamsters/$(owner)).data.get("friends", []));
+    }
+    // v37 ⛔ 운영자가 채팅·한마디를 제한한 사람
+    function notBanned() {
+      return !exists(/databases/$(database)/documents/bans/$(request.auth.uid));
+    }
+    function validHam() {
+      return request.resource.data.name is string
+        && request.resource.data.name.size() <= 10
+        && request.resource.data.owner is string
+        && request.resource.data.owner.size() <= 10
+        && request.resource.data.exp is number
+        && request.resource.data.seeds is number
+        && (isDev() || famOk(request.resource.data))
+        && (isDev() || !("mail" in request.resource.data) || request.resource.data.mail == request.auth.token.email);   // v57-23: 이메일은 진짜 로그인 이메일만
+    }
+    // v57-22 🛡 아기는 둘째 + Lv.25(누적 15000 XP)일 때만 · 최대 2마리 (조작된 가족 막기)
+    function famOk(d) {
+      return !("family" in d) || d.family == null || !("kids" in d.family) || d.family.kids == null
+        || d.family.kids.size() == 0
+        || (d.family.kids.size() <= 2 && ("pet2" in d) && d.pet2 != null && d.exp >= 15000);
+    }
+    // v38 치트 방지: 한 번 저장할 때 늘어날 수 있는 양 제한 (운영자는 예외)
+    function fairGain() {
+      return request.resource.data.seeds - resource.data.get("seeds", 0) <= 5000
+        && request.resource.data.exp - resource.data.get("exp", 0) <= 5000
+        && request.resource.data.get("badges", 0) - resource.data.get("badges", 0) <= 10
+        && request.resource.data.get("coins", 0) - resource.data.get("coins", 0) <= 5000   // v45 🪙 코인도 한 번에 +5000까지
+        && request.resource.data.get("coins", 0) >= 0 && request.resource.data.get("coins", 0) <= 9999999
+        && request.resource.data.seeds <= 9999999 && request.resource.data.exp <= 99999999;
+    }
+    // 내 아이: v38부터 전체 데이터는 나랑 운영자만 읽기 (다른 사람은 pub 공개 요약만)
+    match /hamsters/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isDev());
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && validHam()
+        && request.resource.data.seeds <= 100 && request.resource.data.exp <= 50
+        && request.resource.data.get("coins", 0) <= 0;   // v45: 처음엔 코인 0
+      // v25: 저장 번호(rev)가 서버보다 딱 1 클 때만 저장 → 켜둔 예전 화면(다른 기기·탭)이 최신 기록을 덮어쓰지 못함
+      allow update: if request.auth != null
+        && (request.auth.uid == uid || isDev())          // v25: 운영자는 백업 복원 가능
+        && validHam()
+        && request.resource.data.rev == resource.data.get("rev", 0) + 1
+        && (isDev() || (fairGain()
+          && request.resource.data.get("invitedBy", null) == resource.data.get("invitedBy", null)));   // v41: 초대한 사람은 처음 입양할 때만 정할 수 있어
+      allow delete: if request.auth != null && (request.auth.uid == uid || isDev());   // v37: 운영자도 (만 14세 미만·삭제 요청 처리)
+
+      // 친구 놀러가기: 방문 기록 (친구 1명당 하루 쓰다듬기 3번 + 선물 3번)
+      match /visits/{vid} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow create: if request.auth != null
+          && request.auth.uid != uid
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.day is string && request.resource.data.day.matches("[0-9]{8}")
+          // v13: 문서 id = 내uid_날짜_종류_번호(1~3) → 쓰다듬기·선물 각각 하루 3번까지
+          && vid.matches(request.auth.uid + "_" + request.resource.data.day + "_" + request.resource.data.type + "_[1-3]")
+          && request.resource.data.type in ["pet", "gift", "look", "water"]
+          && roomOk(uid)
+          && request.resource.data.applied == false
+          && request.resource.data.name is string && request.resource.data.name.size() <= 10
+          && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
+          && (!("msg" in request.resource.data) || (request.resource.data.msg is string && request.resource.data.msg.size() <= 30));
+        allow update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["applied"]);
+        allow delete: if request.auth != null && request.auth.uid == uid;
+      }
+
+      // v25 자동 백업: 본인이 쓰고, 본인·운영자가 읽기, 7일 지난 건 지우기
+      match /backups/{bid} {
+        allow read: if request.auth != null && (request.auth.uid == uid || isDev());
+        allow create, update: if request.auth != null && request.auth.uid == uid && bid.matches("[0-9]{8}");
+        allow delete: if request.auth != null && (request.auth.uid == uid || isDev());
+      }
+
+      // v23 방 좋아요: 친구 1명당 하루 1번 (id = 내uid_YYYYMMDD), 방 주인이 접속하면 applied 처리
+      match /likes/{lid} {
+        allow read: if request.auth != null;   // 좋아요 수는 누구나 셀 수 있게 (누가 눌렀는지 정도만 들어있음)
+        allow create: if request.auth != null
+          && request.auth.uid != uid
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.day is string && request.resource.data.day.matches("[0-9]{8}")
+          && lid == request.auth.uid + "_" + request.resource.data.day
+          && roomOk(uid)
+          && request.resource.data.applied == false
+          && request.resource.data.keys().hasOnly(["from", "name", "owner", "breed", "day", "t", "applied"])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 10
+          && request.resource.data.owner is string && request.resource.data.owner.size() <= 10;
+        allow update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["applied"]);
+        allow delete: if request.auth != null && request.auth.uid == uid;
+      }
+
+      // v21 운영자 선물함: 운영자만 보내기, 받은 사람은 "받음" 표시만
+      match /mail/{mid} {
+        allow read: if request.auth != null && (request.auth.uid == uid || isDev());
+        allow create: if (isDev()
+          && request.resource.data.claimed == false
+          && request.resource.data.msg is string && request.resource.data.msg.size() <= 200
+          && request.resource.data.items is map
+          && request.resource.data.t is number)
+          // v56-3 🏆 운영자 대회: 우승 자리를 차지한 본인만 · 그 대회 보상 그대로 · 대회당 1통 (id = opc_대회id)
+          || (request.auth != null && request.auth.uid == uid
+          && request.resource.data.kind == "opcup"
+          && mid == "opc_" + request.resource.data.cid
+          && request.resource.data.claimed == false
+          && request.resource.data.msg is string && request.resource.data.msg.size() <= 200
+          && request.resource.data.t is number
+          && request.resource.data.slot in ["1", "2", "3"]
+          && get(/databases/$(database)/documents/opcup/$(request.resource.data.cid)/win/$(request.resource.data.slot)).data.u == uid
+          && request.resource.data.items == get(/databases/$(database)/documents/opcup/$(request.resource.data.cid)).data.reward);
+        allow update: if request.auth != null && request.auth.uid == uid
+          && resource.data.claimed == false
+          && request.resource.data.claimed == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["claimed", "claimedAt"]);
+        allow delete: if isDev() || (request.auth != null && request.auth.uid == uid);   // v37: 계정 삭제 때 본인도 지우기
+      }
+
+      // v9 한마디: 친구 1명당 하루 1개 (id = 내uid_YYYYMMDD), 같은 날엔 내가 고칠 수 있음
+      // 받은 사람 + 쓴 사람만 읽을 수 있음
+      match /notes/{nid} {
+        // v57-14 📒 집주인 · 쓴 사람 + 집주인이 방명록을 공개(모두/친구만)했으면 놀러 온 사람도 읽기
+        allow read: if request.auth != null
+          && (request.auth.uid == uid || resource.data.from == request.auth.uid || gbOk(uid));
+        allow create: if request.auth != null
+          && request.auth.uid != uid
+          && request.resource.data.from == request.auth.uid
+          && nid.matches(request.auth.uid + "_[0-9]{8}")
+          && notBanned()
+          && roomOk(uid)
+          && request.resource.data.msg is string
+          && request.resource.data.msg.size() >= 1 && request.resource.data.msg.size() <= 30
+          && request.resource.data.seen == false
+          && request.resource.data.name is string && request.resource.data.name.size() <= 10
+          && request.resource.data.owner is string && request.resource.data.owner.size() <= 10;
+        allow update: if request.auth != null && (
+          // 쓴 사람이 같은 날 다시 쓰기
+          (resource.data.from == request.auth.uid
+            && request.resource.data.from == request.auth.uid
+            && request.resource.data.msg is string
+            && request.resource.data.msg.size() >= 1 && request.resource.data.msg.size() <= 30
+            && request.resource.data.seen == false)
+          // 받은 사람이 "읽음" 표시
+          || (request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["seen"])));
+        allow delete: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+    // v25 눈사람: 로그인하면 같이 굴리기 (한 번에 최대 +4, 0~100, 줄어들 수 없음)
+    // v57-8 👀 점검 중에 들어온 사람 기록 (운영자만 읽기) · 문서 id = {점검시작}_{uid}
+    match /mvisit/{vid} {
+      allow read, delete: if isDev();
+      allow create: if request.auth != null
+        && vid == string(request.resource.data.ms) + "_" + request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(["uid", "owner", "name", "breed", "ms", "t", "last", "n", "v", "dv"])
+        && request.resource.data.n == 1
+        && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
+        && request.resource.data.name is string && request.resource.data.name.size() <= 10
+        && request.resource.data.breed is string && request.resource.data.breed.size() <= 20
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20
+        && request.resource.data.dv is string && request.resource.data.dv.size() <= 30;
+      allow update: if request.auth != null && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["n", "last", "v"])
+        && request.resource.data.n == resource.data.n + 1
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20;
+    }
+    // v57 🎄 크리스마스 소원 트리: 한 사람 한 장 (문서 id = 내 uid)
+    match /wish/{u} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(["uid", "owner", "name", "breed", "text", "c", "y", "t"])
+        && request.resource.data.uid == u
+        && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 40
+        && request.resource.data.c is int && request.resource.data.c >= 0 && request.resource.data.c <= 4
+        && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
+        && request.resource.data.name is string && request.resource.data.name.size() <= 10
+        && request.resource.data.breed is string && request.resource.data.breed.size() <= 20
+        && request.resource.data.y is int && request.resource.data.t is number;
+      allow delete: if request.auth != null && (request.auth.uid == u || isDev());
+    }
+    match /snowman/{day} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && day.matches("[0-9]{8}")
+        && request.resource.data.body == 0 && request.resource.data.head == 0;
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["body", "head", "who", "votes", "last"])
+        && request.resource.data.body >= resource.data.body && request.resource.data.body <= 100
+        && request.resource.data.head >= resource.data.head && request.resource.data.head <= 100
+        && request.resource.data.body - resource.data.body <= 4
+        && request.resource.data.head - resource.data.head <= 4
+        && (request.resource.data.head == 0 || resource.data.body == 100);
+    }
+
+    // v24 실시간 공지: 누구나 읽기, 운영자만 쓰기
+    match /notice/{nid} {
+      allow read: if true;
+      allow write: if isDev()
+        && request.resource.data.text is string && request.resource.data.text.size() <= 120
+        && request.resource.data.kind in ["info", "fix", "event", "update"]
+        && request.resource.data.on is bool;
+    }
+
+    // v23 광장 채팅 속도 제한: 사람마다 마지막 채팅 시각·내용
+    match /plazaRate/{u} {
+      allow read: if request.auth != null && request.auth.uid == u;
+      allow create: if request.auth != null && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(["ts", "last"])
+        && request.resource.data.ts == request.time
+        && request.resource.data.last is string && request.resource.data.last.size() <= 50;
+      allow update: if request.auth != null && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(["ts", "last"])
+        && request.resource.data.ts == request.time
+        && request.time > resource.data.ts + duration.value(1, "s")
+        && request.resource.data.last is string && request.resource.data.last.size() <= 50
+        && request.resource.data.last != resource.data.last;
+      allow delete: if request.auth != null && request.auth.uid == u;   // v37 계정 삭제
+    }
+
+    // v21 문의 게시판: 쓴 사람 + 운영자만 읽기, 답장/상태 변경은 운영자만
+    match /inquiries/{aid} {
+      allow read: if request.auth != null && (resource.data.uid == request.auth.uid || isDev());
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == "open"
+        && request.resource.data.cat in ["restore", "bug", "idea", "etc"]
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 5 && request.resource.data.text.size() <= 300
+        && request.resource.data.keys().hasOnly(["uid", "owner", "name", "breed", "lv", "seeds", "cat", "text", "t", "status", "diag"])
+        // v32 🐛 버그 제보: 기기 정보·최근 에러 (선택, 1500자까지)
+        && (!("diag" in request.resource.data) || (request.resource.data.diag is string && request.resource.data.diag.size() <= 1500));
+      allow update: if isDev();
+      allow delete: if isDev() || (request.auth != null && resource.data.uid == request.auth.uid);
+    }
+
+    // v19 광장 수다: 로그인하면 읽기, 내 이름으로만 쓰기(50자), 고치기 X, 지우기는 내 것만
+    match /plaza/{mid} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(["uid", "name", "owner", "breed", "acc", "text", "t", "day", "ch", "hr", "chHr"])
+        && request.resource.data.ch is int && request.resource.data.ch >= 1
+        && request.resource.data.hr is string && request.resource.data.hr.size() == 10
+        && request.resource.data.chHr == string(request.resource.data.ch) + "_" + request.resource.data.hr
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 50
+        && request.resource.data.name is string && request.resource.data.name.size() <= 10
+        && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
+        && request.resource.data.breed is string && request.resource.data.breed.size() <= 20
+        && request.resource.data.t is number
+        && request.resource.data.day is string && request.resource.data.day.matches("[0-9]{8}")
+        // v23: 같은 배치에서 내 plazaRate 를 "지금 시각 + 이 메시지"로 갱신했을 때만 (→ 아래 규칙이 1초 간격·같은 말 연속을 검사)
+        && getAfter(/databases/$(database)/documents/plazaRate/$(request.auth.uid)).data.ts == request.time
+        && getAfter(/databases/$(database)/documents/plazaRate/$(request.auth.uid)).data.last == request.resource.data.text
+        && notBanned();
+      allow update: if false;
+      allow delete: if (request.auth != null && resource.data.uid == request.auth.uid) || isDev();   // v37: 운영자도 지우기
+    }
+
+    // v37 🚨 신고: 로그인하면 쓰기 (내 이름으로만), 읽기·처리는 운영자만
+    match /reports/{rid} {
+      allow read, update, delete: if isDev();
+      allow create: if request.auth != null
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.target is string && request.resource.data.target != request.auth.uid
+        && request.resource.data.keys().hasOnly(["from", "fromOwner", "target", "targetOwner", "targetName", "kind", "text", "msgId", "why", "memo", "t", "status"])
+        && request.resource.data.kind in ["chat", "note", "user", "wish"]
+        && request.resource.data.why in ["abuse", "bully", "sexual", "privacy", "spam", "name", "cheat", "etc"]
+        && request.resource.data.status == "open"
+        && request.resource.data.text is string && request.resource.data.text.size() <= 100
+        && request.resource.data.memo is string && request.resource.data.memo.size() <= 100
+        && request.resource.data.fromOwner is string && request.resource.data.fromOwner.size() <= 10
+        && request.resource.data.targetOwner is string && request.resource.data.targetOwner.size() <= 10
+        && request.resource.data.targetName is string && request.resource.data.targetName.size() <= 10
+        && request.resource.data.t is number;
+    }
+
+    // v38 🌍 공개 요약: 로그인하면 누구나 읽기 · 내 것만 쓰기 · 레벨·씨앗은 내 진짜 기록과 같아야 함
+    match /pub/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && (request.auth.uid == uid || isDev())   // 운영자: 기존 친구들 공개 요약 한 번에 만들기
+        && request.resource.data.name is string && request.resource.data.name.size() <= 10
+        && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
+        && request.resource.data.exp == getAfter(/databases/$(database)/documents/hamsters/$(uid)).data.exp
+        && request.resource.data.seeds == getAfter(/databases/$(database)/documents/hamsters/$(uid)).data.seeds
+        && request.resource.data.ch is int && request.resource.data.ch >= 0 && request.resource.data.ch <= 999
+        && (isDev() || famOk(request.resource.data))
+        && !("mail" in request.resource.data);   // v57-23: 공개 요약엔 이메일 금지
+      allow delete: if request.auth != null && (request.auth.uid == uid || isDev());
+    }
+
+    // v38 🔑 친구 코드 → uid (처음 한 번 만들기, 내 코드만 지우기)
+    match /codes/{code} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && code.matches("[A-Z0-9]{6}")
+        && request.resource.data.uid == request.auth.uid && request.resource.data.keys().hasOnly(["uid", "t"]);
+      allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || isDev());
+    }
+
+    // v38 📨 친구 신청: id = 받는uid_보낸uid · ask(신청) / ok(수락) / bye(친구 끊기 알림)
+    match /freq/{fid} {
+      allow read: if request.auth != null && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if request.auth != null
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+        && fid == request.resource.data.to + "_" + request.auth.uid
+        && request.resource.data.st in ["ask", "bye"]
+        && request.resource.data.keys().hasOnly(["from", "to", "owner", "name", "breed", "toOwner", "toName", "t", "st", "inv"])
+        && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
+        && request.resource.data.name is string && request.resource.data.name.size() <= 10;
+      allow update: if request.auth != null && resource.data.to == request.auth.uid
+        && resource.data.st == "ask" && request.resource.data.st == "ok"
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["st"]);
+      allow delete: if request.auth != null && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+
+    // v41 🎉 이벤트: 로그인하면 읽기 · 운영자만 올리기
+    // v56-3 🏆 운영자 대회: 운영자가 열고 · 내 기록은 나만 · 우승 자리(1~3)는 조건 채운 사람이 직접 (먼저 잡기 대회만)
+    match /opcup/{cid} {
+      allow read: if request.auth != null;
+      allow write: if isDev();
+      match /e/{u} {
+        allow read: if request.auth != null;
+        allow create, update: if request.auth != null && request.auth.uid == u
+          && get(/databases/$(database)/documents/opcup/$(cid)).data.on == true
+          && get(/databases/$(database)/documents/opcup/$(cid)).data.start <= request.time.toMillis()
+          && get(/databases/$(database)/documents/opcup/$(cid)).data.end >= request.time.toMillis()
+          && request.resource.data.keys().hasOnly(["n", "pt", "owner", "name", "breed", "t"])
+          && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 1000
+          && request.resource.data.pt is int && request.resource.data.pt >= 0 && request.resource.data.pt <= 10000
+          && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
+          && request.resource.data.name is string && request.resource.data.name.size() <= 12;
+        allow delete: if isDev();
+      }
+      match /win/{slot} {
+        allow read: if request.auth != null;
+        allow create: if isDev() || (request.auth != null && slot in ["1", "2", "3"]
+          && int(slot) <= get(/databases/$(database)/documents/opcup/$(cid)).data.winners
+          && get(/databases/$(database)/documents/opcup/$(cid)).data.on == true
+          && get(/databases/$(database)/documents/opcup/$(cid)).data.goal in ["legend", "rare"]
+          && get(/databases/$(database)/documents/opcup/$(cid)).data.start <= request.time.toMillis()
+          && get(/databases/$(database)/documents/opcup/$(cid)).data.end >= request.time.toMillis()
+          && request.resource.data.keys().hasOnly(["u", "owner", "name", "breed", "t"])
+          && request.resource.data.u == request.auth.uid
+          && request.resource.data.t == request.time);
+        allow update, delete: if isDev();
+      }
+    }
+
+    match /events/{eid} {
+      allow read: if request.auth != null;
+      allow write: if isDev();
+      // 받음 기록: 한 사람 1번 (만들기만 · 기간 안에만)
+      match /claims/{u} {
+        allow read: if request.auth != null && (request.auth.uid == u || isDev());
+        allow create: if request.auth != null && request.auth.uid == u
+          && get(/databases/$(database)/documents/events/$(eid)).data.on == true
+          && get(/databases/$(database)/documents/events/$(eid)).data.start <= request.time.toMillis()
+          && get(/databases/$(database)/documents/events/$(eid)).data.end >= request.time.toMillis();
+        allow delete: if isDev();
+      }
+    }
+
+    // v49 🗳 마을 투표함: 로그인하면 읽기 · 운영자만 올리기 · 한 사람 한 표(내 문서만) · 진행 중일 때만
+    match /polls/{pid} {
+      allow read: if request.auth != null;
+      allow write: if isDev();
+      match /v/{u} {
+        allow read: if request.auth != null;
+        allow create, update: if request.auth != null && request.auth.uid == u
+          && request.resource.data.keys().hasOnly(["o", "t"])
+          && request.resource.data.o is int && request.resource.data.o >= 0
+          && request.resource.data.o < get(/databases/$(database)/documents/polls/$(pid)).data.opts.size()
+          && get(/databases/$(database)/documents/polls/$(pid)).data.on == true
+          && get(/databases/$(database)/documents/polls/$(pid)).data.end >= request.time.toMillis();
+        allow delete: if request.auth != null && (request.auth.uid == u || isDev());
+      }
+    }
+
+    // v45-3 📜 선물·복원 보낸 기록: 운영자만
+    match /giftLog/{gid} {
+      allow read, write: if isDev();
+    }
+
+    // v44 👻 그림자 기록: 누구나 자기 기록만 남기기 · 읽기·지우기는 운영자만
+    match /ghostLog/{lid} {
+      allow read, delete: if isDev() || (request.auth != null && resource.data.uid == request.auth.uid);   // 내 기록은 계정 삭제 때 지울 수 있게
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(["uid", "owner", "name", "ch", "day", "t", "kind"])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.kind in ["first", "day", "again"]
+        && request.resource.data.owner is string && request.resource.data.owner.size() <= 10
+        && request.resource.data.name is string && request.resource.data.name.size() <= 10
+        && request.resource.data.day is string && request.resource.data.day.matches("[0-9]{8}")
+        && request.resource.data.ch is int && request.resource.data.t is number;
+    }
+
+    // v44 🤝 채널 협동 목표: coop/{주}_{채널} = { k, goal, n } · 한 번에 50까지만 늘리기
+    match /coop/{cid} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && cid.matches("[0-9]{8}_[0-9]{1,3}")
+        && request.resource.data.keys().hasOnly(["k", "goal", "n"])
+        && request.resource.data.k is string && request.resource.data.goal is int && request.resource.data.goal >= 10 && request.resource.data.goal <= 2000
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 50;
+      allow update: if request.auth != null
+        && request.resource.data.keys().hasOnly(["k", "goal", "n"])
+        && request.resource.data.k == resource.data.k && request.resource.data.goal == resource.data.goal
+        && request.resource.data.n > resource.data.n && request.resource.data.n - resource.data.n <= 50;
+      match /m/{u} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null && request.auth.uid == u
+          && request.resource.data.keys().hasOnly(["n", "owner"])
+          && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 50
+          && request.resource.data.owner is string && request.resource.data.owner.size() <= 10;
+        allow update: if request.auth != null && request.auth.uid == u
+          && request.resource.data.keys().hasOnly(["n", "owner"])
+          && request.resource.data.n > resource.data.n && request.resource.data.n - resource.data.n <= 50
+          && request.resource.data.owner is string && request.resource.data.owner.size() <= 10;
+        allow delete: if request.auth != null && (request.auth.uid == u || isDev());
+      }
+      // 보상 받음 기록: 목표 달성 + 내가 5번 이상 보탰을 때만 · 한 번만
+      match /got/{u} {
+        allow read: if request.auth != null && (request.auth.uid == u || isDev());
+        allow create: if request.auth != null && request.auth.uid == u
+          && get(/databases/$(database)/documents/coop/$(cid)).data.n >= get(/databases/$(database)/documents/coop/$(cid)).data.goal
+          && get(/databases/$(database)/documents/coop/$(cid)/m/$(u)).data.n >= 5;
+        allow delete: if isDev() || (request.auth != null && request.auth.uid == u);
+      }
+    }
+
+    // v44 🎨 꾸미기 콘테스트: 운영자가 열고 · 기간 안에 내 방으로 참가 · 1인 1표
+    match /contest/{ct} {
+      allow read: if request.auth != null;
+      allow write: if isDev();
+      match /e/{u} {
+        allow read: if request.auth != null;
+        allow create, update: if request.auth != null && request.auth.uid == u
+          && get(/databases/$(database)/documents/contest/$(ct)).data.on == true
+          && get(/databases/$(database)/documents/contest/$(ct)).data.start <= request.time.toMillis()
+          && get(/databases/$(database)/documents/contest/$(ct)).data.end >= request.time.toMillis()
+          && request.resource.data.name is string && request.resource.data.name.size() <= 10
+          && request.resource.data.owner is string && request.resource.data.owner.size() <= 10;
+        allow delete: if request.auth != null && (request.auth.uid == u || isDev());
+      }
+      match /v/{u} {
+        allow read: if request.auth != null;
+        allow create, update: if request.auth != null && request.auth.uid == u
+          && request.resource.data.keys().hasOnly(["to", "t"])
+          && request.resource.data.to is string && request.resource.data.to != u
+          && exists(/databases/$(database)/documents/contest/$(ct)/e/$(request.resource.data.to))
+          && get(/databases/$(database)/documents/contest/$(ct)).data.on == true
+          && get(/databases/$(database)/documents/contest/$(ct)).data.end >= request.time.toMillis();
+        allow delete: if request.auth != null && (request.auth.uid == u || isDev());
+      }
+    }
+
+    // v41 💌 친구 초대: 문서 id = 새 친구 uid · 초대한 사람은 새 친구 기록(invitedBy)과 같아야 함
+    match /invites/{inv} {
+      allow read: if request.auth != null && (request.auth.uid == inv || resource.data.inviter == request.auth.uid || isDev());
+      allow create: if request.auth != null && request.auth.uid == inv
+        && request.resource.data.invitee == inv
+        && request.resource.data.inviter == get(/databases/$(database)/documents/hamsters/$(inv)).data.invitedBy
+        && request.resource.data.inviter != inv
+        && request.resource.data.stage == "join" && request.resource.data.claimed == false
+        && request.resource.data.keys().hasOnly(["inviter", "invitee", "owner", "name", "stage", "claimed", "t"]);
+      allow update: if request.auth != null && (
+          (request.auth.uid == inv && resource.data.stage == "join" && request.resource.data.stage == "lv5"
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["stage", "lv5At"]))
+          || (request.auth.uid == resource.data.inviter && resource.data.stage == "lv5" && resource.data.claimed == false && request.resource.data.claimed == true
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["claimed", "claimedAt"])));
+      allow delete: if request.auth != null && (request.auth.uid == inv || isDev());
+    }
+
+    // v37 ⛔ 채팅·한마디 제한: 본인은 내가 제한됐는지만 확인, 운영자만 걸고 풀기
+    match /bans/{u} {
+      allow read: if request.auth != null && (request.auth.uid == u || isDev());
+      allow write: if isDev();
+    }
+  }
+}

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>/* v56-17 예전 주소(Vercel 등)로 들어오면 새 주소로 바로 옮기기 — 예전 주소에선 로그인 준비가 안 돼서 로딩에서 멈춰 */
+if(/\.vercel\.app$/.test(location.hostname)) location.replace("https://hamzzi-pet.web.app"+location.pathname+(location.search?location.search+"&":"?")+"from=old"+location.hash);</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#ff9f8c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="햄찌 키우기">
+<title>햄찌 키우기</title>
+<meta name="description" content="친구들이랑 랭킹으로 겨루는 픽셀 햄스터 · 작은 동물 키우기">
+<!-- v56 ⚡ 첫 로딩 빠르게: 폰트는 화면을 막지 않고 나중에 · 파이어베이스 코드는 미리 받기 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet"></noscript>
+<link rel="modulepreload" href="app.min.js?v=57.23">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" crossorigin>
+<link rel="stylesheet" href="style.min.css?v=57.23">
+<script>/* v31 화면 모드: 기본은 밝게 (휴대폰이 다크모드여도) */try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
+</head>
+<body>
+
+<!-- ===== 프롤로그 ===== -->
+<section id="prologue" hidden>
+  <div class="pScene" id="pScene"></div>
+  <div class="pBox">
+    <div class="pWho" id="pWho"></div>
+    <p class="pText" id="pText"></p>
+    <div class="pBtns">
+      <button id="pSkip" class="ghost">건너뛰기</button>
+      <button id="pNext" class="go">다음 ▶</button>
+    </div>
+    <div class="pDots" id="pDots"></div>
+  </div>
+</section>
+
+<div class="wrap" id="main">
+  <!-- ===== 헤더 ===== -->
+  <header>
+    <div class="logo"><span class="logoSpr" id="logoSpr"></span><h1>햄찌 키우기</h1></div>
+    <div class="hud">
+      <button class="chip verChip" id="verChip">🆕</button>
+      <button class="chip bellChip" id="bellChip" hidden aria-label="알림"><i class="ci">🔔</i>알림</button>
+      <button class="chip evChip" id="evChip" hidden><i class="ci">🎉</i>이벤트</button>
+      <span class="chip" id="clock">🕒 --:--</span>
+      <span class="chip" id="wxChip" hidden>☀️ 맑음</span>
+      <span class="chip" id="dayChip" hidden>📅 1일째</span>
+      <span class="chip seed" id="seeds" hidden>🌻 0</span>
+      <span class="chip coin" id="coinChip" hidden>🪙 0</span>
+      <span class="chip" id="badgeChip" hidden>🏅 0</span>
+      <span class="chip user" id="userChip" hidden><span id="userName"></span><button id="logoutBtn" class="mini">로그아웃</button></span>
+    </div>
+  </header>
+  <p id="status" class="status" hidden>불러오는 중…</p>
+  <div id="bootLoad" class="bootLoad" aria-label="불러오는 중">
+    <div class="blRig"><div class="blWheel"><span class="blSpokes"></span><span class="blHub"></span></div>
+      <span class="blShadow"></span><svg class="blHam" viewBox="0 0 20 13" shape-rendering="crispEdges">
+        <rect x="2" y="7" width="1" height="1" fill="#d48a45"/>
+        <rect x="6" y="3" width="8" height="1" fill="#d48a45"/><rect x="4" y="4" width="12" height="1" fill="#e8a25c"/><rect x="3" y="5" width="14" height="5" fill="#e8a25c"/><rect x="17" y="6" width="1" height="3" fill="#e8a25c"/><rect x="4" y="10" width="12" height="1" fill="#e8a25c"/>
+        <rect x="5" y="4" width="6" height="1" fill="#d48a45"/>
+        <rect x="9" y="8" width="7" height="2" fill="#fff1dc"/><rect x="10" y="10" width="5" height="1" fill="#fff1dc"/><rect x="16" y="7" width="2" height="2" fill="#fff1dc"/>
+        <rect x="12" y="2" width="3" height="2" fill="#e8a25c"/><rect x="13" y="2" width="1" height="1" fill="#f6b8a8"/>
+        <rect x="15" y="6" width="1" height="1" fill="#3a2a30"/><rect x="18" y="7" width="1" height="1" fill="#ff8f8f"/><rect x="15" y="8" width="1" height="1" fill="#ffb3a7"/>
+        <rect x="5" y="11" width="2" height="1" fill="#f6b8a8" class="ft a"/><rect x="13" y="11" width="2" height="1" fill="#f6b8a8" class="ft b"/>
+      </svg>
+    </div>
+    <b class="blTxt">햄찌 깨우는 중<i>.</i><i>.</i><i>.</i></b>
+  </div>
+
+  <!-- ===== 로그인 ===== -->
+  <section id="login" hidden>
+    <div class="loginArt" id="loginArt"></div>
+    <h2>작은 친구를 키워볼래?</h2>
+    <p>구글 계정으로 시작하면 폰이든 PC든 어디서 들어와도 같은 아이를 만날 수 있어.</p>
+    <button id="googleBtn" class="gbtn"><svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Google로 시작하기</button>
+    <p class="small" id="loginErr"></p>
+    <p class="legalLinks">시작할 때 <a href="/terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a> 동의를 받아요 · 만 14세 이상 이용할 수 있어요</p>
+  </section>
+
+  <!-- ===== 입양 ===== -->
+  <section id="adopt" hidden>
+    <div class="adoptHead">
+      <div>
+        <h2>새 가족을 기다리는 친구들</h2>
+        <p>함께 살 친구를 한 명 골라서 이름을 지어줘. 입양한 친구는 다른 친구들의 아이들과 랭킹으로 겨루게 돼.</p>
+      </div>
+      <div class="tabs" role="tablist" id="catTabs">
+        <button role="tab" data-c="ham" aria-selected="true">🐹 햄스터</button>
+        <button role="tab" data-c="odd" aria-selected="false">🐾 다른 동물</button>
+      </div>
+    </div>
+    <div class="species" id="species"></div>
+    <div class="pickInfo" id="pickInfo"></div>
+    <form class="row" id="adoptForm">
+      <label>내 이름<input id="ownerIn" maxlength="10" placeholder="이름이나 별명 (친구들한테 보여요)" required></label>
+      <label>아이 이름<input id="nameIn" maxlength="10" placeholder="최대 10자" required></label>
+      <button class="go" type="submit">입양하기</button>
+    </form>
+  </section>
+
+  <!-- ===== 게임 ===== -->
+  <section id="game" hidden>
+    <div class="stage">
+      <div class="cage" id="cage">
+        <div class="dlay" id="lay-wall"></div>
+        <div class="win" id="win"></div>
+        <div class="shelf">
+          <button class="book" id="guideBook" title="게임 설명서" aria-label="게임 설명서 열기"></button>
+          <span class="plant" id="plant"></span>
+          <span class="frame" id="photo"></span>
+        </div>
+        <div class="obj" id="loft"></div>
+        <div class="obj" id="ladder"></div>
+        <div class="floor"></div>
+        <div class="dlay" id="lay-mat"></div>
+        <div class="dlay" id="lay-floor"></div>
+        <div class="obj" id="hay"></div>
+        <div class="obj" id="wheel"><span class="stand"></span><span class="rot"></span></div>
+        <div class="obj" id="pond"></div>
+        <div class="obj" id="tunnel"></div>
+        <div class="obj" id="house"></div>
+        <div class="obj" id="bowl"><span class="food" id="food"></span><span class="dish"></span></div>
+        <div class="obj" id="bottle"></div>
+        <div class="dlay" id="lay-front"></div>
+        <div class="dirt" id="dirt"></div>
+        <div id="ham"><div class="flip" id="hamFlip"></div><div class="shadow"></div></div>
+        <div id="ham2" hidden><div class="flip" id="ham2Flip"></div><div class="shadow"></div></div>
+        <div class="fightFx" id="fightFx" hidden><span class="dust"></span><span class="dust d2"></span><span class="dust d3"></span><i>💢</i><b></b></div>
+        <div class="moodtag" id="mood">…</div>
+        <div class="plate" id="plate">이름표</div>
+        <div class="awaySign" id="awaySign" hidden></div>
+      </div>
+      <div class="editBar" id="editBar" hidden><span class="ebT">🖐 가구를 끌어서 옮겨봐</span> <button id="editReset" class="ghost">↺ 초기화</button> <button id="editDone">완료</button></div>
+      <p class="hint">친구를 눌러서 쓰다듬어 줘. 안 들어와도 시간이 지나면 배고파지고 지저분해져.</p>
+    </div>
+
+    <aside class="panel">
+      <div class="petTabs" id="petTabs" hidden></div>
+      <div class="profile">
+        <div class="portrait" id="portrait"></div>
+        <div>
+          <h2 id="hName">햄찌</h2>
+          <div class="meta" id="hMeta">골든 햄스터</div>
+          <div class="trait" id="hTrait"></div>
+        </div>
+        <span class="lv" id="hLv">Lv.1</span>
+      </div>
+      <div class="xpRow"><span class="xpTrack"><i id="xpBar"></i></span><b id="xpTxt">0/50</b></div>
+      <p class="nextRw" id="nextRw"></p>
+      <div id="bars"></div>
+      <div class="acts">
+        <button id="aFeed"><span id="feedTxt">🌻 밥주기</span><small>씨앗 3개 · 배부름 +30</small></button>
+        <button id="aClean">🧹 청소<small id="cleanSub">청결 +40</small></button>
+        <button id="aPet">🤍 쓰다듬기<small>행복 +8</small></button>
+        <button id="aSleep"><span id="sleepTxt">🌙 재우기</span><small>기운 빨리 회복</small></button>
+        <button id="aGame" class="big half">🎮 미니게임<i class="cityDot calDot" id="calDot" hidden>📅</i></button>
+        <button id="shopBtn" class="big half shopBig">🛒 상점</button>
+        <button id="aPlaza" class="big half plazaBtn">🏞 광장 가기<small>친구들이랑 놀기</small></button>
+        <button id="aCity" class="big half cityBtn">🏙 도시 가기<small>사진관 · 가게 · 박물관</small><i class="cityDot" id="cityDot" hidden></i><i class="sickDot" id="sickDot" hidden title="아픈 아이가 있어">🤒</i></button>
+      </div>
+      <div class="missions tutBox" id="tutBox" hidden></div>
+      <div class="missions" id="missions"></div>
+      <div class="tools">
+        <button id="decoBtn">🎨 꾸미기</button>
+        <button id="closetBtn">🎀 옷장</button>
+        <button id="gardenBtn" class="gardenBtn">🌻 텃밭</button>
+        <button id="spBtn">🎫 시즌 패스</button>
+      </div>
+      <div class="diary">
+        <h3>📒 오늘의 기록</h3>
+        <ul id="log"></ul>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ===== 랭킹 ===== -->
+  <section id="rank" hidden>
+    <div class="rankHead">
+      <div><h2>🏆 랭킹 <small id="rankAge" class="rankAge" hidden></small> <button id="rankRefresh" class="mini rankRf" hidden>🔄 새로고침</button> <button id="frBtn" class="mini frBtn">➕ 친구 추가</button></h2>
+        <div class="tabs rankScope" id="rankScope"><button data-sc="friend" aria-selected="true">👫 친구</button><button data-sc="world" aria-selected="false">🌍 전체 TOP 100</button></div>
+        <p id="rankDesc">👫 나랑 친구들 누적 경험치 순서</p>
+        <div class="tabs rankMode" id="rankMode">
+          <button data-m="total" aria-selected="true">🏆 누적</button>
+          <button data-m="week" aria-selected="false">📅 주간</button>
+          <button data-m="like" aria-selected="false">❤️ 인기 방</button>
+          <button data-m="fish" aria-selected="false">🎣 주간 대어</button>
+        </div></div>
+      <div class="tabs" id="rankTabs">
+        <button data-f="all" aria-selected="true">전체</button>
+        <button data-f="ham" aria-selected="false">🐹 햄스터</button>
+        <button data-f="odd" aria-selected="false">🐾 다른 동물</button>
+      </div>
+    </div>
+    <div class="podium" id="podium"></div>
+    <ol id="rankList"></ol>
+  </section>
+
+  <!-- ===== v20 문의 게시판 (맨 아래) ===== -->
+  <div class="askFoot" id="askFoot" hidden>
+    <button id="installBtn" class="askBtn">📲 앱처럼 설치 <small>홈 화면에 햄찌 아이콘 만들기</small></button>
+    <button id="setBtn" class="askBtn">⚙️ 설정</button>
+  </div>
+</div>
+
+</div>
+<div id="modal" hidden>
+  <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="mhead"><button id="mBack" aria-label="뒤로">‹</button><h3 id="mTitle"></h3><button id="mClose" aria-label="닫기">✕</button></div>
+    <div class="mbody" id="mBody"></div>
+  </div>
+</div>
+<div id="toast"></div>
+<button id="devBtn" hidden>🛠 개발자</button>
+
+<script>
+/* v39 📶 처음 켤 때 인터넷이 없어서 게임을 못 불러오면 안내 화면 */
+(function(){
+  function show(){ if (window.__hzStarted || document.getElementById("bootOff")) return;
+    var d=document.createElement("div"); d.id="bootOff";
+    d.innerHTML='<div class="boBox"><div class="boIco">📶</div><h2>인터넷 연결을 확인해 주세요</h2><p>햄찌를 불러오려면 인터넷이 필요해요.<br>와이파이나 모바일 데이터를 켠 뒤 다시 시도해 주세요.</p><button onclick="location.reload()">🔄 다시 시도</button></div>';
+    document.body.appendChild(d); }
+  setTimeout(function(){ if(!window.__hzStarted) show(); }, navigator.onLine ? 12000 : 1500);
+  /* v56-16 🛟 시작이 멈추면(오류·옛 캐시) 오류 내용 + 캐시 비우고 다시 불러오기 */
+  window.__bootErrs=[];
+  addEventListener("error",function(e){ __bootErrs.push((e.message||"오류")+(e.filename?" @"+e.filename.split("/").pop()+":"+e.lineno:"")); });
+  addEventListener("unhandledrejection",function(e){ __bootErrs.push("약속 오류: "+(e.reason&&(e.reason.code||e.reason.message)||e.reason)); });
+  window.__bootStuck=function(why,force){ if((!force&&!document.getElementById("bootLoad"))||document.getElementById("bootOff")) return;
+    var d=document.createElement("div"); d.id="bootOff"; var er=(window.__bootErrs||[]).slice(0,2).join(" / "); var bl=document.getElementById("bootLoad"); if(bl) bl.remove();
+    d.innerHTML='<div class="boBox"><div class="boIco">🐹</div><h2>햄찌가 잘 안 깨어나요</h2><p>아래 버튼을 누르면 저장된 옛 파일을 지우고 다시 불러와요.<br>기록은 서버에 그대로 있어요!</p>'+(er||why?'<p style="font-size:11px;opacity:.7;word-break:break-all">'+(why||"")+' '+er.replace(/</g,"&lt;")+'</p>':'')+'<button id="bootFix">🔄 다시 불러오기</button></div>';
+    document.body.appendChild(d);
+    document.getElementById("bootFix").onclick=function(){ var go=function(){ location.replace(location.pathname+"?r="+Date.now()+(location.search.indexOf("app=1")>=0?"&app=1":"")); };
+      Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}):0, window.caches?caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}):0]).then(go,go); };
+  };
+  setTimeout(function(){ if(window.__hzStarted) window.__bootStuck("멈춘 곳: "+(window.__bootStep||"?")); }, 15000);
+  addEventListener("online", function(){ if(document.getElementById("bootOff")) location.reload(); });
+})();
+</script>
+<script type="module" src="app.min.js?v=57.23"></script>
+</body>
+</html>
