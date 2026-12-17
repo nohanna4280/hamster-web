@@ -2951,3 +2951,84 @@ table.dbT{display:table;flex:none;min-width:760px}
 table.dbT th,table.dbT td{white-space:nowrap}
 table.dbT td:first-child,table.dbT td:nth-child(2){white-space:normal;min-width:120px}
 table.dbT b{font-size:14px}
+
+/* =========================================================
+   v57-27 📱 폰 한 화면 (max-width:700px) · 데스크톱은 그대로
+   ========================================================= */
+.calChip,.cageTools,.msStrip{display:none}
+.ai,.bi,.ti{font-style:normal}
+@media(max-width:700px){
+  header{padding:10px 12px 4px!important;margin:0!important;min-height:0!important}
+  header .logo{display:none!important}
+  header .hud{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;width:100%;justify-content:flex-start!important}
+  #clock,#dayChip,#wxChip,#badgeChip,#userChip,#verChip{display:none!important}
+  .hud .chip{height:34px;box-sizing:border-box;display:inline-flex!important;align-items:center;gap:5px;padding:0 11px 0 6px!important;font-size:15px!important}
+  .hud .chip[hidden]{display:none!important}
+  #seeds{order:1}#coinChip{order:2}#verChip{order:3}#calChip{order:4;margin-left:auto}#evChip{order:5}#bellChip{order:6}
+  #calChip,#bellChip,#evChip{position:relative;width:38px;padding:0!important;justify-content:center;font-size:0!important}
+  #evChip .ci{font-size:18px}
+  #seeds .ci,#coinChip .ci,#bellChip .ci,#calChip .ci{font-size:0!important;width:20px;height:20px;display:inline-block;background-position:center;background-size:contain;background-repeat:no-repeat;image-rendering:pixelated;margin:0!important}
+  #bellChip .ci,#calChip .ci{width:22px;height:22px}
+  #bellChip .evDot{top:-5px;right:-5px;font-size:10px!important}
+  .calNew{position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#f2604a;box-shadow:0 0 0 2px var(--card,#fff)}
+  .calNew[hidden]{display:none}
+
+  #game{display:block!important;padding:0 14px!important;margin:0!important}
+  #game > .dayBar{margin:4px 0 8px!important;padding:6px 12px!important;min-height:0!important;border-radius:14px!important}
+  #game > .dayBar small{display:none!important}
+  #game > .dayBar .dbI{font-size:16px!important}
+  #game > .dayBar b,#game > .dayBar .dbM{font-size:13.5px!important}
+  .stage{margin:0!important}
+  .stage .hint{display:none!important}
+  .cage{height:clamp(240px,calc(100svh - 530px),400px)!important}
+  .plate{pointer-events:auto;cursor:pointer}
+  .cageTools{display:flex;flex-direction:column;gap:8px;position:absolute;right:10px;top:12px;z-index:6}
+  .cageTools button{width:40px;height:40px;border-radius:12px;border:2px solid var(--line);background:rgb(255 251 245/.92);display:grid;place-items:center;padding:0;box-shadow:0 2px 0 var(--line)}
+  .cageTools .ci{font-size:0;width:24px;height:24px;display:block;background-position:center;background-size:contain;background-repeat:no-repeat;image-rendering:pixelated}
+  .stage:has(#editBar:not([hidden])) .cageTools{display:none}
+
+  .panel{background:none!important;border:0!important;box-shadow:none!important;padding:10px 0 0!important;margin:0!important}
+  .panel .profile:not(.parked),#nextRw:not(.parked),#missions:not(.parked),#tutBox:not(.parked),.panel .tools:not(.parked),.panel .diary:not(.parked),#aPlaza,#aCity,#askFoot,#rank:not(.parked),#calDot{display:none!important}
+  #petTabs:has(.adoptMore):not(.parked){display:none!important}
+  #famBar:not(.parked){display:none!important}
+  .cage > #petTabs{position:absolute;left:10px;bottom:10px;z-index:6;display:flex;gap:4px;padding:3px;margin:0;border-radius:14px;background:rgb(255 251 245/.92);border:2px solid var(--line);box-shadow:0 2px 0 var(--line)}
+  .cage > #petTabs button{font-size:0;min-height:0;width:40px;height:36px;padding:0;border-radius:10px;justify-content:center}
+  .cage > #petTabs button span{width:28px}
+  .cage > #petTabs button .tabEx{display:none}
+  .cage > #petTabs button.on{background:#ffe3d8;box-shadow:inset 0 0 0 2px #f08a74}
+  #bars{display:grid!important;grid-template-columns:1fr 1fr;gap:6px 16px;margin:0 2px 12px!important}
+  #bars > .bar{margin:0!important;font-size:13px!important;gap:6px!important;min-height:0!important;grid-template-columns:auto 1fr 26px!important;display:grid!important;align-items:center}
+  #bars > .bar > span:first-child{white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+  #bars .bi{font-size:0;width:18px;height:18px;display:inline-block;vertical-align:-3px;background-position:center;background-size:contain;background-repeat:no-repeat;image-rendering:pixelated;margin-right:2px}
+
+  .msStrip{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:9px 12px;background:light-dark(#fffaf3,#2e2421);border:2px solid var(--line);border-radius:14px;font:inherit;font-size:14px;color:var(--ink);box-shadow:0 2px 0 var(--line);text-align:left}
+  .msStrip .ci{font-size:0;width:22px;height:22px;flex:none;background-position:center;background-size:contain;background-repeat:no-repeat;image-rendering:pixelated}
+  .msStrip b{font-weight:400;white-space:nowrap}
+  .msStrip .msBar{flex:1;height:8px;border-radius:5px;background:light-dark(#f3e3d6,#4a3a34);overflow:hidden}
+  .msStrip .msBar i{display:block;height:100%;width:0;background:#7cc65a;border-radius:5px;transition:width .4s}
+  .msStrip small{color:var(--soft);font-size:13px;white-space:nowrap}
+  .msStrip.ready{border-color:#f0a35a;background:light-dark(#fff3dc,#3a2c1e)}
+  .msStrip.ready small{color:#d9771e;font-weight:700}
+
+  .acts{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px 8px!important}
+  .acts button{min-height:0!important;padding:11px 2px 9px!important;display:flex!important;flex-direction:column;align-items:center;gap:3px;font-size:13.5px!important;border-radius:16px!important}
+  .acts button > small{display:none!important}
+  .acts .ai{font-size:0;width:36px;height:36px;display:block;background-position:center;background-size:contain;background-repeat:no-repeat;image-rendering:pixelated}
+  .acts #feedTxt,.acts #sleepTxt{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .acts .big.half{grid-column:span 2!important;flex-direction:row!important;justify-content:center;gap:8px!important;font-size:15px!important;padding:12px 4px!important}
+  .acts .big.half .ai{width:30px;height:30px}
+
+  .tabBar .ti{font-size:0;width:26px;height:26px;display:block;margin:0 auto;background-position:center;background-size:contain;background-repeat:no-repeat;image-rendering:pixelated}
+  #modal .parkBox > .parked{margin:0 0 14px}
+}
+@media(max-width:700px) and (max-height:740px){
+  #game > .dayBar{display:none!important}
+  .cage{height:clamp(190px,calc(100svh - 478px),400px)!important}
+  .panel{padding-top:8px!important}
+  #bars{margin-bottom:8px!important;gap:4px 14px}
+  .msStrip{margin-bottom:8px;padding:7px 12px}
+  .acts{gap:8px!important}
+  .acts button{padding:8px 2px 6px!important}
+  .acts .ai{width:30px;height:30px}
+  .acts .big.half{padding:9px 4px!important}
+}

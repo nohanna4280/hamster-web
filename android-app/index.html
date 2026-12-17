@@ -22,11 +22,11 @@ if(/\.vercel\.app$/.test(location.hostname)) location.replace("https://hamzzi-pe
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet"></noscript>
-<link rel="modulepreload" href="app.min.js?v=57.26">
+<link rel="modulepreload" href="app.min.js?v=57.28">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js" crossorigin>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js" crossorigin>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" crossorigin>
-<link rel="stylesheet" href="style.min.css?v=57.26">
+<link rel="stylesheet" href="style.min.css?v=57.28">
 <script>/* v31 화면 모드: 기본은 밝게 (휴대폰이 다크모드여도) */try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 </head>
 <body>
@@ -51,6 +51,7 @@ if(/\.vercel\.app$/.test(location.hostname)) location.replace("https://hamzzi-pe
     <div class="logo"><span class="logoSpr" id="logoSpr"></span><h1>햄찌 키우기</h1></div>
     <div class="hud">
       <button class="chip verChip" id="verChip">🆕</button>
+      <button class="chip calChip" id="calChip" aria-label="출석 달력"><i class="ci">📅</i><i class="calNew" id="calNew" hidden></i></button>
       <button class="chip bellChip" id="bellChip" hidden aria-label="알림"><i class="ci">🔔</i>알림</button>
       <button class="chip evChip" id="evChip" hidden><i class="ci">🎉</i>이벤트</button>
       <span class="chip" id="clock">🕒 --:--</span>
@@ -137,6 +138,7 @@ if(/\.vercel\.app$/.test(location.hostname)) location.replace("https://hamzzi-pe
         <div id="ham"><div class="flip" id="hamFlip"></div><div class="shadow"></div></div>
         <div id="ham2" hidden><div class="flip" id="ham2Flip"></div><div class="shadow"></div></div>
         <div class="fightFx" id="fightFx" hidden><span class="dust"></span><span class="dust d2"></span><span class="dust d3"></span><i>💢</i><b></b></div>
+        <div class="cageTools" id="cageTools"><button id="cDeco" aria-label="꾸미기"><i class="ci">🎨</i></button><button id="cCloset" aria-label="옷장"><i class="ci">🎀</i></button></div>
         <div class="moodtag" id="mood">…</div>
         <div class="plate" id="plate">이름표</div>
         <div class="awaySign" id="awaySign" hidden></div>
@@ -159,13 +161,14 @@ if(/\.vercel\.app$/.test(location.hostname)) location.replace("https://hamzzi-pe
       <div class="xpRow"><span class="xpTrack"><i id="xpBar"></i></span><b id="xpTxt">0/50</b></div>
       <p class="nextRw" id="nextRw"></p>
       <div id="bars"></div>
+      <button class="msStrip" id="msStrip"><i class="ci">📋</i><b>오늘의 미션</b><span class="msBar"><i id="msFill"></i></span><small id="msCnt">0/3 ›</small></button>
       <div class="acts">
-        <button id="aFeed"><span id="feedTxt">🌻 밥주기</span><small>씨앗 3개 · 배부름 +30</small></button>
-        <button id="aClean">🧹 청소<small id="cleanSub">청결 +40</small></button>
-        <button id="aPet">🤍 쓰다듬기<small>행복 +8</small></button>
-        <button id="aSleep"><span id="sleepTxt">🌙 재우기</span><small>기운 빨리 회복</small></button>
-        <button id="aGame" class="big half">🎮 미니게임<i class="cityDot calDot" id="calDot" hidden>📅</i></button>
-        <button id="shopBtn" class="big half shopBig">🛒 상점</button>
+        <button id="aFeed"><span id="feedTxt"><i class="ai">🌻</i> 밥주기</span><small>씨앗 3개 · 배부름 +30</small></button>
+        <button id="aClean"><i class="ai">🧹</i> 청소<small id="cleanSub">청결 +40</small></button>
+        <button id="aPet"><i class="ai">🤍</i> 쓰다듬기<small>행복 +8</small></button>
+        <button id="aSleep"><span id="sleepTxt"><i class="ai">🌙</i> 재우기</span><small>기운 빨리 회복</small></button>
+        <button id="aGame" class="big half"><i class="ai">🎮</i> 미니게임<i class="cityDot calDot" id="calDot" hidden>📅</i></button>
+        <button id="shopBtn" class="big half shopBig"><i class="ai">🛒</i> 상점</button>
         <button id="aPlaza" class="big half plazaBtn">🏞 광장 가기<small>친구들이랑 놀기</small></button>
         <button id="aCity" class="big half cityBtn">🏙 도시 가기<small>사진관 · 가게 · 박물관</small><i class="cityDot" id="cityDot" hidden></i><i class="sickDot" id="sickDot" hidden title="아픈 아이가 있어">🤒</i></button>
       </div>
@@ -246,6 +249,6 @@ if(/\.vercel\.app$/.test(location.hostname)) location.replace("https://hamzzi-pe
   addEventListener("online", function(){ if(document.getElementById("bootOff")) location.reload(); });
 })();
 </script>
-<script type="module" src="app.min.js?v=57.26"></script>
+<script type="module" src="app.min.js?v=57.28"></script>
 </body>
 </html>
