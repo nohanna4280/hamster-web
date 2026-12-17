@@ -3186,7 +3186,7 @@ body.onVer #cDeco,body.onVer #cCloset{display:none!important}
 .vrPot .vrPlant svg{width:100%;height:auto;display:block}
 .vrPot .vrPotSvg{width:100%;height:auto;display:block;image-rendering:pixelated}
 .vrPot small{margin-top:3px;font-size:11px;line-height:1.25;background:rgb(255 255 255/.92);border-radius:8px;padding:1px 4px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.vrPot small.d{background:#dff0ff;color:#2f7ac0;font-weight:700;animation:hbBob 1.6s ease-in-out infinite}
+.vrPot small.d{background:#dff0ff;color:#2f7ac0;font-weight:700}
 .vrPot small.r{background:#fff2b8;color:#b07a00;font-weight:700}
 .vrPot small.w{color:#4f9a3a}
 .vrPot.lock{align-self:center;flex-basis:15%;height:auto;opacity:.92}
@@ -3243,3 +3243,16 @@ body.onVer #cDeco,body.onVer #cCloset{display:none!important}
 .agBox.whoCard .whoF{display:flex;flex-direction:column;gap:5px;text-align:left;font-size:14px;margin:10px 0 0}
 .whoCard .whoBd{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;width:100%}
 .whoCard .whoBd select{width:100%;min-width:0;box-sizing:border-box;height:46px;font:inherit;font-size:16px;padding:0 8px;border:2px solid var(--line);border-radius:12px;background:light-dark(#fff,#2b211e);color:var(--ink);-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--soft) 50%),linear-gradient(135deg,var(--soft) 50%,transparent 50%);background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+
+/* v58-21 🔔 새 알림: 종 흔들림 + 둥둥 미리보기 */
+#bellChip.ring .ci{animation:bellRing 1.2s ease-in-out}
+#bellChip.ring{animation:bellPulse 1.2s ease-out}
+@keyframes bellRing{10%,30%,50%{rotate:-16deg}20%,40%,60%{rotate:16deg}70%{rotate:-6deg}80%,100%{rotate:0deg}}
+@keyframes bellPulse{0%{box-shadow:0 0 0 0 rgb(242 96 74/.45)}100%{box-shadow:0 0 0 12px rgb(242 96 74/0)}}
+.bellPop{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + var(--ntH,0px) + 58px);z-index:95;translate:-50% -14px;opacity:0;pointer-events:none;display:flex;align-items:center;gap:8px;max-width:min(92vw,420px);padding:10px 16px;border:2px solid var(--line);border-radius:16px;background:light-dark(#fffaf3,#2b211e);color:var(--ink);font:inherit;font-size:14px;box-shadow:0 8px 20px rgb(120 70 40/.18);transition:opacity .25s,translate .25s}
+.bellPop.show{opacity:1;translate:-50% 0;pointer-events:auto;animation:bpBob 1.8s ease-in-out .3s infinite}
+body.hasMtDev .bellPop{top:calc(env(safe-area-inset-top) + var(--mtH,40px) + 58px)}
+.bellPop .bpI{font-size:18px}
+.bellPop span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes bpBob{50%{translate:-50% -3px}}
+@media(prefers-reduced-motion:reduce){#bellChip.ring .ci,#bellChip.ring,.bellPop.show{animation:none}}
