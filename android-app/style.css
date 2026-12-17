@@ -2938,3 +2938,16 @@ html.lessMotion .acts button.fired{animation:none}
 .whoCard .whoPerk{font-size:13px;background:#fff6dc;border-radius:12px;padding:8px 10px;margin:12px 0 8px}
 .whoCard .whoErr{color:#e0533c;font-size:13px;margin:0 0 8px}
 .whoCard .go.big{width:100%}
+
+/* v57-26 운영자 대시보드: 검색 · 수상한 계정 */
+.dbFind{display:flex;gap:8px;margin:10px 0 8px}
+.dbFind input{flex:1;min-width:0;font:inherit;font-size:15px;padding:9px 12px;border:2px solid var(--line);border-radius:12px;background:light-dark(#fff,#2b211e);color:var(--ink)}
+.dbFind .ghost[aria-pressed="true"]{background:#ffe3dc;border-color:#f08a74;color:#c2412b}
+.dbT tr.dbSusRow td{background:light-dark(#fff0ec,#3a2420)}
+.dbT .dbSusTag{display:block;color:#d9452e;font-weight:700}
+.dbT .dbMail{display:block;font-size:11px;color:var(--soft);word-break:break-all}
+.dbWrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.dbT{display:table;flex:none;min-width:760px}
+table.dbT th,table.dbT td{white-space:nowrap}
+table.dbT td:first-child,table.dbT td:nth-child(2){white-space:normal;min-width:120px}
+table.dbT b{font-size:14px}

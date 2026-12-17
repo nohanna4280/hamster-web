@@ -215,7 +215,7 @@ function openDeleteAccount() {
 const FRIEND_MAX = 100, CH_MAX = 30;
 const OG_CUT = new Date("2026-12-11T00:00:00+09:00").getTime();   // v40: v38 배포일(12/11) 전에 입양한 원래 친구들만 서로 자동 친구 (새로 가입한 사람은 X)
 const OG_END = new Date("2027-01-31T00:00:00+09:00").getTime();   // 자동 친구 맺기는 이때까지만 (늦게 업데이트한 친구도 잡히게)
-const PUB_DROP = ["who", "bdGot", "mail", "opc", "ttlSeen", "gbSent", "cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
+const PUB_DROP = ["svT", "who", "bdGot", "mail", "opc", "ttlSeen", "gbSent", "cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
 let lastPubJ = "", devRows = [], topRows = [], topAt = 0, rScope = "friend";
 let friendRows = new Map(), chRows = new Map(), friendUnsubs = [], friendKey = "", chUnsub = null, chCur = 0, chBusy = false, chScan = null;
 let freqIn = [], freqOut = [], freqUnsubs = [], mineUnsub = null, socialOn = false, freqInit = false;
@@ -1513,7 +1513,7 @@ async function flush() {
   if (writing) { pending = true; return; }
   writing = true;
   if (S.pet2 || S.family) famTrack();                  // v34: 오늘 행복 기록 (아기 판정용)
-  const next = noUndef({ ...S, rev: lastRev + 1, dev: DEV_ID, ver: APP_VERSION });
+  const next = noUndef({ ...S, rev: lastRev + 1, dev: DEV_ID, ver: APP_VERSION }); next.svT = serverTimestamp();   // v57-26: 서버 시각 (규칙에서 시간당 늘어나는 양 제한)
   const pub = noUndef(pubOf(next)), pj = JSON.stringify(pub);   // v38: 친구들이 보는 공개 요약은 바뀌었을 때만 같이 저장
   try {
     if (pj !== lastPubJ) { const b = writeBatch(db); b.set(ref, next); b.set(doc(db, "pub", uid), pub); await b.commit(); lastPubJ = pj; }
@@ -1532,7 +1532,7 @@ async function syncFromServer() {
   try {
     const snap = await getDoc(ref);
     if (snap.exists() && (snap.data().rev || 0) !== lastRev) adoptRemote(snap.data());
-    else toast("저장 실패… Firestore 규칙을 새로 게시했는지 확인해줘");
+    else { toast("⏳ 잠깐 저장이 밀렸어 · 곧 다시 저장할게"); clearTimeout(syncFromServer.t); syncFromServer.t = setTimeout(() => save(true), 30000); }   // v57-26: 짧은 시간에 너무 많이 늘면 규칙이 막음 → 시간이 지나면 저장돼
   } catch (e) { console.error(e); }
 }
 function adoptRemote(d) {               // 더 최신 기록(다른 기기·탭)으로 바꾸기
@@ -4492,7 +4492,7 @@ function buySpecial(k, pay) {
   if (k === "adopt2") {
     if (S.pet2 || S.adopt2Ticket || lvl(S.exp).l >= ADOPT2_LV) { toast(S.pet2 ? "이미 둘째가 있어!" : "벌써 둘째를 데려올 수 있어! 패널 위 🐣 버튼을 눌러봐"); return; }
     if (SOLO[S.breed]) { toast(SOLO[S.breed]); return; }
-    S.adopt2Ticket = true; done(); addLog("🐣 둘째 입양권 구매!"); toast("🐣 둘째 입양권! 바로 데려와볼까?"); openAdopt2(); return;
+    S.adopt2Ticket = true; done(); save(true); addLog("🐣 둘째 입양권 구매!"); toast("🐣 둘째 입양권! 바로 데려와볼까?"); openAdopt2(); return;
   }
   if (k === "potion") {
     openModal("🧪 성격 바꾸기 물약", `<p class="mnote">새 성격을 골라줘. (지금: <b>${esc(S.trait || "없음")}</b>)</p>
@@ -4917,7 +4917,7 @@ function openAdopt2() {
       const ks = Object.keys(TRAITS);
       S.swapped = false;
       S.pet2 = { name: nm, breed: pick2, trait: ks[Math.floor(Math.random() * ks.length)], hunger: 80, happy: 90, clean: 90, energy: 100, born: Date.now(), sleeping: false, acc: {} };
-      if (lvl(S.exp).l < ADOPT2_LV) S.adopt2Ticket = false;   // 입양권 사용
+      if (lvl(S.exp).l < ADOPT2_LV) { S.adopt2Ticket = false; S.pet2.tk = 1; }   // 입양권 사용 (v57-26: 입양권으로 왔다는 표시)
       addLog(`🐣 둘째 ${nm}(이)가 가족이 됐어요! 성격은 ${S.pet2.trait}`);
       closeModal(); render(); save(true); drawRank();
       toast(`🐣 ${nm}(이)가 왔어! ${S.name}랑 사이좋게 지낼 거야`);
@@ -5111,6 +5111,7 @@ const CHANGELOGS = [
     "🥈🥇 도감 단계: 같은 물고기 · 곤충을 많이 모으면 은빛 · 금빛 도감 (🪙 보너스)",
     "🏷 칭호! 기록을 모으면 열리고, 골라 달면 이름 위 · 광장 · 랭킹에 보여요 (메뉴 → 칭호)",
     "📒 방명록이 📮 한마디 · 🐾 다녀감 · ✍️ 내가 남긴 한마디로 나뉘었어요 · 내 방명록은 처음엔 나만 보고, 원하면 모두/친구에게 공개할 수 있어요",
+    "🛡 조작 방지를 더 단단하게 했어요 · 짧은 시간에 너무 많이 늘어나는 기록은 저장되지 않아요",
     "🙋 자기소개 카드: 이름 · 생년월일을 한 번 알려주면 🌻 +30 · 생일날엔 햄찌가 🎂 깜짝 선물 (운영자만 보고 친구들한테는 별명만 보여요)",
   ] },
   { v: "v56", items: [
@@ -5395,7 +5396,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v57-25";
+const APP_VERSION = "v57-26";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7743,7 +7744,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5725;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5726;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8961,20 +8962,29 @@ async function openDashboard() {
   const list = [...devRows].sort((a, b) => (b.d.seen || 0) - (a.d.seen || 0));
   const now = Date.now(), dk = today();
   const on = list.filter(r => now - (r.d.seen || 0) < PLAZA_ON_MS).length, todayN = list.filter(r => r.d.lastDaily === dk).length, oldV = list.filter(r => r.d.ver && r.d.ver !== APP_VERSION).length;
-  openModal("📊 운영자 대시보드", `<div class="dbSum"><span>👥 전체 <b>${list.length}</b>명</span><span>📅 오늘 접속 <b>${todayN}</b></span><span>🟢 접속 중 <b>${on}</b></span><span class="${oldV ? "warn" : ""}">⚠️ 구버전 <b>${oldV}</b></span><span>🪙 코인 합계 <b>${list.reduce((a, r) => a + (r.d.coins || 0), 0)}</b></span><span>🌻 씨앗 합계 <b>${list.reduce((a, r) => a + (r.d.seeds || 0), 0)}</b></span></div>
-    <div class="dbWrap"><table class="dbT"><thead><tr><th>아이</th><th>Lv · XP</th><th>🌻</th><th>🪙</th><th>🏅</th><th>버전</th><th title="저장 데이터 크기">💾</th><th>마지막 접속</th><th></th></tr></thead><tbody>
+  const susN = list.filter(r => susOf(r.d).length).length, whoN = list.filter(r => r.d.who).length;
+  list.sort((a, b) => (susOf(b.d).length ? 1 : 0) - (susOf(a.d).length ? 1 : 0));
+  openModal("📊 운영자 대시보드", `<div class="dbSum"><span class="${susN ? "warn" : ""}">🚩 수상 <b>${susN}</b>명</span><span>🙋 실명 <b>${whoN}</b>/${list.length}</span><span>👥 전체 <b>${list.length}</b>명</span><span>📅 오늘 접속 <b>${todayN}</b></span><span>🟢 접속 중 <b>${on}</b></span><span class="${oldV ? "warn" : ""}">⚠️ 구버전 <b>${oldV}</b></span><span>🪙 코인 합계 <b>${list.reduce((a, r) => a + (r.d.coins || 0), 0)}</b></span><span>🌻 씨앗 합계 <b>${list.reduce((a, r) => a + (r.d.seeds || 0), 0)}</b></span></div>
+    <div class="dbFind"><input id="dbQ" type="search" placeholder="🔍 아이 이름 · 별명 · 실명 · 이메일 검색" autocomplete="off"><button class="ghost" id="dbSus" aria-pressed="false">🚩 수상한 계정만</button></div>
+    <div class="dbWrap"><table class="dbT"><thead><tr><th>아이</th><th>실명 · 나이</th><th>Lv · XP</th><th>🌻</th><th>🪙</th><th>🏅</th><th>버전</th><th title="저장 데이터 크기">💾</th><th>마지막 접속</th><th></th></tr></thead><tbody>
     ${list.map(r => { const d = r.d, L = lvl(d.exp || 0).l, warnSeed = (d.seeds || 0) < 5, warnVer = d.ver && d.ver !== APP_VERSION;
-      return `<tr><td><span class="dbAv">${spr(d.breed)}</span><b>${esc(d.name)}</b><small>${esc(d.owner || "")}네${d.pet2 ? ` · 둘째 ${esc(d.pet2.name)}` : ""}</small></td>
+      const sus = susOf(d), q = [d.name, d.owner, d.pet2?.name, d.who?.nm, d.mail].filter(Boolean).join(" ").toLowerCase();
+      return `<tr class="${sus.length ? "dbSusRow" : ""}" data-q="${esc(q)}" data-sus="${sus.length ? 1 : 0}"><td><span class="dbAv">${spr(d.breed)}</span><b>${esc(d.name)}</b><small>${esc(d.owner || "")}네${d.pet2 ? ` · 둘째 ${esc(d.pet2.name)}` : ""}</small>${sus.length ? `<small class="dbSusTag">🚩 ${sus.join(" · ")}</small>` : ""}</td>
+        <td>${d.who ? `<b>${esc(d.who.nm)}</b><small>만 ${ageOf(d.who.bd)}세 · ${esc(d.who.bd)}</small>` : `<small class="mnote">미입력</small>`}${d.mail ? `<small class="dbMail">${esc(d.mail)}</small>` : ""}</td>
         <td>Lv.${L}<small>${Math.floor(d.exp || 0)}</small></td><td class="${warnSeed ? "warn" : ""}">${d.seeds ?? "-"}</td><td>${d.coins ?? "-"}${d.coinMig ? "" : "<small>미전환</small>"}</td><td>${d.badges || 0}</td>
         <td class="${warnVer ? "warn" : ""}">${d.ver || "?"}</td><td class="${JSON.stringify(d).length > 200 * 1024 ? "warn" : ""}">${Math.round(JSON.stringify(d).length / 1024)}KB</td><td>${agoTxt(d.seen)}</td>
-        <td class="dbAct"><button data-dbg="${r.id}" title="선물 보내기">📬</button><button data-dbr="${r.id}" title="백업에서 복원">🔄</button></td></tr>`; }).join("")}
+        <td class="dbAct"><button data-who="${r.id}" title="누구인지 보기">🔎</button><button data-dbg="${r.id}" title="선물 보내기">📬</button><button data-dbr="${r.id}" title="백업에서 복원">🔄</button></td></tr>`; }).join("")}
     </tbody></table></div>
-    <p class="mnote" style="margin-top:8px">🔴 빨간색 = 씨앗 5개 미만 / 구버전(새로고침 안 함) · 🪙 "미전환" = 코인 바꾸기 창에서 아직 안 고른 사람 · 🔄 = 날짜별 자동 백업에서 원클릭 복원</p>
+    <p class="mnote" style="margin-top:8px">🔴 빨간색 = 씨앗 5개 미만 / 구버전(새로고침 안 함) · 🪙 "미전환" = 코인 바꾸기 창에서 아직 안 고른 사람 · 🔄 = 날짜별 자동 백업에서 원클릭 복원 · 🚩 = 조건 없는 아기 · 입양권 없이 온 둘째 · 하루 평균 경험치 3000 / 씨앗 2만 / 코인 5000 넘음 · 🔎 = 실명 · 이메일 자세히</p>
     <div class="dbTabs tabs" id="sstKind"><button data-sk="seed" aria-selected="${sstKind === "seed"}">🌻 씨앗 통계</button><button data-sk="coin" aria-selected="${sstKind === "coin"}">🪙 코인 통계</button></div>
     <div class="dbTabs tabs" id="sstTabs">${[1, 7, 14].map(n => `<button data-sd="${n}" aria-selected="${n === sstDays}">${n === 1 ? "오늘" : `최근 ${n}일`}</button>`).join("")}</div>
     <div id="sstBox">${seedStatsHTML(sstDays)}</div>`);
   $("sstKind").onclick = e => { const b = e.target.closest("[data-sk]"); if (!b) return; sstKind = b.dataset.sk; $("sstKind").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", x === b)); $("sstBox").innerHTML = seedStatsHTML(sstDays); };
   $("sstTabs").onclick = e => { const b = e.target.closest("[data-sd]"); if (!b) return; sstDays = +b.dataset.sd; $("sstTabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", x === b)); $("sstBox").innerHTML = seedStatsHTML(sstDays); };
+  const dbFilter = () => { const q = ($("dbQ").value || "").trim().toLowerCase(), so = $("dbSus").getAttribute("aria-pressed") === "true";
+    $("mBody").querySelectorAll(".dbT tbody tr").forEach(tr => tr.hidden = (q && !tr.dataset.q.includes(q)) || (so && tr.dataset.sus !== "1")); };
+  $("dbQ").oninput = dbFilter;
+  $("dbSus").onclick = () => { $("dbSus").setAttribute("aria-pressed", $("dbSus").getAttribute("aria-pressed") !== "true"); dbFilter(); };
   $("mBody").querySelectorAll("[data-dbg]").forEach(b => b.onclick = () => openGiftSend({ to: b.dataset.dbg }));
   $("mBody").querySelectorAll("[data-dbr]").forEach(b => b.onclick = () => openRestore(b.dataset.dbr));
 }
@@ -10213,4 +10223,19 @@ function bdayCheck() {
   S.bdGot = n.getFullYear(); addSeeds(BDAY_GIFT, "gift"); addCoins(BDAY_COIN, "gift"); addLog(`🎂 생일 축하해요! ${S.name}의 선물 🌻+${BDAY_GIFT} 🪙+${BDAY_COIN}`); save(true);
   openModal("🎂 생일 축하해요!", `<div class="babyHi"><div class="babyArt">${sprA(S.breed, false, S.acc)}</div><p class="mnote"><b>${esc(S.name)}</b>가 주인님 생일이라고 선물을 숨겨뒀어요! 🎉</p><p class="mnote">🌻 +${BDAY_GIFT} · 🪙 +${BDAY_COIN}</p><div class="mrow"><button class="go" id="bdOk">고마워 💛</button></div></div>`);
   $("bdOk").onclick = closeModal;
+}
+
+
+/* v57-26 🚩 수상한 계정 찾기 (운영자 대시보드) — 기준은 넉넉하게: 정상 플레이로는 거의 안 걸리는 값 */
+const SUS_FROM = Date.parse("2026-12-18T00:00:00+09:00");   // 이 날 이후 온 둘째만 검사 (예전 둘째는 표시가 없어서)
+const SUS_XP_DAY = 3000, SUS_SEED_DAY = 20000, SUS_COIN_DAY = 5000;
+function susOf(d) {
+  if (!d) return []; const r = [], days = Math.max(1, (Date.now() - (d.born || Date.now())) / 864e5);
+  if (d.family?.kids?.length && !famKidsOf(d).length) r.push("조건 없는 아기");
+  if ((d.family?.kids?.length || 0) > KID_MAX) r.push("아기 수 초과");
+  if ((d.exp || 0) / days > SUS_XP_DAY) r.push(`경험치 하루 ${Math.round((d.exp || 0) / days)}`);
+  if ((d.seeds || 0) / days > SUS_SEED_DAY) r.push(`씨앗 하루 ${Math.round((d.seeds || 0) / days)}`);
+  if ((d.coins || 0) / days > SUS_COIN_DAY) r.push(`코인 하루 ${Math.round((d.coins || 0) / days)}`);
+  if (d.pet2 && lvl(d.exp || 0).l < ADOPT2_LV && (d.pet2.born || 0) > SUS_FROM && !d.pet2.tk) r.push("입양권 없이 온 둘째");
+  return r;
 }
