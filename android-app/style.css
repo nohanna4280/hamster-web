@@ -3066,7 +3066,7 @@ table.dbT b{font-size:14px}
   #seeds,#coinChip{line-height:1!important;padding-top:4px!important}
   #seeds .ci,#coinChip .ci{position:relative;top:-2px}
   body.editing{overflow:hidden}
-  body.editing .stage{position:fixed;inset:0;z-index:60;margin:0!important;background:var(--bg);display:flex;flex-direction:column;gap:10px;
+  body.editing .stage{position:fixed;inset:0;z-index:35;margin:0!important;background:var(--bg);display:flex;flex-direction:column;gap:10px;
     padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}
   body.editing .editHead{order:-1;display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--fT);font-size:18px}
   body.editing .editHead b{font-weight:400}
@@ -3077,4 +3077,9 @@ table.dbT b{font-size:14px}
   body.editing .editBar .ebT{display:none!important}
   body.editing .editBar button{flex:1;min-height:48px;font-size:16px!important;border-radius:14px!important}
   body.editing #editReset{background:light-dark(#fff,#2b211e)!important;color:var(--ink)!important;border:2px solid var(--line)!important;box-shadow:0 3px 0 var(--line)!important}
+}
+@media(max-width:700px){
+  /* v58-3 폰: 2층 다락·사다리는 방 높이 비율로만 (넓은 케이지 px 보정 끔) → 메인·꾸미기 페이지 같은 모양 */
+  .cage.loftOn #loft,.cage.big.loftOn #loft{top:36%!important;bottom:29%!important}
+  .cage.loftOn #ladder,.cage.big.loftOn #ladder{top:calc(36% + 10px)!important;bottom:29%!important}
 }
