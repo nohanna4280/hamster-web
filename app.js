@@ -5495,7 +5495,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-36";
+const APP_VERSION = "v58-38";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5785,12 +5785,8 @@ let lastTouch = 0;
 function plazaTouch(id, p) {
   if (snowArmed) return throwSnow(id, p);
   if (Date.now() - lastTouch < 800) return; lastTouch = Date.now();
-  const f = p.el.querySelector(".pzEmoF"); showPzEmo(p, "💗");
-  p.el.classList.remove("petted"); void p.el.offsetWidth; p.el.classList.add("petted");
   p.wait = Math.max(p.wait, 1.5);
-  const m = plazaMisState();
-  if (!m.pet) { plazaMis("pet"); toast(`💗 ${p.d.name}${ig(p.d.name)} 좋아해!`); }
-  pzPop(id, p);                                         // v42: 놀러가기 · 친구 신청 · 신고/차단
+  pzPop(id, p);                                         // v58-38: 누르기만 하면 메뉴만 (하트·쓰다듬기는 💗 버튼 눌렀을 때)                                         // v42: 놀러가기 · 친구 신청 · 신고/차단
 }
 /* v42 광장에서 친구 누르면 작은 메뉴 */
 let pzPopT = 0;
@@ -5811,7 +5807,9 @@ function pzPop(id, p) {
   }
   el.onclick = async e => {
     const b = e.target.closest("[data-pp]"); if (!b) return; e.stopPropagation();
-    if (b.dataset.pp === "pet") { lastTouch = 0; clearTimeout(pzPopT); pzPopT = setTimeout(() => el.remove(), 6000); const f = p.el.querySelector(".pzEmoF"); showPzEmo(p, "💗"); p.el.classList.remove("petted"); void p.el.offsetWidth; p.el.classList.add("petted"); feel("tap"); return; }
+    if (b.dataset.pp === "pet") { lastTouch = 0; clearTimeout(pzPopT); pzPopT = setTimeout(() => el.remove(), 6000); showPzEmo(p, "💗"); p.el.classList.remove("petted"); void p.el.offsetWidth; p.el.classList.add("petted"); p.wait = Math.max(p.wait, 2); feel("tap");
+      const m = plazaMisState(); if (!m.pet) { plazaMis("pet"); toast(`💗 ${p.d.name}${ig(p.d.name)} 좋아해!`); }
+      return; }
     if (b.dataset.pp === "visit") { el.remove(); openVisit(id, true); }
     if (b.dataset.pp === "more") { el.remove(); openUserMenu({ id, owner: p.d.owner, name: p.d.name, breed: p.d.breed, kind: "user" }); }
     if (b.dataset.pp === "fr") { b.disabled = true; b.textContent = "⏳ 보내는 중…"; const ok = await sendFriendReqTo(id, p.d); b.textContent = ok ? (isFriend(id) ? "👫 친구" : "⏳ 신청함") : "👫 친구 신청"; if (!ok) b.disabled = false; }
@@ -5894,7 +5892,7 @@ function openPlaza() {
   plazaPets.clear(); plazaSys = [];
   if (meGhost()) S.hide = true;                          // v44: 예전 버전에서 켠 그림자도 확실히 숨기
   else if (S.hide && evLoaded) S.hide = false;              // v43: 그림자 이벤트가 끝났으면 다시 보이기
-  S.plaza = Date.now(); S.seen = S.plaza; save(true);
+  S.plaza = Date.now(); S.seen = S.plaza; S.city = null; save(true);   // v58-37: 광장 오면 도시 자리 비우기
   paintPlazaMis(); plazaSync(); paintGhostBtn(); listenCoop(); paintCoop();
   subPlazaChat();
   let last = performance.now();
@@ -5918,7 +5916,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && plazaOn &&
 function plazaList() {
   const now = Date.now(), out = [];
   if (S) out.push({ id: uid, d: { ...S, plaza: now, seen: now }, me: true });
-  for (const r of rows) if (r.id !== uid && r.d.plaza && sameCh(r.d) && now - r.d.plaza < PLAZA_ON_MS && now - (r.d.seen || 0) < PLAZA_ON_MS) {
+  for (const r of rows) if (r.id !== uid && r.d.plaza && sameCh(r.d) && now - r.d.plaza < PLAZA_ON_MS && now - (r.d.seen || 0) < PLAZA_ON_MS && !((r.d.city?.t || 0) > r.d.plaza)) {   // v58-37: 광장보다 나중에 도시에 간 사람은 광장에서 빼기
     if (isGhost(r.d)) out.push({ id: r.id + "#g", d: r.d, me: false, gh: true });   // v43: 운영자 대신 따로 돌아다니는 그림자
     if (!r.d.hide && !isGhost(r.d)) out.push({ id: r.id, d: r.d, me: false });      // 숨은 운영자 본모습은 안 보임
   }
@@ -7846,7 +7844,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5836;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5838;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -9848,7 +9846,7 @@ function openCity(e) {
   });
   paintMailBtn(); paintCityPanel(); paintCityReqDot(); paintHospHi(); fitTallSigns();
   if ((S.sick || S.pet2?.sick)) setTimeout(() => { const b = $("cBub"); if (b && cityOn && !cityArrived) { b.hidden = false; b.textContent = "🤒 병원 가야 해…"; setTimeout(() => { if ($("cBub")?.textContent === "🤒 병원 가야 해…") $("cBub").hidden = true; }, 3000); } }, 600);
-  S.city = { t: Date.now(), b: citySel }; save(true); setTimeout(paintCityFriends, 300);
+  S.city = { t: Date.now(), b: citySel }; S.plaza = 0; S.plazaSpot = null; save(true); setTimeout(paintCityFriends, 300);   // v58-37: 도시 오면 광장 자리 비우기
 }
 let cityArrived = false;
 function walkCity(i, enter) {
@@ -9888,7 +9886,7 @@ function enterCity(i) {
   $("mBody").querySelectorAll("[data-cm]").forEach(x => x.onclick = () => menuGo(b.menu[+x.dataset.cm][1]));
 }
 /* v31 👥 도시에도 친구들 보이기 (S.city = { t, b }: 언제·어느 건물 앞) */
-const cityNow = d => d?.city && sameCh(d) && !hidRow(d) && Date.now() - (d.city.t || 0) < PLAZA_ON_MS && Date.now() - (d.seen || 0) < PLAZA_ON_MS;
+const cityNow = d => d?.city && sameCh(d) && !hidRow(d) && Date.now() - (d.city.t || 0) < PLAZA_ON_MS && Date.now() - (d.seen || 0) < PLAZA_ON_MS && !((d.plaza || 0) > (d.city.t || 0));
 function cityMark(i) { if (!S) return; S.city = { t: Date.now(), b: i ?? citySel }; save(); }
 const hashN = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 function paintCityFriends() {

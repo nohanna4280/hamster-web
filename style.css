@@ -773,7 +773,7 @@ body.inPlaza .mailChip{display:none}
 .dItem.exItem{border-color:#ffcf3f;background:light-dark(#fffbe8,#3a3424)}
 .dItem.exItem small{color:#c9902a;font-weight:700}
 .badgeGet.done{opacity:.7}
-.pzPet.petted .pzSpr{animation:pzPetted .5s ease-out}
+.pzPet.petted .pzSpr{animation:pzHappy .9s ease-out}   /* v58-38: 좌우 뒤집히던 것(transform 덮어씀) → 깡총깡총 + 살랑 */
 @keyframes pzPetted{30%{transform:scale(1.15,.88)}60%{transform:scale(.95,1.06)}}
 /* ===== v23 랭킹 모드 · 좋아요 · 낚시터 ===== */
 .rankMode{margin-top:10px;display:inline-flex}
@@ -3299,3 +3299,5 @@ p,li,small,.mnote,.ud,dd,label{text-wrap:pretty}
 .dItem small,.dItem .ud,.spLeft,.fiDrink small,.cupTiers small,.hint,.sub{text-wrap:balance}
 .drInfo{display:flex;flex-direction:column;align-items:center;gap:3px;margin:2px 0 14px;text-align:center;color:var(--soft);font-size:14px}
 .drInfo b{color:var(--ink);font-size:15px}
+@keyframes pzHappy{0%,100%{translate:0 0;rotate:0deg}18%{translate:0 -9px;rotate:-7deg}36%{translate:0 0;rotate:0deg}54%{translate:0 -6px;rotate:7deg}72%{translate:0 0;rotate:0deg}86%{translate:0 -2px}}
+@media(prefers-reduced-motion:reduce){.pzPet.petted .pzSpr{animation:none}}
