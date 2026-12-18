@@ -3936,7 +3936,7 @@ function startGame() {
     if (lvl(S.exp).l >= 10 && !S.rvAsk && ((S.rvLater === 1 && S.rvLaterD !== dayKey()) || (S.rvLater == null && S.rvAsk == null && STORE_URL))) setTimeout(() => askReview(), 9000); }   // v51 💝 ⭐
   $("adopt").hidden = true; $("game").hidden = false; $("rank").hidden = false; $("askFoot").hidden = false;
   $("seeds").hidden = false; $("dayChip").hidden = false; if ($("coinChip")) $("coinChip").hidden = false;
-  coinMigrate(); tutInit(); setTimeout(tutOldGift, 3500);
+  coinMigrate(); tutInit(); setTimeout(tutOldGift, 3500); setTimeout(() => { try { paintBell(); } catch (e) { } }, 4000);
   setTimeout(() => { if (S && !S.who) openWhoCard(); else bdayCheck(); }, 900);   // v57-24 🙋 자기소개 카드 · 🎂 생일
   try { if (new URLSearchParams(location.search).get("go") === "city") setTimeout(() => { if (!cityOn && $("modal").hidden) openCity(); }, 1800); } catch (e) { }   // v53 앱 아이콘 꾹 → 도시 가기
   try { initTabBar(); } catch (e) { console.error(e); }
@@ -5508,7 +5508,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-42";
+const APP_VERSION = "v58-43";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7904,7 +7904,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5842;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5843;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8243,12 +8243,13 @@ function tutInit() {
   S.tut = { start: Date.now(), p: {}, got: [], grad: false };
 }
 // v58-40 🎁 12/15 전에 온 친구: 새내기 미션 대신 미션 보상(7일치 + 졸업 선물)을 한 번에
-function tutOldGift(tries = 0) {
-  if (!S || !uid || S.tut || S.tutOld || !acctBorn(S) || acctBorn(S) >= TUT_FROM) return;
-  if (!$("modal").hidden || cityOn || plazaOn || document.body.classList.contains("editing")) { if (tries < 20) setTimeout(() => tutOldGift(tries + 1), 5000); return; }
+const tutOldReady = () => !!S && !!uid && !S.tut && !S.tutOld && !!acctBorn(S) && acctBorn(S) < TUT_FROM;
+function tutOldGift(tries = 0, force = false) {
+  if (!tutOldReady()) return;
+  if (!force && !$("modal").hidden || cityOn || plazaOn || document.body.classList.contains("editing")) { if (tries < 20) setTimeout(() => tutOldGift(tries + 1), 5000); return; }
   const tot = { s: TUT_RWD.reduce((a, r) => a + r.s, 0), c: 200, x: 200 };   // v58-42: 코인 200 · 경험치 200 (씨앗은 7일치 합 350)
   openModal("🐣 새내기 선물 도착!", `<div class="toG"><p class="toH">먼저 와준 친구에게<br><b>새내기 미션 보상</b>을 한 번에 줄게 💛</p>
-    <div class="toNums"><span>🌻<b>+${tot.s}</b><small>씨앗</small></span><span>🪙<b>+${tot.c}</b><small>코인</small></span><span>⭐<b>+${tot.x}</b><small>경험치</small></span></div>
+    <div class="toNums"><span><i class="toI">🌻</i><b>+${tot.s}</b><small>씨앗</small></span><span><i class="toI">🪙</i><b>+${tot.c}</b><small>코인</small></span><span><i class="toI">⭐</i><b>+${tot.x}</b><small>경험치</small></span></div>
     <div class="toIts"><span><i>${prop(TUT_GRAD.deco)}</i><small>새싹 화분<br>한정 가구</small></span><span><i class="toHat">🌱</i><small>새싹 머리띠<br>한정 옷</small></span><span><i class="toHat">🎓</i><small>업적<br>새내기 졸업생</small></span></div>
     <p class="toS">새내기 7일 미션은 12월 15일 이후 온 친구부터 시작했어</p>
     <div class="mrow"><button class="go big" id="tutOldGet">🎁 선물 받기</button></div></div>`);
@@ -8259,7 +8260,7 @@ function tutOldGift(tries = 0) {
     S.accOwned = [...new Set([...(S.accOwned || []), TUT_GRAD.acc])];
     S.owned = [...new Set([...(S.owned || []), TUT_GRAD.deco])];
     addLog(`🎁 새내기 선물! 🌻+${tot.s} 🪙+${tot.c} · 🌱 새싹 머리띠 · 🪴 새싹 화분`);
-    toast("🎁 새내기 선물 받았어! 머리띠는 옷장 · 화분은 꾸미기에서 꺼내 써"); closeModal(); render(); save(true);
+    toast("🎁 새내기 선물 받았어! 머리띠는 옷장 · 화분은 꾸미기에서 꺼내 써"); menuBack = null; closeModal(); render(); save(true); paintBell();
   };
 }
 function tut(k, n = 1) {
@@ -8312,6 +8313,7 @@ function bellItems() {
   if (!S) return [];
   const it = [], add = (n, ico, txt, go, cnt = 1) => it.push({ n, ico, txt, go, cnt });
   if (freqIn.length) add(freqIn.length, "👫", `받은 친구 신청 ${freqIn.length}개`, openFriends, freqIn.length);
+  if (tutOldReady()) add(1, "🐣", "새내기 선물을 받을 수 있어", () => tutOldGift(0, true));   // v58-43: 안 받고 닫아도 알림에 남기
   if (mailQueue.length) add(mailQueue.length, "📬", `선물함에 선물 ${mailQueue.length}개`, openMailbox, mailQueue.length);
   try { const n = evClaimable(); if (n) add(n, "🎉", `받을 이벤트 선물 ${n}개`, () => openEvents(), n); } catch (e) { }
   try { const sc = spClaimable(); if (sc) add(sc, "🎫", `시즌 패스 보상 ${sc}개를 받을 수 있어요`, openSeason, sc); } catch (e) { }

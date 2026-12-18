@@ -3347,3 +3347,10 @@ p,li,small,.mnote,.ud,dd,label{text-wrap:pretty}
 .invLate small{display:block;font-size:12px;color:var(--soft);margin-bottom:6px}
 .invLate div{display:flex;gap:6px}.invLate input{flex:1;min-width:0;height:38px;border:2px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;background:var(--wall);color:var(--ink);text-transform:uppercase}
 .invLate .go{min-height:38px;padding:0 16px}
+/* v58-43 새내기 팝업 정렬: 아이콘 칸 높이 고정 · 위에서부터 같은 줄 */
+.toNums span,.toIts span{justify-content:flex-start;gap:4px;padding:12px 4px}
+.toNums .toI{display:grid;place-items:center;height:28px;font-size:22px;font-style:normal;line-height:1}
+.toNums .toI img,.toNums .toI svg{width:24px;height:24px}
+.toNums b{line-height:1.2}
+.toIts i{height:48px}.toIts i svg{height:46px}.toIts .toHat{font-size:36px;line-height:1}
+.toIts small{min-height:2.6em;display:flex;align-items:center;justify-content:center}
