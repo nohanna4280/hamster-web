@@ -3061,19 +3061,34 @@ function openRoomSlots() {
 }
 
 /* ===== 🎀 옷장 ===== */
+// v58-48: 꾸미기처럼 — 위에 큰 캐릭터(입은 모습 바로 바뀜) · 칸 탭(전체/모자/얼굴/목/옷) · 아래 옷 서랍 · 누르면 입기/벗기
+let closetCat = "all";
+const CL_CAT = [["all", "전체"], ["hat", "🎩 모자"], ["face", "👓 얼굴"], ["neck", "🧣 목"], ["body", "👕 옷"]];
 function openCloset() {
-  const has = Object.entries(ACCS).filter(([k]) => (S.accOwned || []).includes(k)), acc = S.acc || {};
-  openModal("🎀 옷장", `<div class="closetTop"><span class="closetArt">${sprA(S.breed, false, acc)}</span>
-      <p class="mnote">모자 · 얼굴 · 목 · 👕 옷 칸을 하나씩 같이 쓸 수 있어. 랭킹이랑 친구 집에서도 보여!</p></div>
-    ${has.length ? `<div class="decoGrid">${has.map(([k, a]) => `<div class="dItem"><span class="dArt">${sprA(S.breed, false, { [a.slot]: k })}</span><b>${a.n}</b>
-      <small>${SLOT_N[a.slot] || a.slot}</small><button data-acc="${k}">${acc[a.slot] === k ? "벗기" : "입기"}</button></div>`).join("")}</div>`
-      : emptyArt("아직 액세서리가 없어.")}
-    <div class="mrow"><button class="ghost" id="toShop2">🛒 액세서리 사러 가기</button></div>`);
-  $("mBody").querySelectorAll("[data-acc]").forEach(b => b.onclick = () => {
-    const k = b.dataset.acc, slot = ACCS[k].slot, cur = { ...(S.acc || {}) };
-    cur[slot] = cur[slot] === k ? null : k; S.acc = cur; if (cur[slot]) tut("wear");
-    render(); save(); drawRank(); openCloset();
-  });
+  if (!S) return;
+  const has = Object.entries(ACCS).filter(([k]) => (S.accOwned || []).includes(k));
+  const cnt = c => c === "all" ? has.length : has.filter(([, a]) => a.slot === c).length;
+  if (closetCat !== "all" && !cnt(closetCat)) closetCat = "all";
+  openModal("🎀 옷장", `<i class="mFullPage" hidden></i><div class="clWrap">
+    <div class="clStage"><span class="clArt" id="clArt"></span><div class="clWorn" id="clWorn"></div></div>
+    <div class="clCats">${CL_CAT.map(([c, n]) => `<button data-clc="${c}" class="${c === closetCat ? "on" : ""}" ${cnt(c) ? "" : "disabled"}>${n}<small>${cnt(c)}</small></button>`).join("")}</div>
+    ${has.length ? `<div class="clGrid" id="clGrid"></div>` : emptyArt("아직 옷이 없어 · 상점에서 골라봐!")}
+    <div class="mrow clFoot"><button class="ghost" id="clOff">🧺 전부 벗기</button><button class="ghost" id="toShop2">🛒 옷 사러 가기</button></div></div>`);
+  const paint = () => {
+    const acc = S.acc || {};
+    $("clArt").innerHTML = sprA(S.breed, false, acc);
+    $("clWorn").innerHTML = Object.keys(SLOT_N).map(sl => { const k = acc[sl], a = k && ACCS[k];
+      return `<button data-clw="${sl}" class="${a ? "on" : ""}" ${a ? "" : "disabled"}><small>${SLOT_N[sl].replace(" 칸", "")}</small><b>${a ? esc(a.n) : "—"}</b>${a ? "<i>✕</i>" : ""}</button>`; }).join("");
+    const g = $("clGrid"); if (g) g.innerHTML = has.filter(([, a]) => closetCat === "all" || a.slot === closetCat).map(([k, a]) =>
+      `<button class="clIt${acc[a.slot] === k ? " on" : ""}" data-acc="${k}"><span class="dArt">${sprA(S.breed, false, { [a.slot]: k })}</span><b>${a.n}</b><small>${SLOT_N[a.slot]?.replace(" 칸", "") || a.slot}</small>${acc[a.slot] === k ? `<i class="clOn">입는 중</i>` : ""}</button>`).join("");
+    $("clOff").disabled = !Object.values(acc).some(Boolean);
+  };
+  const wear = (slot, k) => { const cur = { ...(S.acc || {}) }; cur[slot] = k; if (!k) delete cur[slot]; S.acc = cur; if (k) tut("wear"); render(); save(); try { drawRank(); } catch (e) { } paint(); };
+  paint();
+  $("mBody").querySelector(".clCats").onclick = e => { const b = e.target.closest("[data-clc]"); if (!b || b.disabled) return; closetCat = b.dataset.clc; $("mBody").querySelectorAll("[data-clc]").forEach(x => x.classList.toggle("on", x === b)); paint(); };
+  $("clGrid")?.addEventListener("click", e => { const b = e.target.closest("[data-acc]"); if (!b) return; const k = b.dataset.acc, slot = ACCS[k].slot; wear(slot, (S.acc || {})[slot] === k ? null : k); });
+  $("clWorn").onclick = e => { const b = e.target.closest("[data-clw]"); if (!b || b.disabled) return; wear(b.dataset.clw, null); };
+  $("clOff").onclick = () => { S.acc = {}; render(); save(); try { drawRank(); } catch (e) { } paint(); toast("🧺 다 벗었어!"); };
   $("toShop2").onclick = () => shopAt(null, "", "acc");
 }
 
@@ -5209,6 +5224,7 @@ const CHANGELOGS = [
     "🐹 둘째가 있으면 방 바로 아래 얼굴 버튼으로 돌볼 아이를 골라요 · 꾸미기·옷장 버튼도 방 아래로 (동물을 안 가려요)",
     "🛋 폰 꾸미기 페이지: 메인 방이랑 똑같은 모양으로 조금 크게 · 아래 '내 가구 서랍'에서 톡 누르면 놓기/치우기 (바닥 · 벽 · 소품 · 러그)",
     "🎒 작은 가방: 에너지 드링크를 5개까지 넣어뒀다 기운 모자랄 때 꺼내 마셔요 (☰ 메뉴 · 낚시터 🎒 탭)",
+    "🎀 옷장 새 모습: 위에 큰 캐릭터 · 모자/얼굴/목/옷 칸 탭 · 누르면 바로 입고 벗기",
     "🎁 12월 15일 전에 온 친구에게도 새내기 미션 보상을 한 번에 드려요 (🌱 새싹 머리띠 · 🪴 새싹 화분 포함)",
     "🌳 광장도 폰에서 스크롤 없이 한 화면으로 (같이 하기는 한 줄 → 눌러서 열기)",
     "🥤 에너지 드링크: 기운 +30 · 하루 5개까지 · 🪙250 (사면 바로 마시기 / 가방에 담기) · 낚시하다 아주 가끔 건질 수도 있어요",
@@ -5512,7 +5528,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-47";
+const APP_VERSION = "v58-48";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7915,7 +7931,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5847;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5848;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;

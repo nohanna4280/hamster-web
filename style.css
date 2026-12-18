@@ -3379,3 +3379,29 @@ p,li,small,.mnote,.ud,dd,label{text-wrap:pretty}
 @media(max-width:700px){#plaza .pzField{margin-left:auto;margin-right:auto}}
 /* v58-47 광장 수다 크게 볼 때 오른쪽 여백: .pzWrap(align-items:flex-start)에 줄 폭이 안 맞던 것 */
 @media(max-width:700px){#plaza .pzWrap{align-items:stretch}#plaza .pzRow,#plaza .pzTop{width:100%;align-self:stretch}}
+
+/* v58-48 🎀 옷장 */
+.clWrap{display:flex;flex-direction:column;gap:10px}
+.clStage{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 10px 10px;border:3px solid #f2cdb8;border-radius:20px;background:linear-gradient(light-dark(#fff6ee,#2b211e),light-dark(#ffe9dc,#33261f))}
+.clArt{width:min(42vw,170px);aspect-ratio:1;display:grid;place-items:center}
+.clArt svg{width:100%;height:auto;display:block}
+.clWorn{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;width:100%}
+.clWorn button{position:relative;min-height:0;padding:4px 3px;border:2px dashed var(--line);border-radius:10px;background:var(--card);color:var(--soft);font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px}
+.clWorn button.on{border-style:solid;border-color:#f08a74;color:var(--ink)}
+.clWorn small{font-size:10px;color:var(--soft)}.clWorn b{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.clWorn i{position:absolute;top:-6px;right:-5px;width:16px;height:16px;border-radius:50%;background:#f08a74;color:#fff;font-size:10px;line-height:16px;font-style:normal;text-align:center}
+.clCats{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}
+.clCats button{flex:1 0 auto;min-height:0;padding:6px 10px;border:2px solid var(--line);border-radius:99px;background:var(--wall);color:var(--ink);font:inherit;font-size:13px;white-space:nowrap}
+.clCats button small{margin-left:3px;font-size:11px;color:var(--soft)}
+.clCats button.on{background:#ffe3d8;border-color:#f08a74;font-weight:700}
+.clCats button:disabled{opacity:.4}
+.clGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.clIt{position:relative;min-height:0;padding:8px 4px 6px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;gap:2px}
+.clIt .dArt{width:58px}.clIt .dArt svg{width:100%;height:auto;display:block}
+.clIt b{font-size:12px;line-height:1.25;text-wrap:balance}.clIt small{font-size:10.5px;color:var(--soft)}
+.clIt.on{border-color:#f08a74;background:light-dark(#fff1ec,#3a2622);box-shadow:0 0 0 2px #ffd3c6 inset}
+.clOn{position:absolute;top:4px;right:4px;padding:0 5px;border-radius:99px;background:#f08a74;color:#fff;font-size:9.5px;font-style:normal;line-height:15px}
+.clFoot{justify-content:center;gap:8px}
+@media(min-width:701px){.clWrap{display:grid;grid-template-columns:240px 1fr;grid-template-rows:auto auto 1fr;align-items:start}.clStage{grid-row:1/4;position:sticky;top:0}.clWorn{grid-template-columns:repeat(2,1fr)}.clFoot{grid-column:2}}
+@media(min-width:701px){.clCats{flex-wrap:wrap}.clCats button{flex:0 0 auto}}
+@media(max-width:700px){.clStage{position:sticky;top:-2px;z-index:3;padding:10px 8px 8px}.clArt{width:min(34vw,140px)}}
