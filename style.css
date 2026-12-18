@@ -3376,3 +3376,4 @@ p,li,small,.mnote,.ud,dd,label{text-wrap:pretty}
   body.pzChatFull #plaza .pzMain{display:none!important}
   body.pzChatFull #plaza .pzChat{flex:1}
 }
+@media(max-width:700px){#plaza .pzField{margin-left:auto;margin-right:auto}}

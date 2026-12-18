@@ -5512,7 +5512,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-45";
+const APP_VERSION = "v58-46";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5941,14 +5941,17 @@ function pzStripPaint() {
 }
 function fitPlaza() {
   const el = $("plaza"), f = $("pzField"); if (!el || !f || !plazaOn) return;
-  if (!isPhone() || el.querySelector(".parked")) { f.style.width = ""; return; }
+  if (!isPhone() || el.querySelector(".parked")) { f.style.width = ""; f.style.height = ""; f.style.aspectRatio = ""; return; }
   const wrap = el.querySelector(".pzWrap"), cs = getComputedStyle(el), csw = getComputedStyle(wrap);
   const H = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - parseFloat(csw.paddingTop) - parseFloat(csw.paddingBottom);
   const W = wrap.clientWidth - parseFloat(csw.paddingLeft) - parseFloat(csw.paddingRight);
   const parts = [el.querySelector(".pzTop"), $("pzStrip"), el.querySelector(".pzEmos")].filter(x => x && !x.hidden && x.offsetParent);
   const used = parts.reduce((a, x) => a + x.offsetHeight + 8, 0);
-  const chatMin = H < 560 ? 150 : H < 700 ? 200 : 270, fh = Math.max(190, Math.min(W * 3.4 / 4, H - used - chatMin - 8));
-  f.style.width = Math.min(W, fh * 4 / 3.4) + "px";
+  // v58-46: 폭은 꽉 채우고(오른쪽 여백 X) 높이만 줄이기 · 너무 납작해지면 그때만 폭도 줄이기
+  const chatMin = H < 560 ? 150 : H < 700 ? 200 : 270, fh = Math.max(190, Math.min(W * 3.4 / 4, H - used - chatMin - 8)), minH = W * 2.7 / 4;
+  f.style.aspectRatio = "auto";
+  if (fh >= minH) { f.style.width = W + "px"; f.style.height = fh + "px"; }
+  else { f.style.height = fh + "px"; f.style.width = Math.min(W, fh * 4 / 2.7) + "px"; }
 }
 addEventListener("resize", () => { if (plazaOn) fitPlaza(); });
 function closePlaza() {
@@ -7912,7 +7915,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5845;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5846;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
