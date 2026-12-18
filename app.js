@@ -5512,7 +5512,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-44";
+const APP_VERSION = "v58-45";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5884,7 +5884,7 @@ function openPlaza() {
       <div class="pzCoop" data-coopbox="small"></div>
       ${snowFightOn() ? `<p class="sfInfo" id="sfInfo"></p>` : ""}
     </div>
-    <div class="pzChat"><div class="hd">💬 광장 수다<small>오늘 대화 · 최근 ${PLAZA_MAX_MSG}개</small></div>
+    <div class="pzChat"><div class="hd">💬 광장 수다<small>오늘 대화 · 최근 ${PLAZA_MAX_MSG}개</small><button class="pzChatBig" id="pzChatBig" title="수다 크게 보기">⤢ 크게</button></div>
       <div class="pzLog" id="pzLog"><div class="pzSys">불러오는 중…</div></div>
       <div class="ft"><input id="pzIn" maxlength="50" placeholder="한마디 남기기…" autocomplete="off"><button class="go" id="pzSend">보내기</button></div>
     </div></div>
@@ -5917,6 +5917,10 @@ function openPlaza() {
   const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; plazaStep(dt); plazaRaf = requestAnimationFrame(loop); };
   plazaRaf = requestAnimationFrame(loop);
   // v58-39 📱 폰은 메인처럼 한 화면: 같이 하기(눈사람·협동)는 한 줄로 접고 → 누르면 창 · 광장 크기는 남는 높이에 맞춰
+  $("pzChatBig").onclick = () => {           // v58-45: 폰에서 수다 크게 보기 ↔ 광장으로
+    const on = document.body.classList.toggle("pzChatFull"); $("pzChatBig").textContent = on ? "⤡ 광장 보기" : "⤢ 크게";
+    if (!on) fitPlaza(); const lg = $("pzLog"); if (lg) lg.scrollTop = lg.scrollHeight;
+  };
   $("pzStrip").onclick = () => parkIn("🤝 다 같이 하기", [$("snBox"), el.querySelector(".pzCoop"), $("sfInfo")], true);
   try { pzStripObs?.disconnect(); pzStripObs = new MutationObserver(pzStripPaint); [$("snBox"), el.querySelector(".pzCoop"), $("sfInfo")].forEach(x => x && pzStripObs.observe(x, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"] })); } catch (e) { }
   pzStripPaint(); fitPlaza(); setTimeout(fitPlaza, 300);
@@ -5943,12 +5947,12 @@ function fitPlaza() {
   const W = wrap.clientWidth - parseFloat(csw.paddingLeft) - parseFloat(csw.paddingRight);
   const parts = [el.querySelector(".pzTop"), $("pzStrip"), el.querySelector(".pzEmos")].filter(x => x && !x.hidden && x.offsetParent);
   const used = parts.reduce((a, x) => a + x.offsetHeight + 8, 0);
-  const chatMin = H < 560 ? 132 : 150, fh = Math.max(190, Math.min(W * 3.4 / 4, H - used - chatMin - 8));
+  const chatMin = H < 560 ? 150 : H < 700 ? 200 : 270, fh = Math.max(190, Math.min(W * 3.4 / 4, H - used - chatMin - 8));
   f.style.width = Math.min(W, fh * 4 / 3.4) + "px";
 }
 addEventListener("resize", () => { if (plazaOn) fitPlaza(); });
 function closePlaza() {
-  setTimeout(syncRowsMode, 0);
+  setTimeout(syncRowsMode, 0); document.body.classList.remove("pzChatFull");
   if (!plazaOn) return;
   plazaOn = false; navSoon();
   cancelAnimationFrame(plazaRaf); plazaUnsub?.(); plazaUnsub = null;
@@ -7908,7 +7912,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5844;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5845;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;

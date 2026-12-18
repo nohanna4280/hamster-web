@@ -3364,3 +3364,15 @@ p,li,small,.mnote,.ud,dd,label{text-wrap:pretty}
   #game .xpRow > #petTabs.can2 .adoptMore::after{content:"+";position:absolute;right:-1px;top:-3px;width:14px;height:14px;border-radius:50%;background:var(--coral);color:#fff;font-size:11px;line-height:14px;font-weight:800;text-align:center}
 }
 .lvRw b{white-space:nowrap}
+
+/* v58-45 📱 광장: 빠른 반응 빼고(☃️ 눈싸움 · 광장 미션은 남김) 수다 칸 크게 · ⤢ 누르면 수다만 크게 */
+.pzChatBig{display:none}
+@media(max-width:700px){
+  #plaza .pzEmos .lb,#plaza .pzEmos .pzEmo[data-e]{display:none!important}
+  #plaza .pzEmos{padding:6px 10px;align-items:center;flex-wrap:nowrap}
+  #plaza .pzEmos .pzMis{width:auto;flex:1;min-width:0}
+  #plaza .pzEmos .snowMode{flex:none;width:34px;height:34px;font-size:17px}
+  .pzChatBig{display:inline-block;margin-left:6px;min-height:0;padding:2px 9px;border:2px solid var(--line);border-radius:99px;background:var(--wall);color:var(--ink);font:inherit;font-size:12px;font-family:var(--fB)}
+  body.pzChatFull #plaza .pzMain{display:none!important}
+  body.pzChatFull #plaza .pzChat{flex:1}
+}
