@@ -3377,3 +3377,5 @@ p,li,small,.mnote,.ud,dd,label{text-wrap:pretty}
   body.pzChatFull #plaza .pzChat{flex:1}
 }
 @media(max-width:700px){#plaza .pzField{margin-left:auto;margin-right:auto}}
+/* v58-47 광장 수다 크게 볼 때 오른쪽 여백: .pzWrap(align-items:flex-start)에 줄 폭이 안 맞던 것 */
+@media(max-width:700px){#plaza .pzWrap{align-items:stretch}#plaza .pzRow,#plaza .pzTop{width:100%;align-self:stretch}}
