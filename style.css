@@ -3405,3 +3405,6 @@ p,li,small,.mnote,.ud,dd,label{text-wrap:pretty}
 @media(min-width:701px){.clWrap{display:grid;grid-template-columns:240px 1fr;grid-template-rows:auto auto 1fr;align-items:start}.clStage{grid-row:1/4;position:sticky;top:0}.clWorn{grid-template-columns:repeat(2,1fr)}.clFoot{grid-column:2}}
 @media(min-width:701px){.clCats{flex-wrap:wrap}.clCats button{flex:0 0 auto}}
 @media(max-width:700px){.clStage{position:sticky;top:-2px;z-index:3;padding:10px 8px 8px}.clArt{width:min(34vw,140px)}}
+/* v58-50 🎨 방 꾸미기: 안내 글 빼고 버튼 3개 한 줄 */
+.mrow.decoTop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.mrow.decoTop button{min-width:0;width:100%;margin:0;padding:8px 4px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

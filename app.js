@@ -2993,8 +2993,7 @@ function askPlaceNow(k, back) {
 /* ===== 🎨 꾸미기 (산 가구 놓기/치우기) ===== */
 function openDeco() {
   const owned = DECOS.filter(d => (S.owned || []).includes(d.k)), on = new Set(S.deco || []);
-  openModal("🎨 방 꾸미기", owned.length ? `<p class="mnote">산 가구를 놓거나 치울 수 있어. 위치는 <b>🖐 위치 옮기기</b>로 끌어서 바꿔! (집·쳇바퀴·밥그릇 같은 기본 가구도 옮길 수 있어)</p>
-    <div class="mrow"><button class="go" id="editStart">🖐 위치 옮기기</button><button class="ghost" id="slotOpen">💾 방 저장 슬롯</button><button class="ghost" id="toShop">🛒 상점 가기</button></div>
+  openModal("🎨 방 꾸미기", owned.length ? `<div class="mrow decoTop"><button class="go" id="editStart">🖐 위치 옮기기</button><button class="ghost" id="slotOpen">💾 방 저장 슬롯</button><button class="ghost" id="toShop">🛒 상점 가기</button></div>
     <div class="decoGrid">${owned.map(d => `<div class="dItem"><span class="dArt" style="${COLORABLE.includes(d.k) ? `filter:${colFilterK(d.k, decoColOf(S, d.k))}` : ""}">${prop(d.k)}</span><b>${d.n}</b>
       <button data-k="${d.k}">${on.has(d.k) ? "치우기" : "놓기"}</button>${COLORABLE.includes(d.k) ? `<button class="ghost dColBtn" data-col="${d.k}">🎨 색 바꾸기</button>` : ""}${d.k === "aquarium" ? `<button class="ghost dColBtn" data-tank="1">🐠 물고기 넣기</button>` : ""}</div>`).join("")}</div>`
     : emptyArt("아직 산 가구가 없어. 씨앗 상점에서 골라봐!", `<div class="mrow"><button class="go" id="toShop">🛒 상점 가기</button></div>`));
@@ -5520,7 +5519,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-49";
+const APP_VERSION = "v58-50";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7923,7 +7922,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5849;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5850;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
