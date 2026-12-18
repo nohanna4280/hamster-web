@@ -3936,7 +3936,7 @@ function startGame() {
     if (lvl(S.exp).l >= 10 && !S.rvAsk && ((S.rvLater === 1 && S.rvLaterD !== dayKey()) || (S.rvLater == null && S.rvAsk == null && STORE_URL))) setTimeout(() => askReview(), 9000); }   // v51 💝 ⭐
   $("adopt").hidden = true; $("game").hidden = false; $("rank").hidden = false; $("askFoot").hidden = false;
   $("seeds").hidden = false; $("dayChip").hidden = false; if ($("coinChip")) $("coinChip").hidden = false;
-  coinMigrate(); tutInit();
+  coinMigrate(); tutInit(); setTimeout(tutOldGift, 3500);
   setTimeout(() => { if (S && !S.who) openWhoCard(); else bdayCheck(); }, 900);   // v57-24 🙋 자기소개 카드 · 🎂 생일
   try { if (new URLSearchParams(location.search).get("go") === "city") setTimeout(() => { if (!cityOn && $("modal").hidden) openCity(); }, 1800); } catch (e) { }   // v53 앱 아이콘 꾹 → 도시 가기
   try { initTabBar(); } catch (e) { console.error(e); }
@@ -5194,6 +5194,8 @@ const CHANGELOGS = [
     "🐹 둘째가 있으면 방 바로 아래 얼굴 버튼으로 돌볼 아이를 골라요 · 꾸미기·옷장 버튼도 방 아래로 (동물을 안 가려요)",
     "🛋 폰 꾸미기 페이지: 메인 방이랑 똑같은 모양으로 조금 크게 · 아래 '내 가구 서랍'에서 톡 누르면 놓기/치우기 (바닥 · 벽 · 소품 · 러그)",
     "🎒 작은 가방: 에너지 드링크를 5개까지 넣어뒀다 기운 모자랄 때 꺼내 마셔요 (☰ 메뉴 · 낚시터 🎒 탭)",
+    "🎁 12월 15일 전에 온 친구에게도 새내기 미션 보상을 한 번에 드려요 (🌱 새싹 머리띠 · 🪴 새싹 화분 포함)",
+    "🌳 광장도 폰에서 스크롤 없이 한 화면으로 (같이 하기는 한 줄 → 눌러서 열기)",
     "🥤 에너지 드링크: 기운 +30 · 하루 5개까지 · 🪙250 (사면 바로 마시기 / 가방에 담기) · 낚시하다 아주 가끔 건질 수도 있어요",
     "🏆 주말 낚시 대회 특별상 2개: 🎣 최다 낚시상 · 🐉 전설 헌터상 (🪙 + 🏅 뱃지)",
     "🏆 아래 메뉴에 랭킹이 생겼어요 · 새 알림이 오면 위쪽 종이 흔들리고 미리보기가 둥둥 떠요",
@@ -5495,7 +5497,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-38";
+const APP_VERSION = "v58-40";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5861,6 +5863,7 @@ function openPlaza() {
         <div class="pzIt" style="left:88%;top:62%;width:${winter ? 7 : 10}%">${prop(winter ? "snowman" : "bush")}</div>
         <button class="pzPond${icyNow() ? " ice" : ""}" id="pzPond" title="낚시하기"><span>${prop("pond")}</span><em>${icyNow() ? "❄️ 얼음 낚시" : "🎣 낚시터"}</em></button>
       </div>
+      <button class="pzStrip" id="pzStrip" hidden><span class="psT"></span><span class="psS"></span><i>›</i></button>
       <div class="snBox" id="snBox" hidden></div>
       <div class="pzEmos"><span class="lb">빠른 반응</span>${["👋", "😆", "❤️", "😴", "🎉"].map(e => `<button class="pzEmo" data-e="${e}">${e}</button>`).join("")}${snowFightOn() ? `<button class="pzEmo snowMode" id="snowMode" title="눈싸움">☃️</button>` : ""}<span class="pzMis" id="pzMis"></span></div>
       <div class="pzCoop" data-coopbox="small"></div>
@@ -5898,7 +5901,37 @@ function openPlaza() {
   let last = performance.now();
   const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; plazaStep(dt); plazaRaf = requestAnimationFrame(loop); };
   plazaRaf = requestAnimationFrame(loop);
+  // v58-39 📱 폰은 메인처럼 한 화면: 같이 하기(눈사람·협동)는 한 줄로 접고 → 누르면 창 · 광장 크기는 남는 높이에 맞춰
+  $("pzStrip").onclick = () => parkIn("🤝 다 같이 하기", [$("snBox"), el.querySelector(".pzCoop"), $("sfInfo")], true);
+  try { pzStripObs?.disconnect(); pzStripObs = new MutationObserver(pzStripPaint); [$("snBox"), el.querySelector(".pzCoop"), $("sfInfo")].forEach(x => x && pzStripObs.observe(x, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"] })); } catch (e) { }
+  pzStripPaint(); fitPlaza(); setTimeout(fitPlaza, 300);
 }
+let pzStripObs = null;
+function pzStripPaint() {
+  const st = $("pzStrip"); if (!st) return;
+  const sn = $("snBox"), co = document.querySelector("#plaza .pzCoop, .parkBox .pzCoop"), sf = $("sfInfo");
+  const vis = x => x && !x.hidden && x.textContent.trim();
+  const src = vis(sn) ? sn : vis(co) ? co : null;
+  st.hidden = !src && !vis(sf);
+  if (st.hidden) return;
+  const tEl = src?.querySelector(".snT, .cpT, h4, h3"), t = src ? ((tEl?.firstChild?.textContent || tEl?.textContent || "다 같이 하기").trim()) : "☃️ 눈싸움";
+  const on = src?.querySelector(".on")?.textContent?.trim() || (vis(sf) ? sf.textContent.trim() : "");
+  st.querySelector(".psT").textContent = /^\p{Extended_Pictographic}/u.test(t) ? t : "🤝 " + t;
+  st.querySelector(".psS").textContent = on;
+  fitPlaza();
+}
+function fitPlaza() {
+  const el = $("plaza"), f = $("pzField"); if (!el || !f || !plazaOn) return;
+  if (!isPhone() || el.querySelector(".parked")) { f.style.width = ""; return; }
+  const wrap = el.querySelector(".pzWrap"), cs = getComputedStyle(el), csw = getComputedStyle(wrap);
+  const H = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - parseFloat(csw.paddingTop) - parseFloat(csw.paddingBottom);
+  const W = wrap.clientWidth - parseFloat(csw.paddingLeft) - parseFloat(csw.paddingRight);
+  const parts = [el.querySelector(".pzTop"), $("pzStrip"), el.querySelector(".pzEmos")].filter(x => x && !x.hidden && x.offsetParent);
+  const used = parts.reduce((a, x) => a + x.offsetHeight + 8, 0);
+  const chatMin = H < 560 ? 132 : 150, fh = Math.max(190, Math.min(W * 3.4 / 4, H - used - chatMin - 8));
+  f.style.width = Math.min(W, fh * 4 / 3.4) + "px";
+}
+addEventListener("resize", () => { if (plazaOn) fitPlaza(); });
 function closePlaza() {
   setTimeout(syncRowsMode, 0);
   if (!plazaOn) return;
@@ -7844,7 +7877,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5838;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5840;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8181,6 +8214,25 @@ const tutDone = i => TUT_DAYS[i].m.every(([k, , g]) => (S.tut.p?.[k] || 0) >= g)
 function tutInit() {
   if (S.tut || acctBorn(S) < TUT_FROM) return;
   S.tut = { start: Date.now(), p: {}, got: [], grad: false };
+}
+// v58-40 🎁 12/15 전에 온 친구: 새내기 미션 대신 미션 보상(7일치 + 졸업 선물)을 한 번에
+function tutOldGift(tries = 0) {
+  if (!S || !uid || S.tut || S.tutOld || !acctBorn(S) || acctBorn(S) >= TUT_FROM) return;
+  if (!$("modal").hidden || cityOn || plazaOn || document.body.classList.contains("editing")) { if (tries < 20) setTimeout(() => tutOldGift(tries + 1), 5000); return; }
+  const tot = TUT_RWD.reduce((a, r) => ({ s: a.s + r.s, c: a.c + r.c, x: a.x + r.x }), { s: 0, c: TUT_GRAD.c, x: 0 });
+  openModal("🐣 새내기 선물 도착!", `<div class="tkHero" style="width:120px">${sprA(S.breed, false, { ...(S.acc || {}), hat: TUT_GRAD.acc })}</div>
+    <p class="mnote" style="text-align:center">새내기 7일 미션은 12월 15일 이후 온 친구들부터 시작했어.<br>먼저 와준 친구에겐 <b>미션 보상을 한 번에</b> 줄게! 고마워 💛</p>
+    <ul class="cupTiers"><li>🌻 씨앗 +${tot.s} · 🪙 코인 +${tot.c} · ⭐ 경험치 +${tot.x}</li><li>🌱 새싹 머리띠 (한정 옷)</li><li>🪴 새싹 화분 (한정 가구)</li><li>🎓 업적 · 새내기 졸업생</li></ul>
+    <div class="mrow"><button class="go" id="tutOldGet">🎁 선물 받기</button></div>`);
+  $("tutOldGet").onclick = () => {
+    if (S.tutOld || S.tut) { closeModal(); return; }
+    S.tutOld = 1; S.tut = { start: Date.now(), p: {}, got: [0, 1, 2, 3, 4, 5, 6], grad: true, old: 1 };
+    addSeeds(tot.s, "tut"); addCoins(tot.c, "tut"); gain(tot.x);
+    S.accOwned = [...new Set([...(S.accOwned || []), TUT_GRAD.acc])];
+    S.owned = [...new Set([...(S.owned || []), TUT_GRAD.deco])];
+    addLog(`🎁 새내기 선물! 🌻+${tot.s} 🪙+${tot.c} · 🌱 새싹 머리띠 · 🪴 새싹 화분`);
+    toast("🎁 새내기 선물 받았어! 머리띠는 옷장 · 화분은 꾸미기에서 꺼내 써"); closeModal(); render(); save(true);
+  };
 }
 function tut(k, n = 1) {
   try { spAdd(k, n); } catch (e) { }                     // v52 🎫 시즌 패스 별
