@@ -88,7 +88,9 @@ service cloud.firestore {
         && validHam()
         && request.resource.data.rev == resource.data.get("rev", 0) + 1
         && (isDev() || (fairGain() && rateOk() && pet2Ok()
-          && request.resource.data.get("invitedBy", null) == resource.data.get("invitedBy", null)));   // v41: 초대한 사람은 처음 입양할 때만 정할 수 있어
+          && (request.resource.data.get("invitedBy", null) == resource.data.get("invitedBy", null)   // v41: 초대한 사람은 처음 입양할 때만 정할 수 있어
+            || (resource.data.get("invitedBy", null) == null && request.resource.data.invitedBy is string   // v58-41: 링크가 안 먹었으면 입양 14일 안에 코드로 1번
+              && request.resource.data.invitedBy != uid && request.time.toMillis() - resource.data.get("born", 0) < 1209600000))));
       allow delete: if request.auth != null && (request.auth.uid == uid || isDev());   // v37: 운영자도 (만 14세 미만·삭제 요청 처리)
 
       // 친구 놀러가기: 방문 기록 (친구 1명당 하루 쓰다듬기 3번 + 선물 3번)

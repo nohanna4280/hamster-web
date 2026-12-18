@@ -5131,7 +5131,8 @@ function openCal(justStamped) {
       <span class="cdN">${d}</span><span class="cdI">${p.t === "acc" ? sprA(S.breed, false, { hat: p.k }) : p.i}</span><small>${p.txt}</small>
       ${has ? `<i class="stamp${justStamped === d ? " pop" : ""}">🐾</i>` : ""}</div>`;
   }
-  openModal(`📅 ${mo + 1}월 출석 달력${xmas ? " 🎄" : ""}`, `<p class="mnote">${xmas ? "🎄 12월은 크리스마스 특별판! <b>24일엔 한정 트리 머리띠</b>, 25일엔 씨앗 100개!" : "매일 그날 칸에 도장을 찍으면 선물을 받아!"} · 지나간 날은 못 받아 · 이번 달 <b>${got.size}</b>번 찍음</p>
+  openModal(`📅 ${mo + 1}월 출석 달력${xmas ? " 🎄" : ""}`, `<div class="calHd"><span>${xmas ? "🎄 <b>24일</b> 트리 머리띠 · <b>25일</b> 🌻100" : "매일 도장 찍고 선물 받기"}</span><b class="calN">🐾 ${got.size}번</b></div>
+    <button class="calDay" id="calDay">${DAY_TH[dayThI()].i} 오늘은 <b>${DAY_TH[dayThI()].n}</b> · ${DAY_TH[dayThI()].d} <i>›</i></button>
     <div class="cal${xmas ? " xmas" : ""}"><div class="calW">${["일", "월", "화", "수", "목", "금", "토"].map(w => `<b>${w}</b>`).join("")}</div><div class="calG">${cells}</div></div>
     <p class="tMsg" id="calMsg">${got.has(td) ? `✅ 오늘 도장 찍었어! 내일 또 와` : "오늘 칸을 눌러서 도장 쾅! 🐾"}</p>
     <div class="mrow"><button class="${got.has(td) ? "ghost" : "go"} big" id="calGo">${got.has(td) ? "내일 또 만나 🌙" : "🐾 오늘 도장 찍기"}</button></div>`);
@@ -5145,7 +5146,17 @@ function openCal(justStamped) {
     setTimeout(() => { if ($("calMsg")) $("calMsg").innerHTML = `🎉 도장 쾅! <b>${p.i} ${p.txt}</b>${p.t === "acc" ? " · 🎀 옷장에서 씌워줘!" : ""}`; }, 450);
   };
   $("calGo").onclick = () => got.has(td) ? closeModal() : stamp();   // v42: 도장 찍은 뒤엔 '내일 또 만나'로 창 닫기
+  $("calDay").onclick = () => { menuBack = () => openCal(); openDayTh(); };
+  requestAnimationFrame(fitCal);
   $("mBody").querySelector(".calC.can")?.addEventListener("click", stamp);
+}
+// v58-41 📅 폰: 달력 아래 남는 여백만큼 칸을 키워서 꽉 차게
+function fitCal() {
+  const g = $("mBody")?.querySelector(".calG"); if (!g || !isPhone()) return;
+  const mb = $("mBody"), box = mb.closest(".mbox") || mb, rows = Math.ceil(g.children.length / 7), lastEl = mb.lastElementChild;
+  const extra = Math.floor(Math.min(box.getBoundingClientRect().bottom, innerHeight) - lastEl.getBoundingClientRect().bottom - 18);
+  if (extra > 4) g.style.setProperty("--calAdd", Math.min(46, Math.floor((extra - 6) / rows)) + "px");
+  else g.style.removeProperty("--calAdd");
 }
 /* v36: 날짜가 바뀌면 출석 달력 자동으로 (하루 한 번 · 설정에서 끌 수 있어) */
 let calAutoOn = (() => { try { return localStorage.getItem("calAuto") !== "0"; } catch (e) { return true; } })();
@@ -5497,7 +5508,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-40";
+const APP_VERSION = "v58-42";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -6129,7 +6140,7 @@ function applyGift0(it = {}, src = "mail") {
    - invites/{새친구uid}: 누가 초대했는지 · join → lv5 · 초대한 사람이 보상 받으면 claimed
    ========================================================= */
 const EV_ICONS = ["🎉", "👻", "🎄", "🎁", "🐹", "🎣", "🌻", "❄️", "🎂", "🏆", "💌"];
-const INV_MAX = 10, INV_LV = 5, INV_JOIN = { seeds: 100 }, INV_LV_ME = { seeds: 200 }, INV_LV_HOST = { seeds: 300, badges: 1 };
+const INV_LATE = 14 * 864e5, INV_MAX = 10, INV_LV = 5, INV_JOIN = { seeds: 100 }, INV_LV_ME = { seeds: 200 }, INV_LV_HOST = { seeds: 300, badges: 1 };
 let evLoaded = false, events = [], evUnsub = null, evGot = new Set(), invList = [], invUnsub = null, pendingInviter = null, pendingInviterName = "";
 // 초대 링크(?invite=코드)로 들어오면 기억해두기
 try { const c = new URLSearchParams(location.search).get("invite"); if (c) localStorage.setItem("inviteCode", c.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6)); } catch (e) { }
@@ -6201,6 +6212,7 @@ function paintEvents() {
       <div class="invBtns"><button class="go" id="invShare">📤 초대하기</button><button class="ghost" id="invCopy">📋 링크 복사</button></div>
       <p class="invProg">초대한 친구 <b>${invList.length}</b>명 · Lv.${INV_LV} 달성 <b>${invDone}</b>명 · 보상 받음 <b>${S.invN || 0}</b>/${INV_MAX}</p>
       ${invList.length ? `<ul class="invList">${invList.map(i => `<li><span>${esc(i.owner || "")}네 ${esc(i.name || "")}</span><em>${i.stage === "lv5" ? (i.claimed ? "✅ 보상 받음" : (S.invN || 0) >= INV_MAX ? "보상 다 받음" : "🎁 받는 중…") : `🌱 Lv.${INV_LV}까지 키우는 중`}</em></li>`).join("")}</ul>` : ""}
+      ${!S.invitedBy && Date.now() - (S.born || 0) < INV_LATE ? `<div class="invLate"><small>💌 친구 초대 링크로 왔는데 반영이 안 됐어? 친구 코드를 넣어줘 (입양 ${INV_LATE / 864e5}일 안에 1번)</small><div><input id="invLateIn" maxlength="6" placeholder="친구 코드 6자리" autocomplete="off"><button class="go" id="invLateGo">연결</button></div></div>` : ""}
       ${S.invitedBy ? `<p class="mnote">💌 나는 ${esc(S.invitedByName || "친구")}네 초대로 왔어 · ${S.invLv5 ? "Lv." + INV_LV + " 보상까지 받았어 ✅" : `Lv.${INV_LV} 되면 🌻${INV_LV_ME.seeds} 받아!`}</p>` : ""}
     </div></div>
     ${soon.length ? `<h4 class="frH">⏳ 곧 열려</h4>${soon.map(card).join("")}` : ""}
@@ -6219,6 +6231,21 @@ function paintEvents() {
     else copy(txt, "📋 초대 문구를 복사했어! 카톡에 붙여넣기 해줘");
   };
   $("invCopy").onclick = () => { if (link) copy(link, "📋 초대 링크 복사했어!"); };
+  if ($("invLateGo")) $("invLateGo").onclick = async () => {     // v58-41: 링크가 안 먹었을 때 코드로 초대한 친구 연결 (입양 14일 안 · 1번)
+    const c = ($("invLateIn").value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (c.length !== 6) { toast("친구 코드 6자리를 넣어줘"); return; }
+    try {
+      const x = await getDoc(doc(db, "codes", c)); if (!x.exists()) { toast("없는 코드야… 다시 확인해줘"); return; }
+      const who = x.data().uid; if (who === uid) { toast("내 코드는 넣을 수 없어"); return; }
+      const p = await getDoc(doc(db, "pub", who));
+      S.invitedBy = who; S.invitedByName = p.exists() ? String(p.data().owner || "").slice(0, 10) : "";
+      await flush(); await new Promise(r => setTimeout(r, 800));
+      if (S.invitedBy !== who) { toast("연결할 수 없어 (입양 14일이 지났거나 이미 연결됨)"); paintEvents(); return; }
+      await inviteJoin(); await inviteLvCheck();
+      if (S.invJoin) { toast(`💌 ${S.invitedByName || "친구"}네 초대로 연결됐어!`); } else { toast("연결을 저장하는 중이야… 잠시 뒤 다시 열어줘"); }
+      paintEvents();
+    } catch (e) { console.error(e); delete S.invitedBy; delete S.invitedByName; toast(e.code === "permission-denied" ? "연결할 수 없어 (입양 14일이 지났거나 이미 연결됨)" : "연결 실패… 잠시 후 다시"); }
+  };
 }
 async function claimEvent(e, b) {
   if (!e || evGot.has(e.id) || !evActive(e) || !evForMe(e)) return;
@@ -6998,7 +7025,7 @@ function openMenu() {
   fullLock = false; menuBack = null; menuBack0 = () => openMenu();
   // v55-3: 묶음별로 정리 (도시 건물에 있는 알바·투표함 등은 도시에서)
   const groups = [
-    ["🎮 놀기", [["🎮", "미니게임", openGames], ["🎒", "가방", openBag], ["🎫", "시즌 패스", () => openSeason()], ["📖", "도감", () => openDexPick()]]],
+    ["🎮 놀기", [["🎮", "미니게임", openGames], ["📅", "요일 보너스", openDayTh], ["🎒", "가방", openBag], ["🎫", "시즌 패스", () => openSeason()], ["📖", "도감", () => openDexPick()]]],
     ["👫 친구", [["👫", "친구", openFriends], ["🏆", "랭킹", () => { if (isPhone()) { parkIn("🏆 랭킹", [$("rank")], true); return; } closeModal(); $("rank")?.scrollIntoView({ behavior: "smooth", block: "start" }); }], ["📬", "선물함", openMailbox]]],
     ["📚 기록", [["📔", "일기장", () => openDiary()], ["📸", "앨범", openAlbum], ["🏘", "이야기", openStories], ["💰", "내역", () => openLedger()], ["🏷", "칭호", openTitles]]],
     ["⚙️ 기타", [["❓", "도움말", () => openHelp()], ["⚙️", "설정", openSettings], ...(isDev() ? [["🛠", "개발자", () => { closeModal(); $("devBtn")?.click(); }]] : [])]],
@@ -7877,7 +7904,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5840;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5842;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8219,11 +8246,12 @@ function tutInit() {
 function tutOldGift(tries = 0) {
   if (!S || !uid || S.tut || S.tutOld || !acctBorn(S) || acctBorn(S) >= TUT_FROM) return;
   if (!$("modal").hidden || cityOn || plazaOn || document.body.classList.contains("editing")) { if (tries < 20) setTimeout(() => tutOldGift(tries + 1), 5000); return; }
-  const tot = TUT_RWD.reduce((a, r) => ({ s: a.s + r.s, c: a.c + r.c, x: a.x + r.x }), { s: 0, c: TUT_GRAD.c, x: 0 });
-  openModal("🐣 새내기 선물 도착!", `<div class="tkHero" style="width:120px">${sprA(S.breed, false, { ...(S.acc || {}), hat: TUT_GRAD.acc })}</div>
-    <p class="mnote" style="text-align:center">새내기 7일 미션은 12월 15일 이후 온 친구들부터 시작했어.<br>먼저 와준 친구에겐 <b>미션 보상을 한 번에</b> 줄게! 고마워 💛</p>
-    <ul class="cupTiers"><li>🌻 씨앗 +${tot.s} · 🪙 코인 +${tot.c} · ⭐ 경험치 +${tot.x}</li><li>🌱 새싹 머리띠 (한정 옷)</li><li>🪴 새싹 화분 (한정 가구)</li><li>🎓 업적 · 새내기 졸업생</li></ul>
-    <div class="mrow"><button class="go" id="tutOldGet">🎁 선물 받기</button></div>`);
+  const tot = { s: TUT_RWD.reduce((a, r) => a + r.s, 0), c: 200, x: 200 };   // v58-42: 코인 200 · 경험치 200 (씨앗은 7일치 합 350)
+  openModal("🐣 새내기 선물 도착!", `<div class="toG"><p class="toH">먼저 와준 친구에게<br><b>새내기 미션 보상</b>을 한 번에 줄게 💛</p>
+    <div class="toNums"><span>🌻<b>+${tot.s}</b><small>씨앗</small></span><span>🪙<b>+${tot.c}</b><small>코인</small></span><span>⭐<b>+${tot.x}</b><small>경험치</small></span></div>
+    <div class="toIts"><span><i>${prop(TUT_GRAD.deco)}</i><small>새싹 화분<br>한정 가구</small></span><span><i class="toHat">🌱</i><small>새싹 머리띠<br>한정 옷</small></span><span><i class="toHat">🎓</i><small>업적<br>새내기 졸업생</small></span></div>
+    <p class="toS">새내기 7일 미션은 12월 15일 이후 온 친구부터 시작했어</p>
+    <div class="mrow"><button class="go big" id="tutOldGet">🎁 선물 받기</button></div></div>`);
   $("tutOldGet").onclick = () => {
     if (S.tutOld || S.tut) { closeModal(); return; }
     S.tutOld = 1; S.tut = { start: Date.now(), p: {}, got: [0, 1, 2, 3, 4, 5, 6], grad: true, old: 1 };
