@@ -3354,3 +3354,13 @@ p,li,small,.mnote,.ud,dd,label{text-wrap:pretty}
 .toNums b{line-height:1.2}
 .toIts i{height:48px}.toIts i svg{height:46px}.toIts .toHat{font-size:36px;line-height:1}
 .toIts small{min-height:2.6em;display:flex;align-items:center;justify-content:center}
+
+/* v58-44 🐣 둘째 데려올 수 있으면 (Lv.15 · 입양권) 폰 방 아래 줄에 🐣 버튼 */
+.petTabs .adoptMore .am2{width:auto!important}
+@media(max-width:700px){
+  #game .xpRow > #petTabs.can2:has(.adoptMore):not(.parked){display:flex!important;border-style:dashed;border-color:var(--coral)}
+  #game .xpRow > #petTabs.can2 .adoptMore{position:relative;background:light-dark(#fff1ec,#3a2622)!important}
+  #game .xpRow > #petTabs.can2 .adoptMore .am2{font-size:19px;line-height:1;width:auto!important;height:auto}
+  #game .xpRow > #petTabs.can2 .adoptMore::after{content:"+";position:absolute;right:-1px;top:-3px;width:14px;height:14px;border-radius:50%;background:var(--coral);color:#fff;font-size:11px;line-height:14px;font-weight:800;text-align:center}
+}
+.lvRw b{white-space:nowrap}

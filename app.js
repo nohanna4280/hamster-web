@@ -1874,8 +1874,11 @@ function grantLvRewards(quiet) {      // 이미 레벨이 높은 친구들도 �
   const got = [];
   for (const r of LV_REWARDS) if (L >= r.lv && !S.lvGot.includes(r.lv)) { S.lvGot.push(r.lv); r.give(); got.push(r); addLog(`🎁 Lv.${r.lv} 보상: ${r.n}`); }
   if (got.length && !quiet) setTimeout(() => {
-    if ($("modal").hidden) openModal("🎁 레벨 보상!", `<ul class="lvRw">${got.map(r => `<li><span>${r.i}</span><b>Lv.${r.lv}</b> ${r.n}</li>`).join("")}</ul><p class="mnote" style="margin-top:10px">액세서리는 🎀 옷장, 가구는 🎨 꾸미기에서 써봐!</p>`);
-    else toast(`🎁 Lv.${got[0].lv} 보상: ${got[0].n}`);
+    const can2 = !S.pet2 && !SOLO[S.breed] && got.some(r => r.lv === ADOPT2_LV);   // v58-44: Lv.15 되면 여기서 바로 둘째 데려오기
+    if ($("modal").hidden) {
+      openModal("🎁 레벨 보상!", `<ul class="lvRw">${got.map(r => `<li><span>${r.i}</span><b>Lv.${r.lv}</b> ${r.n}</li>`).join("")}</ul><p class="mnote" style="margin-top:10px">액세서리는 🎀 옷장, 가구는 🎨 꾸미기에서 써봐!${can2 ? "<br>🐣 둘째는 나중에 방 아래 <b>🐣 버튼</b>으로도 데려올 수 있어" : ""}</p>${can2 ? `<div class="mrow"><button class="go big" id="lvAdopt2">🐣 지금 둘째 데려오기</button></div>` : ""}`);
+      $("lvAdopt2")?.addEventListener("click", () => openAdopt2());
+    } else toast(`🎁 Lv.${got[0].lv} 보상: ${got[0].n}${can2 ? " · 방 아래 🐣 버튼으로 둘째를 데려와봐" : ""}`);
   }, 900);
   return got;
 }
@@ -4575,7 +4578,7 @@ function buySpecial(k, pay) {
     draw(); return;
   }
   if (k === "adopt2") {
-    if (S.pet2 || S.adopt2Ticket || lvl(S.exp).l >= ADOPT2_LV) { toast(S.pet2 ? "이미 둘째가 있어!" : "벌써 둘째를 데려올 수 있어! 패널 위 🐣 버튼을 눌러봐"); return; }
+    if (S.pet2 || S.adopt2Ticket || lvl(S.exp).l >= ADOPT2_LV) { toast(S.pet2 ? "이미 둘째가 있어!" : "벌써 둘째를 데려올 수 있어! 방 아래 🐣 버튼을 눌러봐"); return; }
     if (SOLO[S.breed]) { toast(SOLO[S.breed]); return; }
     S.adopt2Ticket = true; done(); save(true); addLog("🐣 둘째 입양권 구매!"); toast("🐣 둘째 입양권! 바로 데려와볼까?"); openAdopt2(); return;
   }
@@ -4703,7 +4706,8 @@ function renderPet2() {
 }
 function paintTabs() {
   const t = $("petTabs"); if (!S) return;
-  if (!S.pet2) { t.innerHTML = `<button class="adoptMore" data-adopt2>🐣 둘째 입양하기</button>`; return; }
+  const can2 = !S.pet2 && !SOLO[S.breed] && (S.adopt2Ticket || lvl(S.exp).l >= ADOPT2_LV); t.classList.toggle("can2", can2);   // v58-44: 폰은 데려올 수 있을 때만 방 아래 🐣 버튼
+  if (!S.pet2) { t.innerHTML = `<button class="adoptMore" data-adopt2 title="둘째 입양하기"><span class="am2">🐣</span>둘째 입양하기</button>`; return; }
   const cur = `<button class="on" aria-pressed="true"><span>${sprA(S.breed, false, S.acc)}</span>${esc(S.name)}</button>`;
   const ex2 = S.pet2.explore, exTag = ex2 ? (ex2.until > Date.now() ? ` <small class="tabEx">🎒 ${fmtLeft(ex2.until - Date.now())}</small>` : ` <small class="tabEx done">🎁 돌아왔어!</small>`) : "";
   const oth = `<button data-swap aria-pressed="false"><span>${sprA(S.pet2.breed, false, S.pet2.acc)}</span>${esc(S.pet2.name)}${exTag}</button>`;
@@ -5508,7 +5512,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-43";
+const APP_VERSION = "v58-44";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7904,7 +7908,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5843;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5844;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
