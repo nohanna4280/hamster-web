@@ -3292,3 +3292,10 @@ body.hasMtDev .bellPop{top:calc(env(safe-area-inset-top) + var(--mtH,40px) + 58p
 .fiDrink b{display:block;font-size:14px}.fiDrink small{display:block;font-size:12px;color:var(--soft);margin:2px 0 8px}
 .fdBtns{display:flex;gap:8px;justify-content:center}.fdBtns button{min-height:0;padding:6px 14px;font-size:13px}
 @keyframes fdPop{0%{scale:.85;opacity:0}100%{scale:1;opacity:1}}
+
+/* v58-35 ✍️ 한글 줄바꿈 정리: 단어 중간에서 안 끊기게(가/방에 X) · 마지막 줄 한 글자만 남는 것 줄이기 · 짧은 설명은 줄 길이 고르게 */
+body{word-break:keep-all;overflow-wrap:anywhere}
+p,li,small,.mnote,.ud,dd,label{text-wrap:pretty}
+.dItem small,.dItem .ud,.spLeft,.fiDrink small,.cupTiers small,.hint,.sub{text-wrap:balance}
+.drInfo{display:flex;flex-direction:column;align-items:center;gap:3px;margin:2px 0 14px;text-align:center;color:var(--soft);font-size:14px}
+.drInfo b{color:var(--ink);font-size:15px}

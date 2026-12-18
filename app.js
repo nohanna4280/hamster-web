@@ -2843,7 +2843,7 @@ function openShop(tab) {
       <h4 class="shopSub">🟫 바닥</h4><div class="decoGrid">${Object.entries(FLOORS).map(([k, t]) => tcard("floor", k, t)).join("")}`;
   }
   if (shopTab === "special") body = `</div><p class="mnote">미니게임에서 좋은 기록을 내면 <b>🏅 뱃지</b>를 받아. 코인이나 뱃지로 살 수 있어! (내 뱃지 <b>🏅 ${S.badges || 0}</b>)</p><div class="decoGrid spGrid">${Object.entries(SPECIALS).map(([k, it]) => `<div class="dItem spItem"><span class="dArt"><span class="upIcon">${it.i}</span></span><b>${it.n}</b><small class="ud">${it.d}</small>
-      ${k === "drink" ? `<small class="spLeft">오늘 ${drinkLeft()}/${DRINK_MAX}개 더 마실 수 있어 · 🎒 ${bagN()}/${BAG_MAX}</small>` : ""}<div class="spBuy"><button data-sp3="${k}" data-pay="${it.coins ? "coins" : "seeds"}" ${k === "drink" && drinkLeft() <= 0 && bagN() >= BAG_MAX ? "disabled" : ""}>${it.coins ? `🪙 ${it.coins}` : `🌻 ${it.seeds}`}</button>${it.badges ? `<button data-sp3="${k}" data-pay="badges" class="bBadge">🏅 ${it.badges}</button>` : ""}</div></div>`).join("")}`;
+      ${k === "drink" ? `<small class="spLeft">오늘 ${drinkLeft()}/${DRINK_MAX}개 남음<br>🎒 가방 ${bagN()}/${BAG_MAX}</small>` : ""}<div class="spBuy"><button data-sp3="${k}" data-pay="${it.coins ? "coins" : "seeds"}" ${k === "drink" && drinkLeft() <= 0 && bagN() >= BAG_MAX ? "disabled" : ""}>${it.coins ? `🪙 ${it.coins}` : `🌻 ${it.seeds}`}</button>${it.badges ? `<button data-sp3="${k}" data-pay="badges" class="bBadge">🏅 ${it.badges}</button>` : ""}</div></div>`).join("")}`;
   if (shopTab === "style") {                     // v32 🏠 인테리어 스타일: 벽지 + 바닥 + 가구 3개 = 한 세트
     const st = STYLES[styleSub], items = DECOS.filter(d => d.st === styleSub), ow = new Set(S.themes || []);
     const wOwn = ow.has("wall:" + st.wall), fOwn = ow.has("floor:" + st.floor), W = WALLS[st.wall], F = FLOORS[st.floor];
@@ -3973,7 +3973,12 @@ function startGame() {
    ========================================================= */
 $("rankList").addEventListener("click", e => {
   const vb = e.target.closest("[data-visit]");
-  if (vb) { openVisit(vb.dataset.visit); return; }
+  if (vb) {
+    const fromRank = !$("modal").hidden && $("mTitle").textContent.startsWith("🏆");   // v58-36: 랭킹 창에서 간 친구 집 → ‹·✕ 누르면 랭킹으로
+    openVisit(vb.dataset.visit);
+    if (fromRank && !$("modal").hidden) menuBack = () => parkIn("🏆 랭킹", [$("rank")], true);
+    return;
+  }
   const li = e.target.closest("li[data-id]"); if (!li) return;
   rankSel = rankSel === li.dataset.id ? null : li.dataset.id; drawRank();
 });
@@ -4440,7 +4445,7 @@ document.addEventListener("visibilitychange", checkUpdate);
 const SPECIALS = {
   potion: { n: "성격 바꾸기 물약", i: "🧪", d: "성격을 원하는 걸로 바꿔줘", seeds: 150, coins: 150, badges: 5 },
   ticket: { n: "동물 변경권",     i: "🎫", d: "이름·레벨·가구는 그대로, 동물 종류만 바꿔", seeds: 300, coins: 300, badges: 10 },
-  drink:  { n: "에너지 드링크",   i: "🥤", d: "기운 +30 · 바로 마시거나 🎒 가방에 넣어뒀다 나중에 마셔 · 하루 5개까지 마실 수 있어", seeds: 250, coins: 250, badges: null },
+  drink:  { n: "에너지 드링크",   i: "🥤", d: "기운 +30 · 하루 5개까지 · 🎒 가방에 넣어둘 수도 있어", seeds: 250, coins: 250, badges: null },
   rename: { n: "이름 변경권",     i: "🏷️", d: "우리 아이 이름을 새로 지어줘 (둘째가 있으면 골라서). 내 닉네임(ㅇㅇ네)은 무료!", seeds: 200, coins: 200, badges: null },
   adopt2: { n: "둘째 입양권",     i: "🐣", d: "Lv.15 전에도 둘째를 데려올 수 있어 (같이 살 수 있는 동물만)", seeds: 400, coins: 400, badges: 30 }
 };
@@ -4528,8 +4533,7 @@ function buySpecial(k, pay) {
   if (k === "drink") {                                              // v58-34: 🪙250 내고 고르기 → 바로 마시기 / 가방에 담기
     const full = bagN() >= BAG_MAX, noDrink = drinkLeft() <= 0;
     if (full && noDrink) { toast(`오늘은 더 못 마시고 🎒 가방도 꽉 찼어! 내일 또 🥤`); return; }
-    openModal("🥤 에너지 드링크", `<p class="mnote">🪙 ${it.coins} · 기운 +${DRINK_EN}<br>오늘 ${drinkLeft()}/${DRINK_MAX}개 더 마실 수 있어 · 🎒 가방 ${bagN()}/${BAG_MAX}</p>
-      ${full ? `<p class="mnote">🎒 가방이 꽉 찼어요</p>` : ""}
+    openModal("🥤 에너지 드링크", `<div class="drInfo"><b>🪙 ${it.coins} · 기운 +${DRINK_EN}</b><span>오늘 ${drinkLeft()}/${DRINK_MAX}개 더 마실 수 있어</span><span>🎒 가방 ${bagN()}/${BAG_MAX}${full ? " · 가방이 꽉 찼어요" : ""}</span></div>
       <div class="mrow"><button class="go" id="drNow" ${noDrink ? "disabled" : ""}>🥤 바로 마시기</button>${full ? "" : `<button id="drBag">🎒 가방에 담기</button>`}</div>
       <div class="mrow"><button id="drBack">← 상점으로</button></div>`);
     $("drBack").onclick = () => openShop("special");
@@ -5491,7 +5495,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-34";
+const APP_VERSION = "v58-36";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7842,7 +7846,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5834;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5836;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
