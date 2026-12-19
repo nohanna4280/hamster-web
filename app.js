@@ -3519,6 +3519,8 @@ $("aClean").addEventListener("click", () => {
   addLog("집을 깨끗하게 청소했어요"); mission("clean"); render(); save();
 });
 $("aSleep").addEventListener("click", () => {
+  if (!S.sleeping && S.job && !jobDone()) { toast("💼 알바 중이라 집에 없어 · 돌아오면 재워줘"); return; }   // v58-54
+  if (!S.sleeping && S.explore) { toast("탐험 중이라 집에 없어 🎒"); return; }
   S.sleeping = !S.sleeping; S.last = Date.now();
   addLog(S.sleeping ? "잠자리에 들었어요 🌙" : "깨워서 일어났어요");
   render(); save();
@@ -5520,7 +5522,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-53";
+const APP_VERSION = "v58-54";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -6268,6 +6270,7 @@ function paintEvents() {
 }
 async function claimEvent(e, b) {
   if (!e || evGot.has(e.id) || !evActive(e) || !evForMe(e)) return;
+  if (giftEnBlock(e.items)) return;
   if (b) { b.disabled = true; b.textContent = "⏳ 받는 중…"; }
   try {
     await setDoc(doc(db, "events", e.id, "claims", uid), { t: Date.now(), owner: String(S.owner || "").slice(0, 10) });   // 먼저 받음 기록 → 두 번 받기 방지 (서버 규칙)
@@ -6397,8 +6400,21 @@ function showMail() {
     if (await claimMail(ref, v)) { closeModal(); setTimeout(showMail, 500); } else $("mailGet").disabled = false;
   };
 }
+// v58-54 ⚡ 기운 선물: 받으면 100을 넘치는 만큼이면 지금은 못 받게 (선물은 그대로 남아)
+function giftEnBlock(it) {
+  if (!it?.energy || !S) return false;
+  const n = it.energy === true ? 100 : +it.energy, room = Math.floor(100 - (S.energy || 0));
+  if ((S.energy || 0) + n <= 100) return false;
+  openModal("⚡ 기운이 넘쳐서 못 받아", `<p class="mnote" style="text-align:center">이 선물엔 <b>⚡ 기운 +${n}</b>이 들어 있는데<br>지금 기운이 <b>${Math.floor(S.energy)}</b>이라 다 못 담아 😢</p>
+    <p class="mnote" style="text-align:center">기운을 <b>${n - room}</b> 이상 쓰고 다시 받아줘 · 선물은 선물함에 그대로 있어!</p>
+    <div class="mrow"><button class="go" id="enBlkOk">알겠어</button></div>`);
+  $("enBlkOk").onclick = closeModal;
+  return true;
+}
 async function claimMail(ref, v) {
-  if (mailBusy) return false; mailBusy = true;
+  if (mailBusy) return false;
+  if (giftEnBlock(v.items)) return false;
+  mailBusy = true;
   const lines = giftLines(v.items);
   try {
     await updateDoc(ref, { claimed: true, claimedAt: Date.now() });   // 먼저 받음 표시 → 두 번 받기 방지
@@ -7924,7 +7940,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5853;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5854;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -9958,7 +9974,7 @@ function openCity(e) {
     <div class="cTop"><h2>🏙 <span class="cTn">해바라기 </span>도시</h2><button class="pzChip chChip" data-chchip>📍 채널</button><span class="pzChip cSea">${winter ? "❄️ 겨울 거리" : "🌳 거리"}</span><span class="pzChip cWx">${wx}</span><span class="pzChip" id="cSeeds">🌻 ${S.seeds} · 🪙 ${S.coins || 0}</span>
       <button class="pzBack cBtnR" id="cHome" title="우리 집으로"><span class="cBi">🏠</span><span class="cBt"> 우리 집으로</span><span class="cBs">우리 집</span></button><button class="pzBack" id="cPlaza" title="광장으로"><span class="cBi">🏞</span><span class="cBt"> 광장으로</span><span class="cBs">광장</span></button></div>
     <div class="cStSc" id="cStSc"><div class="cStreet" id="cStreet">
-      ${winter ? `<div class="cIt" style="left:0;top:2%;width:7%">${prop("tree")}</div><div class="cIt" style="right:0;top:2%;width:7%">${prop("tree")}</div>` : ""}
+
       <div class="cRow">${CITY.map((b, i) => b.stop ? "" : `<button class="cB${i === citySel ? " on" : ""}${b.top ? " tall" : ""}" data-cb="${i}"><span class="cSign"><i class="cSe">${b.n.split(" ")[0]} </i>${b.n.split(" ").slice(1).join(" ")}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}${b.k === "town" ? `<i class="bTownDot" hidden>!</i>` : ""}${b.k === "hosp" ? `<i class="bHospDot" hidden>🤒</i>` : ""}</span>${bldArt(40, b.top ? 50 : 46, b)}<small>${b.d}</small></button>`).join("")}</div>
       ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => n * 100 / 10).map(x => `<div class="cIt cLamp" style="left:${x}%">${prop("lampPost")}</div>`).join("")}
       <div class="cLane"></div>

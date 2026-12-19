@@ -3419,3 +3419,5 @@ p,li,small,.mnote,.ud,dd,label{text-wrap:pretty}
 .bookLock.open{border-style:solid;border-color:#9fd4a8;background:light-dark(#f3fff5,#1f2e22)}
 .seaEmpty{margin:2px 0 12px;padding:10px;border:2px dashed var(--line);border-radius:12px;text-align:center;font-size:12.5px;color:var(--soft)}
 .seaNow{color:#e0663a}
+/* v58-54 📢 폰: 공지가 메인을 밀어내지 않고 위에 덮기 (방 크기가 커졌다 작아졌다 안 하게) */
+@media(max-width:700px){body.hasNotice:not(.hasMtDev){padding-top:0}#noticeBar{z-index:45}}
