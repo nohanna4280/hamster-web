@@ -5223,6 +5223,7 @@ const CHANGELOGS = [
     "🎒 가방 · 🥤 에너지 드링크 (기운 +30)",
     "🏆 아래 탭에 랭킹 · 낚시 대회 특별상 2개",
     "💬 햄찌 말풍선",
+    "📚 도감이 1권 · 2권 · 계절로 나뉘었어요",
     "🛠 작은 오류 수정",
   ] },
   { v: "v57", items: [
@@ -5519,7 +5520,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-52";
+const APP_VERSION = "v58-53";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7347,7 +7348,7 @@ function bugStart() {
     S.bugs = S.bugs || {}; let seeds = 0, coins = 0; const fresh = [];
     let cupPt = 0; const bag = bugBag();
     for (const k of caught) { const b = BUGS[k], nw = !S.bugs[k]; if (nw) { fresh.push(k); coins += BUG_NEW[b.r]; } const bb = S.bugs[k] || 0; S.bugs[k] = bb + 1; dexUp("bug", b.n, bb, bb + 1); bag[k] = (bag[k] || 0) + 1; seeds += BUG_SEED[b.r]; cupPt += bugCupAdd(k, nw); try { opcHit("bug", b.r); } catch (e) { } }
-    if (seeds) addSeeds(seeds, "bug"); if (coins) addCoins(coins, "bug");
+    if (seeds) addSeeds(seeds, "bug"); if (coins) addCoins(coins, "bug"); try { checkDex(); } catch (e) { }   // v58-53: 🌸 계절 도감 (곤충 포함)
     if (caught.length) { tut("bug", caught.length); gain(careXp(4 + caught.length)); addLog(`🦋 곤충 채집: ${caught.map(k => BUGS[k].n).join(", ")}${fresh.length ? ` · 새 곤충 ${fresh.length}종!` : ""}`); }
     save(true); render();
     openModal("🦋 채집 끝!", `${caught.length ? `<div class="bugRes">${caught.map(k => `<div class="${fresh.includes(k) ? "new" : ""}"><span>${bugIco(k)}</span><b>${BUGS[k].n}</b><small>${BUGS[k].r}${fresh.includes(k) ? " · NEW!" : ""}</small></div>`).join("")}</div>
@@ -7442,12 +7443,13 @@ function openBugDex() {
   openModal("📖 곤충 도감", `<div class="bugDexTop"><b>${got} / ${all.length}종</b><div class="spBar"><i style="width:${got / all.length * 100}%"></i></div></div>
     <p class="dexNote">같은 곤충 <b>5마리 🥈 은빛</b> · <b>15마리 🥇 금빛</b> (🪙 +5 · +15)</p>
     <div class="bugMs">${BUG_MS.map(([n, rw]) => { const ok = got >= n, done = ms.includes(n); return `<button data-bm="${n}" class="${done ? "done" : ok ? "ok" : ""}" ${ok && !done ? "" : "disabled"}>${n}종 · ${rw.coins ? `🪙${rw.coins}` : ""}${rw.badges ? ` 🏅${rw.badges}` : ""}<small>${done ? "받음 ✓" : ok ? "받기!" : "모으는 중"}</small></button>`; }).join("")}</div>
-    <div class="bugGrid">${all.map(k => { const b = BUGS[k], h = have[k]; const when = `${b.t === "day" ? "☀️ 낮" : b.t === "night" ? "🌙 밤" : "🕒 언제나"}${b.m ? ` · ${b.m.join("·")}월` : ""}`;
+    ${bookTabs("bug")}${(() => { const bc = k => { const b = BUGS[k], h = have[k]; const when = `${b.t === "day" ? "☀️ 낮" : b.t === "night" ? "🌙 밤" : "🕒 언제나"}${b.m ? ` · ${b.m.join("·")}월` : ""}`;
       const tr = h ? dexTier("bug", h) : 0;
-      return `<div class="bugCard${h ? "" : " lock"} r-${({ "흔함": "c", "희귀": "r", "전설": "l" })[b.r]}${tr ? ` dt${tr}` : ""}">${tr ? `<i class="dMed">${dexMedal("bug", h)}</i>` : ""}<span class="bugArt">${h ? bugIco(k) : bugArt(b.s, b.p, true)}</span><b>${h ? b.n : "???"}</b><small>${b.r} · ${when}</small>${h ? `<em>${b.d} · ${h}마리</em><small class="dNx">${dexNext("bug", h)}</small>` : `<em>${bugOk(b) ? "지금 만날 수 있어요!" : b.m && !b.m.includes(mon) ? "제철이 아니에요" : "다른 시간대에 나와요"}</em>`}</div>`; }).join("")}</div>
+      return `<div class="bugCard${h ? "" : " lock"} r-${({ "흔함": "c", "희귀": "r", "전설": "l" })[b.r]}${tr ? ` dt${tr}` : ""}">${tr ? `<i class="dMed">${dexMedal("bug", h)}</i>` : ""}<span class="bugArt">${h ? bugIco(k) : bugArt(b.s, b.p, true)}</span><b>${h ? b.n : "???"}</b><small>${b.r} · ${when}</small>${h ? `<em>${b.d} · ${h}마리</em><small class="dNx">${dexNext("bug", h)}</small>` : `<em>${bugOk(b) ? "지금 만날 수 있어요!" : b.m && !b.m.includes(mon) ? "제철이 아니에요" : "다른 시간대에 나와요"}</em>`}</div>`; }; const grid = L => `<div class="bugGrid">${L.map(bc).join("")}</div>`; return dexBook.bug === 1 ? grid(all.filter(k => bugBook(k) === 1)) : dexBook.bug === 2 ? book2HTML("bug", (() => { const L = all.filter(k => bugBook(k) === 2); return L.length ? grid(L) : ""; })()) : seasonHTML("bug", grid); })()}
     <div class="mrow"><button class="ghost" id="bugBag3">🫙 곤충 가방 · 표본 액자</button><button class="go" id="bugGo2">${inForest() ? "🥅 채집하러 가기" : "🦋 꽃나비 숲으로 가기"}</button></div>`);
   $("mBody").querySelectorAll("[data-bm]").forEach(b => b.onclick = () => { const n = +b.dataset.bm, rw = BUG_MS.find(x => x[0] === n)?.[1]; if (!rw || (S.bugMs || []).includes(n)) return; S.bugMs = [...(S.bugMs || []), n]; applyGift(rw, "bug"); addLog(`📖 곤충 도감 ${n}종 달성 보상!`); save(true); render(); openBugDex(); });
   $("bugGo2").onclick = () => openBugs(); $("bugBag3").onclick = () => openBugBag();
+  $("mBody").querySelectorAll("[data-bk]").forEach(b => b.onclick = () => { dexBook.bug = b.dataset.bk === "s" ? "s" : +b.dataset.bk; openBugDex(); });
 }
 
 /* =========================================================
@@ -7922,7 +7924,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5852;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5853;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8496,14 +8498,16 @@ function openFishing(tab = "fish") {
   const tabs = fTabs.length < 2 ? "" : `<div class="tabs fiTabs" id="fiTabs">${fTabs.map(([k, n]) => `<button data-ft="${k}" aria-selected="${tab === k}">${n}</button>`).join("")}</div>`;
   const card = f => { const n = S.fish?.[f.k] || 0;
     const tr = f.r === "꽝" ? 0 : dexTier("fish", n);
-    return `<div class="fiCard ${n ? "" : "no"} r-${({ "흔함": "c", "꽝": "j", "희귀": "r", "전설": "l" })[f.r]}${f.win ? " fiWin" : ""}${tr ? ` dt${tr}` : ""}">${tr ? `<i class="dMed">${dexMedal("fish", n)}</i>` : ""}<span>${fishArt(f)}</span><b>${n ? f.n : "???"}</b><small>${n ? `${f.r} · ${n}마리` : f.r}${f.win ? " · ❄️겨울" : ""}</small>${n && f.r !== "꽝" ? `<small class="dNx">${dexNext("fish", n)}</small>` : ""}</div>`; };
+    return `<div class="fiCard ${n ? "" : "no"} r-${({ "흔함": "c", "꽝": "j", "희귀": "r", "전설": "l" })[f.r]}${f.win ? " fiWin" : ""}${tr ? ` dt${tr}` : ""}">${tr ? `<i class="dMed">${dexMedal("fish", n)}</i>` : ""}<span>${fishArt(f)}</span><b>${n ? f.n : "???"}</b><small>${n ? `${f.r} · ${n}마리` : f.r}${f.win ? (n ? " · ❄️겨울" : "<br>❄️ 12~1월에 만나요") : ""}</small>${n && f.r !== "꽝" ? `<small class="dNx">${dexNext("fish", n)}</small>` : ""}</div>`; };
   // v36: 낚시터 도감은 그 낚시터 물고기만 · 박물관(fishLoc "all")은 전부 지역별로 + 총 업적
   const inLoc = (f, L) => L === "pond" ? !f.loc : f.loc === L;
-  const locDex = L => { const fs = FISH.filter(f => inLoc(f, L)); return `<h4 class="fiH">${FISH_LOC[L]} <small>${fs.filter(f => S.fish?.[f.k]).length} / ${fs.length}</small></h4><div class="fiDex">${fs.map(card).join("")}</div>`; };
+  const locDex = L => { const fs = FISH.filter(f => inLoc(f, L) && (fishLoc !== "all" || fishBook(f) === 1)); return `<h4 class="fiH">${FISH_LOC[L]} <small>${fs.filter(f => S.fish?.[f.k]).length} / ${fs.length}</small></h4><div class="fiDex">${fs.map(card).join("")}</div>`; };
   const dexNote = `<p class="dexNote">같은 물고기 <b>10마리 🥈 은빛</b> · <b>30마리 🥇 금빛</b> (🪙 +5 · +15)</p>`;
-  const dex = () => dexNote + (fishLoc === "all"
-    ? `<p class="mnote fiAll">🏛 전체 물고기 도감 <b>${FISH.filter(f => S.fish?.[f.k]).length} / ${FISH.length}</b> · 다 모으면 🏆 업적!</p>${["pond", "sea", "forest"].map(locDex).join("")}`
-    : locDex(fishLoc));
+  const dex = () => fishLoc === "all"
+    ? bookTabs("fish") + (dexBook.fish === 1 ? dexNote + `<p class="mnote fiAll">📗 1권 물고기 <b>${dexProg("all").join(" / ")}</b> · 다 모으면 🏆 업적!</p>${["pond", "sea", "forest"].map(locDex).join("")}`
+      : dexBook.fish === 2 ? book2HTML("fish", (() => { const L = FISH.filter(f => fishBook(f) === 2); return L.length ? `<div class="fiDex">${L.map(card).join("")}</div>` : ""; })())
+      : seasonHTML("fish", L => `<div class="fiDex">${L.map(card).join("")}</div>`))
+    : dexNote + locDex(fishLoc);
   // v45: 낚시터 말고 다른 탭(도감·요리·팔기·낚싯대) 내용 — 낚시터는 그대로 두고 이것만 바꿔 끼움
   const paneHTML = t => {
     if (t === "dex") return dex();
@@ -8570,6 +8574,7 @@ function openFishing(tab = "fish") {
   };
   const bindPane = t => {
     const x = $("fiPaneX");
+    if (t === "dex") x.querySelectorAll("[data-bk]").forEach(b => b.onclick = () => { dexBook.fish = b.dataset.bk === "s" ? "s" : +b.dataset.bk; showTab("dex"); });
     if (t === "bag") { bindBag(x, () => showTab("bag")); return; }
     if (t === "cook") x.querySelectorAll("[data-ck]").forEach(b => b.onclick = () => {
       const r = RECIPES.find(y => y.k === b.dataset.ck); if (!r || !canCook(r)) return;
@@ -9576,10 +9581,43 @@ const DEX_ACH = [
   { loc: "pond",   n: "연못 도감 완성", i: "🏞", d: "연못 물고기 전부 (메인·광장·오락실 낚시터)", s: 60 },
   { loc: "sea",    n: "바다 도감 완성", i: "🌊", d: "바다 마을 물고기 전부", s: 80 },
   { loc: "forest", n: "숲 도감 완성",   i: "🌲", d: "숲속 계곡 물고기 전부", s: 80 },
-  { loc: "all",    n: "물고기 도감 완성", i: "📖", d: "모든 낚시터 물고기 전부 (겨울 한정 포함)", s: 150 }
+  { loc: "all",    n: "물고기 도감 완성", i: "📖", d: "1권 물고기 전부 (계절 한정은 빼고)", s: 150 },
+  { loc: "season", n: "계절 도감 완성",   i: "🌸", d: "계절 한정 물고기 · 곤충 전부 (1년 동안 모아요)", s: 150 }
 ];
-const dexFish = loc => FISH.filter(f => loc === "all" || (f.loc || "pond") === loc);
-const dexProg = loc => { const L = dexFish(loc); return [L.filter(f => S.fish?.[f.k]).length, L.length]; };
+/* v58-53 📚 도감 1권 · 2권 · 계절
+   - 1권: 언제나 잡을 수 있는 친구 · 연못/바다/숲/전체 도감 완성은 1권 기준
+   - 2권: 앞으로 추가될 친구 (book: 2) · 1권 흔함·희귀를 다 모으면 열림
+   - 계절: 계절 한정 (물고기 win/sea · 곤충 m) · 봄/여름/가을/겨울로 묶음 */
+const SEA4 = [["spring", "🌸 봄", "3~5월"], ["summer", "☀️ 여름", "6~8월"], ["autumn", "🍂 가을", "9~11월"], ["winter", "❄️ 겨울", "12~2월"]];
+const seaOfMon = m => m <= 2 || m === 12 ? "winter" : m <= 5 ? "spring" : m <= 8 ? "summer" : "autumn";
+const fishBook = f => f.win || f.sea ? "s" : (f.book || 1);
+const bugBook = k => BUGS[k].m ? "s" : (BUGS[k].book || 1);
+const fishSea = f => f.win ? "winter" : f.sea || null;
+const bugSea = k => { const m = BUGS[k].m; if (!m) return null; const c = {}; m.forEach(x => c[seaOfMon(x)] = (c[seaOfMon(x)] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; };
+const book2Base = kind => kind === "fish" ? FISH.filter(f => fishBook(f) === 1 && (f.r === "흔함" || f.r === "희귀")).map(f => [f.k, S.fish?.[f.k]]) : Object.keys(BUGS).filter(k => bugBook(k) === 1 && BUGS[k].r !== "전설").map(k => [k, S.bugs?.[k]]);
+const book2Prog = kind => { const L = book2Base(kind); return [L.filter(x => x[1]).length, L.length]; };
+const book2Open = kind => { const [a, b] = book2Prog(kind); return a >= b; };
+let dexBook = { fish: 1, bug: 1 };
+const bookTabs = kind => { const cur = dexBook[kind], lock = !book2Open(kind);
+  return `<div class="bookTabs">${[[1, "📗 1권"], [2, `${lock ? "🔒" : "📘"} 2권`], ["s", "🌸 계절"]].map(([k, n]) => `<button data-bk="${k}" class="${String(cur) === String(k) ? "on" : ""}">${n}</button>`).join("")}</div>`; };
+function book2HTML(kind, cards) {
+  const [a, b] = book2Prog(kind), nm = kind === "fish" ? "물고기" : "곤충";
+  if (a < b) return `<div class="bookLock"><b>🔒 2권은 아직 잠겨 있어</b><p>1권의 흔함 · 희귀 ${nm}를<br>다 모으면 열려요<br><small>(전설 · 계절 한정은 안 모아도 돼)</small></p><div class="spBar"><i style="width:${a / b * 100}%"></i></div><small class="blN">${a} / ${b}</small></div>`;
+  return cards ? cards : `<div class="bookLock open"><b>🎉 2권이 열렸어!</b><p>새로운 ${nm} 친구들이 곧 찾아와요 · 업데이트를 기다려줘!</p></div>`;
+}
+function seasonHTML(kind, cardOf) {
+  const nowS = seaOfMon(new Date().getMonth() + 1);
+  const list = kind === "fish" ? FISH.filter(f => fishBook(f) === "s") : Object.keys(BUGS).filter(k => bugBook(k) === "s");
+  const seaOf = x => kind === "fish" ? fishSea(x) : bugSea(x);
+  const got = list.filter(x => kind === "fish" ? S.fish?.[x.k] : S.bugs?.[x]).length;
+  return `<p class="mnote bookNote">🌸 계절마다 그때만 만날 수 있는 친구들이야 · 1년 동안 천천히 모아봐! <b>${got} / ${list.length}</b></p>` +
+    SEA4.map(([k, n, mo]) => { const L = list.filter(x => seaOf(x) === k);
+      return `<h4 class="fiH">${n} <small>${mo}${k === nowS ? " · <b class='seaNow'>지금!</b>" : ""}</small></h4>${L.length ? cardOf(L) : `<p class="seaEmpty">${n.split(" ")[0]} 친구들은 준비 중이에요</p>`}`; }).join("");
+}
+const dexFish = loc => loc === "season" ? FISH.filter(f => fishBook(f) === "s") : FISH.filter(f => fishBook(f) === 1 && (loc === "all" || (f.loc || "pond") === loc));
+const dexProg = loc => { const L = dexFish(loc); let n = L.filter(f => S.fish?.[f.k]).length, t = L.length;
+  if (loc === "season") { const B = Object.keys(BUGS).filter(k => bugBook(k) === "s"); n += B.filter(k => S.bugs?.[k]).length; t += B.length; }
+  return [n, t]; };
 /* v57-9 🥈🥇 도감 단계: 같은 친구를 여러 번 만나면 은빛 · 금빛 (물고기 10/30마리 · 곤충 5/15마리) */
 const DEX_T = { fish: [10, 30], bug: [5, 15] }, DEX_RW = [0, 5, 15];
 const dexTier = (kind, n) => n >= DEX_T[kind][1] ? 2 : n >= DEX_T[kind][0] ? 1 : 0;
