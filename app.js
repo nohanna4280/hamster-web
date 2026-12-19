@@ -215,7 +215,7 @@ function openDeleteAccount() {
 const FRIEND_MAX = 100, CH_MAX = 30;
 const OG_CUT = new Date("2026-12-11T00:00:00+09:00").getTime();   // v40: v38 배포일(12/11) 전에 입양한 원래 친구들만 서로 자동 친구 (새로 가입한 사람은 X)
 const OG_END = new Date("2027-01-31T00:00:00+09:00").getTime();   // 자동 친구 맺기는 이때까지만 (늦게 업데이트한 친구도 잡히게)
-const PUB_DROP = ["bag", "inv", "invUp", "vr", "vrOpen", "vrHi", "rainW", "trHint2", "trHint", "svT", "who", "bdGot", "mail", "opc", "ttlSeen", "gbSent", "cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
+const PUB_DROP = ["bag", "inv", "invUp", "bait", "baitOn", "baitN", "attend20", "cupChamp", "tRich", "tBadge", "vr", "vrOpen", "vrHi", "rainW", "trHint2", "trHint", "svT", "who", "bdGot", "mail", "opc", "ttlSeen", "gbSent", "cst", "bugD", "bugMs", "bugBag", "bugCupGot", "log", "guestbook", "blocked", "visited", "friends", "ogSeen", "agree", "rev", "dev", "sst", "code", "req", "watered", "ctJoined", "roomSlots", "colOwned", "notiSeen"];
 let lastPubJ = "", devRows = [], topRows = [], topAt = 0, rScope = "friend";
 let friendRows = new Map(), chRows = new Map(), friendUnsubs = [], friendKey = "", chUnsub = null, chCur = 0, chBusy = false, chScan = null;
 let freqIn = [], freqOut = [], freqUnsubs = [], mineUnsub = null, socialOn = false, freqInit = false;
@@ -3923,7 +3923,7 @@ function drawRank() {
     return `<li class="${me ? "me" : "friend"}${sel ? " sel" : ""}${onl ? " isOn" : ""}" ${me ? "" : `data-id="${esc(r.id)}" tabindex="0" role="button" aria-expanded="${sel}"`}><span class="n">${i + 1}</span><span class="rkArt">${onl ? `<i class="onDot" title="접속 중"></i>` : ""}${sprA(d.breed, !!d.sleeping, d.acc)}${d.pet2 ? `<i class="rk2">${sprA(d.pet2.breed, !!d.pet2.sleeping, d.pet2.acc)}</i>` : ""}</span>
       <span><div class="nm">${titleChip(d.title)}${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""}${famKidsOf(d).length ? " " + famIco(famKidsOf(d).length) : ""}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 💗${vc.pet} 🎁${vc.gift}</span>` : ""}</div><div class="ow"><span class="o1">${esc(d.owner || "친구")}네</span><span class="o2"> · ${v.short || v.n}${d.trait ? " · #" + esc(d.trait) : ""}</span><span class="stl"> · ${me ? `<span class="onl">🟢 접속 중</span>` : seenText(d.seen) || "-"}</span></div></span>
       <span class="sc">${rm === "week" ? `${weekXp(d)} XP<small>이번 주 · Lv.${L.l}</small>` : rm === "like" ? `❤️ ${likesOf(r.id, d)}<small>Lv.${L.l}</small>` : rm === "fish" ? (bigScore(d) ? `<span class="rkFish">${fishArt(fishOf(d.bigFish.f))}</span>${fishOf(d.bigFish.f).n}<small>${fishOf(d.bigFish.f).r} · ${bigScore(d)}점</small>` : `-<small>이번 주 기록 없음</small>`) : `Lv.${L.l}<small>${Math.floor(d.exp || 0)} XP</small>`}</span>
-      ${sel ? `<button class="visitBtn" data-visit="${esc(r.id)}">🏠 ${esc(d.owner || "친구")}네 놀러가기</button>` : ""}${sel && isDev() ? `<button class="visitBtn devWho" data-who="${esc(r.id)}">🔎 누구인지 보기 (운영자)</button>` : ""}</li>`;
+      ${sel ? `<button class="visitBtn" data-visit="${esc(r.id)}">🏠 ${esc(d.owner || "친구")}네 놀러가기</button>` : ""}${sel && isDev() ? `<div class="rkDev"><button class="visitBtn devWho" data-who="${esc(r.id)}">🔎 누구인지</button><button class="visitBtn devWho" data-rkg="${esc(r.id)}">📬 선물·복원</button><button class="visitBtn devWho" data-rkr="${esc(r.id)}">🔄 백업 복원</button></div>` : ""}</li>`;
   }).join("") : `<li><span></span><span></span><span class="ow">${rScope === "world" ? "불러오는 중…" : "아직 친구가 없어 🥲 👫 친구 버튼에서 친구 코드로 추가해봐!"}</span><span></span></li>`;
 }
 
@@ -3990,8 +3990,15 @@ function startGame() {
 /* =========================================================
    v7 친구 집 놀러가기
    ========================================================= */
-$("rankList").addEventListener("click", e => {
+$("rankList").addEventListener("click", async e => {
   const vb = e.target.closest("[data-visit]");
+  const dg = e.target.closest("[data-rkg], [data-rkr]");   // v58-60 🛠 운영자: 랭킹에서 바로 선물 · 백업 복원 (‹ 누르면 랭킹으로)
+  if (dg && isDev()) {
+    const fromRank = !$("modal").hidden && $("mTitle").textContent.startsWith("🏆"), id = dg.dataset.rkg || dg.dataset.rkr;
+    await (dg.dataset.rkg ? openGiftSend({ to: id }) : openRestore(id));
+    if (fromRank && !$("modal").hidden) menuBack = () => parkIn("🏆 랭킹", [$("rank")], true);
+    return;
+  }
   if (vb) {
     const fromRank = !$("modal").hidden && $("mTitle").textContent.startsWith("🏆");   // v58-36: 랭킹 창에서 간 친구 집 → ‹·✕ 누르면 랭킹으로
     openVisit(vb.dataset.visit);
@@ -5270,6 +5277,11 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v59", items: [
+    "📚 도감이 1권 · 2권 · 🌸 계절로 나뉘었어요",
+    "🪱 낚시 용품점에 미끼 가게 (지렁이 · 새우 · 떡밥)",
+    "🏷 칭호 15개 추가",
+  ] },
   { v: "v58", items: [        // v58-49: 짧고 중요한 것만
     "📱 폰은 스크롤 없이 한 화면 (메인 · 광장)",
     "🌱 베란다 텃밭 (Lv.3부터)",
@@ -5277,7 +5289,6 @@ const CHANGELOGS = [
     "🎒 가방: 요리 · 드링크를 담아두고 꺼내 먹기 (칸 늘리기)",
     "🏆 아래 탭에 랭킹 · 낚시 대회 특별상 2개",
     "💬 햄찌 말풍선",
-    "📚 도감이 1권 · 2권 · 계절로 나뉘었어요",
     "🛠 작은 오류 수정",
   ] },
   { v: "v57", items: [
@@ -5574,7 +5585,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-58";
+const APP_VERSION = "v59-3";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7043,9 +7054,57 @@ const RODS = [
   { lv: 4, n: "황금 낚싯대",     i: "✨", win: 1750, rare: 2.2, leg: 2.5, price: 800, need: 15 }
 ];
 const rodOf = () => RODS[Math.max(0, Math.min(RODS.length - 1, (S.rod || 1) - 1))];
+/* v58-62 🪱 미끼: 낚시 용품점에서 5개 묶음 · 하나 골라 끼우면 물고기 잡을 때마다 1개씩 써 */
+const BAITS = {
+  worm:   { n: "지렁이",   i: "🪱", d: "희귀 물고기가 1.5배 잘 걸려요",   s: 30, rare: 1.5 },
+  shrimp: { n: "새우 미끼", i: "🦐", d: "전설 물고기가 2배 잘 걸려요",     c: 40, leg: 2 },
+  paste:  { n: "떡밥",     i: "🍙", d: "장화·깡통 같은 고물이 안 걸려요", s: 20, nojunk: true }
+};
+const BAIT_PACK = 5;
+const baitOn = () => { const k = S?.baitOn; return k && BAITS[k] && (S.bait?.[k] || 0) > 0 ? k : null; };
+const baitTxt = () => { const k = baitOn(); return k ? `${BAITS[k].i} ${BAITS[k].n} ×${S.bait[k]}` : "🎣 미끼 없음"; };
+function baitUse() {
+  const k = baitOn(); if (!k) return "";
+  S.bait = { ...S.bait, [k]: S.bait[k] - 1 };
+  if (S.bait[k] <= 0) { delete S.bait[k]; S.baitOn = null; setTimeout(() => toast(`${BAITS[k].i} ${BAITS[k].n}를 다 썼어! 낚시 용품점에서 더 살 수 있어`), 1200); }
+  const b = $("fiBait"); if (b) b.innerHTML = `${baitTxt()} <i>›</i>`;
+  return "";
+}
+function baitBuy(k) {
+  const b = BAITS[k]; if (!b) return false;
+  if (b.s && S.seeds < b.s) { toast(`씨앗이 ${b.s - S.seeds}개 모자라!`); return false; }
+  if (b.c && (S.coins || 0) < b.c) { toast(`코인이 ${b.c - (S.coins || 0)}개 모자라!`); return false; }
+  if (b.s) addSeeds(-b.s, "shop"); else addCoins(-b.c, "shop");
+  S.bait = { ...(S.bait || {}), [k]: (S.bait?.[k] || 0) + BAIT_PACK }; if (!baitOn()) S.baitOn = k;
+  addLog(`${b.i} ${b.n} ${BAIT_PACK}개를 샀어요`); toast(`${b.i} ${b.n} ${BAIT_PACK}개! ${S.baitOn === k ? "바로 끼웠어 🎣" : ""}`); mission("shop"); render(); save(true); return true;
+}
+const baitRows = shop => Object.entries(BAITS).map(([k, b]) => { const n = S.bait?.[k] || 0, on = baitOn() === k;
+  return `<div class="btRow${on ? " on" : ""}"><span class="btI">${b.i}</span><div><b>${b.n} <small>${n ? `×${n}` : ""}${on ? " · 끼우는 중" : ""}</small></b><small>${b.d}</small></div>
+    <div class="btBtns">${shop ? `<button class="go" data-btb="${k}">${BAIT_PACK}개 ${b.s ? `🌻${b.s}` : `🪙${b.c}`}</button>` : ""}${n ? `<button class="${on ? "ghost" : "go"}" data-bto="${k}">${on ? "빼기" : "끼우기"}</button>` : ""}</div></div>`; }).join("");
+function openBaitShop() {
+  if (!S) return;
+  openModal("🪱 미끼 가게", `<div class="fiSeeds btWallet"><span>🌻 내 씨앗 <b>${S.seeds}</b></span><span>🪙 내 코인 <b>${S.coins || 0}</b></span></div>
+    <p class="mnote">미끼를 끼우면 물고기를 잡을 때마다 하나씩 써. 하나만 끼울 수 있어 · 다 쓰면 저절로 빠져</p><div class="btList">${baitRows(true)}</div>
+    <div class="mrow"><button class="ghost" id="btGo">🎣 낚시하러 가기</button></div>`);
+  $("mBody").querySelectorAll("[data-btb]").forEach(b => b.onclick = () => { if (baitBuy(b.dataset.btb)) openBaitShop(); });
+  $("mBody").querySelectorAll("[data-bto]").forEach(b => b.onclick = () => { const k = b.dataset.bto; S.baitOn = baitOn() === k ? null : k; save(true); openBaitShop(); });
+  $("btGo").onclick = () => { fishLoc = "pond"; fishAt(["fish", "dex"], "🎣 연못 낚시터"); };
+}
+function baitPick() {                                   // 낚시 화면에서 미끼 바꾸기 (창 위에 작게)
+  $("ckOv")?.remove();
+  const ov = document.createElement("div"); ov.id = "ckOv"; ov.className = "ckOv";
+  const has = Object.keys(BAITS).some(k => S.bait?.[k]);
+  ov.innerHTML = `<div class="ckBox btBox"><b>🪱 미끼 고르기</b>${has ? `<div class="btList">${baitRows(false)}</div>` : `<p class="mnote">아직 미끼가 없어 · 🏙 도시 → 🎣 낚시 용품점 → 🪱 미끼 가게</p>`}<div class="ckBtns"><button class="ghost" id="btClose">닫기</button></div></div>`;
+  document.body.appendChild(ov);
+  const close = () => { ov.remove(); const b = $("fiBait"); if (b) b.innerHTML = `${baitTxt()} <i>›</i>`; };
+  ov.onclick = e => { if (e.target === ov) close(); };
+  $("btClose").onclick = close;
+  ov.querySelectorAll("[data-bto]").forEach(b => b.onclick = () => { const k = b.dataset.bto; S.baitOn = baitOn() === k ? null : k; save(true); close(); toast(S.baitOn ? `${BAITS[k].i} ${BAITS[k].n} 끼웠어!` : "미끼를 뺐어"); });
+}
 function rollFish() {
   const rd = rodOf(), here = f => f.r === "꽝" || (f.loc || "pond") === fishLoc;      // 꽝(장화·깡통)은 어디서나
-  const wt = f => !here(f) || (f.win && (!icyNow() || fishLoc !== "pond")) ? 0 : f.w * (f.r === "희귀" ? rd.rare : f.r === "전설" ? rd.leg : f.r === "꽝" && fishLoc !== "pond" ? .5 : 1);
+  const bt = BAITS[baitOn()] || {}, bR = bt.rare || 1, bL = bt.leg || 1;
+  const wt = f => !here(f) || (f.win && (!icyNow() || fishLoc !== "pond")) || (bt.nojunk && f.r === "꽝") ? 0 : f.w * (f.r === "희귀" ? rd.rare * bR : f.r === "전설" ? rd.leg * bL : f.r === "꽝" && fishLoc !== "pond" ? .5 : 1);
   let r = Math.random() * FISH.reduce((a, f) => a + wt(f), 0);
   for (const f of FISH) { r -= wt(f); if (r < 0) return f; }
   return FISH[0];
@@ -7455,8 +7514,25 @@ const TITLES = {
   farmer:  { i: "🌻", n: "해바라기 농부",  h: "해바라기 10번 수확", ok: d => (d.harvN || 0) >= 10, p: d => [d.harvN || 0, 10] },
   worker:  { i: "💼", n: "성실한 알바생",  h: "알바 20번", ok: d => (d.jobs || 0) >= 20, p: d => [d.jobs || 0, 20] },
   social:  { i: "👫", n: "인싸 햄찌",      h: "친구 5명 사귀기", ok: d => (d.friends || []).length >= 5, p: d => [(d.friends || []).length, 5] },
-  wish:    { i: "🎄", n: "소원 요정",      h: "광장 소원 트리에 소원 붙이기", ok: d => !!d.wishY }
+  wish:    { i: "🎄", n: "소원 요정",      h: "광장 소원 트리에 소원 붙이기", ok: d => !!d.wishY },
+  // v59-3 🏷 칭호 더
+  master:  { i: "👑", n: "전설의 집사",    h: "Lv.50 달성", ok: d => lvl(d.exp || 0).l >= 50, p: d => [lvl(d.exp || 0).l, 50] },
+  parent:  { i: "🐣", n: "두 아이 집사",   h: "둘째 데려오기", ok: d => !!d.pet2 },
+  family:  { i: "🍼", n: "대가족",         h: "아기가 태어나기", ok: d => famKidsOf(d).length > 0 },
+  book1:   { i: "📗", n: "도감 1권 완성",  h: "물고기 도감(1권) 전부 채우기", ok: d => (d.achieved || []).includes("물고기 도감 완성") },
+  seasons: { i: "🌸", n: "사계절 수집가",  h: "계절 도감 전부 채우기", ok: d => (d.achieved || []).includes("계절 도감 완성") },
+  champ:   { i: "🏆", n: "대회 챔피언",    h: "주말 낚시 대회 특별상 받기", ok: d => !!(d.cupSp && (d.cupSp.most || d.cupSp.leg)) || !!d.cupChamp },
+  golden:  { i: "✨", n: "황금 손",        h: "'황금' 물고기 3종 낚기", ok: d => tGold(d) >= 3, p: d => [tGold(d), 3] },
+  night:   { i: "🌙", n: "밤의 탐험가",    h: "장수풍뎅이 · 사슴벌레 · 달빛 나방 잡기", ok: d => ["rhino", "stag", "moth"].every(k => d.bugs?.[k]), p: d => [["rhino", "stag", "moth"].filter(k => d.bugs?.[k]).length, 3] },
+  bait:    { i: "🪱", n: "미끼 장인",      h: "미끼 끼우고 30마리 낚기", ok: d => (d.baitN || 0) >= 30, p: d => [d.baitN || 0, 30] },
+  chef:    { i: "🍳", n: "꼬마 요리사",    h: "가방 15칸 다 늘리기", ok: d => (d.invUp || 0) >= 8, p: d => [d.invUp || 0, 8] },
+  fashion: { i: "🎀", n: "패셔니스타",     h: "옷 15개 모으기", ok: d => (d.accOwned || []).length >= 15, p: d => [(d.accOwned || []).length, 15] },
+  rich:    { i: "💰", n: "씨앗 부자",      h: "씨앗 3000개 갖고 있기", ok: d => (d.seeds || 0) >= 3000 || !!d.tRich, p: d => [Math.min(3000, d.seeds || 0), 3000] },
+  badge:   { i: "🏅", n: "뱃지 수집가",    h: "뱃지 30개 모으기", ok: d => (d.badges || 0) >= 30 || !!d.tBadge, p: d => [Math.min(30, d.badges || 0), 30] },
+  harvest: { i: "🌾", n: "해바라기 명인",  h: "해바라기 50번 수확", ok: d => (d.harvN || 0) >= 50, p: d => [d.harvN || 0, 50] },
+  attend:  { i: "📅", n: "개근상",         h: "한 달에 출석 도장 20번", ok: d => (d.cal?.d || []).length >= 20 || !!d.attend20, p: d => [(d.cal?.d || []).length, 20] }
 };
+const tGold = d => FISH.filter(f => f.n.startsWith("황금") && d.fish?.[f.k]).length;
 const tFish = d => FISH.filter(f => f.r !== "꽝" && d.fish?.[f.k]).length;
 const tBug = d => Object.keys(d.bugs || {}).filter(k => BUGS[k]).length;
 const tTier = (d, t) => FISH.filter(f => f.r !== "꽝" && dexTier("fish", d.fish?.[f.k] || 0) >= t).length + Object.keys(BUGS).filter(k => dexTier("bug", d.bugs?.[k] || 0) >= t).length;
@@ -7479,6 +7555,9 @@ function openTitles() {
 }
 function checkTitles() {                                // 새 칭호 열리면 한 번 알려주기
   if (!S) return;
+  if ((S.cal?.d || []).length >= 20) S.attend20 = 1;   // v59-3: 이번 달에 한 번 채우면 칭호는 계속
+  if (S.cupSp && (S.cupSp.most || S.cupSp.leg)) S.cupChamp = 1;
+  if ((S.seeds || 0) >= 3000) S.tRich = 1; if ((S.badges || 0) >= 30) S.tBadge = 1;   // 쓰고 줄어도 칭호는 그대로
   const seen = new Set(S.ttlSeen || []), nw = Object.keys(TITLES).filter(k => !seen.has(k) && TITLES[k].ok(S));
   if (!nw.length) return;
   S.ttlSeen = [...seen, ...nw];
@@ -7992,7 +8071,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5858;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5903;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8628,6 +8707,7 @@ function openFishing(tab = "fish") {
       <div class="fiStat"><span>⚡ 내 기운 <b id="fiEn">${Math.floor(S.energy)}</b> / 100</span><span>던지기 ${FISH_COST}씩 · 앞으로 <b id="fiLeft">${Math.floor(S.energy / FISH_COST)}</b>번</span></div>
       ${thTag("fish")}<p class="tMsg" id="fiMsg">어디 던져볼까? 🎣</p>
       <div class="mrow fiActs"><button class="go big" id="fiBtn">🎣 던지기</button>${gdBtn("fish")}</div>
+      <button class="fiBait" id="fiBait">${baitTxt()} <i>›</i></button>
       ${cupKey() ? `<button class="fiCup" id="fiCup">🏆 주말 낚시 대회 중! 내 점수 <b>${cupPt(cupKey())}점</b> · 순위 보기 →</button>` : ""}
       <p class="fiWeek">🏆 이번 주 대어: ${bf ? `<b>${bf.n}</b> (${bf.r}) · 랭킹 🎣 대어 탭에 올라가 있어!` : "아직 없어 · 희귀한 걸 낚을수록 높은 순위!"}</p>`;
   }
@@ -8707,7 +8787,7 @@ function openFishing(tab = "fish") {
     if (st === "wait" || st === "biteHeld") { reset(); msg("너무 빨랐어! 물고기가 놀라서 도망갔어 🐟💨"); return; }
     if (st !== "bite") return;
     clearTimeout(timer); st = "idle";
-    const f = rollFish(), first = !S.fish?.[f.k];
+    const f = rollFish(), first = !S.fish?.[f.k]; if (baitOn()) S.baitN = (S.baitN || 0) + 1; baitUse();
     const fBefore = S.fish?.[f.k] || 0;
     S.fish = { ...(S.fish || {}), [f.k]: fBefore + 1 };
     S.fishBag[f.k] = (S.fishBag[f.k] || 0) + 1; tut("fish"); if (f.r === "희귀" || f.r === "전설") tut("rare");
@@ -8736,6 +8816,7 @@ function openFishing(tab = "fish") {
   };
   btn.onclick = pull; $("fiPond").onclick = () => { if (st !== "idle") pull(); };
   if ($("fiCup")) $("fiCup").onclick = openFishCup;
+  if ($("fiBait")) $("fiBait").onclick = baitPick;
   const key = e => { if (e.code === "Space" && fishVisible()) { e.preventDefault(); if (!e.repeat) pull(); } };
   document.addEventListener("keydown", key);
   gameCleanup = () => { tok.on = false; clearTimeout(timer); document.removeEventListener("keydown", key); clearInterval(angT); fishingPresence(false); };
@@ -9832,7 +9913,7 @@ const CITY = [
   { k: "cloth",  n: "🎀 옷가게",     d: "액세서리",                wall: "#fff0f6", roofc: "#c97ab8", aw: "#e8a0d9", roof: "tri", go: () => shopAt(["acc"], "🎀 옷가게"), info: "모자 · 안경 · 리본 · 한정 액세서리" },
   { k: "mart",   n: "🛒 씨앗 마트",  d: "주간 한정 · 특별 아이템",             wall: "#fff8d6", roofc: "#ef9f5c", aw: "#ff9f7a", menu: [["🛍 이번 주 한정 상점", () => openWeekShop()], ["✨ 특별 아이템", () => shopAt(["special"], "🛒 씨앗 마트")]], info: "🛍 매주 바뀌는 한정 상점 · 에너지 드링크 · 둘째 입양권 · 특별 아이템" },
   { k: "snack",  n: "🍪 간식 가게",  d: "최애 간식 사기",          wall: "#ffe9f0", roofc: "#e88aa8", aw: "#ff8fb0", go: () => shopAt(["snack"], "🍪 간식 가게"), info: "8가지 간식 · ⭐ 최애 간식은 행복 보너스" },
-  { k: "fish",   n: "🎣 낚시 용품점", d: "대회 · 어항 · 팔기",          wall: "#e8f4ff", roofc: "#5f8fb8", aw: "#6fb8e6", roof: "tri", menu: [["🏆 주말 낚시 대회", () => openFishCup()], ["🐠 물고기 어항", () => openTank()], ["💰 물고기 팔기", () => fishAt(["sell"], "💰 물고기 팔기", "sell")], ["🍳 물고기 요리", () => fishAt(["cook"], "🍳 물고기 요리", "cook")], ["🛠 낚싯대 업그레이드", () => fishAt(["rod"], "🛠 낚싯대 업그레이드", "rod")]], info: "🏆 주말 낚시 대회 · 🐠 어항 · 🪙 물고기 팔기 · 요리 · 낚싯대 (낚시는 광장 연못 · 🚌 버스 낚시터에서!)" },
+  { k: "fish",   n: "🎣 낚시 용품점", d: "대회 · 어항 · 팔기",          wall: "#e8f4ff", roofc: "#5f8fb8", aw: "#6fb8e6", roof: "tri", menu: [["🪱 미끼 가게", () => openBaitShop()], ["🏆 주말 낚시 대회", () => openFishCup()], ["🐠 물고기 어항", () => openTank()], ["💰 물고기 팔기", () => fishAt(["sell"], "💰 물고기 팔기", "sell")], ["🍳 물고기 요리", () => fishAt(["cook"], "🍳 물고기 요리", "cook")], ["🛠 낚싯대 업그레이드", () => fishAt(["rod"], "🛠 낚싯대 업그레이드", "rod")]], info: "🏆 주말 낚시 대회 · 🐠 어항 · 🪙 물고기 팔기 · 요리 · 낚싯대 (낚시는 광장 연못 · 🚌 버스 낚시터에서!)" },
   { k: "museum", n: "🏛 박물관",     d: "업적 · 물고기 · 곤충 도감",       wall: "#f2eee6", roofc: "#b8a68a", aw: "#d9c9a8", win2: true, top: 9, roof: "tri", menu: [["🏆 업적 도감", () => openAchBook()], ["🐟 물고기 도감 (전체)", () => fishAt(["dex"], "🐟 물고기 도감 (전체)", "dex", "all")], ["🦋 곤충 도감", () => openBugDex()], ["🫙 곤충 가방 · 표본 액자", () => openBugBag()], ["🏆 곤충 채집 대회", () => openBugCup()]], info: "지금까지 모은 업적 · 한정템 · 물고기 · 곤충 전시" },
   { k: "post",   n: "📮 우체국",     d: "선물함 · 방명록 · 문의",   wall: "#fff0e0", roofc: "#ef6f5c", aw: "#ef4f5a", menu: [["🎉 이벤트", () => openEvents()], ["📬 선물함", () => openMailbox()], ["📒 방명록", () => S && openGuestbook()], ["🙋 문의 게시판", () => openAsk()], ["🐛 버그 제보", () => openBug()], ["📖 도움말", () => openHelp()]], info: "운영자 선물 · 친구 한마디 · 문의 · 설명서" },
   { k: "bus",    n: "🚏 버스 정류장", d: "바다 · 숲 낚시 여행",     stop: true, go: () => openBus(), info: "🚌 버스 타고 🌊 바다 마을 · 🌲 숲 계곡으로! 거기서만 잡히는 물고기가 있어" },

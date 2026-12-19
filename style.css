@@ -3433,7 +3433,24 @@ p,li,small,.mnote,.ud,dd,label{text-wrap:pretty}
 .invHint{font-size:12px;color:var(--soft);margin:4px 0 8px;text-wrap:pretty}
 .ckOv{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgb(40 25 20/.45);animation:fdPop .2s ease-out}
 .ckBox{width:min(320px,100%);padding:20px 16px 16px;border:3px solid #f2cdb8;border-radius:22px;background:var(--card);text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 12px 30px rgb(0 0 0/.2)}
-.ckBig{font-size:52px;line-height:1.1;animation:hbBob 1.6s ease-in-out infinite}.ckBox b{font-size:18px}.ckBox>small{color:var(--soft);font-size:13px}
+.ckBig{font-size:52px;line-height:1.1;display:inline-block;animation:ckBob 1.8s ease-in-out infinite}.ckBox b{font-size:18px}.ckBox>small{color:var(--soft);font-size:13px}
 .ckWarn{margin:6px 0 0;font-size:13px;color:#e0663a}
 .ckBtns{display:flex;gap:8px;margin-top:12px;width:100%}.ckBtns button{flex:1;min-height:44px}
 .ckInv{margin-top:6px;font-size:11.5px;color:var(--soft)}
+/* v58-59 요리 팝업: 위아래로만 살짝 둥실 · 가방에 담기 버튼 강조 */
+@keyframes ckBob{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(1.04)}}
+@media(prefers-reduced-motion:reduce){.ckBig{animation:none}}
+.ckBtns button[data-cdo="bag"]{border:2px solid #f08a74;background:light-dark(#fff1ec,#3a2622);color:#d4553e;font-weight:800;box-shadow:0 3px 0 #f6c2b5}
+.ckBtns button[data-cdo="bag"]:active{transform:translateY(2px);box-shadow:0 1px 0 #f6c2b5}
+.rkDev{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:2px}.rkDev .visitBtn{grid-column:auto;margin:0;min-width:0;padding:8px 4px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;writing-mode:horizontal-tb}
+
+/* v58-62 🪱 미끼 */
+.fiBait{display:flex;align-items:center;gap:6px;width:100%;min-height:0;margin:8px 0 0;padding:7px 12px;border:2px solid var(--line);border-radius:12px;background:var(--wall);color:var(--ink);font:inherit;font-size:13px;font-weight:700}
+.fiBait i{margin-left:auto;font-style:normal;color:var(--soft)}
+.btList{display:flex;flex-direction:column;gap:8px;margin:8px 0;width:100%;text-align:left}
+.btRow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:2px solid var(--line);border-radius:14px;background:var(--card)}
+.btRow.on{border-color:#f08a74;background:light-dark(#fff1ec,#3a2622)}
+.btI{font-size:28px;text-align:center}.btRow b{display:block;font-size:15px}.btRow b small{font-size:12px;color:#e0663a;font-weight:700}.btRow>div>small{font-size:12px;color:var(--soft)}
+.btBtns{display:flex;flex-direction:column;gap:5px}.btBtns button{min-height:0;padding:6px 10px;font-size:12.5px;white-space:nowrap}
+.btBox{width:min(380px,100%)}
+.btWallet{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.btWallet span{display:flex;align-items:center;justify-content:center;gap:4px;padding:8px;border:2px solid var(--line);border-radius:12px;background:var(--wall);font-size:14px}.btWallet b{font-size:16px}
