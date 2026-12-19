@@ -3421,3 +3421,19 @@ p,li,small,.mnote,.ud,dd,label{text-wrap:pretty}
 .seaNow{color:#e0663a}
 /* v58-54 📢 폰: 공지가 메인을 밀어내지 않고 위에 덮기 (방 크기가 커졌다 작아졌다 안 하게) */
 @media(max-width:700px){body.hasNotice:not(.hasMtDev){padding-top:0}#noticeBar{z-index:45}}
+
+/* v58-57 🎒 가방 (요리 + 드링크) · 🍳 요리 완성 팝업 */
+.invNote{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.invNote .invCnt{margin-left:auto;color:var(--ink);white-space:nowrap}
+.invGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:7px;margin:8px 0}
+.invC{position:relative;min-height:0;aspect-ratio:1/1.08;padding:6px 3px 4px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.invC .invI{font-size:28px;line-height:1.1}.invC b{position:absolute;top:4px;right:6px;font-size:12px;color:#e0663a}
+.invC small{font-size:10.5px;line-height:1.2;color:var(--soft);text-wrap:balance}
+.invC.empty{border-style:dashed;background:transparent}
+.invC.buy{border-style:dashed;border-color:#f08a74;background:light-dark(#fff6f2,#2f2420)}.invC.buy .invI{color:#f08a74;font-weight:800}
+.invHint{font-size:12px;color:var(--soft);margin:4px 0 8px;text-wrap:pretty}
+.ckOv{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgb(40 25 20/.45);animation:fdPop .2s ease-out}
+.ckBox{width:min(320px,100%);padding:20px 16px 16px;border:3px solid #f2cdb8;border-radius:22px;background:var(--card);text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 12px 30px rgb(0 0 0/.2)}
+.ckBig{font-size:52px;line-height:1.1;animation:hbBob 1.6s ease-in-out infinite}.ckBox b{font-size:18px}.ckBox>small{color:var(--soft);font-size:13px}
+.ckWarn{margin:6px 0 0;font-size:13px;color:#e0663a}
+.ckBtns{display:flex;gap:8px;margin-top:12px;width:100%}.ckBtns button{flex:1;min-height:44px}
+.ckInv{margin-top:6px;font-size:11.5px;color:var(--soft)}
