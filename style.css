@@ -3454,3 +3454,5 @@ p,li,small,.mnote,.ud,dd,label{text-wrap:pretty}
 .btBtns{display:flex;flex-direction:column;gap:5px}.btBtns button{min-height:0;padding:6px 10px;font-size:12.5px;white-space:nowrap}
 .btBox{width:min(380px,100%)}
 .btWallet{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.btWallet span{display:flex;align-items:center;justify-content:center;gap:4px;padding:8px;border:2px solid var(--line);border-radius:12px;background:var(--wall);font-size:14px}.btWallet b{font-size:16px}
+/* v59-4 낚은 물고기 카드가 같이 낚시하는 친구들보다 앞에 */
+.fiGot{z-index:6}
