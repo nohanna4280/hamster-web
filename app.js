@@ -236,7 +236,7 @@ function rebuildRows() {
   for (const [id, d] of chRows) m.set(id, d);
   if (S && uid) m.set(uid, S);
   rows = [...m].map(([id, d]) => ({ id, d })).filter(r => !isBlocked(r.id)); rowsAt = Date.now();
-  drawRank(); if (plazaOn) plazaSync(); if (cityOn) paintCityFriends(); paintRankAge(); paintChChip();
+  drawRank(); if (plazaOn) plazaSync(); if (cityOn) paintCityFriends(); paintRankAge(); paintChChip(); cupLive();
   if ($("frBox")) { const sig = frSig(); if (sig !== frSigLast && !$("frIn")?.matches(":focus") && !$("frSend")?.disabled) paintFriends(); }   // v40: 친구 목록이 실제로 바뀔 때만 다시 그리기
 }
 let frSigLast = "";
@@ -5522,7 +5522,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v58-54";
+const APP_VERSION = "v58-56";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5717,7 +5717,7 @@ window.__bootStep = "auth";
 const bootTimer = setTimeout(() => { if (window.__bootStuck) return window.__bootStuck(window.__bootErrs?.length ? "시작 오류" : "로그인 확인이 늦어요 (auth)"); $("bootLoad")?.remove(); $("status").hidden = false; $("status").textContent = "연결이 느려… 새로고침해줘"; }, 10000);
 /* v35: 친구 목록(랭킹) 받기 — 평소엔 실시간, 저데이터 모드면 5분마다 한 번 (광장·도시·낚시터 안에선 실시간) */
 let rowsReady = false, rowsUnsub = null, rowsPollT = 0, rowsAt = 0;
-function wantLive() { return !lowData || plazaOn || cityOn || fishingOpen; }
+function wantLive() { return !lowData || plazaOn || cityOn || fishingOpen || cupOpen(); }
 function syncRowsMode() {
   if (!rowsReady || !S || !uid) return;
   subFriends();
@@ -7940,7 +7940,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5854;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5856;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8457,8 +8457,17 @@ function cupAdd(f) {
   S.fishCup = { k, pt: c.pt + f.pt, n: c.n + 1, best: Math.max(c.best || 0, f.pt), lg: (c.lg || 0) + (f.r === "전설" ? 1 : 0) };
   return ` · 🏆 대회 +${f.pt}점 (${S.fishCup.pt}점)`;
 }
-function openFishCup() {
+// v58-55 🏆 대회 창이 열려 있으면 친구 점수가 바뀔 때마다 · 10초마다 다시 그리기 (스크롤 위치는 그대로)
+const cupOpen = () => !$("modal")?.hidden && ($("mTitle")?.textContent || "").startsWith("🏆 주말 낚시 대회");
+let cupLiveT = 0, cupTick = 0;
+function cupLive() {
+  if (!cupOpen() || Date.now() - cupLiveT < 2500) return; cupLiveT = Date.now();
+  const mb = $("mBody"), y = mb?.scrollTop || 0, box = mb?.closest(".mbox"), y2 = box?.scrollTop || 0;
+  openFishCup(true); requestAnimationFrame(() => { if (mb) mb.scrollTop = y; if (box) box.scrollTop = y2; });
+}
+function openFishCup(again) {
   if (!S) return;
+  if (!again) { clearInterval(cupTick); cupTick = setInterval(() => { if (!cupOpen()) { clearInterval(cupTick); syncRowsMode(); return; } cupLive(); }, 10000); setTimeout(syncRowsMode, 0); }
   const live = cupKey(), k = live || lastCupKey(), my = cupPt(k);
   const board = [...rows.filter(r => r.d?.fishCup?.k === k && r.d.fishCup.pt > 0).map(r => ({ id: r.id, d: r.d, pt: r.d.fishCup.pt }))];
   if (my && !board.some(r => r.id === uid)) board.push({ id: uid, d: S, pt: my });
@@ -8660,6 +8669,7 @@ function openFishing(tab = "fish") {
     if (f.k === "sturgeon") giveBadge("철갑상어 낚기");
     if (f.k === "goldsmelt") giveBadge("황금 빙어 낚기");
     extra += checkDex() + cupAdd(f) + (f.r !== "꽝" ? dexUp("fish", f.n, fBefore, fBefore + 1) : ""); try { extra += opcHit("fish", f.r); } catch (e) { }
+    { const cb = $("fiCup")?.querySelector("b"); if (cb && cupKey()) cb.textContent = cupPt(cupKey()) + "점"; }   // v58-56: 잡자마자 대회 점수 바로
     checkAchAcc();
     if ((S.badges || 0) > b0) extra += ` · 🏅 뱃지 +${S.badges - b0}`;
     addLog(`🎣 ${f.n}${f.r === "꽝" ? "…를 건졌다" : "를 낚았다!"} 🌻+${fs}`);
