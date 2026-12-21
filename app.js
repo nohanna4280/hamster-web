@@ -1871,6 +1871,12 @@ const LV_REWARDS = [
 ];
 function grantLvRewards(quiet) {      // 이미 레벨이 높은 친구들도 접속하면 받게
   const L = lvl(S.exp).l; S.lvGot ??= [];
+  {   // v60-9: 잠깐 나왔다 빠진 축음기 · 옷 8종 정리
+    const GONE = ["gramophone", "cap", "bunnyband", "sailorhat", "starglass", "pearl", "bell", "hoodie", "sailor"];
+    if (S.owned) S.owned = S.owned.filter(k => !GONE.includes(k)); if (S.deco) S.deco = S.deco.filter(k => !GONE.includes(k));
+    if (S.accOwned) S.accOwned = S.accOwned.filter(k => !GONE.includes(k));
+    if (S.acc) for (const sl in S.acc) if (GONE.includes(S.acc[sl])) delete S.acc[sl];
+  }
   if (S.lvGot.includes(10) && !(S.accOwned || []).includes("goldcrown")) S.accOwned = [...(S.accOwned || []), "goldcrown"];   // v25: 왕관 이름 겹침 수정
   const got = [];
   for (const r of LV_REWARDS) if (L >= r.lv && !S.lvGot.includes(r.lv)) { S.lvGot.push(r.lv); r.give(); got.push(r); addLog(`🎁 Lv.${r.lv} 보상: ${r.n}`); }
@@ -2278,7 +2284,23 @@ const DECOS = [
   { k: "acornbank",   n: "도토리 저금통",  sp: "chipmunk", lv: 2, price: 25, x: 88, y: 74, w: 8,  layer: "front" },
   { k: "seedsack",    n: "해바라기씨 자루", sp: "chipmunk", lv: 3, price: 28, x: 4,  y: 76, w: 9,  layer: "front" },
   { k: "pineball",    n: "솔방울 공",      sp: "chipmunk", lv: 2, price: 20, x: 30, y: 86, w: 6,  layer: "front" },
-  { k: "treehole",    n: "나무 구멍 집",   sp: "chipmunk", lv: 6, price: 55, x: 40, y: 34, w: 14, layer: "floor" }
+  { k: "treehole",    n: "나무 구멍 집",   sp: "chipmunk", lv: 6, price: 55, x: 40, y: 34, w: 14, layer: "floor" },
+  // v60-8 🛋 공용 가구 8종
+  { k: "beanbag",     n: "빈백 소파",      lv: 3, price: 40, x: 30, y: 80, w: 15, layer: "front" },
+  { k: "toybox",      n: "장난감 상자",    lv: 2, price: 30, x: 6,  y: 74, w: 10, layer: "front" },
+  { k: "teatable",    n: "티 테이블",      lv: 5, price: 55, x: 60, y: 56, w: 14, layer: "floor" },
+  { k: "cloudrug",    n: "구름 러그",      lv: 3, price: 35, x: 24, y: 86, w: 38, layer: "mat" },
+  { k: "candles",     n: "향초 세트",      lv: 2, price: 24, x: 89, y: 78, w: 7,  layer: "front" },
+  { k: "photowall",   n: "추억 사진 액자", lv: 4, price: 38, x: 20, y: 10, w: 17, layer: "wall" },
+  { k: "whaleplush",  n: "고래 인형",      lv: 4, price: 36, x: 70, y: 82, w: 12, layer: "front" },
+  // v60-8 🐾 동물 전용 가구 +1씩
+  { k: "sunbed",      n: "해바라기 침대",  sp: "ham",      lv: 3, price: 35, x: 28, y: 84, w: 15, layer: "front" },
+  { k: "tadjar",      n: "올챙이 어항",    sp: "frog",     lv: 3, price: 32, x: 88, y: 74, w: 8,  layer: "front" },
+  { k: "nest",        n: "솔잎 둥지",      sp: "sugar",    lv: 4, price: 40, x: 60, y: 20, w: 14, layer: "wall" },
+  { k: "melcush",     n: "수박 쿠션",      sp: "guinea",   lv: 2, price: 24, x: 64, y: 84, w: 12, layer: "front" },
+  { k: "chestcush",   n: "밤송이 쿠션",    sp: "hedgehog", lv: 4, price: 30, x: 60, y: 82, w: 10, layer: "front" },
+  { k: "carrotclock", n: "당근 시계",      sp: "rabbit",   lv: 3, price: 30, x: 80, y: 14, w: 8,  layer: "wall" },
+  { k: "walnutbed",   n: "호두 침대",      sp: "chipmunk", lv: 4, price: 40, x: 26, y: 84, w: 15, layer: "front" }
 ];
 const STYLES = {        // v32: '누구의 방' 컨셉
   gyaru:   { n: "💖 갸루틱 파티걸의 방", d: "갸루틱 감성 그대로! 핑크 호피에 하트 거울, 미러볼까지 반짝반짝 ✨", wall: "gyaru",   floor: "fur" },
@@ -2575,6 +2597,28 @@ Object.assign(PROPS, {
   vegtunnel: () => art(40, 18, ({ E, R }) => { R(4, 2, 35, 15, "o"); for (let x = 7; x < 34; x += 5) R(x, 2, x, 15, "O"); E(4, 8.5, 3.5, 6.5, "o"); E(4, 8.5, 2, 4.5, "d"); E(36, 8.5, 3, 6.5, "O"); R(34, 0, 38, 2, "g"); }, { o: "#ffa64d", O: "#e8862a", d: "#5a3a2a", g: "#6fbf6a" }, { flat: "O" }),
   mushlamp: () => art(18, 22, ({ E, R, P }) => { E(9, 8, 8, 6.5, "r", (x, y) => y <= 9); for (const [x, y] of [[5, 5], [11, 4], [13, 7]]) P(x, y, "w"); R(6, 10, 11, 20, "y"); R(3, 21, 14, 21, "g"); }, { r: "#ff8f6a", w: "#fff8e0", y: "#fff2b8", g: "#6fbf6a" }, { flat: "w" }),
   pinecone: () => art(14, 20, ({ E, P }) => { E(7, 11, 5.5, 8, "b"); for (let y = 5; y < 19; y += 3) for (let x = 3; x < 12; x += 3) P(x + (y % 2), y, "B"); P(7, 2, "g"); P(6, 1, "g"); P(8, 1, "g"); }, { b: "#a8744e", B: "#6b4231", g: "#6fbf6a" }, { flat: "B" })
+});
+/* v60-8 🛋 새 가구 그림 */
+Object.assign(PROPS, {
+  beanbag: () => art(30, 24, ({ E, P }) => { E(15, 14, 14, 9.5, "b"); E(15, 18, 13, 5, "d", (x, y) => y >= 18); E(15, 11, 7, 3, "d"); E(9, 9, 5, 4, "l"); E(22, 10, 4.5, 3.5, "l"); P(9, 7, "w"); P(10, 7, "w"); }, { b: "#ff9fb3", d: "#e87d95", l: "#ffc2cf", w: "#fff" }),
+  toybox: () => art(24, 24, ({ R, E, P }) => { E(7, 6, 4, 4, "B"); P(6, 4, "w"); R(14, 0, 15, 8, "g"); E(14.5, 1, 2.5, 1.5, "y"); E(19, 6, 3, 3, "t"); P(17, 4, "t"); P(21, 4, "t"); P(18, 6, "k"); P(20, 6, "k"); R(1, 10, 22, 23, "r"); R(0, 8, 23, 10, "R"); R(1, 15, 22, 17, "y"); R(10, 14, 13, 18, "w"); }, { r: "#ef6f5c", R: "#c9523f", y: "#ffd23f", w: "#fff", B: "#6fb8ff", g: "#6fbf6a", t: "#c98a5a", k: "#2a2228" }, { flat: "wk" }),
+  teatable: () => art(30, 26, ({ R, E, P }) => { R(5, 10, 6, 25, "t"); R(23, 10, 24, 25, "t"); R(4, 24, 7, 25, "T"); R(22, 24, 25, 25, "T"); E(15, 9, 14, 3, "w"); R(2, 9, 28, 12, "w"); for (let x = 3; x < 28; x += 4) P(x, 12, "p"); E(10, 5, 3.6, 3, "p"); R(9, 1, 11, 2, "p"); R(13, 4, 15, 5, "p"); P(6, 4, "p"); R(18, 4, 21, 7, "w"); P(22, 5, "w"); R(18, 4, 21, 4, "c"); E(25, 7, 2.5, 1.2, "y"); }, { t: "#c98a5a", T: "#a8714c", w: "#fff8f0", p: "#ff9fb3", c: "#c98a5a", y: "#ffd9a0" }),
+  cloudrug: () => art(52, 12, ({ E, R }) => { E(11, 6, 10, 5, "w"); E(25, 5, 11, 5, "w"); E(40, 6, 10, 5, "w"); R(4, 6, 47, 10, "w"); R(4, 10, 47, 11, "s"); E(18, 6, 3, 1.5, "b"); E(34, 7, 3, 1.5, "b"); }, { w: "#ffffff", s: "#a9c8ea", b: "#d2e6fb", o: "#8fb3dc" }, { flat: "wsb" }),
+  candles: () => art(18, 20, ({ R, P }) => { R(1, 9, 5, 19, "p"); R(7, 5, 11, 19, "c"); R(13, 11, 16, 19, "m"); for (const [x, y] of [[3, 7], [9, 3], [14, 9]]) { P(x, y, "y"); P(x, y - 1, "f"); P(x, y + 1, "k"); } R(0, 19, 17, 19, "t"); }, { p: "#ffc2cf", c: "#fff3d6", m: "#c8f0e0", y: "#ffd23f", f: "#ff9a3c", k: "#5a3a2c", t: "#c98a5a" }, { flat: "yfk" }),
+  photowall: () => art(36, 20, ({ R, E, P }) => {
+    const fr = (x0, y0, x1, y1, c, bg) => { R(x0, y0, x1, y1, c); R(x0 + 1, y0 + 1, x1 - 1, y1 - 1, bg); };
+    fr(0, 3, 11, 14, "f", "s"); E(5.5, 10, 3.5, 2.5, "h"); P(4, 9, "k"); P(7, 9, "k");
+    fr(13, 0, 23, 13, "F", "q"); E(18, 6, 2.5, 2.5, "y"); R(14, 10, 22, 12, "g");
+    fr(25, 5, 35, 17, "f", "p"); for (const [x, y] of [[28, 9], [32, 8], [30, 13]]) { P(x, y, "w"); P(x + 1, y, "h"); }
+  }, { f: "#a8714c", F: "#e8c8a8", s: "#fff1dc", q: "#9fd6ff", p: "#ffe0e8", h: "#ef9a6c", k: "#5a3a2c", y: "#ffe27a", g: "#8fd06d", w: "#fff" }, { flat: "k" }),
+  whaleplush: () => art(28, 18, ({ E, R, P }) => { E(12, 11, 11, 6, "b"); E(12, 14, 9, 3, "w", (x, y) => y >= 13); R(22, 7, 24, 11, "b"); R(24, 4, 26, 7, "b"); R(21, 4, 22, 6, "b"); P(6, 10, "k"); E(9, 12, 1.4, .9, "p"); R(9, 1, 9, 4, "j"); P(8, 1, "j"); P(10, 1, "j"); }, { b: "#7fb6e8", w: "#eaf4ff", k: "#2a2228", p: "#ffb3c4", j: "#9fd8ff" }, { flat: "kpj" }),
+  sunbed: () => art(32, 14, ({ E, P }) => { for (let a = 0; a < 14; a++) { const t = a / 14 * Math.PI * 2; E(16 + Math.cos(t) * 12, 8 + Math.sin(t) * 4.2, 3, 2, "y"); } E(16, 8, 11, 4, "c"); E(16, 8, 8, 2.8, "O"); for (let x = 10; x < 23; x += 3) P(x, 8, "k"); E(11, 6, 3, 1.4, "w"); }, { y: "#ffcf3f", c: "#a8714c", O: "#8a5a3c", k: "#6b4630", w: "#fff6e8" }),
+  tadjar: () => art(16, 22, ({ R, E, P }) => { R(2, 5, 13, 21, "g"); R(3, 9, 12, 20, "j"); R(3, 2, 12, 4, "l"); R(4, 0, 11, 1, "L"); for (const [x, y] of [[6, 12], [10, 15], [5, 17]]) { E(x, y, 1.5, 1.1, "k"); P(x + 2, y, "k"); } R(4, 6, 4, 18, "w"); P(9, 10, "w"); }, { g: "#e8f6ff", j: "#9fd8ff", l: "#c98a5a", L: "#a8714c", k: "#3a4a3a", w: "#fff" }, { flat: "kw" }),
+  nest: () => art(30, 16, ({ E, P }) => { E(15, 9, 14, 6.5, "b"); E(15, 7, 10, 3, "B"); for (let x = 2; x < 28; x += 3) { P(x, 9 + (x % 2), "t"); P(x + 1, 12, "t"); } for (const [x, y] of [[3, 5], [26, 4], [8, 3], [22, 3]]) { P(x, y, "g"); P(x + 1, y - 1, "g"); P(x - 1, y - 1, "g"); } E(15, 6, 2, 1.4, "e"); E(19, 6.5, 1.8, 1.2, "e"); }, { b: "#a8714c", B: "#6b4630", t: "#c98a5a", g: "#6faa5a", e: "#fff3d6" }),
+  melcush: () => art(26, 14, ({ E, P }) => { E(13, 13, 12.5, 12.5, "g", (x, y) => y <= 13); E(13, 13, 11, 11, "l", (x, y) => y <= 13); E(13, 13, 10, 10, "r", (x, y) => y <= 13); for (const [x, y] of [[8, 8], [13, 6], [18, 8], [10, 11], [16, 11]]) P(x, y, "k"); }, { g: "#3f9a4a", l: "#c8f0bc", r: "#ff6f7f", k: "#2a2228" }, { flat: "k" }),
+  chestcush: () => art(22, 20, ({ E, P }) => { for (let a = 0; a < 16; a++) { const t = a / 16 * Math.PI * 2; P(Math.round(11 + Math.cos(t) * 10), Math.round(11 + Math.sin(t) * 8.6), "G"); } E(11, 11, 9, 7.5, "g"); E(11, 12, 5, 4, "c"); E(10, 11, 2, 1.4, "C"); for (const [x, y] of [[5, 7], [16, 8], [7, 15], [15, 15]]) P(x, y, "G"); }, { g: "#8fd06d", G: "#5f9a48", c: "#a8714c", C: "#c98a5a" }),
+  carrotclock: () => art(16, 26, ({ R, E, P }) => { for (let y = 6; y < 25; y++) { const hw = Math.max(0, Math.round((25 - y) * .36)); R(8 - hw, y, 7 + hw, y, "a"); } for (const [x, d] of [[6, -1], [8, 0], [10, 1]]) for (let y = 0; y < 6; y++) P(x + Math.round(d * (5 - y) * .4), y, "g"); E(7.5, 11, 3.2, 3.2, "w"); R(7, 9, 7, 11, "k"); R(7, 11, 9, 11, "k"); for (const y of [17, 20]) R(5, y, 6, y, "O"); }, { a: "#ff9a3c", O: "#e07a1c", g: "#6fbf6a", w: "#fff", k: "#2a2228" }, { flat: "k" }),
+  walnutbed: () => art(32, 14, ({ E, R, P }) => { E(16, 6, 15, 7.5, "b", (x, y) => y >= 6); E(16, 6, 13, 6, "B", (x, y) => y >= 6 && y <= 7); for (let x = 3; x < 30; x += 3) P(x, 10 + (x % 2), "t"); E(7, 5, 4, 2.2, "w"); R(11, 4, 27, 7, "p"); for (let x = 12; x < 27; x += 3) P(x, 5, "P"); }, { b: "#a8714c", B: "#7c5034", t: "#8a5a3c", w: "#fff8f0", p: "#ffb3c4", P: "#ff8fa3" }, { flat: "P" }),
 });
 Object.assign(PROPS, { ceilinglamp: () => art(24, 18, ({ R, E }) => { R(11, 0, 12, 5, "k"); E(12, 11, 10, 6, "s", (x, y) => y <= 11); R(2, 11, 21, 12, "S"); E(12, 13, 3.5, 2.5, "y"); }, { k: "#8a6a52", s: "#fff1dc", S: "#e8c8a8", y: "#ffe27a" }, { flat: "y" }) });
 /* v33 🐰 토끼 · 🌰 다람쥐 가구 */
@@ -3441,7 +3485,15 @@ const TOYS = {
   // v57 🧸 기본 물건도 누르면 놀아요
   hay:        { n: "건초 더미",     act: "roll",  e: "🌾", say: "바스락바스락" },
   bottle:     { n: "물병",          act: "munch", e: "💧", say: "꿀꺽꿀꺽", fy: .95 },
-  bowl:       { n: "밥그릇",        act: "munch", e: "🍚", say: "킁킁… 밥 냄새!" }
+  bowl:       { n: "밥그릇",        act: "munch", e: "🍚", say: "킁킁… 밥 냄새!" },
+  // v60-8 새 가구도 놀 수 있어
+  beanbag:    { n: "빈백 소파",     act: "flop",  e: "💤", say: "푹신~ 빠져버려" },
+  whaleplush: { n: "고래 인형",     act: "flop",  e: "🐳", say: "꼬옥~" },
+  toybox:     { n: "장난감 상자",   act: "hide",  e: "🧸", say: "보물 찾았다!", seed: .2 },
+  sunbed:     { n: "해바라기 침대", act: "flop",  e: "🌻", say: "꿀잠 예약~" },
+  melcush:    { n: "수박 쿠션",     act: "munch", e: "🍉", say: "냠… 아 쿠션이구나" },
+  chestcush:  { n: "밤송이 쿠션",   act: "roll",  e: "🌰", say: "데굴데굴" },
+  walnutbed:  { n: "호두 침대",     act: "flop",  e: "🌰", say: "딱 맞아!" }
 };
 let toyBusy = false;
 function toyLeft(k) { if (S.toy?.day !== today()) S.toy = { day: today(), n: {} }; return TOY_MAX - (S.toy.n[k] || 0); }
@@ -5368,6 +5420,7 @@ const CHANGELOGS = [
   { v: "v60", items: [
     "🏙 도시가 가게 · 마을 · 놀거리 탭으로 바뀌었어요 (옆으로 밀어서 넘기기)",
     "🌱 베란다가 텃밭으로 바뀌었어요",
+    "🛋 가구 14종 (공용 7 · 동물 전용 7)",
   ] },
   { v: "v59", items: [
     "📚 도감이 1권 · 2권 · 🌸 계절로 나뉘었어요",
@@ -5677,7 +5730,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v60-7";
+const APP_VERSION = "v60-9";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -8165,7 +8218,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 6007;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 6009;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
