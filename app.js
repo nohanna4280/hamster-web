@@ -5367,6 +5367,7 @@ function gRoulette() {
 const CHANGELOGS = [
   { v: "v60", items: [
     "🏙 도시가 가게 · 마을 · 놀거리 탭으로 바뀌었어요 (옆으로 밀어서 넘기기)",
+    "🌱 베란다가 텃밭으로 바뀌었어요",
   ] },
   { v: "v59", items: [
     "📚 도감이 1권 · 2권 · 🌸 계절로 나뉘었어요",
@@ -5676,7 +5677,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v60-4";
+const APP_VERSION = "v60-5";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -8164,7 +8165,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 6004;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 6005;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -11046,12 +11047,12 @@ addEventListener("resize", () => { try { fitEdit(); } catch (e) { } });
    ========================================================= */
 const VR_LV = 3;
 const VR_ITEMS = [
-  { k: "lights", n: "꼬마 전구", p: 60, d: "밤에 반짝반짝" },
-  { k: "chair", n: "작은 의자", p: 80, d: "햇볕 쬐는 자리" },
-  { k: "chime", n: "풍경", p: 50, d: "바람 불면 딸랑" },
-  { k: "can", n: "물뿌리개", p: 40, d: "화분 옆에 쏙" },
+  { k: "lights", n: "꼬마 전구", p: 60, d: "울타리에 반짝반짝" },
+  { k: "chair", n: "작은 의자", p: 80, d: "밭에서 쉬는 자리" },
+  { k: "chime", n: "바람개비", p: 50, d: "바람 불면 빙글빙글" },
+  { k: "can", n: "물뿌리개", p: 40, d: "밭 옆에 쏙" },
 ];
-const VR_POTS = [["terra", "토분", 0, "#d9845a", "#b8673f"], ["mint", "민트", 30, "#7fd3bb", "#4fae94"], ["pink", "분홍", 30, "#f7a8bd", "#e07c98"], ["white", "하양", 30, "#f4efe8", "#cfc5b8"]];
+const VR_POTS = [["terra", "나무", 0, "#d9845a", "#b8673f"], ["mint", "민트", 30, "#7fd3bb", "#4fae94"], ["pink", "분홍", 30, "#f7a8bd", "#e07c98"], ["white", "하양", 30, "#f4efe8", "#cfc5b8"]];
 let onVeranda = false;
 const vrS = () => (S.vr ??= { own: [], on: [], pot: "terra", pots: ["terra"] });
 const vrUnlocked = () => !!S && (lvl(S.exp || 0).l >= VR_LV || !!S.vrOpen || (S.garden && ((S.garden.plots || []).some(Boolean) || (S.harvN || 0) > 0 || (S.garden.n || 0) > GD_START)));
@@ -11062,23 +11063,28 @@ function vrRain() {                         // 🌧 비(천둥) 오는 날: 하�
   const ps = (S.garden.plots || []).filter(p => p && !gdRipe(p) && p.w !== td); S.rainW = td;
   if (!ps.length) return;
   ps.forEach(p => { p.w = td; p.g += 1; });
-  addLog(`🌧 비가 와서 베란다 화분 ${ps.length}개가 촉촉해졌어`); toast("🌧 비가 와서 화분에 물이 들어갔어!"); save(); try { render(); } catch (e) { }
+  addLog(`🌧 비가 와서 텃밭 ${ps.length}칸이 촉촉해졌어`); toast("🌧 비가 와서 텃밭에 물이 들어갔어!"); save(); try { render(); } catch (e) { }
   if (onVeranda) paintVeranda();
 }
 function setPlace(v) {
-  if (v && !vrUnlocked()) { openModal("🌱 베란다", `<div class="babyHi"><p class="mnote">🔒 <b>Lv.${VR_LV}</b>이 되면 베란다 문이 열려요!<br>베란다 화분에서 해바라기를 키울 수 있어요 🌻</p><div class="mrow"><button class="go" id="vrOk">알겠어</button></div></div>`); $("vrOk").onclick = closeModal; return; }
+  if (v && !vrUnlocked()) { openModal("🌱 텃밭", `<div class="babyHi"><p class="mnote">🔒 <b>Lv.${VR_LV}</b>이 되면 텃밭이 열려요!<br>텃밭에서 해바라기를 키울 수 있어요 🌻</p><div class="mrow"><button class="go" id="vrOk">알겠어</button></div></div>`); $("vrOk").onclick = closeModal; return; }
   if (v && editing) setEditing(false);
-  onVeranda = !!v; document.body.classList.toggle("onVer", onVeranda);
-  $("veranda").hidden = !onVeranda; $("cVerDeco").hidden = !onVeranda;
-  $("cVer").setAttribute("aria-label", onVeranda ? "방으로 돌아가기" : "베란다 가기");
+  const was = onVeranda; onVeranda = !!v; document.body.classList.toggle("onVer", onVeranda);
+  const vEl = $("veranda"), slow = matchMedia("(prefers-reduced-motion:reduce)").matches;   // v60-5: 슬쩍 밀려 들어오고 나가기
+  clearTimeout(setPlace.t); vEl.classList.remove("vrIn", "vrOut");
+  if (onVeranda) { vEl.hidden = false; if (!was && !slow) { void vEl.offsetWidth; vEl.classList.add("vrIn"); } }
+  else if (was && !slow && !vEl.hidden) { vEl.classList.add("vrOut"); setPlace.t = setTimeout(() => { if (!onVeranda) { vEl.hidden = true; vEl.classList.remove("vrOut"); } }, 380); }
+  else vEl.hidden = true;
+  $("cVerDeco").hidden = !onVeranda;
+  $("cVer").setAttribute("aria-label", onVeranda ? "방으로 돌아가기" : "텃밭 가기");
   if (onVeranda) { if (!S.vrOpen) { S.vrOpen = 1; save(); } guideOnce?.("garden"); paintVeranda(); vrRain(); }
 }
-function potSvg(c1, c2) {
-  return `<svg viewBox="0 0 24 16" class="vrPotSvg" aria-hidden="true" shape-rendering="crispEdges"><path d="M1 0h22v4H1z" fill="${c2}"/><path d="M2 1h20v2H2z" fill="${c1}"/><path d="M3 4h18l-2 12H5z" fill="${c1}"/><path d="M17 4h4l-2 12h-3z" fill="${c2}" opacity=".55"/><path d="M5 6h2v7H6z" fill="#fff" opacity=".35"/></svg>`;
+function potSvg(c1, c2) {   // v60-5 🌱 텃밭: 화분 → 나무 화단(흙 두둑) · 색은 화단 테두리
+  return `<svg viewBox="0 0 24 14" class="vrPotSvg" aria-hidden="true" shape-rendering="crispEdges"><path d="M1 2h22v3H1z" fill="#6b4630"/><path d="M2 1h20v2H2z" fill="#8a5a3c"/><path d="M4 1h2v1H4zM11 1h2v1h-2zM17 1h2v1h-2z" fill="#a8714c"/><path d="M0 4h24v10H0z" fill="${c2}"/><path d="M1 5h22v8H1z" fill="${c1}"/><path d="M1 8h22v1H1z" fill="${c2}" opacity=".55"/><path d="M7 5h1v8H7zM16 5h1v8h-1z" fill="${c2}" opacity=".45"/><path d="M2 6h4v1H2z" fill="#fff" opacity=".35"/></svg>`;
 }
 function vrDecoSvg(k) {
   if (k === "chair") return `<svg viewBox="0 0 20 22" shape-rendering="crispEdges"><path d="M3 0h14v10H3z" fill="#e0a36b"/><path d="M4 1h12v8H4z" fill="#f2c08b"/><path d="M1 10h18v3H1z" fill="#c98a5a"/><path d="M2 13h2v9H2zM16 13h2v9h-2z" fill="#a8714c"/></svg>`;
-  if (k === "chime") return `<svg viewBox="0 0 14 26" shape-rendering="crispEdges"><path d="M6 0h2v6H6z" fill="#8a6a58"/><path d="M2 6h10v6H2z" fill="#9fd6ff"/><path d="M3 7h3v3H3z" fill="#fff" opacity=".6"/><path d="M6 12h2v6H6z" fill="#8a6a58"/><path d="M4 18h6v8H4z" fill="#fff6c2"/><path d="M4 18h6v2H4z" fill="#f2b5a8"/></svg>`;
+  if (k === "chime") return `<span class="vrPin"><svg class="vrPinW" viewBox="0 0 16 16" shape-rendering="crispEdges"><path d="M8 0h4v4H8z" fill="#ff8fa3"/><path d="M8 4h4v4H8z" fill="#ffc2cd"/><path d="M12 8h4v4h-4z" fill="#7fc8ff"/><path d="M8 8h4v4H8z" fill="#c2e4ff"/><path d="M4 12h4v4H4z" fill="#ffd45a"/><path d="M4 8h4v4H4z" fill="#ffe9a8"/><path d="M0 4h4v4H0z" fill="#8ed97a"/><path d="M4 4h4v4H4z" fill="#c8f0bc"/><path d="M7 7h2v2H7z" fill="#fff"/></svg><i class="vrPinS"></i></span>`;
   if (k === "can") return `<svg viewBox="0 0 24 18" shape-rendering="crispEdges"><path d="M5 5h12v12H5z" fill="#7fb6f0"/><path d="M6 6h3v9H6z" fill="#b9dbff"/><path d="M17 7h4v2h-4zM20 4h3v4h-3z" fill="#4f8fd6"/><path d="M7 1h8v2H7zM7 3h2v2H7zM13 3h2v2h-2z" fill="#4f8fd6"/></svg>`;
   return "";
 }
@@ -11093,14 +11099,14 @@ function paintVeranda() {
       const p = g.plots[i], st = !p ? "empty" : gdRipe(p) ? "ripe" : p.w === td ? "wet" : "dry";
       const tag = st === "empty" ? `<small>🌱 심기</small>` : st === "ripe" ? `<small class="r">수확!</small>` : st === "dry" ? `<small class="d">💧 물</small>` : `<small class="w">${p.g}/${GD_DAYS}일</small>`;
       cells.push(`<button class="vrPot ${st}" data-vp="${i}"><span class="vrPlant">${prop(gdStage(p))}</span>${potSvg(pot[3], pot[4])}${tag}</button>`);
-    } else cells.push(i === g.n ? `<button class="vrPot lock" data-vx="1" aria-label="화분 칸 사기 🌻${GD_COST[i + 1]}"><span class="vrPlus">＋</span><small class="buy">🌻${GD_COST[i + 1]}</small></button>`
+    } else cells.push(i === g.n ? `<button class="vrPot lock" data-vx="1" aria-label="밭 칸 사기 🌻${GD_COST[i + 1]}"><span class="vrPlus">＋</span><small class="buy">🌻${GD_COST[i + 1]}</small></button>`
       : `<button class="vrPot lock later" data-vl="1" aria-label="앞 칸 먼저"><span class="vrPlus">🔒</span><small>🌻${GD_COST[i + 1]}</small></button>`);   // v58-18: 기본 3칸 + 나머지 3칸은 차례로 사기
   }
-  v.className = `veranda ph-${ph}${wx ? " wx-" + wx : ""}`;
+  v.className = `veranda ph-${ph}${wx ? " wx-" + wx : ""}${icyNow() ? " icy" : ""}`;
   v.innerHTML = `<div class="vrSky">${ph === "n" ? `<i class="vrStars"></i>${wx ? "" : `<i class="vrMoon"></i>`}` : wx === "rain" || wx === "snow" ? "" : `<i class="vrSun"></i>`}${wx === "cloud" || wx === "rain" ? `<i class="vrCloud c1"></i><i class="vrCloud c2"></i>` : ""}</div>
     ${on.has("lights") ? `<div class="vrLights">${"<i></i>".repeat(11)}</div>` : ""}
     ${on.has("chime") ? `<div class="vrChime">${vrDecoSvg("chime")}</div>` : ""}
-    <div class="vrRail"></div><div class="vrDeck"></div>
+    <div class="vrHills"></div><div class="vrFence"></div><div class="vrGround"></div>
     ${on.has("chair") ? `<div class="vrChair">${vrDecoSvg("chair")}</div>` : ""}
     ${on.has("can") ? `<div class="vrCan">${vrDecoSvg("can")}</div>` : ""}
     ${wx === "rain" ? `<div class="vrRain"></div>` : wx === "snow" ? `<div class="vrSnow"></div>` : ""}
@@ -11119,21 +11125,21 @@ function paintVeranda() {
 }
 function openVrShop() {
   const vr = vrS(), own = new Set(vr.own), on = new Set(vr.on), pots = new Set(vr.pots || ["terra"]);
-  openModal("🪴 베란다 꾸미기", `<p class="mnote">한 번 사면 언제든 놓고 치울 수 있어 · 🪙 코인 ${S.coins || 0}</p>
+  openModal("🪴 텃밭 꾸미기", `<p class="mnote">한 번 사면 언제든 놓고 치울 수 있어 · 🪙 코인 ${S.coins || 0}</p>
     <div class="vrShopGrid">${VR_ITEMS.map(it => `<div class="vrSI"><span class="vrSArt">${it.k === "lights" ? `<span class="vrLightsMini">${"<i></i>".repeat(5)}</span>` : vrDecoSvg(it.k)}</span><b>${it.n}</b><small>${it.d}</small>
       ${own.has(it.k) ? `<button class="${on.has(it.k) ? "ghost" : "go"}" data-vt="${it.k}">${on.has(it.k) ? "치우기" : "놓기"}</button>` : `<button class="go" data-vb="${it.k}">🪙 ${it.p}</button>`}</div>`).join("")}</div>
-    <h4 class="vrSH">화분 색</h4>
+    <h4 class="vrSH">화단 색</h4>
     <div class="vrPotRow">${VR_POTS.map(([k, n, p, c1, c2]) => `<button class="vrPC${vr.pot === k ? " on" : ""}" data-pc="${k}">${potSvg(c1, c2)}<b>${n}</b><small>${pots.has(k) ? (vr.pot === k ? "사용 중" : "바꾸기") : `🪙 ${p}`}</small></button>`).join("")}</div>`);
   const box = $("mBody");
   box.querySelectorAll("[data-vb]").forEach(b => b.onclick = () => {
     const it = VR_ITEMS.find(x => x.k === b.dataset.vb); if ((S.coins || 0) < it.p) { toast(`코인이 ${it.p - (S.coins || 0)}개 모자라!`); return; }
     addCoins(-it.p, "veranda"); vr.own = [...new Set([...vr.own, it.k])]; vr.on = [...new Set([...vr.on, it.k])];
-    addLog(`🪴 베란다에 ${it.n} 놓았어 🪙-${it.p}`); save(true); render(); paintVeranda(); openVrShop();
+    addLog(`🪴 텃밭에 ${it.n} 놓았어 🪙-${it.p}`); save(true); render(); paintVeranda(); openVrShop();
   });
   box.querySelectorAll("[data-vt]").forEach(b => b.onclick = () => { const k = b.dataset.vt, s2 = new Set(vr.on); s2.has(k) ? s2.delete(k) : s2.add(k); vr.on = [...s2]; save(); paintVeranda(); openVrShop(); });
   box.querySelectorAll("[data-pc]").forEach(b => b.onclick = () => {
     const pc = VR_POTS.find(x => x[0] === b.dataset.pc); const has = (vr.pots || ["terra"]).includes(pc[0]);
-    if (!has) { if ((S.coins || 0) < pc[2]) { toast(`코인이 ${pc[2] - (S.coins || 0)}개 모자라!`); return; } addCoins(-pc[2], "veranda"); vr.pots = [...new Set([...(vr.pots || ["terra"]), pc[0]])]; addLog(`🪴 ${pc[1]} 화분 색 🪙-${pc[2]}`); }
+    if (!has) { if ((S.coins || 0) < pc[2]) { toast(`코인이 ${pc[2] - (S.coins || 0)}개 모자라!`); return; } addCoins(-pc[2], "veranda"); vr.pots = [...new Set([...(vr.pots || ["terra"]), pc[0]])]; addLog(`🪴 ${pc[1]} 화단 색 🪙-${pc[2]}`); }
     vr.pot = pc[0]; save(true); render(); paintVeranda(); openVrShop();
   });
 }
@@ -11154,7 +11160,7 @@ let vrNoticeT = 0;
 function vrNotice() {
   if (!S || S.vrOpen || S.vrHi || !vrUnlocked() || !$("modal").hidden || !isPhone()) return;
   S.vrHi = 1; save();
-  openModal("🌱 베란다 문이 열렸어!", `<div class="babyHi"><p class="mnote">방 아래 <b>새싹 버튼</b>을 누르거나 방을 <b>옆으로 밀면</b> 베란다로 나갈 수 있어.<br>화분에 해바라기를 심고, 매일 물을 주면 활짝 펴 🌻</p><div class="mrow"><button class="go" id="vrGo">베란다 가 보기</button><button class="ghost" id="vrLater">나중에</button></div></div>`);
+  openModal("🌱 텃밭이 열렸어!", `<div class="babyHi"><p class="mnote">방 아래 <b>새싹 버튼</b>을 누르거나 방을 <b>옆으로 밀면</b> 텃밭으로 나갈 수 있어.<br>밭에 해바라기를 심고, 매일 물을 주면 활짝 펴 🌻</p><div class="mrow"><button class="go" id="vrGo">텃밭 가 보기</button><button class="ghost" id="vrLater">나중에</button></div></div>`);
   $("vrGo").onclick = () => { closeModal(); setPlace(true); }; $("vrLater").onclick = closeModal;
 }
 setInterval(() => { try { vrNotice(); } catch (e) { } }, 15000);

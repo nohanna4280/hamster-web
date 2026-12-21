@@ -3556,3 +3556,34 @@ body.capNoBub .hBub{display:none!important}
   #plaza .pzBack{min-height:0;padding-top:4px;padding-bottom:4px;line-height:1.25}
   #plaza .pzEmos .snowMode{min-height:0;height:30px;width:32px;font-size:16px;border-radius:10px}
 }
+
+/* v60-5 🌱 베란다 → 텃밭: 언덕 · 나무 울타리 · 풀밭 · 나무 화단 · 바람개비 + 들어오고 나갈 때 슬쩍 밀려오기 */
+.vrHills{position:absolute;left:-10%;right:-10%;bottom:24%;height:30%;background:radial-gradient(60% 100% at 22% 100%,#a9dc8e 0 98%,transparent 100%),radial-gradient(55% 90% at 78% 100%,#97d07c 0 98%,transparent 100%);opacity:.95}
+.vrFence{position:absolute;left:0;right:0;bottom:24%;height:15%;z-index:1;
+  background:linear-gradient(#b8845c,#b8845c) 0 32%/100% 4px no-repeat,linear-gradient(#b8845c,#b8845c) 0 72%/100% 4px no-repeat,
+  repeating-linear-gradient(90deg,transparent 0 6px,#d9a777 6px 14px,#c08d61 14px 16px,transparent 16px 30px);
+  -webkit-mask:linear-gradient(#000,#000);filter:drop-shadow(0 2px 0 rgb(0 0 0/.12))}
+.vrFence::before{content:"";position:absolute;inset:0 0 auto 0;height:8px;background:repeating-linear-gradient(90deg,transparent 0 6px,#d9a777 6px 16px,transparent 16px 30px);clip-path:polygon(0 100%,100% 100%,100% 0,0 0);-webkit-mask:repeating-linear-gradient(90deg,transparent 0 6px,#000 6px 16px,transparent 16px 30px);transform:translateY(-6px);border-radius:4px 4px 0 0}
+.vrGround{position:absolute;left:0;right:0;bottom:0;height:26%;background:
+  radial-gradient(#7cbf5e 1.4px,transparent 1.8px) 0 0/18px 12px,
+  linear-gradient(#8fd06d,#79bd5a);border-top:3px solid #6aa94d}
+.vrGround::after{display:none;content:"";position:absolute;left:3%;right:3%;bottom:10%;height:38%;border-radius:14px 14px 10px 10px;background:repeating-linear-gradient(90deg,#8a5a3c 0 10px,#7c5034 10px 12px);box-shadow:inset 0 3px 0 #a06c48,0 2px 0 #5e3d28;opacity:.9}
+.veranda.icy .vrGround{background:radial-gradient(#dfe9f2 1.4px,transparent 1.8px) 0 0/18px 12px,linear-gradient(#f6f9fc,#e4edf5);border-top-color:#cfdbe6}
+.veranda.icy .vrHills{background:radial-gradient(60% 100% at 22% 100%,#eef4fa 0 98%,transparent 100%),radial-gradient(55% 90% at 78% 100%,#dde8f2 0 98%,transparent 100%)}
+.veranda.ph-n .vrGround,.veranda.ph-n .vrHills,.veranda.ph-n .vrFence{filter:brightness(.6) saturate(.8)}
+.veranda.ph-s .vrGround,.veranda.ph-s .vrHills{filter:sepia(.25) saturate(1.1)}
+.vrPots{bottom:4%}
+.vrPot .vrPlant{margin-bottom:-6%}
+.vrLights{top:auto;bottom:calc(24% + 15% - 4px);height:20px}
+.vrChime{left:3%;right:auto;top:auto;bottom:calc(24% + 10%);width:8%;max-width:34px;animation:none;z-index:2}
+.vrPin{display:block;position:relative}
+.vrPinW{display:block;width:100%;height:auto;position:relative;z-index:1;animation:vrSpin 2.4s linear infinite}
+.vrPinS{display:block;width:3px;height:52px;margin:-50% auto 0;background:#8a5a3c;border-radius:2px}
+@keyframes vrSpin{to{rotate:360deg}}
+.vrChair{bottom:calc(24% + 13%);right:5%;width:9%;max-width:40px;z-index:0}
+.vrCan{left:2%;right:auto;bottom:21%;width:8%;z-index:1}
+.veranda.vrIn{animation:vrIn .38s cubic-bezier(.2,.8,.2,1) both}
+.veranda.vrOut{animation:vrOut .36s cubic-bezier(.4,0,.8,.4) both}
+@keyframes vrIn{from{transform:translateX(100%);opacity:.6}to{transform:none;opacity:1}}
+@keyframes vrOut{to{transform:translateX(100%);opacity:.6}}
+@media(prefers-reduced-motion:reduce){.vrPinW,.veranda.vrIn,.veranda.vrOut{animation:none}}
