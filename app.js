@@ -5677,7 +5677,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v60-6";
+const APP_VERSION = "v60-7";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -8165,7 +8165,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 6006;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 6007;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -11131,11 +11131,17 @@ function paintVeranda() {
     const i = +b.dataset.vp, p = g.plots[i];
     if (!p) return gdPlant(i);
     if (gdRipe(p)) return gdHarvest(i);
-    if (p.w !== td) return gdWater(i);
+    if (p.w !== td) { gdWater(i); vrWaterFx(i); return; }
     toast("💧 오늘은 촉촉해 · 내일 또 물 주자");
   });
   v.querySelector("[data-vx]")?.addEventListener("click", gdExpand);
   v.querySelectorAll("[data-vl]").forEach(b => b.onclick = () => toast("앞 칸부터 차례로 살 수 있어"));
+}
+function vrWaterFx(i) {   // v60-7 💧 물 줄 때 식물 오른쪽 위에서 물뿌리개가 기울어지며 물 뿌리기
+  const b = document.querySelector(`#veranda [data-vp="${i}"]`); if (!b) return;
+  const fx = document.createElement("span"); fx.className = "vrWFx"; fx.setAttribute("aria-hidden", "true");
+  fx.innerHTML = `<span class="vrWCan">${vrDecoSvg("can")}</span>${"<i></i>".repeat(7)}`;
+  b.appendChild(fx); setTimeout(() => fx.remove(), 1500);
 }
 function openVrShop() {
   const vr = vrS(), own = new Set(vr.own), on = new Set(vr.on), pots = new Set(vr.pots || ["terra"]);
