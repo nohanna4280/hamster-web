@@ -3469,3 +3469,10 @@ p,li,small,.mnote,.ud,dd,label{text-wrap:pretty}
 .gsOv .gsCard{background:light-dark(#fffaf5,#2b211e);border-color:#f2cdb8}
 /* v59-7 폰 전체 화면 미니게임: 내용을 세로 가운데로 (넘치면 그대로 스크롤) */
 @media(max-width:700px){#modal .mbody.gPlay{display:flex;flex-direction:column}#modal .mbody.gPlay>:first-child{margin-top:auto}#modal .mbody.gPlay>:last-child{margin-bottom:auto}}
+/* v59-8 폰: 씨앗 받기 판은 처음부터 화면 높이에 맞춰 (작았다 커지지 않게) · 다른 그림 찾기 두 방이 스크롤 없이 */
+@media(max-width:700px){
+  #modal .mbody.gPlay .catchBox{height:clamp(260px,calc(100dvh - 300px - env(safe-area-inset-bottom)),560px)}
+  #modal .mbody.gPlay .spBox{justify-items:center;gap:8px}
+  #modal .mbody.gPlay .spPane{width:min(100%,calc((100dvh - 235px - env(safe-area-inset-bottom)) / 2))}
+  #modal .mbody.gPlay .tMsg#spMsg{margin:4px 0 0;min-height:0}
+}

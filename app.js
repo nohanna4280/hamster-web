@@ -3688,7 +3688,6 @@ function gCatch() {
     <div class="cHud"><span id="cScore">0점</span><span id="cTime">20.0초</span></div>
     <div class="mrow"><button class="ghost big" id="cL">◀</button><button class="ghost big" id="cR">▶</button></div>`);
   const box = $("cBox"), P = $("cP");
-  setTimeout(() => { const mb = $("mBody"); if (!isPhone() || !mb || !box.isConnected) return; const kids = [...mb.children].reduce((t, c) => t + c.offsetHeight + 12, 0), cs = getComputedStyle(mb), ex = mb.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - kids; if (ex > 20) box.style.height = Math.min(box.offsetHeight + ex - 8, 560) + "px"; }, 380);   // v59-7: 폰은 남는 높이만큼 씨앗 받기 판 키우기
   let x = 50, dir = 0, score = 0, items = [], last = performance.now(), spawn = 0, end = last + 20000, raf, over = false;
   const loop = now => {
     const dt = Math.min(50, now - last) / 1000; last = now;
@@ -5604,7 +5603,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v59-7";
+const APP_VERSION = "v59-8";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -8091,7 +8090,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5907;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5908;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
