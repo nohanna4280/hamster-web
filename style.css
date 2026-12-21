@@ -3489,3 +3489,18 @@ body.capNoBub .hBub{display:none!important}
 #capBar .capTip{font-size:10.5px;color:#999}
 #capBar .capShot{width:100%;padding:9px 10px;border:0;border-radius:12px;background:#f08a74;color:#fff;font-size:14px;font-weight:800}
 #capBar .capTip.ok{color:#9fe3b0;font-weight:700}
+
+/* v59-14 📱 폰 도시 한 화면: 스크롤 없이 · 거리 + 작은 건물 카드 4칸 (PC는 그대로) */
+@media(max-width:700px){
+  #city.cFit{overflow:hidden}
+  #city.cFit .cWrap{padding:8px 10px 6px;height:100%;display:flex;flex-direction:column}
+  #city.cFit .cWrap>*{flex:none}
+  #city.cFit .cTop{margin-bottom:6px}
+  #city.cFit .cMini{margin:5px 4px 7px;font-size:12px}
+  #city.cFit .cGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:6px;border-width:4px;border-radius:18px;align-content:start}
+  #city.cFit .cGh,#city.cFit .cTipM,#city.cFit .cFrList{display:none}
+  #city.cFit .cCard{padding:5px 2px 5px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}
+  #city.cFit .cCard svg,#city.cFit .cCard .cStopArt svg{height:var(--cA,44px);width:auto;max-width:92%;margin:0 auto}
+  #city.cFit .cCard .cStopArt{display:block;line-height:0}
+  #city.cFit .cCard b{font-size:12.5px;margin-top:3px;line-height:17px;max-width:100%}
+}

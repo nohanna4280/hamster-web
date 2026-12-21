@@ -5673,7 +5673,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v59-13";
+const APP_VERSION = "v59-14";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5732,7 +5732,7 @@ const petEmo = k => ({ frog: "🐸", hedgehog: "🦔", sugar: "🐿️", guinea:
 let devTab = "ops";
 const DEV_OPS = [["dash", "📊", "대시보드 · 백업 복원"], ["gift", "📬", "선물 · 복원 보내기"], ["giftlog", "📜", "보낸 기록"], ["asks", "🙋", "문의 게시판"], ["reports", "🚨", "신고 관리"],
   ["events", "🎉", "이벤트"], ["contest", "🎨", "콘테스트"], ["notice", "📢", "실시간 공지"], ["maint", "🛠", "서버 점검"], ["ghostlog", "👻", "그림자 기록"], ["pubfill", "🌍", "공개 요약 채우기"], ["polls", "🗳", "투표 관리"], ["opcup", "🏆", "대회 열기"]];
-const DEV_PREV = [["capture", "📸", "캡처 모드 (스토어 사진)"], ["coinask", "🪙", "코인 바꾸기 팝업"], ["tutprev", "🐣", "새내기 7일 미션"], ["chlog", "🆕", "업데이트 소식"], ["prologue", "🎬", "프롤로그"], ["update", "🔄", "새 버전 알림"], ["review", "⭐", "리뷰 요청"], ["back", "💝", "복귀 보상"], ["force", "📲", "강제 업데이트"], ["moved", "🏠", "새 주소 이사 안내"], ["dayth", "📅", "요일 테마 바꿔보기"]];
+const DEV_PREV = [/* v59-14 캡처 모드 보류: ["capture", "📸", "캡처 모드 (스토어 사진)"], */ ["coinask", "🪙", "코인 바꾸기 팝업"], ["tutprev", "🐣", "새내기 7일 미션"], ["chlog", "🆕", "업데이트 소식"], ["prologue", "🎬", "프롤로그"], ["update", "🔄", "새 버전 알림"], ["review", "⭐", "리뷰 요청"], ["back", "💝", "복귀 보상"], ["force", "📲", "강제 업데이트"], ["moved", "🏠", "새 주소 이사 안내"], ["dayth", "📅", "요일 테마 바꿔보기"]];
 function openDev() {
   if (!S) { toast("먼저 입양부터 해줘"); return; }
   const tile = ([k, i, n]) => `<button data-t="${k}" class="devTile"><span>${i}</span>${n}</button>`;
@@ -8161,7 +8161,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5913;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5914;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -10218,7 +10218,7 @@ function openCity(e) {
       <div class="cMe" id="cMe"><div class="pzBub" id="cBub" hidden></div><div class="cSpr">${sprA(S.breed, false, S.acc)}</div><span class="pzTag">⭐ ${esc(S.name)} · ${esc(S.owner || "")}네</span></div>
     </div></div>
     <p class="cMini" id="cMini"></p>
-    <div class="cGrid">${cityGroups().map(([g, ids]) => `<h3 class="cGh">${g}</h3>` + ids.map(i => { const b = CITY[i]; return `<button class="cCard" data-cb="${i}">${(b.stop ? `<span class="cStopArt">${prop("busStop")}</span>` : bldArt(40, b.top ? 50 : 46, b))}<b>${b.n}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}${b.k === "hosp" ? `<i class="bHospDot" hidden>🤒</i>` : ""}</b><small>${b.d}</small></button>`; }).join("")).join("")}
+    <div class="cGrid">${cityGroups().map(([g, ids]) => `<h3 class="cGh">${g}</h3>` + ids.map(i => { const b = CITY[i]; return `<button class="cCard" data-cb="${i}">${(b.stop ? `<span class="cStopArt">${prop("busStop")}</span>` : bldArt(40, b.top ? 50 : 46, b))}<b><i class="cSe">${b.n.split(" ")[0]} </i>${b.n.split(" ").slice(1).join(" ")}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}${b.k === "hosp" ? `<i class="bHospDot" hidden>🤒</i>` : ""}</b><small>${b.d}</small></button>`; }).join("")).join("")}
 </div>
     <div class="cFrList" id="cFrList"></div>
     <div class="cPanel" id="cPanel"></div>
@@ -10233,6 +10233,7 @@ function openCity(e) {
   });
   paintMailBtn(); paintCityPanel(); paintCityReqDot(); paintHospHi(); fitTallSigns();
   if ((S.sick || S.pet2?.sick)) setTimeout(() => { const b = $("cBub"); if (b && cityOn && !cityArrived) { b.hidden = false; b.textContent = "🤒 병원 가야 해…"; setTimeout(() => { if ($("cBub")?.textContent === "🤒 병원 가야 해…") $("cBub").hidden = true; }, 3000); } }, 600);
+  fitCity(); setTimeout(fitCity, 300); document.fonts?.ready?.then(fitCity);   // v59-14 📱 폰 도시 한 화면
   S.city = { t: Date.now(), b: citySel }; S.plaza = 0; S.plazaSpot = null; save(true); setTimeout(paintCityFriends, 300);   // v58-37: 도시 오면 광장 자리 비우기
 }
 let cityArrived = false;
@@ -10281,7 +10282,7 @@ function paintCityFriends() {
   const fr = rows.filter(r => r.id !== uid && cityNow(r.d)), box = $("cFr"), list = $("cFrList"), st = $("cStreet");
   if (list) list.innerHTML = fr.length ? `<b>👥 지금 도시에 ${fr.length}명</b>${fr.map(r => `<span>${sprA(r.d.breed, false, r.d.acc)}${esc(r.d.name)} <small>${CITY[r.d.city.b]?.n || ""}</small></span>`).join("")}` : `<b>👥 지금 도시엔 나 혼자야</b><small>친구가 오면 여기 떠!</small>`;
   const mini = $("cMini");   // v44 시안 B: 폰 미니 거리 아래 한 줄
-  if (mini) { const nm = fr.map(r => esc(r.d.owner || r.d.name)); mini.innerHTML = `👈 옆으로 밀면 거리 구경 · 👥 ${nm.length ? `지금 도시에 <b>${nm.slice(0, 3).join(", ")}${nm.length > 3 ? ` 외 ${nm.length - 3}명` : ""}</b> 와 있어` : "지금 도시엔 나 혼자야"}`; }
+  if (mini) { const nm = fr.map(r => esc(r.d.owner || r.d.name)); mini.innerHTML = `👈 옆으로 밀면 거리 구경 · 👥 ${nm.length ? `지금 도시에 <b>${nm.slice(0, 3).join(", ")}${nm.length > 3 ? ` 외 ${nm.length - 3}명` : ""}</b> 와 있어` : "지금 도시엔 나 혼자야"}`;  const h0 = mini.offsetHeight; if (h0 !== mini._h) { mini._h = h0; fitCity(); } }
   if (!box || !st) return;
   const r0 = st.getBoundingClientRect(), keep = new Set();
   const meEl = $("cMe"), used = meEl ? [((meEl.getBoundingClientRect().left + meEl.offsetWidth / 2) - r0.left) / r0.width * 100] : [];   // v58-23: 나·친구끼리 안 겹치게
@@ -10304,6 +10305,34 @@ function paintCityFriends() {
   }
   box.querySelectorAll("[data-fid]").forEach(el => { if (!keep.has(el.dataset.fid)) el.remove(); });
 }
+/* v59-14 📱 폰 도시: 스크롤 없이 한 화면 — 위 거리(옆으로 밀기) + 아래 작은 건물 카드 4칸, 남는 높이에 맞춰 크기 조절 */
+function fitCity() {
+  const el = $("city"); if (!el || !cityOn) return;
+  const st = $("cStreet"), g = el.querySelector(".cGrid");
+  if (!isPhone()) { el.classList.remove("cFit"); if (st) st.style.zoom = ""; el.style.removeProperty("--cA"); return; }
+  el.classList.add("cFit"); if (!st || !g) return;
+  const wrap = el.querySelector(".cWrap"), cs = getComputedStyle(el), cw = getComputedStyle(wrap);
+  const H = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - parseFloat(cw.paddingTop) - parseFloat(cw.paddingBottom);
+  const top = el.querySelector(".cTop"), mini = $("cMini");
+  const used = (top?.offsetHeight || 0) + 6 + (mini?.offsetHeight || 0) + 12;
+  const n = g.querySelectorAll(".cCard").length, rows = Math.ceil(n / 4);
+  const gs = getComputedStyle(g), gPad = parseFloat(gs.paddingTop) + parseFloat(gs.paddingBottom) + parseFloat(gs.borderTopWidth) + parseFloat(gs.borderBottomWidth) + (rows - 1) * 6;
+  const lab = 36;   // 이름 줄 + 카드 위아래 여백·테두리
+  let sh = Math.min(250, Math.max(170, H - used - gPad - rows * (lab + 40)));   // 거리는 카드 그림이 40px 이상 될 때까지만 줄이기
+  let art = (H - used - sh - gPad) / rows - lab;
+  art = Math.max(22, Math.min(72, art));
+  st.style.zoom = (sh / 250).toFixed(3);   // 거리 안 그림은 px라서 높이만 줄이면 잘림 → 통째로 작게
+  el.style.setProperty("--cA", art.toFixed(1) + "px");
+  // 실제로 재보고 넘치면 카드 그림 → 그래도 넘치면 거리 순서로 줄이기
+  const bot = () => el.getBoundingClientRect().bottom - parseFloat(cs.paddingBottom) - parseFloat(cw.paddingBottom);
+  for (let k = 0; k < 4; k++) {
+    const over = g.getBoundingClientRect().bottom - bot(); if (over <= 1) break;
+    const na = Math.max(22, art - over / rows - 1);
+    if (na < art) { art = na; el.style.setProperty("--cA", art.toFixed(1) + "px"); continue; }
+    sh = Math.max(130, sh - over - 2); st.style.zoom = (sh / 250).toFixed(3);
+  }
+}
+addEventListener("resize", () => { if (cityOn) fitCity(); });
 function closeCity() {
   if (!cityOn) return; cityOn = false; navSoon(); clearTimeout(cityWalkT); setTimeout(syncRowsMode, 0);
   if (S) { S.city = null; save(true); }
