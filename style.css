@@ -3543,3 +3543,9 @@ body.capNoBub .hBub{display:none!important}
   #city.cFit .cPage.c1 .cCard b{margin:0}
 }
 @media(max-width:700px){#city.cFit .cPage.c1 .cCard>svg,#city.cFit .cPage.c1 .cCard .cStopArt svg{margin:0}#city.cFit .cPage.c1 .cCard>.cStopArt{flex:none}}
+/* v60-3 📱 도시 카드 알림 배지: 카드 안쪽 오른쪽 위로 (잘림 방지) */
+@media(max-width:700px){
+  #city.cFit .cPage .cCard{position:relative}
+  #city.cFit .cPage .cCard .bPostDot{position:absolute;top:6px;right:6px;margin:0}
+  #city.cFit .cPage .cCard .bHospDot{position:absolute;top:6px;right:8px;margin:0}
+}
