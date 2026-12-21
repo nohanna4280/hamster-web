@@ -5676,7 +5676,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v60-1";
+const APP_VERSION = "v60-2";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -8164,7 +8164,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 6001;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 6002;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -10202,7 +10202,7 @@ function openCity(e) {
   setTimeout(syncRowsMode, 0);
   if (!S) { toast("로그인하면 도시에 갈 수 있어!"); return; }
   if (plazaOn) closePlaza();
-  cityOn = true; navSoon(); citySel = 0; tut("city"); clearTimeout(cityWalkT); guideOnce("city", true);   // v45: 도시에 올 때마다 왼쪽(시작 지점)에서 출발
+  cityOn = true; navSoon(); citySel = isPhone() ? cityGroups()[0][1][0] : 0; cityTab = 0; tut("city"); clearTimeout(cityWalkT); guideOnce("city", true);   // v45: 도시에 올 때마다 왼쪽(시작 지점)에서 출발
   let el = $("city"); if (!el) { el = document.createElement("section"); el.id = "city"; document.body.appendChild(el); }
   const winter = icyNow(), wx = WX_LABEL[WX] || "";
   el.className = "wx-" + WX + (winter ? " cWinter" : "");
@@ -10211,7 +10211,7 @@ function openCity(e) {
       <button class="pzBack cBtnR" id="cHome" title="우리 집으로"><span class="cBi">🏠</span><span class="cBt"> 우리 집으로</span><span class="cBs">우리 집</span></button><button class="pzBack" id="cPlaza" title="광장으로"><span class="cBi">🏞</span><span class="cBt"> 광장으로</span><span class="cBs">광장</span></button></div>
     <div class="cStSc" id="cStSc"><div class="cStreet" id="cStreet">
 
-      <div class="cRow">${CITY.map((b, i) => b.stop ? "" : `<button class="cB${i === citySel ? " on" : ""}${b.top ? " tall" : ""}" data-cb="${i}"><span class="cSign"><i class="cSe">${b.n.split(" ")[0]} </i>${b.n.split(" ").slice(1).join(" ")}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}${b.k === "town" ? `<i class="bTownDot" hidden>!</i>` : ""}${b.k === "hosp" ? `<i class="bHospDot" hidden>🤒</i>` : ""}</span>${bldArt(40, b.top ? 50 : 46, b)}<small>${b.d}</small></button>`).join("")}</div>
+      <div class="cRow">${(isPhone() ? cityGroups().flatMap(g => g[1]) : [...CITY.keys()]).map(i => [CITY[i], i]).map(([b, i]) => b.stop ? "" : `<button class="cB${i === citySel ? " on" : ""}${b.top ? " tall" : ""}" data-cb="${i}"><span class="cSign"><i class="cSe">${b.n.split(" ")[0]} </i>${b.n.split(" ").slice(1).join(" ")}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}${b.k === "town" ? `<i class="bTownDot" hidden>!</i>` : ""}${b.k === "hosp" ? `<i class="bHospDot" hidden>🤒</i>` : ""}</span>${bldArt(40, b.top ? 50 : 46, b)}<small>${b.d}</small></button>`).join("")}</div>
       ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => n * 100 / 10).map(x => `<div class="cIt cLamp" style="left:${x}%">${prop("lampPost")}</div>`).join("")}
       <div class="cLane"></div>
       ${CITY.map((b, i) => b.stop ? `<button class="cB cStop${i === citySel ? " on" : ""}" data-cb="${i}"><span class="cSign"><i class="cSe">🚏 </i>버스 정류장</span>${prop("busStop")}</button>` : "").join("")}
