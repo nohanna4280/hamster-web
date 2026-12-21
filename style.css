@@ -3476,3 +3476,14 @@ p,li,small,.mnote,.ud,dd,label{text-wrap:pretty}
   #modal .mbody.gPlay .spPane{width:min(100%,calc((100dvh - 235px - env(safe-area-inset-bottom)) / 2))}
   #modal .mbody.gPlay .tMsg#spMsg{margin:4px 0 0;min-height:0}
 }
+
+/* v59-10 📸 캡처 모드 */
+body.capMode #noticeBar,body.capMode #toast,body.capMode .bellPop,body.capMode #devBtn,body.capMode #mtBar,body.capMode .mtBar,body.capMode .evDot,body.capMode .calDot,body.capMode .calNew,body.capMode #bellChip .evDot,body.capMode .tbDot,body.capMode .vrDot,body.capMode .newDot,body.capMode .gdBtn,body.capMode .devWho,body.capMode .rkDev{display:none!important}
+body.capMode{padding-top:0!important}body.capMode ::-webkit-scrollbar{display:none}body.capMode *{scrollbar-width:none}
+body.capNoBub .hBub{display:none!important}
+#capBar{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));translate:-50% 0;z-index:200;width:min(400px,94vw);padding:10px 12px;border:2px solid #2b2b2b;border-radius:16px;background:rgb(30 30 30/.92);color:#fff;font-size:12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 8px 24px rgb(0 0 0/.35)}
+#capBar[hidden]{display:none}
+#capBar>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px}#capBar small{color:#bbb;min-width:28px}
+#capBar button{min-height:0;padding:4px 8px;border:1px solid #555;border-radius:99px;background:#3a3a3a;color:#fff;font:inherit;font-size:12px}
+#capBar button.on{background:#f08a74;border-color:#f08a74}
+#capBar .capTip{font-size:10.5px;color:#999}

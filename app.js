@@ -4,6 +4,7 @@ import { getFirestore, documentId, doc, getDoc, getDocs, setDoc, updateDoc, addD
 import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 import * as CFG from "./firebase-config.js";
 import { wipeAccount } from "./account.js";
+var capPh = null, capWx = null;   // v59-10 📸 캡처 모드 (맨 위에 둬야 시계가 먼저 불려도 OK)
 // 모바일 로그인 오류(missing initial state) 해결:
 // 배포 사이트에서는 authDomain 을 내 사이트 주소로 → v54: Firebase Hosting(hamzzi-pet.web.app)이 /__/auth/ 를 기본으로 처리 (예전 Vercel 은 vercel.json 이 넘겨줌)
 const firebaseConfig = { ...CFG.firebaseConfig };
@@ -1838,7 +1839,7 @@ function toggleLamp() {
   toast(S.light ? "💡 불 켰어!" : "🌙 불 껐어"); fx(S.light ? "💡" : "🌙");
 }
 function tickClock() {
-  const d = new Date(), h = d.getHours();
+  const d = new Date(), h = capPh ? { m: 7, d: 13, s: 18, n: 21 }[capPh] : d.getHours();   // v59-10 📸 캡처 모드 시간대
   const night = h >= 19 || h < 6, ph = dayPhase(h); let wl = night ? "🌙 맑음" : ph === "m" ? "🌤 맑음" : ph === "s" ? "🌇 맑음" : "☀️ 맑음";   // v57 아침 · 노을 아이콘
   try { if (WX && WX !== "clear") wl = WX_LABEL[WX]; } catch (e) { }   // 날씨 불러오기 전엔 기본값
   const [wi, ...wn] = wl.split(" ");
@@ -2152,7 +2153,7 @@ PROPS.win = key => {
      h: ph === "s" ? "#ffbf86" : "#ffe3c8", H: ph === "s" ? "#ffd59a" : "#fff1d8", u: night ? "#f4f0c9" : ph === "s" ? "#ff8f4a" : ph === "m" ? "#ffd27a" : "#ffe27a", t: "#fff8c9", c: ph === "s" ? "#ffe0d0" : "#ffffff", g: night ? "#6d7088" : "#f2f4f7", d: "#5e8fd6", y: "#ffe27a", w: "#ffffff", f: "#f5f7f9" }, { flat: "sucgtdywfhH" });
 };
 /* v57 🌅 시간대: 아침(6~9시) · 낮 · 노을(17~19시) · 밤(19~6시) — 창밖 하늘 + 방 빛깔 */
-function dayPhase(h = new Date().getHours()) { return h >= 19 || h < 6 ? "n" : h < 9 ? "m" : h >= 17 ? "s" : "d"; }   // 함수 선언 (맨 위 tickClock에서 먼저 불려도 OK)
+function dayPhase(h = new Date().getHours()) { if (capPh) return capPh; return h >= 19 || h < 6 ? "n" : h < 9 ? "m" : h >= 17 ? "s" : "d"; }   // 함수 선언 (맨 위 tickClock에서 먼저 불려도 OK)
 
 /* =========================================================
    v8 가구 (씨앗 상점에서 구매 → 놓기/치우기 → 배치 모드에서 드래그)
@@ -2623,6 +2624,37 @@ function drawWin(night) {
 buildProps();
 drawWin(document.body.classList.contains("night"));
 
+/* v59-10 📸 캡처 모드 (운영자) — 스토어 미리보기 사진 찍기용
+   알림·빨간 점·공지·개발자 버튼을 숨기고, 시간대 · 날씨를 골라 고정. 아래 📸 패널은 "숨기기"로 치우고
+   화면 왼쪽 위 모서리를 3번 톡톡(또는 Esc) 하면 다시 나와 */
+let capTaps = [];
+function capPanel() {
+  let p = $("capBar"); if (!p) { p = document.createElement("div"); p.id = "capBar"; document.body.appendChild(p); }
+  const b = (k, v, n, cur) => `<button data-cap="${k}" data-v="${v}" class="${cur === v ? "on" : ""}">${n}</button>`;
+  p.innerHTML = `<b>📸 캡처 모드</b>
+    <div><small>시간</small>${b("ph", "", "지금", capPh || "")}${b("ph", "m", "🌤 아침", capPh)}${b("ph", "d", "☀️ 낮", capPh)}${b("ph", "s", "🌇 노을", capPh)}${b("ph", "n", "🌙 밤", capPh)}</div>
+    <div><small>날씨</small>${b("wx", "", "지금", capWx || "")}${["clear", "cloudy", "rain", "snow"].map(w => b("wx", w, WX_LABEL[w], capWx)).join("")}</div>
+    <div><small>보기</small>${b("bub", "1", document.body.classList.contains("capNoBub") ? "💬 말풍선 보이기" : "💬 말풍선 숨기기", "")}${b("hide", "1", "🙈 패널 숨기기", "")}${b("off", "1", "✕ 끝내기", "")}</div>
+    <small class="capTip">숨긴 뒤엔 화면 왼쪽 위 모서리 3번 톡톡 · Esc 로 다시 열기</small>`;
+  p.hidden = false;
+  p.querySelectorAll("[data-cap]").forEach(x => x.onclick = () => {
+    const k = x.dataset.cap, v = x.dataset.v;
+    if (k === "ph") { capPh = v || null; tickClock(); winKey = null; drawWin(document.body.classList.contains("night")); try { paintNightLight(); render(); } catch (e) { } }
+    if (k === "wx") { capWx = v || null; if (capWx) WX = capWx; else { wxAt = 0; loadWeather(); } $("wxChip") && ($("wxChip").textContent = WX_LABEL[WX]); winKey = null; drawWin(document.body.classList.contains("night")); tickClock(); try { if (plazaOn) applyPlazaWx(); paintVeranda?.(); } catch (e) { } }
+    if (k === "bub") document.body.classList.toggle("capNoBub");
+    if (k === "hide") { p.hidden = true; return; }
+    if (k === "off") { capOff(); return; }
+    capPanel();
+  });
+}
+function capOn() { document.body.classList.add("capMode"); capPanel(); toast("📸 캡처 모드 · 패널 숨기고 찍어줘"); }
+function capOff() { document.body.classList.remove("capMode", "capNoBub"); capPh = null; capWx = null; $("capBar")?.remove(); wxAt = 0; loadWeather(); tickClock(); }
+addEventListener("pointerdown", e => {
+  if (!document.body.classList.contains("capMode") || e.clientX > 48 || e.clientY > 48) return;
+  const n = Date.now(); capTaps = capTaps.filter(t => n - t < 900); capTaps.push(n);
+  if (capTaps.length >= 3) { capTaps = []; capPanel(); }
+}, true);
+addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("capMode")) capPanel(); });
 /* ===== 날씨 (Open-Meteo · 서울 기준 · 키 없이 무료) ===== */
 const WX_LABEL = { clear: "☀️ 맑음", cloudy: "☁️ 흐림", rain: "🌧 비", snow: "🌨 눈", fog: "🌫 안개", storm: "⛈ 천둥" };
 function wxFromCode(c) {
@@ -2637,7 +2669,7 @@ async function loadWeather() {
   try {
     const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=weather_code&timezone=Asia%2FSeoul");
     const j = await r.json();
-    WX = wxFromCode(j.current.weather_code); if (typeof plazaOn !== "undefined" && plazaOn) applyPlazaWx();
+    if (capWx) return; WX = wxFromCode(j.current.weather_code); if (typeof plazaOn !== "undefined" && plazaOn) applyPlazaWx();
   } catch (e) { WX = "clear"; }
   $("wxChip").textContent = WX_LABEL[WX]; tickClock(); try { vrRain(); } catch (e) { }   // v42: 날씨는 시계 칩에 같이 (칩 한 줄로)
   winKey = null; drawWin(document.body.classList.contains("night"));
@@ -5603,7 +5635,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v59-9";
+const APP_VERSION = "v59-10";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -5662,7 +5694,7 @@ const petEmo = k => ({ frog: "🐸", hedgehog: "🦔", sugar: "🐿️", guinea:
 let devTab = "ops";
 const DEV_OPS = [["dash", "📊", "대시보드 · 백업 복원"], ["gift", "📬", "선물 · 복원 보내기"], ["giftlog", "📜", "보낸 기록"], ["asks", "🙋", "문의 게시판"], ["reports", "🚨", "신고 관리"],
   ["events", "🎉", "이벤트"], ["contest", "🎨", "콘테스트"], ["notice", "📢", "실시간 공지"], ["maint", "🛠", "서버 점검"], ["ghostlog", "👻", "그림자 기록"], ["pubfill", "🌍", "공개 요약 채우기"], ["polls", "🗳", "투표 관리"], ["opcup", "🏆", "대회 열기"]];
-const DEV_PREV = [["coinask", "🪙", "코인 바꾸기 팝업"], ["tutprev", "🐣", "새내기 7일 미션"], ["chlog", "🆕", "업데이트 소식"], ["prologue", "🎬", "프롤로그"], ["update", "🔄", "새 버전 알림"], ["review", "⭐", "리뷰 요청"], ["back", "💝", "복귀 보상"], ["force", "📲", "강제 업데이트"], ["moved", "🏠", "새 주소 이사 안내"], ["dayth", "📅", "요일 테마 바꿔보기"]];
+const DEV_PREV = [["capture", "📸", "캡처 모드 (스토어 사진)"], ["coinask", "🪙", "코인 바꾸기 팝업"], ["tutprev", "🐣", "새내기 7일 미션"], ["chlog", "🆕", "업데이트 소식"], ["prologue", "🎬", "프롤로그"], ["update", "🔄", "새 버전 알림"], ["review", "⭐", "리뷰 요청"], ["back", "💝", "복귀 보상"], ["force", "📲", "강제 업데이트"], ["moved", "🏠", "새 주소 이사 안내"], ["dayth", "📅", "요일 테마 바꿔보기"]];
 function openDev() {
   if (!S) { toast("먼저 입양부터 해줘"); return; }
   const tile = ([k, i, n]) => `<button data-t="${k}" class="devTile"><span>${i}</span>${n}</button>`;
@@ -5693,6 +5725,7 @@ function openDev() {
     if (t === "trait") { const ks = Object.keys(TRAITS); S.trait = ks[(ks.indexOf(S.trait) + 1) % ks.length]; }
     if (t === "explore" && S.explore) S.explore.until = Date.now() - 1;
     if (t === "cage") S.cage = (S.cage || 1) % 4 + 1;
+    if (t === "capture") { closeModal(); capOn(); return; }
     if (t === "wx") { const ks = Object.keys(WX_LABEL); WX = ks[(ks.indexOf(WX) + 1) % ks.length]; $("wxChip").textContent = WX_LABEL[WX]; winKey = null; drawWin(document.body.classList.contains("night")); if (plazaOn) applyPlazaWx(); }
     if (t === "all") { S.owned = DECOS.map(d => d.k); S.accOwned = Object.keys(ACCS); S.themes = [...Object.keys(WALLS).map(k => "wall:" + k), ...Object.keys(FLOORS).map(k => "floor:" + k)]; }
     if (t === "badge") S.badges = (S.badges || 0) + 5;
@@ -8090,7 +8123,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5909;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5910;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
