@@ -4712,6 +4712,60 @@ function bindBag(box, again) {
   box.querySelector("#invBuy")?.addEventListener("click", () => { if (invBuy()) again(); });
   box.querySelector("#bagShop").onclick = () => { closeModal(); openShop("special"); };
 }
+// v60-10 🍳 요리 목록 (낚시터 요리 탭 · 햄찌 식당 같이 씀)
+function cookListHTML() {
+      const bag = fishBag(), have = FISH.filter(f => bag[f.k]);
+      return `<p class="mnote">잡은 물고기로 요리해서 <b>${esc(S.name)}</b>한테 먹여줘! (도감 숫자는 그대로, 가방에서만 빠져)</p>
+      <p class="ckLeft">🍳 요리마다 <b>하루 ${COOK_MAX}번</b>까지 만들 수 있어 · 밤 12시에 다시 채워져</p>
+      <div class="fiBag">${have.length ? have.map(f => `<span><i>${fishArt(f)}</i>${f.n} ×${bag[f.k]}</span>`).join("") : emptyArt("가방이 비었어. 낚시하러 가자 🎣")}</div>
+      <div class="ckList">${RECIPES.map(r => { const left = cookLeft(r.k), ok = canCook(r) && left > 0;
+        return `<div class="ckItem ${canCook(r) ? "" : "no"}"><span class="ckI">${r.i}</span><div><b>${r.n} <small class="ckCnt${left <= 0 ? " none" : ""}">오늘 ${COOK_MAX - left}/${COOK_MAX}</small></b><small>${Object.entries(r.need).map(([k, n]) => `${fishOf(k).n} ${bag[k] || 0}/${n}`).join(" · ")}</small><em>${r.d}</em></div><button class="go" data-ck="${r.k}" ${ok ? "" : "disabled"}>${left <= 0 ? "내일" : "요리"}</button></div>`; }).join("")}</div>`;
+}
+// v60-10 🍳 요리하기: 재료 빼고 → 알바생 요리 애니 → 완성 팝업
+function cookTry(k, after) {
+  const r = RECIPES.find(y => y.k === k); if (!r || !canCook(r)) return;
+  if (cookLeft(r.k) <= 0) { toast(`🍳 ${r.n}은(는) 하루 ${COOK_MAX}번까지야! 내일 또 만들자`); return; }
+  if ($("ckAnim")) return;
+  const junk = r.k === "recycle";   // v58-24: 고물 재활용은 먹는 게 아니라서 냠냠 X · 자거나 탐험 중이어도 OK
+  if (!junk && (S.sleeping || S.explore) && !invCan("dish:" + r.k)) { toast(S.sleeping ? "자고 있고 🎒 가방도 꽉 찼어 · 깨우거나 가방을 비워줘" : "탐험 중이고 🎒 가방도 꽉 찼어 · 가방을 비워줘"); return; }
+  for (const [fk, n] of Object.entries(r.need)) S.fishBag[fk] -= n;
+  const m = S.cookDay?.d === today() ? { ...(S.cookDay.m || {}) } : {}; m[r.k] = (m[r.k] || 0) + 1; S.cookDay = { d: today(), m };
+  tut("cook"); save(true);
+  if (junk) {
+    r.fx(); addLog(`♻️ 고물을 재활용했어요! (${r.d})`); render(); save(true);
+    toast(`${r.i} ${r.n} 완료! 반짝반짝 ✨ (${r.d}) · 오늘 ${COOK_MAX - cookLeft(r.k)}/${COOK_MAX}`); after?.(); return;
+  }
+  cookAnim(r, () => cookDone(r, after));
+}
+function cookAnim(r, done) {   // 시안 A: 토끼 알바생이 프라이팬에 생선을 뒤집어 구워줘
+  const f = fishOf(Object.keys(r.need)[0]), slow = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const ov = document.createElement("div"); ov.id = "ckAnim"; ov.className = "ckAnim";
+  ov.innerHTML = `<div class="caBox" role="status" aria-live="polite"><b class="caT">${r.i} ${r.n} 만드는 중</b>
+    <div class="caKit"><i class="caTile"></i><span class="caBoard">오늘의 요리</span>
+      <div class="caChef"><i class="caHat"></i>${sprA("rabbit", false, {})}</div>
+      <span class="caBub">지글지글~ 🔥</span>
+      <i class="caStove"></i><i class="caFire"><i></i><i></i><i></i><i></i></i>
+      <div class="caPan"><i class="caPanB"></i><i class="caPanH"></i><span class="caFish">${fishArt(f)}</span></div>
+      <i class="caSteam s1"></i><i class="caSteam s2"></i><i class="caSteam s3"></i></div>
+    <div class="caSteps"><span class="caS on" data-cs="0">🔪 손질</span><span class="caS" data-cs="1">🔥 굽기</span><span class="caS" data-cs="2">🍽 담기</span></div>
+    <div class="caBar"><i></i></div><small class="caMsg">알바생 토순이가 요리하고 있어… 조금만 기다려!</small>
+    <button class="ghost caSkip" id="caSkip">건너뛰기 ›</button></div>`;
+  document.body.appendChild(ov);
+  const T = slow ? 600 : 2800; let fin = false;
+  const step = n => ov.querySelectorAll(".caS").forEach(x => x.classList.toggle("on", +x.dataset.cs <= n));
+  const t1 = setTimeout(() => step(1), T * .3), t2 = setTimeout(() => step(2), T * .78);
+  const end = () => { if (fin) return; fin = true; clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); ov.remove(); done(); };
+  const t3 = setTimeout(end, T);
+  ov.style.setProperty("--caT", T + "ms");
+  $("caSkip").onclick = end;
+}
+/* v60-10 🍳 햄찌 식당: 도시 가게 · 잡은 물고기로 알바생이 요리 */
+function openRestaurant() {
+  if (!S) return;
+  openModal("🍳 햄찌 식당", `<div class="rsHero"><i class="rsAwn"></i><div class="rsChef"><i class="caHat"></i>${sprA("rabbit", false, {})}</div>
+    <p class="rsHi">어서 와! 잡은 물고기로<br><b>맛있는 요리</b> 해줄게 🐟</p><span class="rsTag">알바생 · 토순이</span></div>${cookListHTML()}`);
+  $("mBody").querySelectorAll("[data-ck]").forEach(b => b.onclick = () => cookTry(b.dataset.ck, () => { if (!$("modal").hidden && $("mTitle")?.textContent.includes("햄찌 식당")) openRestaurant(); }));
+}
 // v58-57 🍳 요리 완성 → 바로 먹기 / 가방에 담기
 function cookDone(r, after) {
   const can = invCan("dish:" + r.k), away = S.sleeping ? "자고 있어서" : S.explore ? "탐험 중이라" : "";
@@ -5421,6 +5475,7 @@ const CHANGELOGS = [
     "🏙 도시가 가게 · 마을 · 놀거리 탭으로 바뀌었어요 (옆으로 밀어서 넘기기)",
     "🌱 베란다가 텃밭으로 바뀌었어요",
     "🛋 가구 14종 (공용 7 · 동물 전용 7)",
+    "🍳 도시에 햄찌 식당 오픈! (간식은 씨앗 마트 안으로)",
   ] },
   { v: "v59", items: [
     "📚 도감이 1권 · 2권 · 🌸 계절로 나뉘었어요",
@@ -5730,7 +5785,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v60-9";
+const APP_VERSION = "v60-11";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -8218,7 +8273,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 6009;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 6011;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -8815,14 +8870,7 @@ function openFishing(tab = "fish") {
   const paneHTML = t => {
     if (t === "dex") return dex();
     if (t === "bag") return bagHTML();
-    if (t === "cook") {
-      const bag = fishBag(), have = FISH.filter(f => bag[f.k]);
-      return `<p class="mnote">잡은 물고기로 요리해서 <b>${esc(S.name)}</b>한테 먹여줘! (도감 숫자는 그대로, 가방에서만 빠져)</p>
-      <p class="ckLeft">🍳 요리마다 <b>하루 ${COOK_MAX}번</b>까지 만들 수 있어 · 밤 12시에 다시 채워져</p>
-      <div class="fiBag">${have.length ? have.map(f => `<span><i>${fishArt(f)}</i>${f.n} ×${bag[f.k]}</span>`).join("") : emptyArt("가방이 비었어. 낚시하러 가자 🎣")}</div>
-      <div class="ckList">${RECIPES.map(r => { const left = cookLeft(r.k), ok = canCook(r) && left > 0;
-        return `<div class="ckItem ${canCook(r) ? "" : "no"}"><span class="ckI">${r.i}</span><div><b>${r.n} <small class="ckCnt${left <= 0 ? " none" : ""}">오늘 ${COOK_MAX - left}/${COOK_MAX}</small></b><small>${Object.entries(r.need).map(([k, n]) => `${fishOf(k).n} ${bag[k] || 0}/${n}`).join(" · ")}</small><em>${r.d}</em></div><button class="go" data-ck="${r.k}" ${ok ? "" : "disabled"}>${left <= 0 ? "내일" : "요리"}</button></div>`; }).join("")}</div>`;
-    }
+    if (t === "cook") return cookListHTML();
     if (t === "sell") {
       const bag = fishBag(), have = FISH.filter(f => bag[f.k]), junk = have.filter(f => f.r === "꽝");
       const total = have.reduce((a, f) => a + fishCoin(f) * bag[f.k], 0);
@@ -8880,18 +8928,7 @@ function openFishing(tab = "fish") {
     const x = $("fiPaneX");
     if (t === "dex") x.querySelectorAll("[data-bk]").forEach(b => b.onclick = () => { dexBook.fish = b.dataset.bk === "s" ? "s" : +b.dataset.bk; showTab("dex"); });
     if (t === "bag") { bindBag(x, () => showTab("bag")); return; }
-    if (t === "cook") x.querySelectorAll("[data-ck]").forEach(b => b.onclick = () => {
-      const r = RECIPES.find(y => y.k === b.dataset.ck); if (!r || !canCook(r)) return;
-      if (cookLeft(r.k) <= 0) { toast(`🍳 ${r.n}은(는) 하루 ${COOK_MAX}번까지야! 내일 또 만들자`); return; }
-      const junk = r.k === "recycle";   // v58-24: 고물 재활용은 먹는 게 아니라서 냠냠 X · 자거나 탐험 중이어도 OK
-      if (!junk && (S.sleeping || S.explore) && !invCan("dish:" + r.k)) { toast(S.sleeping ? "자고 있고 🎒 가방도 꽉 찼어 · 깨우거나 가방을 비워줘" : "탐험 중이고 🎒 가방도 꽉 찼어 · 가방을 비워줘"); return; }
-      for (const [k, n] of Object.entries(r.need)) S.fishBag[k] -= n;
-      const m = S.cookDay?.d === today() ? { ...(S.cookDay.m || {}) } : {}; m[r.k] = (m[r.k] || 0) + 1; S.cookDay = { d: today(), m };
-      if (!junk) { tut("cook"); save(true); cookDone(r, () => showTab("cook")); return; }   // v58-57: 요리는 팝업에서 바로 먹기 / 가방에 담기
-      r.fx(); tut("cook"); addLog(junk ? `♻️ 고물을 재활용했어요! (${r.d})` : `🍳 ${r.n} 요리해서 먹였어요! (${r.d})`); render(); save(true);
-      toast(`${r.i} ${r.n} ${junk ? "완료! 반짝반짝 ✨" : "완성! 냠냠"} (${r.d}) · 오늘 ${COOK_MAX - cookLeft(r.k)}/${COOK_MAX}`); if ($("cage")) fx(r.i);
-      showTab("cook");
-    });
+    if (t === "cook") x.querySelectorAll("[data-ck]").forEach(b => b.onclick = () => cookTry(b.dataset.ck, () => showTab("cook")));
     if (t === "sell") {
       x.querySelectorAll("[data-sell]").forEach(b => b.onclick = () => { sellFish(b.dataset.sell, false); showTab("sell"); });
       x.querySelectorAll("[data-sell10]").forEach(b => b.onclick = () => { const f = fishOf(b.dataset.sell10); if (f.r !== "흔함" && f.r !== "꽝" && !confirm(`${f.n} 10마리를 팔까?`)) return; sellFish(b.dataset.sell10, 10); showTab("sell"); });
@@ -10058,8 +10095,8 @@ const CITY = [
   { k: "photo",  n: "📸 사진관",     d: "아이 사진 찍기",          wall: "#fff3e3", roofc: "#8fb8de", aw: "#7ea9e8", roof: "tri", go: () => openPhoto(), info: "배경 · 포즈 · 이름표 골라서 사진 저장하고 공유하기" },
   { k: "furn",   n: "🛋 가구점",     d: "가구 · 벽지 · 확장", wall: "#f6efe4", roofc: "#a8744e", aw: "#d9a06a", win2: true, go: () => shopAt(["furn", "style", "theme", "up"], "🛋 가구점"), info: "가구 · 🏠 인테리어(누구의 방 6가지) · 벽지·바닥 · 집 확장" },
   { k: "cloth",  n: "🎀 옷가게",     d: "액세서리",                wall: "#fff0f6", roofc: "#c97ab8", aw: "#e8a0d9", roof: "tri", go: () => shopAt(["acc"], "🎀 옷가게"), info: "모자 · 안경 · 리본 · 한정 액세서리" },
-  { k: "mart",   n: "🛒 씨앗 마트",  d: "주간 한정 · 특별 아이템",             wall: "#fff8d6", roofc: "#ef9f5c", aw: "#ff9f7a", menu: [["🛍 이번 주 한정 상점", () => openWeekShop()], ["✨ 특별 아이템", () => shopAt(["special"], "🛒 씨앗 마트")]], info: "🛍 매주 바뀌는 한정 상점 · 에너지 드링크 · 둘째 입양권 · 특별 아이템" },
-  { k: "snack",  n: "🍪 간식 가게",  d: "최애 간식 사기",          wall: "#ffe9f0", roofc: "#e88aa8", aw: "#ff8fb0", go: () => shopAt(["snack"], "🍪 간식 가게"), info: "8가지 간식 · ⭐ 최애 간식은 행복 보너스" },
+  { k: "mart",   n: "🛒 씨앗 마트",  d: "주간 한정 · 간식 · 특별",             wall: "#fff8d6", roofc: "#ef9f5c", aw: "#ff9f7a", menu: [["🛍 이번 주 한정 상점", () => openWeekShop()], ["🍪 간식 코너", () => shopAt(["snack"], "🍪 간식 코너")], ["✨ 특별 아이템", () => shopAt(["special"], "🛒 씨앗 마트")]], info: "🛍 매주 바뀌는 한정 상점 · 🍪 간식 코너 · 에너지 드링크 · 둘째 입양권 · 특별 아이템" },
+  { k: "rest",   n: "🍳 햄찌 식당",  d: "물고기 요리",            wall: "#fff1e0", roofc: "#d9533f", aw: "#ef6f5c", go: () => openRestaurant(), info: "잡은 물고기로 알바생 토순이가 요리해줘 · 바로 먹기 · 가방에 담기" },   // v60-10: 간식 가게 자리에 식당 (간식은 씨앗 마트 안으로)
   { k: "fish",   n: "🎣 낚시 용품점", d: "대회 · 어항 · 팔기",          wall: "#e8f4ff", roofc: "#5f8fb8", aw: "#6fb8e6", roof: "tri", menu: [["🪱 미끼 가게", () => openBaitShop()], ["🏆 주말 낚시 대회", () => openFishCup()], ["🐠 물고기 어항", () => openTank()], ["💰 물고기 팔기", () => fishAt(["sell"], "💰 물고기 팔기", "sell")], ["🍳 물고기 요리", () => fishAt(["cook"], "🍳 물고기 요리", "cook")], ["🛠 낚싯대 업그레이드", () => fishAt(["rod"], "🛠 낚싯대 업그레이드", "rod")]], info: "🏆 주말 낚시 대회 · 🐠 어항 · 🪙 물고기 팔기 · 요리 · 낚싯대 (낚시는 광장 연못 · 🚌 버스 낚시터에서!)" },
   { k: "museum", n: "🏛 박물관",     d: "업적 · 물고기 · 곤충 도감",       wall: "#f2eee6", roofc: "#b8a68a", aw: "#d9c9a8", win2: true, top: 9, roof: "tri", menu: [["🏆 업적 도감", () => openAchBook()], ["🐟 물고기 도감 (전체)", () => fishAt(["dex"], "🐟 물고기 도감 (전체)", "dex", "all")], ["🦋 곤충 도감", () => openBugDex()], ["🫙 곤충 가방 · 표본 액자", () => openBugBag()], ["🏆 곤충 채집 대회", () => openBugCup()]], info: "지금까지 모은 업적 · 한정템 · 물고기 · 곤충 전시" },
   { k: "post",   n: "📮 우체국",     d: "선물함 · 방명록 · 문의",   wall: "#fff0e0", roofc: "#ef6f5c", aw: "#ef4f5a", menu: [["🎉 이벤트", () => openEvents()], ["📬 선물함", () => openMailbox()], ["📒 방명록", () => S && openGuestbook()], ["🙋 문의 게시판", () => openAsk()], ["🐛 버그 제보", () => openBug()], ["📖 도움말", () => openHelp()]], info: "운영자 선물 · 친구 한마디 · 문의 · 설명서" },
@@ -10246,7 +10283,7 @@ function openHospital() {
 }
 let cityOn = false, citySel = 0, cityWalkT = 0;
 /* v44 시안 B 📱 폰 도시 카드 묶음 (PC는 카드 안 씀) — 목록에 없는 새 건물은 놀거리로 */
-const CITY_GROUPS = [["🛍 가게", ["furn", "cloth", "mart", "snack", "fish"]], ["🏛 마을", ["post", "bank", "town", "job", "hosp", "museum", "photo"]], ["🎡 놀거리", ["arcade", "bus"]]];
+const CITY_GROUPS = [["🛍 가게", ["furn", "cloth", "mart", "rest", "fish"]], ["🏛 마을", ["post", "bank", "town", "job", "hosp", "museum", "photo"]], ["🎡 놀거리", ["arcade", "bus"]]];
 function cityGroups() {
   const used = new Set(CITY_GROUPS.flatMap(g => g[1]));
   return CITY_GROUPS.map(([g, ks], j) => [g, [...ks.map(k => CITY.findIndex(b => b.k === k)).filter(i => i >= 0), ...(j === CITY_GROUPS.length - 1 ? [...CITY.keys()].filter(i => !used.has(CITY[i].k)) : [])]]);

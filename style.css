@@ -3605,3 +3605,49 @@ body.capNoBub .hBub{display:none!important}
 .vrWFx i{animation-delay:.4s;animation-iteration-count:2}
 @keyframes vrDrop{0%{opacity:0;translate:0 0}15%{opacity:1}100%{opacity:0;translate:-10px 46px}}
 @media(prefers-reduced-motion:reduce){.vrWCan{animation:none;rotate:-32deg}.vrWFx i{animation-duration:1s;animation-iteration-count:1}}
+
+/* v60-10 🍳 요리 애니 (시안 A: 토끼 알바생이 프라이팬에 생선 뒤집기) + 햄찌 식당 */
+.ckAnim{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;background:rgb(40 25 20/.45);animation:fdPop .2s ease-out}
+.caBox{width:min(360px,100%);background:light-dark(#fff3ea,#2b211e);border:3px solid var(--line);border-radius:24px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgb(0 0 0/.25)}
+.caT{font:400 20px var(--fT);color:#c9523f;text-align:center}
+.caKit{position:relative;height:250px;border-radius:18px;border:5px solid #c98a6b;overflow:hidden;background:repeating-linear-gradient(90deg,#fbe1cf 0 24px,#f6d4bf 24px 27px)}
+.caBoard{position:absolute;left:12px;top:12px;background:#fff8f0;border:3px solid #c98a5a;border-radius:8px;padding:6px 10px;font:400 13px var(--fT);color:#c9523f}
+.caStove{position:absolute;left:0;right:0;bottom:0;height:70px;background:#8a8a96;border-top:7px solid #6b6b78}
+.caChef{position:absolute;left:8px;bottom:62px;width:96px;animation:caChef .9s ease-in-out infinite}
+.caChef svg,.rsChef svg{width:100%;height:auto;display:block}
+.caHat{position:absolute;left:28%;top:-12%;width:46%;height:34%;background:#fff;border:3px solid #4a2c25;border-radius:16px 16px 4px 4px;box-sizing:border-box;z-index:2}
+.caBub{position:absolute;left:96px;top:58px;background:#fff;border:2px solid #f1d3c4;border-radius:12px;padding:4px 10px;font:400 14px var(--fT);color:#c9523f;animation:caPop .9s ease-in-out infinite}
+.caFire{position:absolute;left:150px;bottom:70px;display:flex;gap:5px}
+.caFire i{width:20px;height:24px;background:#ff9a3c;border-radius:50% 50% 40% 40%;transform-origin:bottom;animation:caFire .32s ease-in-out infinite}
+.caFire i:nth-child(even){background:#ffcf3f;height:30px;animation-duration:.27s}
+.caPan{position:absolute;left:118px;bottom:96px;width:170px;height:34px;transform-origin:16% 50%;animation:caShake 1.4s ease-in-out infinite}
+.caPanB{position:absolute;left:30px;top:6px;width:120px;height:26px;background:#2a2228;border-radius:0 0 50px 50px}
+.caPanB::before{content:"";position:absolute;left:-6px;right:-6px;top:-6px;height:9px;background:#4a4552;border-radius:6px}
+.caPanH{position:absolute;left:-22px;top:4px;width:54px;height:9px;background:#a8714c;border-radius:6px}
+.caFish{position:absolute;left:58px;top:-20px;width:64px;animation:caFlip 1.4s ease-in-out infinite}
+.caFish svg{width:100%;height:auto;display:block}
+.caSteam{position:absolute;bottom:136px;width:18px;height:18px;border-radius:50%;background:#fff;opacity:0;animation:caSteam 1.5s ease-out infinite}
+.caSteam.s1{left:170px}.caSteam.s2{left:204px;animation-delay:.5s;width:14px;height:14px}.caSteam.s3{left:236px;animation-delay:1s}
+.caSteps{display:flex;justify-content:space-between;font:400 14px var(--fT);color:#8a7a72;padding:0 4px}
+.caS{transition:color .2s}.caS.on{color:#c9523f}
+.caBar{height:12px;border-radius:999px;background:light-dark(#f6e6dc,#3a2e2a);overflow:hidden}
+.caBar i{display:block;height:100%;width:100%;border-radius:999px;background:#ef6f5c;transform-origin:left;animation:caBar var(--caT,2800ms) linear forwards}
+.caMsg{text-align:center;font-size:12.5px;color:var(--soft)}
+.caSkip{align-self:center;min-height:36px;padding:0 18px}
+@keyframes caChef{0%,100%{transform:translateY(0)}40%{transform:translateY(-5px) rotate(-3deg)}}
+@keyframes caPop{0%,100%{transform:scale(1)}15%{transform:scale(1.1)}}
+@keyframes caFire{50%{transform:scaleY(.72)}}
+@keyframes caShake{0%,25%,65%,100%{transform:rotate(0)}30%{transform:rotate(-6deg)}38%{transform:rotate(5deg)}}
+@keyframes caFlip{0%,30%{transform:translateY(0) rotate(0)}45%{transform:translateY(-62px) rotate(-180deg)}60%,100%{transform:translateY(0) rotate(-360deg)}}
+@keyframes caSteam{from{transform:translateY(6px) scale(.7);opacity:0}30%{opacity:.85}to{transform:translateY(-54px) scale(1.3);opacity:0}}
+@keyframes caBar{from{transform:scaleX(.05)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.caChef,.caBub,.caFire i,.caPan,.caFish,.caSteam{animation:none}.caBar i{animation-duration:.6s}}
+.rsHero{position:relative;height:150px;border-radius:18px;border:5px solid #c98a6b;overflow:hidden;margin-bottom:10px;background:linear-gradient(#f7d2b8 0 34%,#ffe9d6 34% 72%,#c98a5a 72%)}
+.rsAwn{position:absolute;left:0;right:0;top:0;height:16px;background:repeating-linear-gradient(90deg,#ef6f5c 0 22px,#fff 22px 44px)}
+.rsChef{position:absolute;left:14px;bottom:20px;width:92px;animation:caChef 1.6s ease-in-out infinite}
+.rsHi{position:absolute;left:112px;top:30px;margin:0;background:#fff;border:2px solid #f1d3c4;border-radius:12px;padding:6px 10px;font-size:13.5px;line-height:1.4;color:#4a2c25}
+.rsHi b{font:400 14px var(--fT);color:#c9523f}
+.rsTag{position:absolute;right:10px;bottom:8px;background:#fff8f2;border-radius:10px;padding:2px 8px;font-size:11.5px;color:#4a2c25}
+@media(prefers-reduced-motion:reduce){.rsChef{animation:none}}
+/* v60-11 📱 도시 위 우리 집 · 광장 버튼 위아래 살짝 줄이기 */
+@media(max-width:700px){#city .cTop .pzBack{min-height:0;padding-top:4px;padding-bottom:4px;line-height:1.25}}
