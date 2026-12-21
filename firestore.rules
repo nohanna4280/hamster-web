@@ -509,7 +509,10 @@ service cloud.firestore {
         && request.resource.data.inviter == get(/databases/$(database)/documents/hamsters/$(inv)).data.invitedBy
         && request.resource.data.inviter != inv
         && request.resource.data.stage == "join" && request.resource.data.claimed == false
-        && request.resource.data.keys().hasOnly(["inviter", "invitee", "owner", "name", "stage", "claimed", "t"]);
+        && request.resource.data.keys().hasOnly(["inviter", "invitee", "owner", "name", "stage", "claimed", "t"])
+        || (isDev() && request.resource.data.invitee == inv && request.resource.data.inviter is string && request.resource.data.inviter != inv   // v59-5: 운영자가 링크 안 먹은 초대를 인정
+          && request.resource.data.claimed == false && request.resource.data.stage in ["join", "lv5"]
+          && request.resource.data.keys().hasOnly(["inviter", "invitee", "owner", "name", "stage", "claimed", "t", "lv5At"]));
       allow update: if request.auth != null && (
           (request.auth.uid == inv && resource.data.stage == "join" && request.resource.data.stage == "lv5"
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["stage", "lv5At"]))

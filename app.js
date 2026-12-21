@@ -3587,15 +3587,13 @@ function gameTag(g, qDone) {
 function openGames() {
   if (menuBack === backToGames) menuBack = gamesParent;   // v57-21: 결과 창 "🎮 다른 게임"으로 목록에 오면 ‹·✕가 목록 → 목록으로 무한 반복되던 것 (뒤로가기 안 되던 원인)
   const qDone = S.quizDay === today();
-  openModal("🎮 미니게임", `${thTag("game")}<p class="mnote">회사에서도 조용히! 마우스 연타 없는 게임들이야.</p>${isSecond() ? `<p class="half2">🐹 지금은 둘째 ${esc(S.name)}${ig(S.name)} 노는 중 · 기운 쓰는 게임·낚시 보상은 50%야 (첫째로 바꾸면 100%)</p>` : ""}
-    ${calDone() ? "" : `<button class="calNudge" id="calNudge">📅 오늘 출석 도장 아직 안 찍었어! 누르면 바로 가기 →</button>`}
+  openModal("🎮 미니게임", `${thTag("game")}${isSecond() ? `<p class="half2">🐹 지금은 둘째 ${esc(S.name)}${ig(S.name)} 노는 중 · 기운 쓰는 게임·낚시 보상은 50%야 (첫째로 바꾸면 100%)</p>` : ""}
     <div class="gList">${GAMES.map(g => `<button class="gCard" data-g="${g.k}" ${(g.k === "quiz" && qDone) || (g.k === "chest" && chestLeft() <= 0) ? "disabled" : ""}>
       <span class="gi">${g.i}</span><span><b>${g.n}</b><small>${g.d}</small>
       <em>${gameTag(g, qDone)}</em></span></button>`).join("")}</div>`);
   $("mBody").querySelectorAll("[data-g]").forEach(b => b.onclick = () => {   // v56-25: 게임(시작 창 · 게임 중)에서 ‹·✕ 누르면 미니게임 목록으로
     gamesParent = menuBack; startGameK(b.dataset.g); if (!$("modal").hidden && !$("mBody").querySelector(".gList")) menuBack = backToGames;
   });
-  if ($("calNudge")) $("calNudge").onclick = () => openCal();
 }
 let gamesParent = null;
 const backToGames = () => { openGames(); menuBack = gamesParent; };
@@ -3923,7 +3921,7 @@ function drawRank() {
     return `<li class="${me ? "me" : "friend"}${sel ? " sel" : ""}${onl ? " isOn" : ""}" ${me ? "" : `data-id="${esc(r.id)}" tabindex="0" role="button" aria-expanded="${sel}"`}><span class="n">${i + 1}</span><span class="rkArt">${onl ? `<i class="onDot" title="접속 중"></i>` : ""}${sprA(d.breed, !!d.sleeping, d.acc)}${d.pet2 ? `<i class="rk2">${sprA(d.pet2.breed, !!d.pet2.sleeping, d.pet2.acc)}</i>` : ""}</span>
       <span><div class="nm">${titleChip(d.title)}${esc(d.name)}${d.pet2 ? ` & ${esc(d.pet2.name)}` : ""}${famKidsOf(d).length ? " " + famIco(famKidsOf(d).length) : ""}${me ? " (나)" : ""}${done ? ` <span class="vdone">🏠 오늘 💗${vc.pet} 🎁${vc.gift}</span>` : ""}</div><div class="ow"><span class="o1">${esc(d.owner || "친구")}네</span><span class="o2"> · ${v.short || v.n}${d.trait ? " · #" + esc(d.trait) : ""}</span><span class="stl"> · ${me ? `<span class="onl">🟢 접속 중</span>` : seenText(d.seen) || "-"}</span></div></span>
       <span class="sc">${rm === "week" ? `${weekXp(d)} XP<small>이번 주 · Lv.${L.l}</small>` : rm === "like" ? `❤️ ${likesOf(r.id, d)}<small>Lv.${L.l}</small>` : rm === "fish" ? (bigScore(d) ? `<span class="rkFish">${fishArt(fishOf(d.bigFish.f))}</span>${fishOf(d.bigFish.f).n}<small>${fishOf(d.bigFish.f).r} · ${bigScore(d)}점</small>` : `-<small>이번 주 기록 없음</small>`) : `Lv.${L.l}<small>${Math.floor(d.exp || 0)} XP</small>`}</span>
-      ${sel ? `<button class="visitBtn" data-visit="${esc(r.id)}">🏠 ${esc(d.owner || "친구")}네 놀러가기</button>` : ""}${sel && isDev() ? `<div class="rkDev"><button class="visitBtn devWho" data-who="${esc(r.id)}">🔎 누구인지</button><button class="visitBtn devWho" data-rkg="${esc(r.id)}">📬 선물·복원</button><button class="visitBtn devWho" data-rkr="${esc(r.id)}">🔄 백업 복원</button></div>` : ""}</li>`;
+      ${sel ? `<button class="visitBtn" data-visit="${esc(r.id)}">🏠 ${esc(d.owner || "친구")}네 놀러가기</button>` : ""}${sel && isDev() ? `<div class="rkDev"><button class="visitBtn devWho" data-who="${esc(r.id)}">🔎 누구인지</button><button class="visitBtn devWho" data-rkg="${esc(r.id)}">📬 선물·복원</button><button class="visitBtn devWho" data-rkr="${esc(r.id)}">🔄 백업 복원</button><button class="visitBtn devWho" data-rki="${esc(r.id)}">💌 내 초대로 인정</button></div>` : ""}</li>`;
   }).join("") : `<li><span></span><span></span><span class="ow">${rScope === "world" ? "불러오는 중…" : "아직 친구가 없어 🥲 👫 친구 버튼에서 친구 코드로 추가해봐!"}</span><span></span></li>`;
 }
 
@@ -3992,6 +3990,18 @@ function startGame() {
    ========================================================= */
 $("rankList").addEventListener("click", async e => {
   const vb = e.target.closest("[data-visit]");
+  const di = e.target.closest("[data-rki]");   // v59-5 🛠 운영자: 링크가 안 먹은 초대를 "내가 초대한 친구"로 인정 (Lv.5 넘었으면 바로 보상)
+  if (di && isDev()) {
+    const id = di.dataset.rki, r = rows.find(x => x.id === id), d = r?.d || {}, lv = lvl(d.exp || 0).l;
+    if (id === uid) { toast("나 자신은 안 돼"); return; }
+    if (lv < INV_LV) { toast(`${d.owner || "친구"}네는 아직 Lv.${lv} · Lv.${INV_LV} 되면 다시 눌러줘`); return; }
+    if (!confirm(`${d.owner || "?"}네 ${d.name || ""}를 내가 초대한 친구로 인정할까? (Lv.${INV_LV} 보상 바로)`)) return;
+    try {
+      await setDoc(doc(db, "invites", id), { inviter: uid, invitee: id, owner: String(d.owner || "").slice(0, 10), name: String(d.name || "").slice(0, 10), stage: "lv5", claimed: false, t: Date.now(), lv5At: Date.now() });
+      toast("💌 초대 인정! 이벤트 창에서 보상이 들어와"); setTimeout(() => { try { listenInvites?.(); } catch (e) { } }, 500);
+    } catch (e2) { console.error(e2); toast(e2.code === "permission-denied" ? "규칙이 아직 안 바뀌었어 · firestore 규칙 게시해줘" : "실패… 이미 다른 사람 초대로 연결됐을 수 있어"); }
+    return;
+  }
   const dg = e.target.closest("[data-rkg], [data-rkr]");   // v58-60 🛠 운영자: 랭킹에서 바로 선물 · 백업 복원 (‹ 누르면 랭킹으로)
   if (dg && isDev()) {
     const fromRank = !$("modal").hidden && $("mTitle").textContent.startsWith("🏆"), id = dg.dataset.rkg || dg.dataset.rkr;
@@ -5230,6 +5240,12 @@ function openCal(justStamped) {
   $("mBody").querySelector(".calC.can")?.addEventListener("click", stamp);
 }
 // v58-41 📅 폰: 달력 아래 남는 여백만큼 칸을 키워서 꽉 차게
+function fitFill(sel, rows, maxAdd) {      // v59-5: 창 아래 남는 높이를 목록 칸에 나눠주기 (폰)
+  const mb = $("mBody"); if (!mb || !isPhone()) return; const items = mb.querySelectorAll(sel); if (!items.length) return;
+  const box = mb.closest(".mbox") || mb, last = mb.lastElementChild;
+  const extra = Math.floor(Math.min(box.getBoundingClientRect().bottom, innerHeight) - last.getBoundingClientRect().bottom - 18);
+  if (extra > 4) { const add = Math.min(maxAdd, Math.floor(extra / rows / 2)); items.forEach(li => { li.style.paddingTop = li.style.paddingBottom = `calc(10px + ${add}px)`; }); }
+}
 function fitCal() {
   const g = $("mBody")?.querySelector(".calG"); if (!g || !isPhone()) return;
   const mb = $("mBody"), box = mb.closest(".mbox") || mb, rows = Math.ceil(g.children.length / 7), lastEl = mb.lastElementChild;
@@ -5585,7 +5601,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v59-4";
+const APP_VERSION = "v59-5";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -7493,8 +7509,9 @@ function paintDayBar() {                                 // v57-9 메인 위 "�
 }
 function openDayTh() {
   const di = dayThI(), names = ["일", "월", "화", "수", "목", "금", "토"];
-  openModal("📅 요일마다 특별한 날", `<p class="mnote">요일마다 보너스가 하나씩 바뀌어요 · 오늘 놓쳐도 다음 주에 또 와요!</p>
+  openModal("📅 요일마다 특별한 날", `<p class="dthHd">요일마다 바뀌는 보너스 · 매주 다시 와요</p>
     <ul class="dthList">${[1, 2, 3, 4, 5, 6, 0].map(i => { const t = DAY_TH[i]; return `<li class="${i === di ? "on" : ""}"><em>${names[i]}</em><span class="dI">${t.i}</span><span><b>${t.n}</b><small>${t.d}</small></span>${i === di ? `<i>오늘</i>` : i === (di + 1) % 7 ? `<i class="nx">내일</i>` : ""}</li>`; }).join("")}</ul>`);
+  requestAnimationFrame(() => fitFill(".dthList li", 7, 22));   // v59-5: 폰은 아래 여백만큼 칸 키우기
 }
 setInterval(() => { try { paintDayBar(); } catch (e) { } }, 60000);
 /* v57-9 🏷 칭호: 기록을 모으면 열리고, 하나를 골라 달면 이름 옆 · 광장 · 랭킹에 보여요 */
@@ -8071,7 +8088,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5904;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5905;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
