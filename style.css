@@ -3587,3 +3587,7 @@ body.capNoBub .hBub{display:none!important}
 @keyframes vrIn{from{transform:translateX(100%);opacity:.6}to{transform:none;opacity:1}}
 @keyframes vrOut{to{transform:translateX(100%);opacity:.6}}
 @media(prefers-reduced-motion:reduce){.vrPinW,.veranda.vrIn,.veranda.vrOut{animation:none}}
+
+/* v60-6 방 ↔ 텃밭: 벽 무늬도 같이 밀리기 */
+.cage::before{translate:var(--vrX,0px) 0}
+.cage.vrAnim::before{transition:translate .42s cubic-bezier(.25,.8,.25,1)}

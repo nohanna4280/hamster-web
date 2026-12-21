@@ -5677,7 +5677,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v60-5";
+const APP_VERSION = "v60-6";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -8165,7 +8165,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 6005;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 6006;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -11066,15 +11066,29 @@ function vrRain() {                         // 🌧 비(천둥) 오는 날: 하�
   addLog(`🌧 비가 와서 텃밭 ${ps.length}칸이 촉촉해졌어`); toast("🌧 비가 와서 텃밭에 물이 들어갔어!"); save(); try { render(); } catch (e) { }
   if (onVeranda) paintVeranda();
 }
-function setPlace(v) {
+/* v60-6 🌱 방 ↔ 텃밭: 두 장면이 한 줄로 붙어서 같이 밀려 가기 (손가락 따라 끌기 + 놓으면 스르륵) */
+const VR_STAY = new Set(["veranda", "cageTools", "phTint", "lightsDim", "kidBox"]);   // 화면 전체에 덮이는 것들은 그대로
+const vrLayers = () => { const c = $("cage"); return c ? [...c.children].filter(e => !VR_STAY.has(e.id)) : []; };
+function vrPos(p, anim) {   // p: 0 = 방, 1 = 텃밭
+  const v = $("veranda"), c = $("cage"); if (!v || !c) return;
+  const W = c.clientWidth, tr = anim ? "translate .42s cubic-bezier(.25,.8,.25,1)" : "none";
+  v.style.transition = tr; v.style.translate = `${Math.round((1 - p) * W)}px 0`;
+  vrLayers().forEach(e => { e.style.transition = tr; e.style.translate = p ? `${Math.round(-p * W)}px 0` : ""; });
+  c.classList.toggle("vrAnim", !!anim); if (p) c.style.setProperty("--vrX", Math.round(-p * W) + "px"); else c.style.removeProperty("--vrX");   // 벽 무늬도 같이
+}
+function vrSlideTo(to, from) {
+  const v = $("veranda"); if (!v) return;
+  clearTimeout(vrSlideTo.t);
+  const done = () => { const c = $("cage"); c?.classList.remove("vrAnim"); c?.style.removeProperty("--vrX"); vrLayers().forEach(e => { e.style.transition = ""; e.style.translate = ""; }); v.style.transition = ""; v.style.translate = ""; v.hidden = !to; };
+  if (from == null || matchMedia("(prefers-reduced-motion:reduce)").matches) { done(); return; }
+  v.hidden = false; vrPos(from, false); void v.offsetWidth;
+  requestAnimationFrame(() => { vrPos(to, true); vrSlideTo.t = setTimeout(done, 450); });
+}
+function setPlace(v, from) {
   if (v && !vrUnlocked()) { openModal("🌱 텃밭", `<div class="babyHi"><p class="mnote">🔒 <b>Lv.${VR_LV}</b>이 되면 텃밭이 열려요!<br>텃밭에서 해바라기를 키울 수 있어요 🌻</p><div class="mrow"><button class="go" id="vrOk">알겠어</button></div></div>`); $("vrOk").onclick = closeModal; return; }
   if (v && editing) setEditing(false);
   const was = onVeranda; onVeranda = !!v; document.body.classList.toggle("onVer", onVeranda);
-  const vEl = $("veranda"), slow = matchMedia("(prefers-reduced-motion:reduce)").matches;   // v60-5: 슬쩍 밀려 들어오고 나가기
-  clearTimeout(setPlace.t); vEl.classList.remove("vrIn", "vrOut");
-  if (onVeranda) { vEl.hidden = false; if (!was && !slow) { void vEl.offsetWidth; vEl.classList.add("vrIn"); } }
-  else if (was && !slow && !vEl.hidden) { vEl.classList.add("vrOut"); setPlace.t = setTimeout(() => { if (!onVeranda) { vEl.hidden = true; vEl.classList.remove("vrOut"); } }, 380); }
-  else vEl.hidden = true;
+  vrSlideTo(onVeranda ? 1 : 0, was === onVeranda ? null : (from ?? (was ? 1 : 0)));   // v60-6: 방 · 텃밭이 같이 옆으로 밀리기
   $("cVerDeco").hidden = !onVeranda;
   $("cVer").setAttribute("aria-label", onVeranda ? "방으로 돌아가기" : "텃밭 가기");
   if (onVeranda) { if (!S.vrOpen) { S.vrOpen = 1; save(); } guideOnce?.("garden"); paintVeranda(); vrRain(); }
@@ -11145,15 +11159,28 @@ function openVrShop() {
 }
 $("cVer")?.addEventListener("click", e => { e.stopPropagation(); setPlace(!onVeranda); });
 $("cVerDeco")?.addEventListener("click", e => { e.stopPropagation(); S && openVrShop(); });
-// 방에서 옆으로 밀면 베란다 ↔ 방
+// 방에서 옆으로 밀면 텃밭 ↔ 방 (v60-6: 손가락 따라 두 장면이 같이 움직이기)
 (() => {
-  let x0 = null, y0 = 0;
-  $("cage")?.addEventListener("touchstart", e => { if (editing) return; const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
-  $("cage")?.addEventListener("touchend", e => {
-    if (x0 == null || editing) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
-    if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * .6) return;
-    if (dx < 0 && !onVeranda) setPlace(true); else if (dx > 0 && onVeranda) setPlace(false);
+  const cg = $("cage"); if (!cg) return;
+  let x0 = null, y0 = 0, lock = 0, p = 0, ddx = 0;
+  cg.addEventListener("touchstart", e => { if (editing || e.touches.length > 1) { x0 = null; return; } const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; lock = 0; p = onVeranda ? 1 : 0; ddx = 0; }, { passive: true });
+  cg.addEventListener("touchmove", e => {
+    if (x0 == null || editing) return; const t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0; ddx = dx;
+    if (!lock) { if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) lock = 1; else if (Math.abs(dy) > 12) { lock = 2; } else return; }
+    if (lock !== 1) return;
+    if ((!onVeranda && dx > 0) || (onVeranda && dx < 0)) { p = onVeranda ? 1 : 0; vrPos(p, false); return; }
+    if (!onVeranda && !vrUnlocked()) return;
+    const W = cg.clientWidth; p = onVeranda ? Math.max(0, 1 - dx / W) : Math.min(1, -dx / W);
+    clearTimeout(vrSlideTo.t); const ve = $("veranda"); if (ve.hidden) { paintVeranda(); ve.hidden = false; } vrPos(p, false);
   }, { passive: true });
+  const end = () => {
+    if (x0 == null) return; x0 = null; if (lock !== 1) return;
+    const go = onVeranda ? p < .75 : p > .25;   // 4분의 1 넘게 밀면 넘어가기 · 아니면 제자리로
+    if (go) setPlace(!onVeranda, p);
+    else if (!onVeranda && !vrUnlocked() && ddx < -70) setPlace(true);   // 잠겨 있으면 안내 팝업
+    else vrSlideTo(onVeranda ? 1 : 0, p);
+  };
+  cg.addEventListener("touchend", end, { passive: true }); cg.addEventListener("touchcancel", end, { passive: true });
 })();
 // Lv.3 되면 한 번 알려주기
 let vrNoticeT = 0;
