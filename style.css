@@ -3549,3 +3549,10 @@ body.capNoBub .hBub{display:none!important}
   #city.cFit .cPage .cCard .bPostDot{position:absolute;top:6px;right:6px;margin:0}
   #city.cFit .cPage .cCard .bHospDot{position:absolute;top:6px;right:8px;margin:0}
 }
+
+/* v60-4 📱 광장: 우리 집으로 · ☃️ 눈싸움 버튼 위아래 살짝 줄이기 · 수다 머리줄 문구 빼고 ⤢ 크게는 오른쪽 끝 */
+.pzChat .hd .pzChatBig{margin-left:auto}
+@media(max-width:700px){
+  #plaza .pzBack{min-height:0;padding-top:4px;padding-bottom:4px;line-height:1.25}
+  #plaza .pzEmos .snowMode{min-height:0;height:30px;width:32px;font-size:16px;border-radius:10px}
+}
