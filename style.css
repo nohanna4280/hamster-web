@@ -3651,3 +3651,20 @@ body.capNoBub .hBub{display:none!important}
 @media(prefers-reduced-motion:reduce){.rsChef{animation:none}}
 /* v60-11 📱 도시 위 우리 집 · 광장 버튼 위아래 살짝 줄이기 */
 @media(max-width:700px){#city .cTop .pzBack{min-height:0;padding-top:4px;padding-bottom:4px;line-height:1.25}}
+
+/* v60-12 🧹 다듬기 */
+/* 메뉴: 5개 묶음이 4칸 + 1칸으로 혼자 떨어지던 것 → 한 줄에 다 */
+@media(max-width:700px){
+  .tbMenuG .tbMenu{grid-template-columns:repeat(auto-fit,minmax(56px,1fr))}
+  .tbMenuG .tbMenu button{font-size:12.5px;line-height:1.2;padding:8px 2px;word-break:keep-all}
+}
+/* 동물병원: 혼자일 때 카드가 화면 끝까지 늘어나 텅 비어 보이던 것 → 내용만큼 · 가운데 */
+#modal .hospList{justify-content:center}
+#modal .hospList .ckItem.hosp{flex:0 0 auto!important;padding:22px 14px}
+#modal .hospList .ckItem.hosp .ckI{width:110px}
+/* 이번 주 한정 상점: 세로로 긴 그림(라바 램프 등) 때문에 카드가 길어지던 것 → 그림 칸 높이 고정 */
+.wsItem .dArt{height:84px;display:flex;align-items:flex-end;justify-content:center}
+.wsItem .dArt svg{width:auto!important;max-width:100%;max-height:84px}
+/* 업적 도감: 흐린 '도전!' 글씨 → 작은 알약 */
+.abItem:not(.ok) em{border:1.5px dashed var(--line);border-radius:999px;padding:2px 9px;color:light-dark(#a0705e,#d8b0a0)}
+#modal .hospList.fillMe{flex:0 0 auto;margin:12px 0}
