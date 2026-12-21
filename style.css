@@ -3467,3 +3467,5 @@ p,li,small,.mnote,.ud,dd,label{text-wrap:pretty}
 .parkBox #log{height:auto;max-height:118px;min-height:0}
 .parkBox .diary{padding-bottom:8px}
 .gsOv .gsCard{background:light-dark(#fffaf5,#2b211e);border-color:#f2cdb8}
+/* v59-7 폰 전체 화면 미니게임: 내용을 세로 가운데로 (넘치면 그대로 스크롤) */
+@media(max-width:700px){#modal .mbody.gPlay{display:flex;flex-direction:column}#modal .mbody.gPlay>:first-child{margin-top:auto}#modal .mbody.gPlay>:last-child{margin-bottom:auto}}
