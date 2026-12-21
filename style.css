@@ -3487,3 +3487,5 @@ body.capNoBub .hBub{display:none!important}
 #capBar button{min-height:0;padding:4px 8px;border:1px solid #555;border-radius:99px;background:#3a3a3a;color:#fff;font:inherit;font-size:12px}
 #capBar button.on{background:#f08a74;border-color:#f08a74}
 #capBar .capTip{font-size:10.5px;color:#999}
+#capBar .capShot{width:100%;padding:9px 10px;border:0;border-radius:12px;background:#f08a74;color:#fff;font-size:14px;font-weight:800}
+#capBar .capTip.ok{color:#9fe3b0;font-weight:700}

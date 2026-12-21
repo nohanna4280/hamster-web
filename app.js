@@ -2631,7 +2631,7 @@ let capTaps = [];
 function capPanel() {
   let p = $("capBar"); if (!p) { p = document.createElement("div"); p.id = "capBar"; document.body.appendChild(p); }
   const b = (k, v, n, cur) => `<button data-cap="${k}" data-v="${v}" class="${cur === v ? "on" : ""}">${n}</button>`;
-  p.innerHTML = `<b>📸 캡처 모드</b>
+  p.innerHTML = `<b>📸 캡처 모드</b><button class="capShot" data-cap="shot" data-v="1">📷 지금 화면 사진으로 저장</button>
     <div><small>시간</small>${b("ph", "", "지금", capPh || "")}${b("ph", "m", "🌤 아침", capPh)}${b("ph", "d", "☀️ 낮", capPh)}${b("ph", "s", "🌇 노을", capPh)}${b("ph", "n", "🌙 밤", capPh)}</div>
     <div><small>날씨</small>${b("wx", "", "지금", capWx || "")}${["clear", "cloudy", "rain", "snow"].map(w => b("wx", w, WX_LABEL[w], capWx)).join("")}</div>
     <div><small>보기</small>${b("bub", "1", document.body.classList.contains("capNoBub") ? "💬 말풍선 보이기" : "💬 말풍선 숨기기", "")}${b("hide", "1", "🙈 패널 숨기기", "")}${b("off", "1", "✕ 끝내기", "")}</div>
@@ -2643,10 +2643,31 @@ function capPanel() {
     if (k === "wx") { capWx = v || null; if (capWx) WX = capWx; else { wxAt = 0; loadWeather(); } $("wxChip") && ($("wxChip").textContent = WX_LABEL[WX]); winKey = null; drawWin(document.body.classList.contains("night")); tickClock(); try { if (plazaOn) applyPlazaWx(); paintVeranda?.(); } catch (e) { } }
     if (k === "bub") document.body.classList.toggle("capNoBub");
     if (k === "hide") { p.hidden = true; return; }
+    if (k === "shot") { capShot(); return; }
     if (k === "off") { capOff(); return; }
     capPanel();
   });
 }
+// v59-11 📷 지금 보이는 화면 그대로 PNG로 (폭 1080px 이상) → 폰은 공유창(사진에 저장) · 컴퓨터는 다운로드
+async function capShot() {
+  const bar = $("capBar"); if (bar) bar.hidden = true;
+  await new Promise(r => setTimeout(r, 300));
+  const W = innerWidth, H = innerHeight, scale = Math.max(2, Math.ceil(1080 / W * 100) / 100);
+  const opt = { width: W, height: H, scale, backgroundColor: getComputedStyle(document.body).backgroundColor, filter: n => n.id !== "capBar" && n.id !== "toast" };
+  let blob = null;
+  try {
+    const { domToBlob } = await import("./shot.min.js");
+    try { blob = await domToBlob(document.body, opt); } catch (e) { console.warn(e); blob = await domToBlob(document.body, { ...opt, font: false }); }
+  } catch (e) { console.error(e); }
+  if (bar) bar.hidden = false;
+  if (!blob) { capMsg("😢 저장 실패 · 다시 눌러줘"); return; }
+  const d = new Date(), p2 = n => String(n).padStart(2, "0"), name = `hamzzi-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.png`;
+  const file = new File([blob], name, { type: "image/png" });
+  try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: "햄찌 키우기" }); capMsg("📷 저장 창을 열었어 · '이미지 저장'을 눌러줘"); return; } } catch (e) { if (e?.name === "AbortError") { capMsg("저장 안 하고 닫았어"); return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  capMsg(`📷 ${Math.round(W * scale)}×${Math.round(H * scale)} 사진 저장! (다운로드 폴더)`);
+}
+function capMsg(t) { const tip = $("capBar")?.querySelector(".capTip"); if (tip) { tip.textContent = t; tip.classList.add("ok"); } }
 function capOn() { document.body.classList.add("capMode"); capPanel(); toast("📸 캡처 모드 · 패널 숨기고 찍어줘"); }
 function capOff() { document.body.classList.remove("capMode", "capNoBub"); capPh = null; capWx = null; $("capBar")?.remove(); wxAt = 0; loadWeather(); tickClock(); }
 addEventListener("pointerdown", e => {
@@ -5635,7 +5656,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v59-10";
+const APP_VERSION = "v59-11";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -8123,7 +8144,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5910;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5911;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
