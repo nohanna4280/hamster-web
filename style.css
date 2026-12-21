@@ -3504,3 +3504,42 @@ body.capNoBub .hBub{display:none!important}
   #city.cFit .cCard .cStopArt{display:block;line-height:0}
   #city.cFit .cCard b{font-size:12.5px;margin-top:3px;line-height:17px;max-width:100%}
 }
+
+/* v60 📱 폰 도시: 가게 · 마을 · 놀거리 탭 + 좌우 넘기기 (PC는 그대로) */
+.cTabs,.cDots{display:none}
+@media(max-width:700px){
+  #city.cFit .cCat{display:flex;flex-direction:column;gap:0;padding:6px;border-width:4px;border-radius:18px;background:linear-gradient(#cfe6ff,#f3f8ff)}
+  #city.cFit .cTabs{display:flex;gap:5px;margin-bottom:6px}
+  .cTab{flex:1;min-height:38px;border-radius:12px;border:2px solid var(--line);background:rgb(255 248 242/.9);color:#7d5e55;font:400 15px var(--fT);padding:0 4px;display:flex;align-items:center;justify-content:center;gap:4px;box-shadow:none;white-space:nowrap}
+  .cTab small{font:600 10.5px var(--fB,inherit);background:#f1dfd5;color:#7d5e55;border-radius:999px;padding:0 6px;line-height:16px}
+  .cTab.on{background:#ef6f5c;border-color:#ef6f5c;color:#fff;box-shadow:0 2px 0 #c9523f}
+  .cTab.on small{background:rgb(255 255 255/.3);color:#fff}
+  .cPager{overflow:hidden;border-radius:12px;touch-action:pan-y}
+  .cTrack{display:flex;height:100%;transition:transform .32s cubic-bezier(.2,.8,.2,1);will-change:transform}
+  .cPage{flex:0 0 100%;min-width:0;height:100%;display:grid;gap:6px;grid-auto-rows:minmax(0,1fr);box-sizing:border-box;padding:0 1px}
+  .cPage.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cPage.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cPage.c1{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-rows:0}
+  #city.cFit .cPage .cCard{container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:0;padding:6px 4px;border-radius:14px;overflow:hidden;border:2px solid var(--line);background:rgb(255 248 242/.97)}
+  #city.cFit .cPage .cCard svg,#city.cFit .cPage .cCard .cStopArt svg{height:clamp(26px,calc(100cqh - 52px),120px);width:auto;max-width:92%;margin:0 auto;flex:none}
+  #city.cFit .cPage .cCard .cStopArt{display:block;line-height:0}
+  #city.cFit .cPage .cCard b{font-size:14px;line-height:18px;margin:2px 0 0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #city.cFit .cPage .cCard small{display:block;font-size:11px;line-height:14px;color:#7d5e55;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #city.cFit .cPage .cCard:active{transform:scale(.97)}
+  /* 2개뿐인 탭(놀거리)은 가로로 긴 카드: 그림 왼쪽 · 글씨 오른쪽 */
+  #city.cFit .cPage.c1 .cCard{flex-direction:row;justify-content:flex-start;gap:14px;padding:8px 16px;text-align:left}
+  #city.cFit .cPage.c1 .cCard>svg,#city.cFit .cPage.c1 .cCard .cStopArt svg{height:clamp(40px,calc(100cqh - 20px),130px)}
+  #city.cFit .cPage.c1 .cCard b{font-size:19px;line-height:24px;white-space:normal}
+  #city.cFit .cPage.c1 .cCard small{font-size:13px;line-height:18px;white-space:normal}
+  #city.cFit .cPage.c1 .cCard .cTx{display:flex;flex-direction:column;min-width:0}
+  #city.cFit .cDots{display:flex;justify-content:center;gap:6px;margin-top:6px}
+  .cDots i{width:6px;height:6px;border-radius:50%;background:#c9b3a8;transition:width .2s}
+  .cDots i.on{width:16px;border-radius:4px;background:#ef6f5c}
+}
+.cTx{display:contents}
+@media(max-width:700px){
+  #city.cFit .cPage.c1 .cCard{display:flex;flex-direction:row;align-items:center}
+  #city.cFit .cPage.c1 .cCard .cTx{display:flex;flex-direction:column;gap:2px;min-width:0}
+  #city.cFit .cPage.c1 .cCard b{margin:0}
+}
+@media(max-width:700px){#city.cFit .cPage.c1 .cCard>svg,#city.cFit .cPage.c1 .cCard .cStopArt svg{margin:0}#city.cFit .cPage.c1 .cCard>.cStopArt{flex:none}}

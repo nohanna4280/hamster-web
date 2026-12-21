@@ -5365,6 +5365,9 @@ function gRoulette() {
    v17 🆕 최근 업데이트 3개
    ========================================================= */
 const CHANGELOGS = [
+  { v: "v60", items: [
+    "🏙 도시가 가게 · 마을 · 놀거리 탭으로 바뀌었어요 (옆으로 밀어서 넘기기)",
+  ] },
   { v: "v59", items: [
     "📚 도감이 1권 · 2권 · 🌸 계절로 나뉘었어요",
     "🪱 낚시 용품점에 미끼 가게 (지렁이 · 새우 · 떡밥)",
@@ -5673,7 +5676,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v59-14";
+const APP_VERSION = "v60-1";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -8161,7 +8164,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5914;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 6001;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
@@ -10218,7 +10221,7 @@ function openCity(e) {
       <div class="cMe" id="cMe"><div class="pzBub" id="cBub" hidden></div><div class="cSpr">${sprA(S.breed, false, S.acc)}</div><span class="pzTag">⭐ ${esc(S.name)} · ${esc(S.owner || "")}네</span></div>
     </div></div>
     <p class="cMini" id="cMini"></p>
-    <div class="cGrid">${cityGroups().map(([g, ids]) => `<h3 class="cGh">${g}</h3>` + ids.map(i => { const b = CITY[i]; return `<button class="cCard" data-cb="${i}">${(b.stop ? `<span class="cStopArt">${prop("busStop")}</span>` : bldArt(40, b.top ? 50 : 46, b))}<b><i class="cSe">${b.n.split(" ")[0]} </i>${b.n.split(" ").slice(1).join(" ")}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}${b.k === "hosp" ? `<i class="bHospDot" hidden>🤒</i>` : ""}</b><small>${b.d}</small></button>`; }).join("")).join("")}
+    <div class="cGrid cCat" id="cCat"><div class="cTabs" role="tablist">${cityGroups().map(([g, ids], j) => `<button class="cTab${j === cityTab ? " on" : ""}" data-ct="${j}" role="tab">${g}<small>${ids.length}</small></button>`).join("")}</div><div class="cPager" id="cPager"><div class="cTrack" id="cTrack" style="transform:translateX(${-cityTab * 100}%)">${cityGroups().map(([g, ids]) => `<div class="cPage c${ids.length <= 2 ? 1 : ids.length <= 4 ? 2 : 3}">` + ids.map(i => { const b = CITY[i]; return `<button class="cCard" data-cb="${i}">${(b.stop ? `<span class="cStopArt">${prop("busStop")}</span>` : bldArt(40, b.top ? 50 : 46, b))}<span class="cTx"><b><i class="cSe">${b.n.split(" ")[0]} </i>${b.n.split(" ").slice(1).join(" ")}${b.k === "post" ? `<i class="bPostDot" hidden></i>` : ""}${b.k === "hosp" ? `<i class="bHospDot" hidden>🤒</i>` : ""}</b><small>${b.d}</small></span></button>`; }).join("") + `</div>`).join("")}</div></div><div class="cDots">${CITY_GROUPS.map((_, j) => `<i class="${j === cityTab ? "on" : ""}"></i>`).join("")}</div></div>
 </div>
     <div class="cFrList" id="cFrList"></div>
     <div class="cPanel" id="cPanel"></div>
@@ -10231,6 +10234,7 @@ function openCity(e) {
     if (matchMedia("(max-width:700px)").matches) { walkCity(+b.dataset.cb, false); enterCity(+b.dataset.cb); return; }   // v44: 폰은 한 번 누르면 바로 들어가기
     walkCity(+b.dataset.cb, false); $("cPanel")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
+  bindCityTabs();
   paintMailBtn(); paintCityPanel(); paintCityReqDot(); paintHospHi(); fitTallSigns();
   if ((S.sick || S.pet2?.sick)) setTimeout(() => { const b = $("cBub"); if (b && cityOn && !cityArrived) { b.hidden = false; b.textContent = "🤒 병원 가야 해…"; setTimeout(() => { if ($("cBub")?.textContent === "🤒 병원 가야 해…") $("cBub").hidden = true; }, 3000); } }, 600);
   fitCity(); setTimeout(fitCity, 300); document.fonts?.ready?.then(fitCity);   // v59-14 📱 폰 도시 한 화면
@@ -10305,32 +10309,56 @@ function paintCityFriends() {
   }
   box.querySelectorAll("[data-fid]").forEach(el => { if (!keep.has(el.dataset.fid)) el.remove(); });
 }
+/* v60 📱 폰 도시: 가게 · 마을 · 놀거리 탭 + 좌우로 밀어서 넘기기 · 탭 고르면 위 거리도 그쪽으로 */
+let cityTab = 0;
+function cityTabGo(j, slideSt) {
+  const n = CITY_GROUPS.length; j = Math.max(0, Math.min(n - 1, j)); cityTab = j;
+  const el = $("city"); if (!el) return;
+  el.querySelectorAll(".cTab").forEach(b => b.classList.toggle("on", +b.dataset.ct === j));
+  el.querySelectorAll(".cDots i").forEach((d, k) => d.classList.toggle("on", k === j));
+  const tr = $("cTrack"); if (tr) { tr.style.transition = ""; tr.style.transform = `translateX(${-j * 100}%)`; }
+  const sc = $("cStSc"), st = $("cStreet"), first = cityGroups()[j][1][0], b = el.querySelector(`.cB[data-cb="${first}"]`);
+  if (slideSt !== false && sc && st && b && sc.scrollWidth > sc.clientWidth + 4) {
+    const z = parseFloat(st.style.zoom || 1) || 1;
+    sc.scrollTo({ left: Math.max(0, b.offsetLeft * z - 24), behavior: "smooth" });
+  }
+}
+function bindCityTabs() {
+  const el = $("city"); if (!el) return;
+  el.querySelectorAll(".cTab").forEach(b => b.onclick = () => cityTabGo(+b.dataset.ct));
+  const pg = $("cPager"), tr = $("cTrack"); if (!pg || !tr) return;
+  let x0 = null, y0 = 0, dx = 0, lock = 0;
+  pg.addEventListener("touchstart", e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; lock = 0; tr.style.transition = "none"; }, { passive: true });
+  pg.addEventListener("touchmove", e => {
+    if (x0 == null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
+    if (!lock) lock = Math.abs(dx) > 8 ? 1 : Math.abs(dy) > 8 ? 2 : 0;
+    if (lock !== 1) return;
+    const n = CITY_GROUPS.length, edge = (cityTab === 0 && dx > 0) || (cityTab === n - 1 && dx < 0);
+    tr.style.transform = `translateX(calc(${-cityTab * 100}% + ${edge ? dx / 3 : dx}px))`;
+  }, { passive: true });
+  const end = () => {
+    if (x0 == null) return; x0 = null; tr.style.transition = "";
+    if (lock === 1 && Math.abs(dx) > Math.min(70, pg.clientWidth * .18)) { pg._swiped = Date.now(); cityTabGo(cityTab + (dx < 0 ? 1 : -1)); }
+    else tr.style.transform = `translateX(${-cityTab * 100}%)`;
+  };
+  pg.addEventListener("touchend", end); pg.addEventListener("touchcancel", end);
+  pg.addEventListener("click", e => { if (Date.now() - (pg._swiped || 0) < 350) { e.stopPropagation(); e.preventDefault(); } }, true);   // 밀다가 카드 눌림 방지
+}
 /* v59-14 📱 폰 도시: 스크롤 없이 한 화면 — 위 거리(옆으로 밀기) + 아래 작은 건물 카드 4칸, 남는 높이에 맞춰 크기 조절 */
 function fitCity() {
   const el = $("city"); if (!el || !cityOn) return;
-  const st = $("cStreet"), g = el.querySelector(".cGrid");
-  if (!isPhone()) { el.classList.remove("cFit"); if (st) st.style.zoom = ""; el.style.removeProperty("--cA"); return; }
-  el.classList.add("cFit"); if (!st || !g) return;
+  const st = $("cStreet"), pg = $("cPager");
+  if (!isPhone()) { el.classList.remove("cFit"); if (st) st.style.zoom = ""; if (pg) pg.style.height = ""; return; }
+  el.classList.add("cFit"); if (!st || !pg) return;
   const wrap = el.querySelector(".cWrap"), cs = getComputedStyle(el), cw = getComputedStyle(wrap);
   const H = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - parseFloat(cw.paddingTop) - parseFloat(cw.paddingBottom);
-  const top = el.querySelector(".cTop"), mini = $("cMini");
-  const used = (top?.offsetHeight || 0) + 6 + (mini?.offsetHeight || 0) + 12;
-  const n = g.querySelectorAll(".cCard").length, rows = Math.ceil(n / 4);
-  const gs = getComputedStyle(g), gPad = parseFloat(gs.paddingTop) + parseFloat(gs.paddingBottom) + parseFloat(gs.borderTopWidth) + parseFloat(gs.borderBottomWidth) + (rows - 1) * 6;
-  const lab = 36;   // 이름 줄 + 카드 위아래 여백·테두리
-  let sh = Math.min(250, Math.max(170, H - used - gPad - rows * (lab + 40)));   // 거리는 카드 그림이 40px 이상 될 때까지만 줄이기
-  let art = (H - used - sh - gPad) / rows - lab;
-  art = Math.max(22, Math.min(72, art));
-  st.style.zoom = (sh / 250).toFixed(3);   // 거리 안 그림은 px라서 높이만 줄이면 잘림 → 통째로 작게
-  el.style.setProperty("--cA", art.toFixed(1) + "px");
-  // 실제로 재보고 넘치면 카드 그림 → 그래도 넘치면 거리 순서로 줄이기
-  const bot = () => el.getBoundingClientRect().bottom - parseFloat(cs.paddingBottom) - parseFloat(cw.paddingBottom);
-  for (let k = 0; k < 4; k++) {
-    const over = g.getBoundingClientRect().bottom - bot(); if (over <= 1) break;
-    const na = Math.max(22, art - over / rows - 1);
-    if (na < art) { art = na; el.style.setProperty("--cA", art.toFixed(1) + "px"); continue; }
-    sh = Math.max(130, sh - over - 2); st.style.zoom = (sh / 250).toFixed(3);
-  }
+  const cat = $("cCat"), cc = getComputedStyle(cat);
+  const catPad = parseFloat(cc.paddingTop) + parseFloat(cc.paddingBottom) + parseFloat(cc.borderTopWidth) + parseFloat(cc.borderBottomWidth);
+  const other = [el.querySelector(".cTop"), $("cMini"), cat.querySelector(".cTabs"), cat.querySelector(".cDots")].reduce((a, x) => { if (!x) return a; const m = getComputedStyle(x); return a + x.offsetHeight + parseFloat(m.marginTop) + parseFloat(m.marginBottom); }, 0);
+  const free = H - other - catPad - 2;
+  const sh = Math.min(250, Math.max(160, free - 290));   // 카드 칸이 290px 이상 남을 때까지만 거리 줄이기 (거리는 통째로 작게 · 높이만 줄이면 도로가 잘림)
+  st.style.zoom = (sh / 250).toFixed(3);
+  pg.style.height = Math.max(220, free - sh - 10) + "px";
 }
 addEventListener("resize", () => { if (cityOn) fitCity(); });
 function closeCity() {
