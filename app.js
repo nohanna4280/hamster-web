@@ -3588,7 +3588,7 @@ function openGames() {
   if (menuBack === backToGames) menuBack = gamesParent;   // v57-21: 결과 창 "🎮 다른 게임"으로 목록에 오면 ‹·✕가 목록 → 목록으로 무한 반복되던 것 (뒤로가기 안 되던 원인)
   const qDone = S.quizDay === today();
   openModal("🎮 미니게임", `${thTag("game")}${isSecond() ? `<p class="half2">🐹 지금은 둘째 ${esc(S.name)}${ig(S.name)} 노는 중 · 기운 쓰는 게임·낚시 보상은 50%야 (첫째로 바꾸면 100%)</p>` : ""}
-    <div class="gList">${GAMES.map(g => `<button class="gCard" data-g="${g.k}" ${(g.k === "quiz" && qDone) || (g.k === "chest" && chestLeft() <= 0) ? "disabled" : ""}>
+    <div class="gList">${GAMES.filter(g => g.k !== "cal").map(g => `<button class="gCard" data-g="${g.k}" ${(g.k === "quiz" && qDone) || (g.k === "chest" && chestLeft() <= 0) ? "disabled" : ""}>
       <span class="gi">${g.i}</span><span><b>${g.n}</b><small>${g.d}</small>
       <em>${gameTag(g, qDone)}</em></span></button>`).join("")}</div>`);
   $("mBody").querySelectorAll("[data-g]").forEach(b => b.onclick = () => {   // v56-25: 게임(시작 창 · 게임 중)에서 ‹·✕ 누르면 미니게임 목록으로
@@ -5601,7 +5601,7 @@ const CHANGELOGS = [
 /* =========================================================
    v14 🆕 업데이트 소식 (지금 버전 내용만)
    ========================================================= */
-const APP_VERSION = "v59-5";
+const APP_VERSION = "v59-6";
 const OP_NAME = "햄찌 우체국장", DEV_NAME = "고구마감자";   // v39: 운영자 이름 (선물함·문의 답장) · 개발자 이름
 let pendingCL = false;   // 다른 팝업이 떠 있으면 닫힌 뒤에 보여주기
 const CHANGELOG = CHANGELOGS[0].items;   // 최신 버전 내용
@@ -8088,7 +8088,7 @@ function askReview(preview) {
   $("rvLater").onclick = () => { if (!preview && S) { S.rvAsk = 0; S.rvLater = (S.rvLater || 0) + 1; S.rvLaterD = dayKey(); if (S.rvLater >= 2) S.rvAsk = Date.now(); save(); } closeModal(); };
 }
 // 📲 업데이트 강제 안내: 운영자가 정한 최소 버전보다 옛날이면 화면을 막고 새로고침 (notice/ver)
-const APP_BUILD = 5905;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
+const APP_BUILD = 5906;   // v57-10부터 숫자 = 큰버전×100 + 작은버전 (57.10이 57.1과 같아지는 문제 · 예전 51.1 같은 값보다 항상 큼)
 let minVer = 0, verUnsub = null;
 function listenVer() {
   if (verUnsub) return;
